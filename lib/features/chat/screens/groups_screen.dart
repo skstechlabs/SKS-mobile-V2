@@ -29,6 +29,12 @@ class GroupsScreen extends StatelessWidget {
         ],
       ),
       body: CometChatGroups(
+        // joinedOnly: true — without it this widget lists every public
+        // group in the CometChat app, not just the ones this user has
+        // actually joined, contradicting this screen's "your groups" doc
+        // comment and letting any user discover/browse groups they were
+        // never added to.
+        groupsRequestBuilder: GroupsRequestBuilder()..setJoinedOnly(true),
         onItemTap: (ctx, group) {
           ctx.push('/chat/conversation', extra: {'group': group});
         },

@@ -1,0 +1,78 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "sources": {
+    "logic_review": ".agents/tasks/cometchat-messaging/2026-10-27-221851-review.md",
+    "security_review": "semantic-review/2026-10-27-221940-pr-cometchat-messaging-security.md",
+    "verification": ".agents/tasks/cometchat-messaging/verification.md"
+  },
+  "verification_status": {
+    "pub_get": "PASS",
+    "flutter_analyze": "PASS (zero new issues from lib/features/chat/; 518 pre-existing issues unchanged)",
+    "flutter_test": "PASS (17/19 passing; 2 failures are pre-existing, independently reproduced as failing on main with no chat changes, unrelated to this feature)",
+    "flutter_build_apk_debug": "PASS (dummy --dart-define credentials)",
+    "non_flutter_dart_tech_introduced": false
+  },
+  "findings": [
+    {
+      "id": 1,
+      "severity": "HIGH",
+      "source": "logic-review",
+      "title": "New groups are created as CometChatGroupType.public, allowing open self-join and trivial rejoin after kick",
+      "location": "lib/features/chat/screens/group_create_screen.dart, lib/features/chat/services/chat_service.dart (createGroupWithMembers)",
+      "description": "Groups are constructed with type CometChatGroupType.public. CometChat treats public groups as open-join: any authenticated user can call joinGroup on the GUID without being added, and a 'kicked' (not banned) member can simply rejoin. This undermines the admin-control requirement that group membership be controlled by admins/creators.",
+      "required_fix": "Create new groups as CometChatGroupType.private (or password-protected, per design.md's intent) so membership is controlled by invite/add rather than open join.",
+      "blocking": true
+    },
+    {
+      "id": 2,
+      "severity": "HIGH",
+      "source": "logic-review",
+      "title": "Groups list screen has no joinedOnly scoping, plausibly listing all public groups instead of the user's own groups",
+      "location": "lib/features/chat/screens/groups_screen.dart",
+      "description": "The stock CometChatGroups() widget is rendered with no request-builder restriction. Its own doc comment claims this is the 'your groups' list, but without joinedOnly set, the list plausibly surfaces every public group in the CometChat app, not just ones the viewer belongs to. Directly related to Finding 1 (public-group self-join).",
+      "required_fix": "Set joinedOnly: true on the underlying GroupsRequestBuilder passed to CometChatGroups so the screen only shows groups the current user has actually joined.",
+      "blocking": true
+    },
+    {
+      "id": 3,
+      "severity": "MEDIUM",
+      "source": "logic-review",
+      "title": "Requirement 9 (AppTheme reuse for CometChat UIKit screens) not implemented",
+      "location": "lib/features/chat/ (entire module)",
+      "description": "No reference to CometChatTheme/CometChatThemeHelper anywhere in lib/features/chat/. Stock UI Kit widgets (CometChatConversations, CometChatMessageList, CometChatMessageHeader, CometChatMessageComposer, CometChatUsers, CometChatGroups, CometChatGroupMembers) render with CometChat's default palette instead of the app's AppTheme, as required by requirements.md Functional Requirement 9.",
+      "required_fix": "Map AppTheme's palette/typography onto CometChatTheme via CometChatThemeHelper, applied once for the chat route subtree or globally after CometChatUIKit.init, per design.md's theming section.",
+      "blocking": true
+    }
+  ],
+  "non_blocking_notes": [
+    {
+      "id": 4,
+      "source": "logic-review",
+      "title": "Sign-off checklist item (minSdk 24->26 bump, use of deprecated CometChat.login) — resolved",
+      "description": "Both tradeoffs were flagged in design.md's sign-off checklist as requiring explicit user confirmation. The user/orchestrator has explicitly pre-approved both as defaults for this implementation. Both are already documented clearly as accepted tradeoffs in COMETCHAT_SETUP.md. No code change required; treat as resolved.",
+      "blocking": false
+    },
+    {
+      "id": 5,
+      "source": "logic-review",
+      "title": "design.md text is stale against the actual (correct) implementation",
+      "description": "design.md still describes the atomic createGroupWithMembers SDK call (which silently swallows member-add failures) and a nonexistent widget-scoped unread-count mechanism. The actual code correctly uses the retry-with-visible-failure approach and a service-level CometChat.addMessageListener registration instead — both correct fixes, just not reflected back into the planning doc. This is doc drift in an internal planning artifact, not a code defect. Optional cleanup, does not block this iteration.",
+      "blocking": false
+    },
+    {
+      "id": 6,
+      "source": "security-review",
+      "title": "CometChat Auth Key embedded in client via testing-only SDK login method — accepted tradeoff",
+      "description": "ChatService uses the full-access Auth Key with CometChat.login (SDK-deprecated, 'testing only'), extractable from a release APK by decompilation. This is a direct, already-disclosed consequence of the user's explicit no-custom-backend constraint (CometChat's safer loginWithAuthToken flow requires a server to mint per-user tokens). Documented in COMETCHAT_SETUP.md section 3a. No action needed unless the no-backend constraint changes.",
+      "blocking": false
+    },
+    {
+      "id": 7,
+      "source": "security-review",
+      "title": "Server-side enforcement of privileged actions not empirically verified against a live CometChat backend",
+      "description": "Kick/ban/scope-change/block all route through CometChat's own APIs and widgets with no app-level permission layer that could be bypassed; this is architecturally sound. However, actual server-side rejection of a non-privileged client's privileged call was confirmed by reading SDK source, not observed live, since no real CometChat credentials were available. Already disclosed in verification.md and in COMETCHAT_SETUP.md's manual test checklist, to be exercised once real dashboard credentials exist.",
+      "blocking": false
+    }
+  ],
+  "summary": "Logic review: NEEDS_CHANGES (2 HIGH group-privacy/admin-control defects, 1 MEDIUM requirement gap, 2 non-blocking notes). Security review: APPROVED (no blocking findings; both issues are disclosed accepted tradeoffs/known gaps). Verification evidence (pub get, analyze, test, build) passed. No non-Flutter/Dart technology was introduced. Aggregated verdict is CHANGES_REQUESTED due to the two HIGH findings undermining the explicitly required kick/ban group-membership admin control."
+}

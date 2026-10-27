@@ -42,6 +42,7 @@ import '../features/chat/screens/group_create_screen.dart';
 import '../features/chat/screens/blocked_users_screen.dart';
 import '../features/chat/screens/chat_screen.dart';
 import '../features/chat/screens/group_info_screen.dart';
+import '../features/chat/theme/chat_theme.dart';
 import 'widgets/main_scaffold.dart';
 import 'theme/app_theme.dart';
 import 'package:cometchat_chat_uikit/cometchat_chat_uikit.dart' show User, Group;
@@ -208,23 +209,23 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: '/chat',
-      builder: (context, state) => const ConversationsScreen(),
+      builder: (context, state) => const ChatThemeScope(child: ConversationsScreen()),
       routes: [
         GoRoute(
           path: 'new',
-          builder: (context, state) => const NewChatScreen(),
+          builder: (context, state) => const ChatThemeScope(child: NewChatScreen()),
         ),
         GoRoute(
           path: 'groups',
-          builder: (context, state) => const GroupsScreen(),
+          builder: (context, state) => const ChatThemeScope(child: GroupsScreen()),
         ),
         GoRoute(
           path: 'groups/create',
-          builder: (context, state) => const GroupCreateScreen(),
+          builder: (context, state) => const ChatThemeScope(child: GroupCreateScreen()),
         ),
         GoRoute(
           path: 'blocked',
-          builder: (context, state) => const BlockedUsersScreen(),
+          builder: (context, state) => const ChatThemeScope(child: BlockedUsersScreen()),
         ),
       ],
     ),
@@ -232,9 +233,11 @@ final GoRouter appRouter = GoRouter(
       path: '/chat/conversation',
       builder: (context, state) {
         final extra = state.extra as Map<String, dynamic>?;
-        return ChatScreen(
-          user: extra?['user'] as User?,
-          group: extra?['group'] as Group?,
+        return ChatThemeScope(
+          child: ChatScreen(
+            user: extra?['user'] as User?,
+            group: extra?['group'] as Group?,
+          ),
         );
       },
     ),
@@ -242,7 +245,7 @@ final GoRouter appRouter = GoRouter(
       path: '/chat/group-info',
       builder: (context, state) {
         final extra = state.extra as Map<String, dynamic>?;
-        return GroupInfoScreen(group: extra!['group'] as Group);
+        return ChatThemeScope(child: GroupInfoScreen(group: extra!['group'] as Group));
       },
     ),
     GoRoute(

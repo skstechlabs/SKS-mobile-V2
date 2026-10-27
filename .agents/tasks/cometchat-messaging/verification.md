@@ -153,5 +153,52 @@ This also empirically confirms:
   confirmed unmodified by this feature via code review, not a live test).
 
 All of the above are listed as the manual testing checklist in
-`COMETCHAT_SETUP.md` §8, to be run once real CometChat dashboard
+`COMETCHAT_SETUP.md` §9, to be run once real CometChat dashboard
 credentials are available.
+
+## 6. Review iteration — fixes for `review.json`'s 3 blocking findings
+
+`review.json`/`review.md` (logic review, verdict `CHANGES_REQUESTED`)
+flagged 2 HIGH and 1 MEDIUM blocking finding against the implementation
+committed in `c327535`. All three were fixed directly in code (no design
+doc changes needed — the findings were concrete, small, call-site fixes):
+
+1. **HIGH — groups created as `CometChatGroupType.public`.** Fixed in
+   `lib/features/chat/screens/group_create_screen.dart`: new groups are now
+   created as `CometChatGroupType.private`, closing the open-self-join /
+   trivial-rejoin-after-kick gap. See `COMETCHAT_SETUP.md` §6.
+2. **HIGH — `groups_screen.dart` had no `joinedOnly` scoping.** Fixed:
+   `CometChatGroups` is now given a `GroupsRequestBuilder` with
+   `setJoinedOnly(true)`, so the "your groups" screen only ever lists
+   groups the viewer has actually joined.
+3. **MEDIUM — Requirement 9 (AppTheme reuse) not implemented.** Fixed:
+   added `lib/features/chat/theme/chat_theme.dart` (`buildAppCometChatColorPalette()`
+   + `ChatThemeScope`), mapping `AppTheme`'s palette onto CometChat UI
+   Kit's `CometChatColorPalette` theme extension, and wrapped every
+   `/chat/*` route in `router.dart` with `ChatThemeScope`. See
+   `COMETCHAT_SETUP.md` §8.
+
+**Re-verification after these fixes, run from this worktree's root:**
+
+- `flutter pub get` — **PASS**, no dependency changes (these fixes added
+  zero new packages).
+- `flutter analyze` — **PASS**. Full run: 518 issues, identical in count
+  to the pre-fix baseline; zero new issues from `lib/features/chat/` or
+  the touched lines in `lib/core/router.dart` (its handful of
+  `prefer_const_constructors` `info`-level hits are on the pre-existing
+  `errorBuilder`, not the lines changed by this iteration).
+- `flutter test` — **PASS**: 17 passed, 2 failed — same pre-existing,
+  unrelated failures as before (`test/widget_test.dart`'s default counter
+  smoke test; `test/auth_test.dart`'s `SplashScreen should build without
+  errors`, a pending-`Timer` assertion already present on `main`).
+- `flutter build apk --debug` with the same dummy credentials
+  (`COMETCHAT_APP_ID=test-app-id COMETCHAT_REGION=test-region
+  COMETCHAT_AUTH_KEY=test-auth-key`) — **PASS**:
+  `✓ Built build/app/outputs/flutter-apk/app-debug.apk`.
+
+No new manual-verification gap was introduced: the group-privacy fix and
+`joinedOnly` fix are both plain SDK-parameter changes verifiable the same
+way §5's existing checklist item 3 already calls for (added as checklist
+item 12 in `COMETCHAT_SETUP.md` §9); the theming fix has no server-side
+behavior to verify (it only affects which `ThemeExtension` is in scope for
+`Theme.of(context)` under `/chat/*` routes).

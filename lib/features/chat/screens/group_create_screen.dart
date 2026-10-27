@@ -54,8 +54,13 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
             ))
         .toList();
 
+    // CometChatGroupType.private — not public — so membership stays
+    // admin/creator-controlled: public groups allow any authenticated user
+    // to self-join a known GUID, and a kicked (not banned) member could
+    // simply rejoin, undermining the admin-controlled membership model
+    // required by Requirement 8.
     final result = await _chatService.createGroupWithMembers(
-      group: Group(guid: guid, name: name, type: CometChatGroupType.public),
+      group: Group(guid: guid, name: name, type: CometChatGroupType.private),
       initialMembers: members,
     );
 

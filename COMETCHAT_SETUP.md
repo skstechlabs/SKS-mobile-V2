@@ -222,6 +222,14 @@ this codebase).
   `CometChatMemberScope.admin`, `.moderator`, `.participant` (the group
   creator defaults to `admin`; new members added via
   `GroupCreateScreen`/`GroupInfoScreen` default to `participant`).
+- New groups are created as `CometChatGroupType.private` (not `.public`).
+  CometChat treats public groups as open-join — any authenticated user can
+  call `joinGroup` on a known GUID without being added, and a kicked (not
+  banned) member can simply rejoin — which would undermine this admin-
+  controlled membership model. `private` requires an admin/moderator to add
+  a member via `addMembersToGroup`; there is no self-join path. `groups_screen.dart`
+  also sets `joinedOnly: true` on its `GroupsRequestBuilder` so the "your
+  groups" list only ever shows groups the viewer has actually joined.
 - Promoting/demoting a member's scope, kicking, and banning are all done
   through the stock `CometChatGroupMembers` widget
   (`lib/features/chat/screens/group_info_screen.dart`) — its built-in
@@ -284,7 +292,27 @@ this codebase).
   or registration — `ChatService` only *reads* the already-public
   `pushSubscription.token`/`addObserver` API.
 
-## 8. Testing checklist (manual, two accounts)
+## 8. UI theming — reusing `AppTheme` in the CometChat UI Kit
+
+Requirement 9 requires CometChat screens to reuse `AppTheme` colors
+wherever the UI Kit's theming hooks allow it. Every stock CometChat UI Kit
+widget (`CometChatConversations`, `CometChatMessageList`,
+`CometChatMessageHeader`, `CometChatMessageComposer`, `CometChatUsers`,
+`CometChatGroups`, `CometChatGroupMembers`) reads its colors via
+`CometChatThemeHelper.getColorPalette(context)`, which resolves
+`Theme.of(context).extension<CometChatColorPalette>()` — a standard Flutter
+`ThemeExtension`.
+
+`lib/features/chat/theme/chat_theme.dart` maps `AppTheme`'s palette
+(primary/background/text/border/icon/button colors) onto a
+`CometChatColorPalette` instance, and `ChatThemeScope` is a small wrapper
+widget that merges it into the ambient `Theme`'s extensions. `router.dart`
+wraps every `/chat/*` route's screen with `ChatThemeScope`, so the mapping
+is applied once per route rather than per widget, and only for the chat
+subtree — it never modifies the app's global `MaterialApp.theme`, so no
+existing screen's `Theme.of(context)` output changes.
+
+## 9. Testing checklist (manual, two accounts)
 
 The automated test suite (`test/chat/`) covers the UID mapper and the
 login/logout error-swallowing behavior only — see `verification.md` for
@@ -319,3 +347,8 @@ pass (no real credentials were supplied):
     (see §5) and record the actual server response.
 11. Send a message to a backgrounded/killed test device (see §7) and
     record whether a system notification actually appears.
+12. As a user who is not a member of a given group, attempt to call
+    `CometChat.joinGroup`/open that group's GUID directly; confirm
+    CometChat rejects it server-side (the group is `private`, see §6) and
+    that `groups_screen.dart` never lists it in the first place
+    (`joinedOnly: true`).

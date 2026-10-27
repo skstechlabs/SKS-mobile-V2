@@ -1,0 +1,36 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "id": 1,
+      "severity": "HIGH",
+      "title": "createGroupWithMembers is not atomic; revision-3 fix silently swallows member-add failures",
+      "location": "design.md §6 (Group creation with scope assignment), §9 (error-handling table), §12 (edge cases), §18.2 finding 5",
+      "description": "The design claims CometChat.createGroupWithMembers eliminates the orphaned-group partial-failure window from the two-call (createGroup + addMembersToGroup) approach. Reading cometchat_sdk-5.0.5's actual implementation (lib/main/cometchat.dart:4267) shows createGroupWithMembers internally calls createGroup then addMembers inside a try/catch that only logs failures (Logger.error) and never surfaces them via onError; onSuccess(createdGroup) fires unconditionally regardless of whether member-add succeeded. This is a regression versus calling addMembersToGroup directly (which does propagate failures via onError with no internal try/catch) -- the new approach hides partial failures instead of removing them, contradicting the design's own claim of a 'single failure point' with a visible inline error.",
+      "fix": "Either (a) revert to createGroup + explicit addMembersToGroup with an explicit retry-on-failure UX for the narrow orphan-group window, or (b) keep createGroupWithMembers but verify the resulting member list against the intended selection afterward and surface a partial-failure error with a retry action if they don't match."
+    },
+    {
+      "id": 2,
+      "severity": "HIGH",
+      "title": "Global unread-badge refresh mechanism relies on UI-Kit-widget-scoped events that don't fire outside the chat feature",
+      "location": "design.md §4 (Unread counts), §8 (MainScaffold AppBar badge)",
+      "description": "§4 proposes refreshing ChatUnreadCountService via a 'CometChatMessageEventListener'/'CometChatConversationEvents' listener. CometChatMessageEventListener does not exist in either cometchat_sdk-5.0.5 or cometchat_chat_uikit-6.0.1 (checked both sources directly); the real SDK-level construct is CometChat.addMessageListener(id, MessageListener(...)) at cometchat_sdk's lib/main/cometchat.dart:77. CometChatConversationEvents does exist but is only emitted by the UI Kit's own widgets (e.g. CometChatConversations) when they process updates -- it is not driven by the SDK's WebSocket stream and never fires unless such a widget is mounted. The new badge is rendered in MainScaffold's AppBar, which wraps every bottom-nav tab (Home, Classes, Meditation, Songs, Events) -- none of which mount any CometChat widget. So the badge will not update live for a message arriving while the user is on any of those tabs, which is exactly the scenario AC #9 requires it to cover.",
+      "fix": "Register directly against the SDK-level stream in ChatService.init()/login(): CometChat.addMessageListener('chat_unread_count_listener', MessageListener(onTextMessageReceived: (m) => refresh(), onMediaMessageReceived: (m) => refresh(), onMessagesRead: (r) => refresh(), ...)), independent of any mounted widget's lifecycle; remove it in logout()."
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "Requirement 9's AppTheme reuse for CometChat UIKit screens has no concrete design",
+      "location": "requirements.md Functional Requirement 9; design.md §0, §2, §8",
+      "description": "Requirement 9 requires CometChat UIKit screens to use AppTheme colors/typography wherever CometChat UIKit theming hooks allow it. The design only applies AppTheme to the new (non-CometChat) AppBar icon and the custom chat_error_view.dart. CometChatTheme and CometChatThemeHelper (confirmed present in the installed cometchat_chat_uikit-6.0.1 at lib/shared_ui/src/theme/theme/) are never named or mapped to AppTheme tokens, leaving the actual theming mechanism for CometChatConversations/CometChatMessageList/etc. completely unspecified.",
+      "fix": "Add a subsection mapping AppTheme's color/typography tokens onto CometChatTheme via CometChatThemeHelper (applied once for the chat feature's route subtree or globally after CometChatUIKit.init), and explicitly document any visual aspects the UI Kit doesn't expose a hook for."
+    },
+    {
+      "severity": "NIT",
+      "title": "Fabricated version citation ('through 5.0.16') for cometchat_calls_sdk",
+      "location": "design.md §1.1 and §17 item 4",
+      "description": "The design states every published cometchat_calls_sdk version 'through 5.0.16' hardcodes minSdkVersion 26. pub.dev's package API shows the actual published range is 4.0.0 through 5.0.10; no 5.0.16 exists. The underlying conclusion (minSdk 26 is forced) remains correct and independently verified, but this specific supporting citation is invented, which undercuts the document's repeated claims of exhaustive, source-verified citation.",
+      "fix": "Replace 'through 5.0.16' with the actual verified range, e.g. 'every published 4.x/5.x version up to the current latest, 5.0.10'."
+    }
+  ],
+  "reviewDoc": "/Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/cometchat-messaging/.agents/tasks/cometchat-messaging/design-review.md"
+}

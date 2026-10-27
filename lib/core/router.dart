@@ -35,8 +35,16 @@ import '../features/chakras/chakra_detail_page.dart';
 import '../features/chakras/chakra_landing_page.dart';
 import '../features/video/youtube_player.dart';
 import '../features/onboarding/onboarding_screen.dart';
+import '../features/chat/screens/conversations_screen.dart';
+import '../features/chat/screens/new_chat_screen.dart';
+import '../features/chat/screens/groups_screen.dart';
+import '../features/chat/screens/group_create_screen.dart';
+import '../features/chat/screens/blocked_users_screen.dart';
+import '../features/chat/screens/chat_screen.dart';
+import '../features/chat/screens/group_info_screen.dart';
 import 'widgets/main_scaffold.dart';
 import 'theme/app_theme.dart';
+import 'package:cometchat_chat_uikit/cometchat_chat_uikit.dart' show User, Group;
 
 final GoRouter appRouter = GoRouter(
   initialLocation: '/splash',
@@ -197,6 +205,45 @@ final GoRouter appRouter = GoRouter(
           ),
         ),
       ],
+    ),
+    GoRoute(
+      path: '/chat',
+      builder: (context, state) => const ConversationsScreen(),
+      routes: [
+        GoRoute(
+          path: 'new',
+          builder: (context, state) => const NewChatScreen(),
+        ),
+        GoRoute(
+          path: 'groups',
+          builder: (context, state) => const GroupsScreen(),
+        ),
+        GoRoute(
+          path: 'groups/create',
+          builder: (context, state) => const GroupCreateScreen(),
+        ),
+        GoRoute(
+          path: 'blocked',
+          builder: (context, state) => const BlockedUsersScreen(),
+        ),
+      ],
+    ),
+    GoRoute(
+      path: '/chat/conversation',
+      builder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>?;
+        return ChatScreen(
+          user: extra?['user'] as User?,
+          group: extra?['group'] as Group?,
+        );
+      },
+    ),
+    GoRoute(
+      path: '/chat/group-info',
+      builder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>?;
+        return GroupInfoScreen(group: extra!['group'] as Group);
+      },
     ),
     GoRoute(
       path: '/onboarding',

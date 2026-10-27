@@ -107,6 +107,16 @@ dependencies:
   cupertino_icons: ^1.0.6
   youtube_player_iframe: ^5.2.0
 
+  # Chat (CometChat) — exact pins, see COMETCHAT_SETUP.md (repo root) for why
+  # these specific versions are required. cometchat_sdk MUST stay at 5.0.1
+  # (chat_uikit 6.0.1's own declared minimum): cometchat_sdk 5.0.2+ defines
+  # its own CardMessage class that collides with cometchat_chat_uikit
+  # 6.0.1's internal CardMessage (ambiguous export), which fails at kernel
+  # compile time (flutter test / flutter build) even though flutter pub get
+  # and flutter analyze do not catch it.
+  cometchat_sdk: 5.0.1
+  cometchat_chat_uikit: 6.0.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

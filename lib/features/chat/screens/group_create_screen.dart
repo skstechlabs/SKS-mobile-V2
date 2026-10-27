@@ -1,0 +1,174 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:uuid/uuid.dart';
+import 'package:cometchat_chat_uikit/cometchat_chat_uikit.dart';
+import '../../../core/theme/app_theme.dart';
+import '../services/chat_service.dart';
+
+/// Group creation form — name field + `CometChatUsers` multi-select for
+/// initial members.
+///
+/// Uses explicit `CometChat.createGroup` + `CometChat.addMembersToGroup`
+/// (via `ChatService.createGroupWithMembers`) with inline retry-on-partial-
+/// failure, not `CometChat.createGroupWithMembers` — that SDK method
+/// swallows member-add failures internally (confirmed by reading its
+/// source), giving the caller no way to detect or retry a partial failure.
+class GroupCreateScreen extends StatefulWidget {
+  const GroupCreateScreen({super.key});
+
+  @override
+  State<GroupCreateScreen> createState() => _GroupCreateScreenState();
+}
+
+class _GroupCreateScreenState extends State<GroupCreateScreen> {
+  final TextEditingController _nameController = TextEditingController();
+  final ChatService _chatService = ChatService();
+  List<User> _selectedUsers = [];
+  bool _creating = false;
+  String? _errorMessage;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _createGroup() async {
+    final name = _nameController.text.trim();
+    if (name.isEmpty) {
+      setState(() => _errorMessage = 'Group name is required.');
+      return;
+    }
+
+    setState(() {
+      _creating = true;
+      _errorMessage = null;
+    });
+
+    final guid = const Uuid().v4();
+    final members = _selectedUsers
+        .map((u) => GroupMember.fromUid(
+              scope: CometChatMemberScope.participant,
+              uid: u.uid,
+              name: u.name,
+            ))
+        .toList();
+
+    final result = await _chatService.createGroupWithMembers(
+      group: Group(guid: guid, name: name, type: CometChatGroupType.public),
+      initialMembers: members,
+    );
+
+    if (!mounted) return;
+
+    if (result.group == null) {
+      setState(() {
+        _creating = false;
+        _errorMessage = result.error?.message ?? 'Could not create the group. Please try again.';
+      });
+      return;
+    }
+
+    if (result.unaddedMembers.isNotEmpty) {
+      // Group was created but some members could not be added after retries.
+      // Surface this but still navigate — the user can retry from the
+      // group's own member-management screen (group_info_screen.dart).
+      setState(() => _creating = false);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+              'Group created, but ${result.unaddedMembers.length} member(s) could not be added. You can retry from the group\'s member list.'),
+          backgroundColor: AppTheme.primary,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      context.pushReplacement('/chat/conversation', extra: {'group': result.group});
+      return;
+    }
+
+    setState(() => _creating = false);
+    context.pushReplacement('/chat/conversation', extra: {'group': result.group});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppTheme.cream,
+      appBar: AppBar(
+        backgroundColor: AppTheme.cream,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: AppTheme.textPrimary),
+          onPressed: () => context.pop(),
+        ),
+        title: const Text('Create Group',
+            style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold)),
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: _nameController,
+                  decoration: InputDecoration(
+                    labelText: 'Group name',
+                    filled: true,
+                    fillColor: AppTheme.inputBg,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                if (_errorMessage != null) ...[
+                  const SizedBox(height: 8),
+                  Text(_errorMessage!, style: const TextStyle(color: Colors.red, fontSize: 13)),
+                ],
+                const SizedBox(height: 12),
+                Text('Add members (optional)',
+                    style: Theme.of(context).textTheme.bodyMedium),
+              ],
+            ),
+          ),
+          Expanded(
+            child: CometChatUsers(
+              selectionMode: SelectionMode.multiple,
+              onSelection: (selected, context) {
+                setState(() => _selectedUsers = selected ?? []);
+              },
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton(
+                  onPressed: _creating ? null : _createGroup,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.primary,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: _creating
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                        )
+                      : const Text('Create group',
+                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -6,6 +6,7 @@ import '../services/enhanced_audio_player_service.dart';
 import '../services/notification_storage_service.dart';
 import '../services/localization_service.dart';
 import '../services/onesignal_service.dart';
+import '../../features/chat/services/chat_unread_count_service.dart';
 import 'mini_audio_player.dart';
 import 'offline_banner.dart';
 
@@ -29,6 +30,7 @@ class _MainScaffoldState extends State<MainScaffold> {
   final NotificationStorageService _notificationService =
       NotificationStorageService();
   final OneSignalService _oneSignal = OneSignalService();
+  final ChatUnreadCountService _chatUnreadService = ChatUnreadCountService();
   int _unreadCount = 0;
   DateTime? _lastBackPressTime;
 
@@ -38,6 +40,10 @@ class _MainScaffoldState extends State<MainScaffold> {
     _audioService.initialize();
     _audioService.addListener(_onAudioStateChanged);
     _notificationService.addListener(_onNotificationsChanged);
+    // Additive — this listens to a separate, chat-specific counter from
+    // ChatUnreadCountService; it never touches _unreadCount (the existing
+    // bell-icon notification badge) below.
+    _chatUnreadService.addListener(_onChatUnreadChanged);
     _updateUnreadCount();
   }
 
@@ -45,7 +51,12 @@ class _MainScaffoldState extends State<MainScaffold> {
   void dispose() {
     _audioService.removeListener(_onAudioStateChanged);
     _notificationService.removeListener(_onNotificationsChanged);
+    _chatUnreadService.removeListener(_onChatUnreadChanged);
     super.dispose();
+  }
+
+  void _onChatUnreadChanged() {
+    if (mounted) setState(() {});
   }
 
   void _onAudioStateChanged() {
@@ -226,6 +237,59 @@ class _MainScaffoldState extends State<MainScaffold> {
                       child: Center(
                         child: Text(
                           _unreadCount > 9 ? '9+' : _unreadCount.toString(),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 7,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        // Chat icon — same tight circle, with its own unread badge
+        // (additive, kept separate from the bell icon's _unreadCount above).
+        GestureDetector(
+          onTap: () => context.push('/chat'),
+          child: Padding(
+            padding: const EdgeInsets.only(top: 6, bottom: 6),
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppTheme.tagBg,
+                    border: Border.all(color: AppTheme.tagBorder, width: 1.5),
+                  ),
+                  child: const Center(
+                    child: Icon(Icons.chat_bubble_outline,
+                        size: 22, color: AppTheme.primary),
+                  ),
+                ),
+                if (_chatUnreadService.unreadCount > 0)
+                  Positioned(
+                    right: -2,
+                    top: -2,
+                    child: Container(
+                      width: 14,
+                      height: 14,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFFF3B30),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: Text(
+                          _chatUnreadService.unreadCount > 9
+                              ? '9+'
+                              : _chatUnreadService.unreadCount.toString(),
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 7,

@@ -20,6 +20,7 @@ import 'core/providers/audio_provider.dart';
 import 'core/constants/app_env.dart';
 import 'core/utils/environment_checker.dart';
 import 'features/auth/auth_state.dart';
+import 'features/chat/services/chat_service.dart';
 import 'core/services/connectivity_service.dart';
 import 'core/services/asset_cache_service.dart';
 import 'firebase_options.dart';
@@ -184,6 +185,15 @@ Future<void> _runInitialization() async {
         appRouter.push('/notifications/$id');
       };
     });
+  }
+
+  // ── 12b. CometChat ────────────────────────────────────────────────────────
+  // No firebaseOk guard here (unlike OneSignal's step 12): CometChatUIKit.init
+  // only needs the three static AppEnv credentials, not a Firebase-derived
+  // value — the Firebase-derived login call happens later, at the three
+  // ChatService.login() call sites, each already gated on a signed-in user.
+  if (!kIsWeb) {
+    await _safe('CometChat', () => ChatService().init());
   }
 
   // ── 13. Flutter error handler ─────────────────────────────────────────────

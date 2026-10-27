@@ -19,4 +19,10 @@ class AppEnv {
   static const String apiBaseUrl     = String.fromEnvironment('API_BASE_URL');
   static const String googleClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
   static const String oneSignalAppId = String.fromEnvironment('ONESIGNAL_APP_ID');
+
+  // CometChat — see COMETCHAT_SETUP.md at the repo root for how to obtain
+  // these from the CometChat dashboard and pass them via --dart-define.
+  static const String cometChatAppId   = String.fromEnvironment('COMETCHAT_APP_ID');
+  static const String cometChatRegion  = String.fromEnvironment('COMETCHAT_REGION');
+  static const String cometChatAuthKey = String.fromEnvironment('COMETCHAT_AUTH_KEY');
 }

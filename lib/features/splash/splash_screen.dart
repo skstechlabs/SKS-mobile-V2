@@ -14,6 +14,7 @@ import '../auth/auth_state.dart';
 import '../auth/user_model.dart';
 import '../../core/services/image_preloader_service.dart';
 import '../../core/services/asset_cache_service.dart';
+import '../chat/services/chat_service.dart';
 import 'dart:developer' as developer;
 
 class SplashScreen extends StatefulWidget {
@@ -181,6 +182,12 @@ class _SplashScreenState extends State<SplashScreen>
       } catch (e) {
         developer.log('⚠️ OneSignal re-link failed: $e');
       }
+      try {
+        await ChatService().login(user.uid);
+        developer.log('✅ ChatService re-linked for cached user ${user.uid}');
+      } catch (e) {
+        developer.log('⚠️ ChatService login (cached restore) failed: $e');
+      }
     }
 
     String destination;
@@ -344,6 +351,11 @@ class _SplashScreenState extends State<SplashScreen>
           }
         } catch (e) {
           developer.log('⚠️ OneSignal login failed: $e');
+        }
+        try {
+          await ChatService().login(user.uid);
+        } catch (e) {
+          developer.log('⚠️ ChatService login (silent Google restore) failed: $e');
         }
       }
 

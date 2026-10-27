@@ -1,0 +1,120 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:cometchat_chat_uikit/cometchat_chat_uikit.dart';
+import '../../../core/theme/app_theme.dart';
+import '../widgets/chat_error_view.dart';
+
+/// Self-service block/unblock list (Requirement 8's "any authorized actor
+/// can block/unblock a CometChat user"). Not a UI Kit widget — no ready-made
+/// "blocked users" screen ships with the UI Kit — built directly on
+/// `BlockedUsersRequest`/`CometChat.unblockUser`.
+///
+/// Reachable only from inside the chat feature (conversations overflow
+/// menu), per the design doc's file-scope reconciliation — not from
+/// `profile_screen.dart`.
+class BlockedUsersScreen extends StatefulWidget {
+  const BlockedUsersScreen({super.key});
+
+  @override
+  State<BlockedUsersScreen> createState() => _BlockedUsersScreenState();
+}
+
+class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
+  List<User> _blockedUsers = [];
+  bool _loading = true;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _errorMessage = null;
+    });
+    final request = BlockedUsersRequestBuilder().setLimit(100).build();
+    await request.fetchNext(
+      onSuccess: (users) {
+        if (!mounted) return;
+        setState(() {
+          _blockedUsers = users;
+          _loading = false;
+        });
+      },
+      onError: (e) {
+        if (!mounted) return;
+        setState(() {
+          _errorMessage = e.message ?? 'Could not load blocked users.';
+          _loading = false;
+        });
+      },
+    );
+  }
+
+  Future<void> _unblock(User user) async {
+    await CometChat.unblockUser(
+      [user.uid],
+      onSuccess: (_) {
+        if (!mounted) return;
+        setState(() => _blockedUsers.removeWhere((u) => u.uid == user.uid));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${user.name} unblocked'),
+            backgroundColor: AppTheme.primary,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      },
+      onError: (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not unblock ${user.name}: ${e.message ?? e.code}'),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppTheme.cream,
+      appBar: AppBar(
+        backgroundColor: AppTheme.cream,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: AppTheme.textPrimary),
+          onPressed: () => context.pop(),
+        ),
+        title: const Text('Blocked Users',
+            style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold)),
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator(color: AppTheme.primary))
+          : _errorMessage != null
+              ? ChatErrorView(message: _errorMessage!, onRetry: _load)
+              : _blockedUsers.isEmpty
+                  ? const Center(child: Text('No blocked users.'))
+                  : ListView.builder(
+                      itemCount: _blockedUsers.length,
+                      itemBuilder: (context, index) {
+                        final user = _blockedUsers[index];
+                        return ListTile(
+                          title: Text(user.name),
+                          subtitle: Text(user.uid),
+                          trailing: TextButton(
+                            onPressed: () => _unblock(user),
+                            child: const Text('Unblock'),
+                          ),
+                        );
+                      },
+                    ),
+    );
+  }
+}

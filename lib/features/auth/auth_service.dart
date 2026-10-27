@@ -5,6 +5,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import '../../../core/constants/app_env.dart';
 import '../../../core/services/onesignal_service.dart';
 import '../../../firebase_options.dart';
+import '../chat/services/chat_service.dart';
 
 /// AuthService — Google Sign-In using google_sign_in 7.x API.
 ///
@@ -377,6 +378,11 @@ class AuthService {
     try {
       await OneSignalService().removeExternalUserId();
     } catch (_) {}
+    try {
+      await ChatService().logout();
+    } catch (e) {
+      debugPrint('⚠️ ChatService logout error: $e');
+    }
     try {
       if (_initialized) {
         await GoogleSignIn.instance.signOut();

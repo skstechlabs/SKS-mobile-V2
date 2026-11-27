@@ -437,16 +437,100 @@ class ApiService {
   // ── 1b. POST /api/auth/login/phone ────────────────────────────────────────
   // MSG91 OTP: sends the MSG91 access_token — no Firebase token needed.
   // Backend verifies with MSG91 and creates/returns the user.
-  Future<Map<String, dynamic>> loginWithPhone(String msg91AccessToken) async {
+  // device_id is a stable UUID stored in secure storage per device.
+  Future<Map<String, dynamic>> loginWithPhone(
+    String msg91AccessToken, {
+    String? deviceId,
+    String? devicePlatform,
+    String? deviceModel,
+    String? appVersion,
+  }) async {
     try {
+      final storage = SecureStorageService();
+      storage.initialize();
+      String effectiveDeviceId = deviceId ?? await storage.getDeviceId() ?? '';
+      if (effectiveDeviceId.isEmpty) {
+        effectiveDeviceId = DateTime.now().millisecondsSinceEpoch.toString();
+        await storage.saveDeviceId(effectiveDeviceId);
+      }
+
       final response = await _client.post(
         '/api/auth/login/phone',
-        data: {'access_token': msg91AccessToken},
+        data: {
+          'access_token':    msg91AccessToken,
+          'device_id':       effectiveDeviceId,
+          if (devicePlatform != null) 'device_platform': devicePlatform,
+          if (deviceModel    != null) 'device_model':    deviceModel,
+          if (appVersion     != null) 'app_version':     appVersion,
+        },
       );
       final data = response.data as Map<String, dynamic>;
-      // Persist the JWT token pair — phone users have no Firebase token, so
-      // _getIdToken() will use this JWT for all subsequent authenticated calls.
-      await _saveTokenPairFromResponse(data);
+      if (data['success'] == true) {
+        final sessionToken = data['sessionToken'] as String? ?? data['accessToken'] as String? ?? '';
+        if (sessionToken.isNotEmpty) {
+          storage.initialize();
+          await storage.saveTokenPair(
+            accessToken:  sessionToken,
+            refreshToken: sessionToken,
+            expiresIn:    0,
+          );
+          final backendDeviceId = data['deviceId'] as String?;
+          if (backendDeviceId != null && backendDeviceId.isNotEmpty) {
+            await storage.saveDeviceId(backendDeviceId);
+          }
+        }
+      }
+      return data;
+    } on DioException catch (e) {
+      return _handleError(e);
+    }
+  }
+
+  // ── 1b-alt. POST /api/auth/login/phone with mobile directly ───────────────
+  // Used after /api/otp/verify-code confirms the OTP is correct.
+  // Sends mobile number directly — backend skips MSG91 widget verification.
+  Future<Map<String, dynamic>> loginWithPhoneMobile({
+    required String mobile,
+    String? deviceId,
+    String? devicePlatform,
+    String? deviceModel,
+    String? appVersion,
+  }) async {
+    try {
+      final storage = SecureStorageService();
+      storage.initialize();
+      String effectiveDeviceId = deviceId ?? await storage.getDeviceId() ?? '';
+      if (effectiveDeviceId.isEmpty) {
+        effectiveDeviceId = DateTime.now().millisecondsSinceEpoch.toString();
+        await storage.saveDeviceId(effectiveDeviceId);
+      }
+
+      final response = await _client.post(
+        '/api/auth/login/phone',
+        data: {
+          'mobile':          mobile,         // ← direct mobile, skips MSG91 widget verify
+          'device_id':       effectiveDeviceId,
+          if (devicePlatform != null) 'device_platform': devicePlatform,
+          if (deviceModel    != null) 'device_model':    deviceModel,
+          if (appVersion     != null) 'app_version':     appVersion,
+        },
+      );
+      final data = response.data as Map<String, dynamic>;
+      if (data['success'] == true) {
+        final sessionToken = data['sessionToken'] as String? ?? data['accessToken'] as String? ?? '';
+        if (sessionToken.isNotEmpty) {
+          storage.initialize();
+          await storage.saveTokenPair(
+            accessToken:  sessionToken,
+            refreshToken: sessionToken,
+            expiresIn:    0,
+          );
+          final backendDeviceId = data['deviceId'] as String?;
+          if (backendDeviceId != null && backendDeviceId.isNotEmpty) {
+            await storage.saveDeviceId(backendDeviceId);
+          }
+        }
+      }
       return data;
     } on DioException catch (e) {
       return _handleError(e);
@@ -1576,7 +1660,50 @@ class ApiService {
     }
   }
 
-  // ── 32. POST /api/otp/verify - Verify MSG91 access token ──────────────────
+  // ── 32. POST /api/otp/send — Send OTP to mobile number ────────────────────
+  Future<Map<String, dynamic>> sendOtp(String mobile) async {
+    try {
+      final response = await _client.post(
+        '/api/otp/send',
+        data: {'mobile': mobile},
+      );
+      return response.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      return _handleError(e);
+    }
+  }
+
+  // ── 33. POST /api/otp/resend — Resend OTP ──────────────────────────────────
+  Future<Map<String, dynamic>> resendOtp(String mobile, {String retryType = 'text'}) async {
+    try {
+      final response = await _client.post(
+        '/api/otp/resend',
+        data: {'mobile': mobile, 'retry_type': retryType},
+      );
+      return response.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      return _handleError(e);
+    }
+  }
+
+  // ── 34. POST /api/otp/verify-code — Verify OTP code entered by user ────────
+  // Sends mobile + otp to backend which verifies with MSG91 and returns access_token
+  Future<Map<String, dynamic>> verifyOtpCode({
+    required String mobile,
+    required String otp,
+  }) async {
+    try {
+      final response = await _client.post(
+        '/api/otp/verify-code',
+        data: {'mobile': mobile, 'otp': otp},
+      );
+      return response.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      return _handleError(e);
+    }
+  }
+
+  // ── 34. POST /api/otp/verify - Verify MSG91 access token ──────────────────
   // Called after the MSG91 OTP widget returns an access_token.
   // Backend verifies with MSG91 and returns { success, mobile }.
   Future<Map<String, dynamic>> verifyMsg91Token(String accessToken) async {

@@ -108,7 +108,12 @@ class _EnhancedProfileSetupScreenState
           _selectedReferral = d['how_did_you_know'] as String?;
           _referrerNameCtrl.text = d['referrer_name'] as String? ?? '';
           _referrerMobileCtrl.text = d['referrer_mobile'] as String? ?? '';
-          if (d['date_of_birth'] != null) {
+
+          // Age — use direct age field first, fall back to calculating from DOB
+          final ageVal = d['age'];
+          if (ageVal != null && ageVal != 0) {
+            _ageCtrl.text = ageVal.toString();
+          } else if (d['date_of_birth'] != null) {
             try {
               final dob = DateTime.parse(d['date_of_birth'] as String);
               _ageCtrl.text = (DateTime.now().year - dob.year).toString();

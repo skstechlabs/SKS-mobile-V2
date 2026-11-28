@@ -846,37 +846,64 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (_isRunning || _seconds > 0 || _targetSeconds > 0) ...[
-                            _buildImgBtn('assets/images/icons/stop-icon.png',
-                                _isRunning ? _stopTimer : _resetTimer, size: small),
+                            _buildRoundBtn(
+                              Icons.stop_rounded,
+                              _isRunning ? _stopTimer : _resetTimer,
+                              bg: Colors.white,
+                              iconColor: AppTheme.saffron,
+                              size: small,
+                            ),
                             SizedBox(width: screenW * 0.04),
                           ],
-                          _buildImgBtn(
+                          _buildRoundBtn(
                             _isRunning
-                                ? 'assets/images/icons/pause-icon.png'
-                                : 'assets/images/icons/play-icon.png',
+                                ? Icons.pause_rounded
+                                : Icons.play_arrow_rounded,
                             _soundsLoading && !_isRunning
                                 ? () {}
                                 : (_isRunning ? _pauseTimer : _startTimer),
+                            bg: AppTheme.saffron,
+                            iconColor: Colors.white,
                             size: large,
                           ),
                           if (!_isRunning && _seconds == 0) ...[
                             SizedBox(width: screenW * 0.04),
-                            _buildImgBtn('assets/images/icons/timer-icon.png',
-                                _showDurationPicker, size: small),
+                            _buildRoundBtn(
+                              Icons.timer_outlined,
+                              _showDurationPicker,
+                              bg: Colors.white,
+                              iconColor: AppTheme.saffron,
+                              size: small,
+                            ),
                           ],
                         ],
                       )
                     : Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          _buildImgBtn('assets/images/icons/timer-icon.png',
-                              _showDurationPicker, size: small),
+                          _buildRoundBtn(
+                            Icons.timer_outlined,
+                            _showDurationPicker,
+                            bg: Colors.white,
+                            iconColor: AppTheme.saffron,
+                            size: small,
+                          ),
                           SizedBox(width: screenW * 0.06),
-                          _buildImgBtn('assets/images/icons/play-icon.png',
-                              _soundsLoading ? () {} : _startTimer, size: large),
+                          _buildRoundBtn(
+                            Icons.play_arrow_rounded,
+                            _soundsLoading ? () {} : _startTimer,
+                            bg: AppTheme.saffron,
+                            iconColor: Colors.white,
+                            size: large,
+                          ),
                           SizedBox(width: screenW * 0.06),
-                          _buildImgBtn('assets/images/icons/stats-icon.png',
-                              () => context.push('/meditation/history'), size: small),
+                          _buildRoundBtn(
+                            Icons.bar_chart_rounded,
+                            () => context.push('/meditation/history'),
+                            bg: Colors.white,
+                            iconColor: AppTheme.saffron,
+                            size: small,
+                          ),
                         ],
                       );
 
@@ -907,32 +934,21 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
     );
   }
 
-  /// Bare image button — no background circle, just the icon.
-  Widget _buildImgBtn(String iconPath, VoidCallback onTap, {double size = 80.0}) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Image.asset(
-        iconPath,
-        width: size,
-        height: size,
-        fit: BoxFit.contain,
-      ),
-    );
-  }
-
+  /// Standard Material-icon circle button — matches the look of the
+  /// play/pause controls used in the Sivoham audio player (now_playing_screen
+  /// / mini_audio_player): solid circle, soft shadow, themed colors.
   Widget _buildRoundBtn(IconData icon, VoidCallback onTap,
-      {required Color bg, required Color iconColor}) {
+      {required Color bg, required Color iconColor, double size = 52}) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 52, height: 52,
+        width: size, height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle, color: bg,
           border: Border.all(color: AppTheme.softGray),
           boxShadow: [AppTheme.softShadow],
         ),
-        child: Icon(icon, size: 24, color: iconColor),
+        child: Icon(icon, size: size * 0.46, color: iconColor),
       ),
     );
   }

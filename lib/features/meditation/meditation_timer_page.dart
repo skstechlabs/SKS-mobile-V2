@@ -775,35 +775,36 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Timer display
+              // Timer display — compact, proportional to screen width,
+              // clamped so it never balloons on tablets or shrinks away
+              // on tiny phones.
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      _isRunning || _seconds > 0
-                          ? _formatDuration(_seconds)
-                          : _targetSeconds > 0
-                              ? _formatDuration(_targetSeconds)
-                              : _formatDuration(0),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: isSmall ? 52 : 64,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                        letterSpacing: 4,
-                        shadows: const [
-                          Shadow(color: Colors.black54, blurRadius: 12),
-                        ],
-                      ),
+                child: Builder(builder: (context) {
+                  final screenW = MediaQuery.of(context).size.width;
+                  final timerFontSize =
+                      (screenW * 0.11).clamp(30.0, 42.0).toDouble();
+                  return Text(
+                    _isRunning || _seconds > 0
+                        ? _formatDuration(_seconds)
+                        : _targetSeconds > 0
+                            ? _formatDuration(_targetSeconds)
+                            : _formatDuration(0),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: timerFontSize,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      letterSpacing: 2,
+                      shadows: const [
+                        Shadow(color: Colors.black54, blurRadius: 10),
+                      ],
                     ),
-
-                  ],
-                ),
+                  );
+                }),
               ),
 
-              const SizedBox(height: 12),
+              const SizedBox(height: 6),
 
               // Footer — buttons
               _buildFooterPanel(isSmall, isTimerView: true),
@@ -827,19 +828,21 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(24, 0, 24, isSmall ? 16 : 24),
+          padding: EdgeInsets.fromLTRB(24, 0, 24, isSmall ? 10 : 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
 
               // ── Icon buttons row — light pill background ──────────────
               Builder(builder: (context) {
                 final screenW = MediaQuery.of(context).size.width;
-                // Icons sized as % of screen width — always fits, never overflows
-                final large = screenW * 0.22; // ~80px on 360px screen
-                final small = screenW * 0.16; // ~58px on 360px screen
+                // Icons sized as % of screen width, clamped so they stay
+                // compact (close to the audio player's control sizes) on
+                // small phones and don't balloon on tablets.
+                final large = (screenW * 0.19).clamp(60.0, 76.0).toDouble();
+                final small = (screenW * 0.135).clamp(44.0, 56.0).toDouble();
 
                 final iconRow = isTimerView
                     ? Row(
@@ -862,8 +865,8 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                             _soundsLoading && !_isRunning
                                 ? () {}
                                 : (_isRunning ? _pauseTimer : _startTimer),
-                            bg: AppTheme.saffron,
-                            iconColor: Colors.white,
+                            bg: Colors.white,
+                            iconColor: AppTheme.saffron,
                             size: large,
                           ),
                           if (!_isRunning && _seconds == 0) ...[
@@ -892,8 +895,8 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                           _buildRoundBtn(
                             Icons.play_arrow_rounded,
                             _soundsLoading ? () {} : _startTimer,
-                            bg: AppTheme.saffron,
-                            iconColor: Colors.white,
+                            bg: Colors.white,
+                            iconColor: AppTheme.saffron,
                             size: large,
                           ),
                           SizedBox(width: screenW * 0.06),
@@ -909,7 +912,7 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
 
                 return Container(
                   padding: EdgeInsets.symmetric(
-                      horizontal: screenW * 0.06, vertical: 10),
+                      horizontal: screenW * 0.05, vertical: isSmall ? 6 : 8),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.70),
                     borderRadius: BorderRadius.circular(40),
@@ -921,7 +924,7 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
               }),
 
               if (_soundsLoading) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 const SizedBox(
                   width: 18, height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
@@ -935,8 +938,9 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
   }
 
   /// Standard Material-icon circle button — matches the look of the
-  /// play/pause controls used in the Sivoham audio player (now_playing_screen
-  /// / mini_audio_player): solid circle, soft shadow, themed colors.
+  /// play/pause control on the Sivoham audio player's now-playing screen:
+  /// a plain solid circle with a soft drop shadow (no border), sized and
+  /// shadowed proportionally so it scales cleanly on any screen.
   Widget _buildRoundBtn(IconData icon, VoidCallback onTap,
       {required Color bg, required Color iconColor, double size = 52}) {
     return GestureDetector(
@@ -944,11 +948,17 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
       child: Container(
         width: size, height: size,
         decoration: BoxDecoration(
-          shape: BoxShape.circle, color: bg,
-          border: Border.all(color: AppTheme.softGray),
-          boxShadow: [AppTheme.softShadow],
+          shape: BoxShape.circle,
+          color: bg,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.18),
+              blurRadius: size * 0.22,
+              offset: Offset(0, size * 0.08),
+            ),
+          ],
         ),
-        child: Icon(icon, size: size * 0.46, color: iconColor),
+        child: Icon(icon, size: size * 0.5, color: iconColor),
       ),
     );
   }

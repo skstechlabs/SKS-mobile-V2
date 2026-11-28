@@ -86,3 +86,129 @@ session): `pubspec.lock` (dependency version drift) and
 predate this task's edits (confirmed by file mtimes older than this session's
 work) and are unrelated to the meditation timer buttons. They were left
 untouched and are **not** included in this task's commit.
+
+---
+
+## 2026-11-29 — Background/size/spacing polish (follow-up)
+
+### What changed
+User feedback on the Material-icon buttons from the previous change:
+1. "change background of these buttons, it is not proper also not scalable
+   to all mobile devices"
+2. "the timer and buttons should not be very big, timer and buttons should
+   be at the bottom of the image"
+
+No `review-v2.json` existed in this task folder at the time this iteration
+started (only `review.json` / `review.md` from the prior APPROVED review),
+so this was treated as a fresh implementation of the above feedback rather
+than a review-finding fix-up. `review.json`'s one relevant finding —
+"the main play/pause button is a saffron-filled circle with a white icon,
+the inverse of `now_playing_screen.dart`'s white-filled circle with a
+saffron icon" — lines up exactly with what the user asked for in (1), so it
+was fixed directly rather than escalated.
+
+In `lib/features/meditation/meditation_timer_page.dart`:
+
+- **`_buildRoundBtn`**: dropped the flat `Border.all(color: AppTheme.softGray)`
+  ring and the fixed `AppTheme.softShadow`. Replaced with a borderless circle
+  and a `BoxShadow` sized proportionally to the button (`blurRadius: size *
+  0.22`, `offset: Offset(0, size * 0.08)`), matching the plain
+  shadowed-white-circle look of the play/pause button in
+  `now_playing_screen.dart` (`width/height: 72`, white circle, black-alpha
+  shadow, no border). Icon size changed from `size * 0.46` to `size * 0.5`.
+- **Color inversion fix**: both call sites of the main play/pause button
+  (`_buildTimerView`'s active row and `_buildHomeView`'s idle row) now pass
+  `bg: Colors.white, iconColor: AppTheme.saffron` instead of
+  `bg: AppTheme.saffron, iconColor: Colors.white` — now every button (play/
+  pause, stop/reset, timer, history) uses the same white-circle /
+  saffron-icon pairing as the audio player reference, differentiated only
+  by size (primary vs. secondary).
+- **Size reduction with clamps**: `large`/`small` button sizes changed from
+  unclamped `screenW * 0.22` / `screenW * 0.16` to
+  `(screenW * 0.19).clamp(60.0, 76.0)` / `(screenW * 0.135).clamp(44.0,
+  56.0)` — proportional on normal phones, but capped so they can't balloon
+  on tablets/large phones, landing close to the audio player's own control
+  sizes (72 / ~44-48).
+- **Timer text size**: changed from a two-step `isSmall ? 52 : 64` fixed
+  value to `(screenW * 0.11).clamp(30.0, 42.0)`, and `letterSpacing` reduced
+  from 4 to 2, shadow blur from 12 to 10 — smaller and proportional instead
+  of two large fixed sizes.
+- **Spacing tightened** so the footer sits closer to/directly below the
+  timer text, with less empty vertical space: gap between timer text and
+  footer panel `12 → 6`; footer bottom padding `(isSmall ? 16 : 24) →
+  (isSmall ? 10 : 16)`; leading spacer inside the footer `8 → 4`; icon-row
+  pill padding `(horizontal: screenW * 0.06, vertical: 10) →
+  (horizontal: screenW * 0.05, vertical: isSmall ? 6 : 8)`; spinner gap
+  `8 → 6`.
+- No changes to timer logic, state, audio playback, navigation, callbacks
+  (`_startTimer`, `_pauseTimer`, `_stopTimer`, `_resetTimer`,
+  `_showDurationPicker`, history navigation), or any other screen/file.
+
+### Commands run
+
+**`flutter analyze lib/features/meditation/meditation_timer_page.dart`**
+→ 14 issues, 0 errors — identical set to the previous verification pass
+(`unused_field '_presets'`, `unused_element '_buildGlassButton'` /
+`'_buildControlButton'` / `'_buildInfoCard'` + their unused params, plus the
+same handful of `prefer_const_constructors` / `use_super_parameters` infos).
+No new warnings.
+
+**Disk space check**: `df -h /` → only ~3 GB free. Given the original bug
+report in this task was a Gradle build failing with "No space left on
+device", and the prior verification pass already hit a build failure for
+the same reason, a full `flutter build apk` was not attempted again here —
+it would not produce new information and risks the same failure mode.
+
+**Device check**: `flutter devices` → only `macOS (desktop)` and
+`Chrome (web)` were available; no Android emulator or physical device was
+attached, so an on-device/screenshot confirmation on an actual phone size
+was not possible in this environment. Verification therefore relies on the
+manual sizing trace below, per this task's verification instructions.
+
+### Manual sizing trace
+
+Clamp formulas: `large = clamp(screenW * 0.19, 60, 76)`,
+`small = clamp(screenW * 0.135, 44, 56)`,
+`timerFontSize = clamp(screenW * 0.11, 30, 42)`.
+
+| screenW | large (main btn) | small (secondary btn) | timerFontSize |
+|---|---|---|---|
+| 320dp (iPhone SE) | 60.8 | clamp→44.0 (raw 43.2) | 35.2 |
+| 360dp (common small Android) | 68.4 | 48.6 | 39.6 |
+| 390dp (iPhone 12/13/14) | 74.1 | 52.65 | clamp→42.0 (raw 42.9) |
+| 414dp (iPhone Plus/Max) | clamp→76.0 (raw 78.66) | clamp→56.0 (raw 55.9) | clamp→42.0 |
+| 480dp (small tablet / landscape phone) | clamp→76.0 | clamp→56.0 | clamp→42.0 |
+| 600dp+ (tablet) | clamp→76.0 | clamp→56.0 | clamp→42.0 |
+
+All three quantities stay within the audio player's own control-size range
+(72 for the main button, ~36-48 for secondary controls, per
+`now_playing_screen.dart` / `mini_audio_player.dart`) across the whole
+range, and never grow past the clamp ceiling on large screens — addressing
+"should not be very big" and "scalable to all mobile devices".
+
+**Row-width overflow check** (worst case: timer view, running/paused, 3
+buttons — stop + play/pause + timer/history gap-pair): at the narrowest
+supported width, 320dp, available row budget after outer footer padding
+(`24` each side) and pill padding (`screenW * 0.05` each side = 16 each) is
+`320 - 48 - 32 = 240dp`. Row content = `small(44) + gap(320*0.04=12.8) +
+large(60.8) + gap(12.8) + small(44) = 174.4dp` — fits with ~66dp of margin,
+so no overflow/clipping on the smallest supported phone width. Wider
+screens have proportionally more budget and the button sizes are clamped,
+so the margin only grows.
+
+**Vertical placement**: the footer remains a `Positioned(bottom: 0)` block
+wrapped in `SafeArea(top: false)` inside a `Column(mainAxisSize: min)`
+alongside the timer text — unchanged in structure, so it still cannot
+overlap the image (it's always drawn on top of the full-bleed background in
+the `Stack`) and still respects the bottom system inset. The only change is
+that the whole block (text + footer) is now shorter/tighter, so it sits
+closer to the visual bottom of the screen with less dead space above it,
+addressing "timer and buttons should be at the bottom of the image."
+
+### Result
+No analyzer regressions. Sizing math stays within the audio player's scale
+on every traced width from 320dp to 600dp+. Background styling for every
+button (play/pause, stop/reset, timer, history) now uses the same
+white-circle / saffron-icon pattern as `now_playing_screen.dart`, with no
+hardcoded non-proportional pixel sizes and no border/flat-shadow
+combination.

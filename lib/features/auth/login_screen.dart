@@ -221,7 +221,7 @@ class _LoginScreenState extends State<LoginScreen>
     // CometChat — mirrors the OneSignal registration above. A CometChat
     // login failure must never block navigation to home (Requirement 2).
     try {
-      await ChatService().login(user.uid);
+      await ChatService().login(user.uid, displayName: user.name);
       debugPrint('✅ ChatService.login(${user.uid}) called');
     } catch (e) {
       debugPrint('❌ CometChat login failed (non-fatal): $e');

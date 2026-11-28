@@ -27,6 +27,13 @@ class GroupInfoScreen extends StatelessWidget {
         ),
         title: Text(group.name,
             style: const TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold)),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.person_add_alt_1_outlined, color: AppTheme.textPrimary),
+            tooltip: 'Add members',
+            onPressed: () => context.push('/chat/group-info/add-members', extra: {'group': group}),
+          ),
+        ],
       ),
       body: CometChatGroupMembers(group: group),
     );

@@ -12,13 +12,25 @@ class _ThrowingGateway implements CometChatGateway {
   bool throwOnInit;
   bool throwOnLogin;
   bool throwOnLogout;
+  bool throwOnCreateUser;
   bool initSucceeds;
+  bool createUserSucceeds;
+  // Error code returned by login(). Defaults to a generic code so existing
+  // tests don't accidentally exercise the auto-provision-on-UID-not-found
+  // path below — only tests that explicitly set this to
+  // 'ERR_UID_NOT_FOUND' do.
+  String loginErrorCode;
+  int loginCallCount = 0;
+  int createUserCallCount = 0;
 
   _ThrowingGateway({
     this.throwOnInit = false,
     this.throwOnLogin = false,
     this.throwOnLogout = false,
+    this.throwOnCreateUser = false,
     this.initSucceeds = true,
+    this.createUserSucceeds = true,
+    this.loginErrorCode = 'ERR',
   });
 
   @override
@@ -41,8 +53,31 @@ class _ThrowingGateway implements CometChatGateway {
     required void Function(User) onSuccess,
     required void Function(CometChatException) onError,
   }) async {
+    loginCallCount++;
     if (throwOnLogin) throw Exception('simulated login failure');
-    onError(CometChatException('ERR', 'simulated', 'simulated login error'));
+    // Second attempt (after ChatService provisions the user) succeeds,
+    // simulating a real UID-not-found-then-created-then-logged-in flow.
+    if (loginErrorCode == 'ERR_UID_NOT_FOUND' && loginCallCount > 1) {
+      onSuccess(User(uid: uid, name: uid));
+      return;
+    }
+    onError(CometChatException(loginErrorCode, 'simulated', 'simulated login error'));
+  }
+
+  @override
+  Future<void> createUser({
+    required User user,
+    required String authKey,
+    required void Function(User) onSuccess,
+    required void Function(CometChatException) onError,
+  }) async {
+    createUserCallCount++;
+    if (throwOnCreateUser) throw Exception('simulated createUser failure');
+    if (createUserSucceeds) {
+      onSuccess(user);
+    } else {
+      onError(CometChatException('ERR_UID_ALREADY_EXISTS', 'simulated', 'simulated create error'));
+    }
   }
 
   @override
@@ -88,6 +123,67 @@ void main() {
 
       final result = await service.login('');
       expect(result, isFalse);
+    });
+
+    test('login() auto-provisions and retries once on ERR_UID_NOT_FOUND, then succeeds', () async {
+      final service = ChatService();
+      final gateway = _ThrowingGateway(loginErrorCode: 'ERR_UID_NOT_FOUND');
+      service.gateway = gateway;
+      await service.init();
+
+      final result = await service.login('some-firebase-uid', displayName: 'Jane Doe');
+
+      expect(result, isTrue);
+      expect(gateway.createUserCallCount, 1);
+      expect(gateway.loginCallCount, 2);
+    });
+
+    test('login() returns false if createUser genuinely fails after ERR_UID_NOT_FOUND', () async {
+      final service = ChatService();
+      final gateway = _ThrowingGateway(
+        loginErrorCode: 'ERR_UID_NOT_FOUND',
+        throwOnCreateUser: true,
+      );
+      service.gateway = gateway;
+      await service.init();
+
+      final result = await service.login('some-firebase-uid');
+
+      expect(result, isFalse);
+      expect(gateway.createUserCallCount, 1); // attempted, then threw
+      expect(gateway.loginCallCount, 1); // never retried — provision failed
+    });
+
+    test('login() treats createUser "already exists" as success and retries once', () async {
+      final service = ChatService();
+      final gateway = _ThrowingGateway(
+        loginErrorCode: 'ERR_UID_NOT_FOUND',
+        createUserSucceeds: false, // onError fires with ERR_UID_ALREADY_EXISTS
+      );
+      service.gateway = gateway;
+      await service.init();
+
+      final result = await service.login('some-firebase-uid');
+
+      // "Already exists" is treated as a successful provision, so the retry
+      // proceeds and the gateway's second login call succeeds.
+      expect(result, isTrue);
+      expect(gateway.createUserCallCount, 1);
+      expect(gateway.loginCallCount, 2);
+    });
+
+    test('login() with ERR_UID_NOT_FOUND does not loop more than one retry', () async {
+      final service = ChatService();
+      final gateway = _ThrowingGateway(loginErrorCode: 'ERR_UID_NOT_FOUND');
+      service.gateway = gateway;
+      await service.init();
+
+      await service.login('some-firebase-uid');
+
+      // Exactly one retry (2 total login calls), never more — the
+      // _retrying guard prevents a third attempt even if the retried
+      // login somehow also came back as ERR_UID_NOT_FOUND.
+      expect(gateway.loginCallCount, 2);
     });
 
     test('logout() never throws when the gateway throws', () async {

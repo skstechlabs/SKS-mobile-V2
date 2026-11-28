@@ -19,6 +19,19 @@ abstract class CometChatGateway {
     required void Function(CometChatException) onError,
   });
 
+  /// Provisions a CometChat user client-side using the Auth Key. CometChat
+  /// never auto-creates a user on first login — `login()` fails with
+  /// `ERR_UID_NOT_FOUND` until a user with that UID has been created, via
+  /// either the dashboard, a server-side REST call, or this client-side
+  /// call. There is no backend here, so `ChatService.login()` calls this
+  /// itself the first time a given UID logs in.
+  Future<void> createUser({
+    required User user,
+    required String authKey,
+    required void Function(User) onSuccess,
+    required void Function(CometChatException) onError,
+  });
+
   Future<void> logout({
     required void Function(String) onSuccess,
     required void Function(CometChatException) onError,
@@ -46,6 +59,16 @@ class RealCometChatGateway implements CometChatGateway {
     required void Function(CometChatException) onError,
   }) async {
     await CometChatUIKit.login(uid, onSuccess: onSuccess, onError: onError);
+  }
+
+  @override
+  Future<void> createUser({
+    required User user,
+    required String authKey,
+    required void Function(User) onSuccess,
+    required void Function(CometChatException) onError,
+  }) async {
+    await CometChat.createUser(user, authKey, onSuccess: onSuccess, onError: onError);
   }
 
   @override

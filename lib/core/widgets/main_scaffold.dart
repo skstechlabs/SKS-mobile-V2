@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_theme.dart';
 import '../services/enhanced_audio_player_service.dart';
 import '../services/notification_storage_service.dart';
@@ -9,6 +10,13 @@ import '../services/onesignal_service.dart';
 import '../../features/chat/services/chat_unread_count_service.dart';
 import 'mini_audio_player.dart';
 import 'offline_banner.dart';
+
+/// Fixed support/contact WhatsApp number for the floating WhatsApp button
+/// below. Include the country code, digits only, no "+", spaces, or
+/// leading zero (e.g. India: "91XXXXXXXXXX").
+///
+/// ⚠️ REPLACE THIS PLACEHOLDER before shipping — it is not a real number.
+const String _supportWhatsAppNumber = '918500142726';
 
 class MainScaffold extends StatefulWidget {
   final Widget child;
@@ -33,6 +41,12 @@ class _MainScaffoldState extends State<MainScaffold> {
   final ChatUnreadCountService _chatUnreadService = ChatUnreadCountService();
   int _unreadCount = 0;
   DateTime? _lastBackPressTime;
+  // Hides the floating chat bubble the instant it's tapped, so it never
+  // visibly overlaps the incoming Chat screen during the push transition
+  // (the Home tab's MainScaffold stays mounted underneath while /chat is
+  // pushed on top of the root navigator). Reset to false once the user
+  // comes back from the Chat feature.
+  bool _chatBubbleHidden = false;
 
   @override
   void initState() {
@@ -147,6 +161,125 @@ class _MainScaffoldState extends State<MainScaffold> {
                 ],
               ),
             ),
+            // Floating chat bubble — home tab only, chatbot-style entry
+            // point into CometChat (additive, replaces the old AppBar icon).
+            if (widget.currentIndex == 0 && !_chatBubbleHidden)
+              _buildChatBubble(context),
+            // Floating WhatsApp button — home tab only, stacked directly
+            // above the chat bubble. Opens the real WhatsApp app (or the
+            // Play/App Store listing if it isn't installed) to a fixed
+            // support number — not an in-app webview/iframe.
+            if (widget.currentIndex == 0) _buildWhatsAppButton(context),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWhatsAppButton(BuildContext context) {
+    return Positioned(
+      right: 16,
+      bottom: 164, // chat bubble (bottom: 96) + its 56px height + 12px gap
+      child: GestureDetector(
+        onTap: () => _openWhatsApp(context),
+        child: Container(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: const Color(0xFF25D366), // WhatsApp brand green
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.textPrimary.withValues(alpha: 0.25),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: const Center(
+            child: Icon(Icons.phone, size: 24, color: Colors.white),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openWhatsApp(BuildContext context) async {
+    final uri = Uri.parse('https://wa.me/$_supportWhatsAppNumber');
+    try {
+      final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!launched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open WhatsApp.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open WhatsApp.')),
+        );
+      }
+    }
+  }
+
+  Widget _buildChatBubble(BuildContext context) {
+    return Positioned(
+      right: 16,
+      bottom: 96,
+      child: GestureDetector(
+        onTap: () async {
+          setState(() => _chatBubbleHidden = true);
+          await context.push('/chat');
+          if (mounted) setState(() => _chatBubbleHidden = false);
+        },
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppTheme.primary,
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.textPrimary.withValues(alpha: 0.25),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: const Center(
+                child: Icon(Icons.chat_bubble_rounded,
+                    size: 26, color: Colors.white),
+              ),
+            ),
+            if (_chatUnreadService.unreadCount > 0)
+              Positioned(
+                right: -2,
+                top: -2,
+                child: Container(
+                  width: 18,
+                  height: 18,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFFF3B30),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Text(
+                      _chatUnreadService.unreadCount > 9
+                          ? '9+'
+                          : _chatUnreadService.unreadCount.toString(),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -237,59 +370,6 @@ class _MainScaffoldState extends State<MainScaffold> {
                       child: Center(
                         child: Text(
                           _unreadCount > 9 ? '9+' : _unreadCount.toString(),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 7,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(width: 6),
-        // Chat icon — same tight circle, with its own unread badge
-        // (additive, kept separate from the bell icon's _unreadCount above).
-        GestureDetector(
-          onTap: () => context.push('/chat'),
-          child: Padding(
-            padding: const EdgeInsets.only(top: 6, bottom: 6),
-            child: Stack(
-              clipBehavior: Clip.none,
-              alignment: Alignment.center,
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppTheme.tagBg,
-                    border: Border.all(color: AppTheme.tagBorder, width: 1.5),
-                  ),
-                  child: const Center(
-                    child: Icon(Icons.chat_bubble_outline,
-                        size: 22, color: AppTheme.primary),
-                  ),
-                ),
-                if (_chatUnreadService.unreadCount > 0)
-                  Positioned(
-                    right: -2,
-                    top: -2,
-                    child: Container(
-                      width: 14,
-                      height: 14,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFFF3B30),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: Text(
-                          _chatUnreadService.unreadCount > 9
-                              ? '9+'
-                              : _chatUnreadService.unreadCount.toString(),
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 7,

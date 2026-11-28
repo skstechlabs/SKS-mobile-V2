@@ -183,7 +183,7 @@ class _SplashScreenState extends State<SplashScreen>
         developer.log('⚠️ OneSignal re-link failed: $e');
       }
       try {
-        await ChatService().login(user.uid);
+        await ChatService().login(user.uid, displayName: user.name);
         developer.log('✅ ChatService re-linked for cached user ${user.uid}');
       } catch (e) {
         developer.log('⚠️ ChatService login (cached restore) failed: $e');
@@ -353,7 +353,7 @@ class _SplashScreenState extends State<SplashScreen>
           developer.log('⚠️ OneSignal login failed: $e');
         }
         try {
-          await ChatService().login(user.uid);
+          await ChatService().login(user.uid, displayName: user.name);
         } catch (e) {
           developer.log('⚠️ ChatService login (silent Google restore) failed: $e');
         }

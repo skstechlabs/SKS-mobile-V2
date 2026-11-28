@@ -94,10 +94,13 @@ class ChatService {
   }
 
   /// Logs in to CometChat with the CometChat UID deterministically mapped
-  /// from [firebaseUid]. Never throws — returns `false` on any failure so
-  /// callers can fire-and-forget without risking the Firebase login/logout
-  /// flow (Requirement 2, AC #5).
-  Future<bool> login(String firebaseUid) async {
+  /// from [firebaseUid]. [displayName] is only used if the UID needs to be
+  /// auto-provisioned (see below) — pass the user's real display name when
+  /// available so group/conversation lists show a readable name instead of
+  /// the raw UID. Never throws — returns `false` on any failure so callers
+  /// can fire-and-forget without risking the Firebase login/logout flow
+  /// (Requirement 2, AC #5).
+  Future<bool> login(String firebaseUid, {String? displayName}) async {
     if (firebaseUid.isEmpty) {
       developer.log('⚠️ ChatService.login: empty firebaseUid, skipping');
       return false;
@@ -109,33 +112,98 @@ class ChatService {
         return false;
       }
       final cometChatUid = ChatUidMapper.mapFirebaseUidToCometChatUid(firebaseUid);
-      final completer = Completer<bool>();
-      await gateway.login(
-        uid: cometChatUid,
-        onSuccess: (User user) {
-          developer.log('✅ ChatService login success: ${user.uid}');
-          // Global, service-level listener — not scoped to any UI Kit
-          // widget — so the unread badge updates from any tab (§4).
-          ChatUnreadCountService().start();
-          // Best-effort push token registration, reusing the existing
-          // OneSignal device token (§5). Never blocks or throws.
-          try {
-            registerForPushNotifications(OneSignal.User.pushSubscription.token);
-          } catch (e) {
-            developer.log('⚠️ ChatService: push token registration (post-login) skipped: $e');
-          }
-          if (!completer.isCompleted) completer.complete(true);
-        },
-        onError: (CometChatException e) {
-          developer.log('❌ ChatService login failed: ${e.code} ${e.message}');
-          if (!completer.isCompleted) completer.complete(false);
-        },
-      );
-      return await completer.future;
+      return await _loginUid(cometChatUid, displayName: displayName);
     } catch (e) {
       developer.log('❌ ChatService.login threw: $e');
       return false;
     }
+  }
+
+  /// Public wrapper around [_provisionUser] for callers that need to make
+  /// sure a CometChat user exists before *messaging* it (not logging in as
+  /// it) — e.g. the fixed "Chat with Support" target in the Chat tab,
+  /// which is a plain CometChat UID (not Firebase-mapped) that may not
+  /// exist yet if nobody has ever logged into CometChat with it directly.
+  /// Treats "already exists" as success, same as [login]'s own retry path.
+  Future<bool> ensureUserExists(String uid, {String? name}) async {
+    if (!_initialized) {
+      await _waitForInit();
+      if (!_initialized) return false;
+    }
+    return _provisionUser(uid, name);
+  }
+
+  /// Attempts login for [cometChatUid]. On `ERR_UID_NOT_FOUND` — CometChat
+  /// never auto-creates a user on first login — provisions the user
+  /// client-side via the Auth Key (there is no backend to do this
+  /// server-side) and retries login exactly once. [displayName] is reused
+  /// here via the enclosing [login] call's parameter.
+  Future<bool> _loginUid(String cometChatUid, {String? displayName, bool isRetry = false}) async {
+    final completer = Completer<bool>();
+    await gateway.login(
+      uid: cometChatUid,
+      onSuccess: (User user) {
+        developer.log('✅ ChatService login success: ${user.uid}');
+        // Global, service-level listener — not scoped to any UI Kit
+        // widget — so the unread badge updates from any tab (§4).
+        ChatUnreadCountService().start();
+        // Best-effort push token registration, reusing the existing
+        // OneSignal device token (§5). Never blocks or throws.
+        try {
+          registerForPushNotifications(OneSignal.User.pushSubscription.token);
+        } catch (e) {
+          developer.log('⚠️ ChatService: push token registration (post-login) skipped: $e');
+        }
+        if (!completer.isCompleted) completer.complete(true);
+      },
+      onError: (CometChatException e) async {
+        developer.log('❌ ChatService login failed: ${e.code} ${e.message}');
+        if (!isRetry && e.code == 'ERR_UID_NOT_FOUND') {
+          final created = await _provisionUser(cometChatUid, displayName);
+          if (created) {
+            final retryOk = await _loginUid(cometChatUid, displayName: displayName, isRetry: true);
+            if (!completer.isCompleted) completer.complete(retryOk);
+            return;
+          }
+        }
+        if (!completer.isCompleted) completer.complete(false);
+      },
+    );
+    return await completer.future;
+  }
+
+  /// Creates a CometChat user with UID [cometChatUid] using the Auth Key.
+  /// Treats "user already exists" as success (a harmless race between two
+  /// near-simultaneous logins for the same UID, e.g. splash + login screen).
+  Future<bool> _provisionUser(String cometChatUid, String? displayName) async {
+    final name = (displayName != null && displayName.trim().isNotEmpty)
+        ? displayName.trim()
+        : cometChatUid;
+    final completer = Completer<bool>();
+    try {
+      await gateway.createUser(
+        user: User(uid: cometChatUid, name: name),
+        authKey: AppEnv.cometChatAuthKey,
+        onSuccess: (User user) {
+          developer.log('✅ ChatService: provisioned CometChat user ${user.uid}');
+          if (!completer.isCompleted) completer.complete(true);
+        },
+        onError: (CometChatException e) {
+          final alreadyExists = e.code == 'ERR_UID_ALREADY_EXISTS' ||
+              (e.message?.toLowerCase().contains('already exist') ?? false);
+          if (alreadyExists) {
+            developer.log('ℹ️ ChatService: user $cometChatUid already exists, proceeding to login');
+          } else {
+            developer.log('❌ ChatService: createUser failed: ${e.code} ${e.message}');
+          }
+          if (!completer.isCompleted) completer.complete(alreadyExists);
+        },
+      );
+    } catch (e) {
+      developer.log('❌ ChatService: createUser threw: $e');
+      if (!completer.isCompleted) completer.complete(false);
+    }
+    return await completer.future;
   }
 
   /// Logs out of CometChat. Never throws.
@@ -249,13 +317,38 @@ class ChatService {
       return GroupCreationResult(group: createdGroup, unaddedMembers: const []);
     }
 
+    final addOutcome =
+        await _addMembersWithRetry(createdGroup.guid, initialMembers, maxMemberAddRetries);
+    return GroupCreationResult(
+      group: createdGroup,
+      unaddedMembers: addOutcome.unadded,
+      error: addOutcome.unadded.isEmpty ? null : addOutcome.error,
+    );
+  }
+
+  /// Adds [members] to an *already-existing* group [guid] — the same
+  /// retry-on-partial-failure logic as [createGroupWithMembers]'s own
+  /// member-add step, exposed separately for `GroupInfoScreen`'s "Add
+  /// members" action (adding members to a group after creation, not just
+  /// at creation time).
+  Future<AddMembersResult> addExistingGroupMembers({
+    required String guid,
+    required List<GroupMember> members,
+    int maxRetries = 2,
+  }) async {
+    final outcome = await _addMembersWithRetry(guid, members, maxRetries);
+    return AddMembersResult(unaddedMembers: outcome.unadded, error: outcome.error);
+  }
+
+  Future<_AddMembersOutcome> _addMembersWithRetry(
+      String guid, List<GroupMember> initialMembers, int maxRetries) async {
     List<GroupMember> remaining = initialMembers;
     CometChatException? lastError;
-    for (int attempt = 0; attempt <= maxMemberAddRetries; attempt++) {
+    for (int attempt = 0; attempt <= maxRetries; attempt++) {
       if (remaining.isEmpty) break;
       final addCompleter = Completer<_AddMembersOutcome>();
       await CometChat.addMembersToGroup(
-        guid: createdGroup.guid,
+        guid: guid,
         groupMembers: remaining,
         onSuccess: (result) {
           final stillFailing = <GroupMember>[];
@@ -282,16 +375,11 @@ class ChatService {
       remaining = outcome.unadded;
       lastError = outcome.error ?? lastError;
       if (remaining.isEmpty) break;
-      if (attempt < maxMemberAddRetries) {
+      if (attempt < maxRetries) {
         await Future.delayed(Duration(milliseconds: 500 * (attempt + 1)));
       }
     }
-
-    return GroupCreationResult(
-      group: createdGroup,
-      unaddedMembers: remaining,
-      error: remaining.isEmpty ? null : lastError,
-    );
+    return _AddMembersOutcome(unadded: remaining, error: remaining.isEmpty ? null : lastError);
   }
 }
 
@@ -318,4 +406,13 @@ class GroupCreationResult {
   GroupCreationResult({required this.group, required this.unaddedMembers, this.error});
 
   bool get isFullSuccess => group != null && unaddedMembers.isEmpty;
+}
+
+/// Result of [ChatService.addExistingGroupMembers].
+class AddMembersResult {
+  final List<GroupMember> unaddedMembers;
+  final CometChatException? error;
+  AddMembersResult({required this.unaddedMembers, this.error});
+
+  bool get isFullSuccess => unaddedMembers.isEmpty;
 }

@@ -42,6 +42,7 @@ import '../features/chat/screens/group_create_screen.dart';
 import '../features/chat/screens/blocked_users_screen.dart';
 import '../features/chat/screens/chat_screen.dart';
 import '../features/chat/screens/group_info_screen.dart';
+import '../features/chat/screens/add_group_members_screen.dart';
 import '../features/chat/theme/chat_theme.dart';
 import 'widgets/main_scaffold.dart';
 import 'theme/app_theme.dart';
@@ -246,6 +247,13 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) {
         final extra = state.extra as Map<String, dynamic>?;
         return ChatThemeScope(child: GroupInfoScreen(group: extra!['group'] as Group));
+      },
+    ),
+    GoRoute(
+      path: '/chat/group-info/add-members',
+      builder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>?;
+        return ChatThemeScope(child: AddGroupMembersScreen(group: extra!['group'] as Group));
       },
     ),
     GoRoute(

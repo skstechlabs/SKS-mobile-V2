@@ -1,0 +1,59 @@
+{
+  "name": "cometchat-implement-now",
+  "inputs": {},
+  "steps": [
+    {
+      "type": "repeat",
+      "id": "build-loop",
+      "maxIterations": 6,
+      "onMaxIterations": "pause",
+      "stopCondition": {
+        "fileCheck": {
+          "path": "/Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/cometchat-messaging/.agents/tasks/cometchat-messaging/review.json",
+          "jsonPath": "verdict",
+          "value": "APPROVED"
+        }
+      },
+      "steps": [
+        {
+          "type": "step",
+          "id": "code",
+          "agent": "wf-coder",
+          "prompt": "STOP PLANNING, IMPLEMENT NOW. User is explicit: no more design/plan steps, just working code, Flutter/Dart only (no other backend language/service for any part of this, including the push gap — document limitations instead of building external infra; normal Flutter plugin config edits like build.gradle.kts/AndroidManifest.xml/Info.plist/proguard-rules.pro are fine, no custom native feature code beyond that).\n\nWorktree: \"/Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/cometchat-messaging\" (branch feature/cometchat-messaging, already exists — do not recreate, cd into it for all work). Read design.md and requirements.md in \"/Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/cometchat-messaging/.agents/tasks/cometchat-messaging/\" fully before coding — they contain real verified file/function references, SDK API signatures, and pinned package versions (cometchat_sdk ~5.0.5, cometchat_chat_uikit ~6.0.1 — re-confirm these still resolve with `flutter pub get` before committing to them, adjust only if they genuinely fail). There is no plan.md — self-plan inline from design.md and just implement, do not write a separate plan document.\n\nThe design's own sign-off checklist listed two items; the user has approved both defaults, proceed without further confirmation: (1) accept the Android minSdk 24->26 bump required by CometChat's transitive calls_sdk dependency; (2) use CometChat.login (not loginWithAuthToken) since no custom backend exists to mint auth tokens — this is a deprecated-for-testing SDK method, so note it explicitly as a documented tradeoff in COMETCHAT_SETUP.md rather than treating it as silently fine.\n\nIf a prior design review (design-review.md / design-review.json in the same task folder) flagged specific defects in design.md revision 3 (group-creation atomicity in createGroupWithMembers, the global unread-badge listener needing to be CometChat.addMessageListener registered in ChatService.init/login rather than a UI-Kit-widget-scoped event, CometChat UI Kit theming via CometChatTheme/CometChatThemeHelper mapped to this app's AppTheme tokens, and a wrong cometchat_calls_sdk version citation) — fix those directly while implementing, do not treat design.md as needing another review pass first.\n\nImplement: official CometChat Flutter SDK + UI Kit added to pubspec.yaml; COMETCHAT_APP_ID/COMETCHAT_REGION/COMETCHAT_AUTH_KEY added to lib/core/constants/app_env.dart via the existing String.fromEnvironment pattern (same as MSG91_AUTH_TOKEN/ONESIGNAL_APP_ID) — never hardcode real-looking values, never ask the user for secrets; CometChat login/logout wired into the app's real login/logout call sites (login_screen.dart / splash_screen.dart silent-restore / auth_service.dart signOut — read the actual files to get exact function names, design.md cites them); a deterministic Firebase-UID -> CometChat-UID mapping helper; new lib/features/chat/ module (conversation list, 1:1 chat, group chat, group create/add/remove members using explicit createGroup+addMembersToGroup with inline retry-on-partial-failure error handling — not the non-atomic createGroupWithMembers — leave group, group info, admin/moderation screens using CometChat's native group-scope/kick/ban/block APIs, no new app-level role system); router.dart routes for the new screens; a nav entry point + unread badge in the home/nav shell wired to a ChatService-level CometChat.addMessageListener (not a UI-Kit-widget-scoped event) so it updates from any tab; best-effort push via CometChat.registerTokenForPushNotification fed by the existing OneSignal device token.\n\nIf an existing COMETCHAT_SETUP.md / verification.md from a prior aborted attempt exists in the task folder, read them for context but you are not bound by their claims — verify everything yourself.\n\nRun and show real output for: flutter pub get, flutter analyze, flutter test, and flutter build apk --debug with dummy non-secret --dart-define values (COMETCHAT_APP_ID=test-app-id COMETCHAT_REGION=test-region COMETCHAT_AUTH_KEY=test-auth-key). Write/update verification.md (what ran, pass/fail) and COMETCHAT_SETUP.md (real --dart-define flags needed and where existing flags like ONESIGNAL_APP_ID are passed today, CometChat dashboard steps, OneSignal-side config, the two sign-off tradeoffs above, known push-notification limitations, how admin roles are assigned/enforced) in the task folder. Commit your work in the worktree with a clear message. If review.json exists from a prior iteration of this same loop with CHANGES_REQUESTED, fix those specific findings first before anything else."
+        },
+        {
+          "type": "parallel",
+          "id": "reviews",
+          "joinPolicy": "all",
+          "branches": [
+            {
+              "type": "step",
+              "id": "logic-review",
+              "agent": "semantic_reviewer",
+              "prompt": "Review the CometChat messaging implementation in the worktree \"/Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/cometchat-messaging\" (branch feature/cometchat-messaging) against design.md in \"/Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/cometchat-messaging/.agents/tasks/cometchat-messaging/\". Read verification.md for the coder's reported test/build evidence instead of re-running full suites, but spot-check anything that looks unverified. Flag as HIGH any introduction of a non-Flutter/Dart backend service or language — the user explicitly required Flutter/Dart only; standard Flutter plugin config edits (build.gradle.kts, AndroidManifest.xml, Info.plist, proguard-rules.pro) are fine, custom native feature code is not. Check specifically: group creation handles partial member-add failure visibly (not silently swallowed), the unread-badge listener is registered at the ChatService/SDK level (not scoped to a mounted UI Kit widget), it actually compiles/passes as claimed, and it doesn't break existing auth/nav/notifications. Write findings with file/line references."
+            },
+            {
+              "type": "step",
+              "id": "security-review",
+              "agent": "semantic_reviewer",
+              "prompt": "Review the CometChat messaging implementation in the worktree \"/Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/cometchat-messaging\" (branch feature/cometchat-messaging) for security issues: no CometChat/OneSignal secrets hardcoded or committed anywhere (check for literal App ID/Region/Auth Key strings outside app_env.dart's String.fromEnvironment pattern), admin actions (kick/ban/scope-change/block/message-delete) genuinely routed through CometChat's own backend-enforced APIs rather than client-only checks, and no new unauthenticated endpoints introduced. Write findings referencing exact files/lines."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "id": "aggregate",
+          "agent": "wf-review-aggregator",
+          "prompt": "Read logic-review and security-review outputs from this iteration plus verification.md in \"/Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/cometchat-messaging/.agents/tasks/cometchat-messaging/\". Write review.json with a top-level \"verdict\" field: \"APPROVED\" only if there are no HIGH-severity findings (including any non-Flutter/Dart technology introduced) and the coder's verification evidence (pub get/analyze/test/build) actually passed; otherwise \"CHANGES_REQUESTED\" with findings listed for the next coder iteration. Also write a human-readable review.md summary. Be a real gate, not a rubber stamp, but do not block on nitpicks or demand a return to a design/plan step — the user has explicitly ended that phase."
+        }
+      ]
+    },
+    {
+      "type": "step",
+      "id": "finalize",
+      "agent": "wf-coder",
+      "effortLevel": "medium",
+      "prompt": "In the worktree \"/Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/cometchat-messaging\" (branch feature/cometchat-messaging): rebase the branch onto current main, resolve any trivial conflicts, then fast-forward main to include it. Do not push anywhere. Leave the worktree in place — the orchestrator will remove it after this run completes. Report final status including the exact commands run."
+    }
+  ]
+}

@@ -166,6 +166,10 @@ class _MainScaffoldState extends State<MainScaffold> {
         currentLocation.startsWith('/chakras') ||
         currentLocation.startsWith('/meditation/timer');
     final bool showBackButton = widget.currentIndex != 0 && !isFullScreenSlidePage;
+    // Hide the header chat icon only on the meditation timer page (the page
+    // has its own focused, distraction-free controls). Scoped narrowly to
+    // this route so every other screen keeps the chat icon unchanged.
+    final isMeditationTimerPage = currentLocation.startsWith('/meditation/timer');
 
     return AppBar(
       backgroundColor: AppTheme.cream,
@@ -250,59 +254,63 @@ class _MainScaffoldState extends State<MainScaffold> {
             ),
           ),
         ),
-        const SizedBox(width: 6),
         // Chat icon — same tight circle, with its own unread badge
         // (additive, kept separate from the bell icon's _unreadCount above).
-        GestureDetector(
-          onTap: () => context.push('/chat'),
-          child: Padding(
-            padding: const EdgeInsets.only(top: 6, bottom: 6),
-            child: Stack(
-              clipBehavior: Clip.none,
-              alignment: Alignment.center,
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppTheme.tagBg,
-                    border: Border.all(color: AppTheme.tagBorder, width: 1.5),
+        // Hidden on the meditation timer page only (see isMeditationTimerPage
+        // above); every other route keeps the icon and its spacing intact.
+        if (!isMeditationTimerPage) ...[
+          const SizedBox(width: 6),
+          GestureDetector(
+            onTap: () => context.push('/chat'),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 6),
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppTheme.tagBg,
+                      border: Border.all(color: AppTheme.tagBorder, width: 1.5),
+                    ),
+                    child: const Center(
+                      child: Icon(Icons.chat_bubble_outline,
+                          size: 22, color: AppTheme.primary),
+                    ),
                   ),
-                  child: const Center(
-                    child: Icon(Icons.chat_bubble_outline,
-                        size: 22, color: AppTheme.primary),
-                  ),
-                ),
-                if (_chatUnreadService.unreadCount > 0)
-                  Positioned(
-                    right: -2,
-                    top: -2,
-                    child: Container(
-                      width: 14,
-                      height: 14,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFFF3B30),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: Text(
-                          _chatUnreadService.unreadCount > 9
-                              ? '9+'
-                              : _chatUnreadService.unreadCount.toString(),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 7,
-                            fontWeight: FontWeight.bold,
+                  if (_chatUnreadService.unreadCount > 0)
+                    Positioned(
+                      right: -2,
+                      top: -2,
+                      child: Container(
+                        width: 14,
+                        height: 14,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFFF3B30),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Center(
+                          child: Text(
+                            _chatUnreadService.unreadCount > 9
+                                ? '9+'
+                                : _chatUnreadService.unreadCount.toString(),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 7,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
+        ],
         const SizedBox(width: 6),
         // Profile icon — same tight circle
         GestureDetector(

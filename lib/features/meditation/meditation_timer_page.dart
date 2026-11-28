@@ -818,12 +818,9 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
   /// Shared footer panel — timer on top, icons row at bottom, light transparent bg
   Widget _buildFooterPanel(bool isSmall, {required bool isTimerView}) {
     return Container(
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: Colors.transparent,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        border: Border(
-          top: BorderSide(color: Colors.white.withValues(alpha: 0.50), width: 1),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: SafeArea(
         top: false,

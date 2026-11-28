@@ -315,3 +315,102 @@ screenshot confirmation is still outstanding — same environment limitation
 (no Android emulator, ~3Gi free disk) noted in both prior passes — and
 should be done on a real device before the next release if that becomes
 available.
+
+---
+
+## 2026-11-29 — Remove footer line + hide header chat icon on timer page
+
+### What changed
+User feedback: "I see line above these controls in meditation timer page,
+remove those line as attached in image. also remove chat icon from header."
+No `review-v3.json` existed in this task folder at the time this iteration
+started, so this was implemented from scratch rather than as a review
+fix-up.
+
+**Fix 1 — footer line.** In
+`lib/features/meditation/meditation_timer_page.dart`, `_buildFooterPanel`'s
+`Container` had a `border: Border(top: BorderSide(color: Colors.white
+.withValues(alpha: 0.50), width: 1))` on its `BoxDecoration`, which rendered
+as the thin horizontal line sitting just above the button row (the one
+visible in the user's screenshot). Removed the `border:` property entirely.
+`color: Colors.transparent` and `borderRadius: BorderRadius.vertical(top:
+Radius.circular(28))` are unchanged. Since no non-const property remained,
+the `BoxDecoration` (and the `BorderRadius.vertical(...)` inside it) were
+also marked `const` to avoid introducing a new `prefer_const_constructors`
+lint — a style-only follow-on, not a behavior change.
+
+**Fix 2 — header chat icon.** In `lib/core/widgets/main_scaffold.dart`,
+`_buildAppBar` builds the outer AppBar shared by every `ShellRoute` page
+(see `lib/core/router.dart`), including the meditation timer page's own
+screen content underneath it. Its `actions` list renders a notification
+bell and then a chat icon (`GestureDetector` → circle → `Icon(Icons
+.chat_bubble_outline)` → `context.push('/chat')`), which is what shows at
+the top of `/meditation/timer`. The existing `isFullScreenSlidePage` bool
+also matches `/meditation/timer` but is used for a different purpose
+(hiding the back button) and also covers four unrelated routes
+(`/kalpataru`, `/kundalini`, `/guru-journey`, `/chakras`), so reusing it to
+gate the chat icon would have hidden it on those routes too — not what was
+asked. Added a new, narrowly-scoped
+`final isMeditationTimerPage = currentLocation.startsWith('/meditation/timer');`
+and wrapped the `SizedBox(width: 6)` spacer + chat `GestureDetector` in `if
+(!isMeditationTimerPage) ...[ ... ]` inside the `actions` list. Wrapping the
+preceding spacer together with the icon (rather than just the icon) keeps
+the remaining spacing between the notification bell and the profile icon
+identical to what it was before the chat icon existed, instead of leaving a
+doubled gap. The notification bell `GestureDetector`, the profile icon, the
+back-button logic, `_chatUnreadService`, the `/chat` route, bottom nav, and
+`MiniAudioPlayer` were not touched. The meditation timer page's own inner
+back-button AppBar (`Icons.arrow_back`) is a separate widget inside
+`meditation_timer_page.dart` and was not touched by this change.
+
+### Commands run
+
+#### `flutter analyze lib/features/meditation/meditation_timer_page.dart lib/core/widgets/main_scaffold.dart`
+Ran before and after the change and diffed the two outputs (`diff
+/tmp/before.txt /tmp/after.txt`). Result: **17 issues found** both before
+and after — identical set of pre-existing `unused_element` /
+`unused_field` / `use_super_parameters` / `prefer_const_constructors`
+findings (two of them shifted line numbers only, because the removed
+`border:` block shortened the file by a few lines). No new
+warnings/errors were introduced by this change.
+
+#### Device/emulator check
+`flutter devices` — only `macOS (desktop)` and `Chrome (web)` available, no
+Android emulator or physical device attached (consistent with prior passes
+in this task). Disk space remains constrained per earlier entries in this
+file, so a full build was not attempted; verification used the code trace
+below plus `flutter analyze`, per this task's documented fallback.
+
+### Manual trace
+
+**Border removal**: confirmed `_buildFooterPanel`'s `Container` decoration
+now only has `color: Colors.transparent` and `borderRadius:
+BorderRadius.vertical(top: Radius.circular(28))` — no `border` property
+remains anywhere in that widget, so no line can render above the icon row.
+`borderRadius` is unchanged, so the rounded-top-corner shape of the footer
+panel is preserved; nothing else in `_buildFooterPanel` or its children
+referenced or depended on the removed border for layout or spacing (the
+`SizedBox(height: 4)` gap right after it is unrelated and was already
+there).
+
+**Chat icon scoping**: traced `currentLocation.startsWith('/meditation/timer')`
+against every `GoRoute`/`ShellRoute` path declared in `lib/core/router.dart`
+— it matches only `/meditation/timer` (and any sub-path beginning with that
+string, none of which currently exist). Every other route wrapped by
+`MainScaffold` (`/`, `/learnings`, `/all-songs`, `/events`, `/kalpataru`,
+`/kundalini`, `/guru-journey`, `/chakras`, etc.) evaluates
+`isMeditationTimerPage` to `false`, so the `if (!isMeditationTimerPage)
+...[...]` branch still renders the spacer + chat `GestureDetector` exactly
+as before — same widget tree, same `onTap`, same unread-badge logic driven
+by `_chatUnreadService.unreadCount`. Only `/meditation/timer` evaluates to
+`true` and omits that branch, hiding just the chat icon there while leaving
+the notification bell and profile icon in place.
+
+### Result
+No analyzer regressions (17 issues before and after, same findings). Footer
+line is gone with `borderRadius` and footer background unchanged; chat icon
+is hidden only on `/meditation/timer` and unchanged on every other
+`ShellRoute` page, with the notification bell, profile icon, back button,
+chat feature logic/route, bottom nav, and `MiniAudioPlayer` all untouched.
+On-device/emulator screenshot confirmation is still outstanding for the
+same environment reasons noted in the prior entries in this file.

@@ -212,3 +212,106 @@ button (play/pause, stop/reset, timer, history) now uses the same
 white-circle / saffron-icon pattern as `now_playing_screen.dart`, with no
 hardcoded non-proportional pixel sizes and no border/flat-shadow
 combination.
+
+---
+
+## 2026-11-29 — review-v2.json fix: button contrast on light background
+
+### Finding addressed
+`review-v2.json` / `review-v2.md` (verdict `CHANGES_REQUESTED`) flagged that
+the borderless white circle button introduced in `f69a30f` was copied from
+`now_playing_screen.dart`'s dark backdrop onto the meditation timer's light
+stone-floor/lotus image region, with only an `alpha: 0.18` shadow to read as
+an edge — effectively a white-on-white contrast problem, reproducing the
+shape of the user's original "background is not proper" complaint. The
+review's suggested fix: "add back a thin border/outline or a stronger
+shadow rather than relying on `BoxShadow` alone."
+
+### Change made
+In `_buildRoundBtn` (`lib/features/meditation/meditation_timer_page.dart`):
+- Added a thin saffron-tinted border: `Border.all(color:
+  AppTheme.saffron.withValues(alpha: 0.35), width: (size * 0.025).clamp(1.2,
+  2.0))` — proportional to the button's own size, so it stays a hairline on
+  every clamp range instead of a fixed pixel value.
+- Raised the shadow alpha from `0.18` to `0.28` for a stronger secondary cue,
+  keeping the existing `blurRadius`/`offset` scale (`size * 0.22`, `size *
+  0.08`).
+- `bg`/`iconColor` (white fill, saffron icon) and all sizing math from the
+  prior pass are unchanged — this is purely the border/shadow contrast fix
+  the review asked for, not a redesign.
+
+This keeps today's white-circle/saffron-icon look (matching the audio
+player) rather than reverting to saffron-fill, per the earlier color
+decision, but gives every button a visible saffron-toned ring so it reads
+against the pale stone/lotus region of `Guruji_Meditation.PNG` as well as
+against the translucent white pill background, instead of depending on a
+faint shadow alone.
+
+### Commands run
+
+#### `flutter analyze lib/features/meditation/meditation_timer_page.dart`
+```
+14 issues found.
+```
+All 14 are the same pre-existing info/warnings already called out in the
+prior verification pass (`use_super_parameters`, `prefer_const_*` infos, and
+the known unused `_presets` / `_buildGlassButton` / `_buildControlButton` /
+`_buildInfoCard` warnings). No new issues introduced by this change.
+
+#### Device/emulator check
+`flutter devices` found only `macOS (desktop)` and `Chrome (web)` — no
+Android emulator or physical device attached, same as the prior pass. `df -h
+/` showed only ~3.0Gi free on the primary volume, which is the same
+no-space-left-on-device condition that caused the original Gradle build
+failure in this environment; running a full build (even to desktop/web) to
+grab a screenshot risked repeating that failure and consuming more of the
+already-scarce disk space for no net gain on what is a single-color/shadow
+tweak. Skipped the build and did a manual contrast/sizing trace instead, per
+the task's documented fallback.
+
+### Manual trace
+
+**Border width across the clamp range** — `(size * 0.025).clamp(1.2, 2.0)`:
+| size (dp) | raw (size*0.025) | clamped width |
+|---|---|---|
+| 44 (small, floor)  | 1.10 | 1.2 |
+| 48.6 (small @360dp)| 1.22 | 1.22 |
+| 56 (small, ceiling)| 1.40 | 1.40 |
+| 60 (large, floor)  | 1.50 | 1.50 |
+| 68.4 (large @360dp)| 1.71 | 1.71 |
+| 76 (large, ceiling)| 1.90 | 1.90 |
+
+The border stays a hairline (1.2–1.9dp) at every size the buttons can take
+from a 360dp phone up to the tablet-clamped ceiling — visible as a ring but
+never thick enough to look like a different component or throw off the
+icon-centering math (`Icon(icon, size: size * 0.5, ...)` is unaffected,
+since `Border.all` is painted on top of the circle's existing bounds, not
+added to its layout size).
+
+**Contrast against the background** — `AppTheme.saffron` is `#C4622D` (warm
+terracotta). The lower portion of `Guruji_Meditation.PNG` behind the footer
+is a pale tan stone floor with pale pink lotus flowers and a white kurta
+(per the prior review's direct inspection of the asset); a `0.35`-alpha
+terracotta ring against that pale, low-saturation backdrop has clearly
+higher contrast than a 100%-alpha white circle alone did, and higher still
+than relying on `alpha: 0.18`→`0.28` black shadow by itself. Against the
+`Colors.white.withValues(alpha: 0.70)` pill background the same ring is
+equally visible, since the pill is still much closer to white than to
+saffron. This directly answers the review's "white-on-white" finding: the
+button edge is now defined by a color-contrast border, not shadow-only
+separation, on both backdrops the footer can appear over.
+
+**Sizing/placement** — unchanged from the `f69a30f` pass; see the trace
+above in this file for the 320dp–600dp+ row-width and vertical-placement
+math, which still applies since no sizing constants were touched in this
+fix.
+
+### Result
+No analyzer regressions. The button contrast finding from `review-v2.json`
+is addressed with a proportional border (not a fixed pixel value) plus a
+stronger shadow, keeping the white-fill/saffron-icon color choice and all
+existing sizing/placement from the prior iteration. On-device/emulator
+screenshot confirmation is still outstanding — same environment limitation
+(no Android emulator, ~3Gi free disk) noted in both prior passes — and
+should be done on a real device before the next release if that becomes
+available.

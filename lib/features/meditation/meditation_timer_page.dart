@@ -939,8 +939,11 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
 
   /// Standard Material-icon circle button — matches the look of the
   /// play/pause control on the Sivoham audio player's now-playing screen:
-  /// a plain solid circle with a soft drop shadow (no border), sized and
-  /// shadowed proportionally so it scales cleanly on any screen.
+  /// a solid circle with a soft drop shadow, sized proportionally so it
+  /// scales cleanly on any screen. Unlike the audio player (which sits on a
+  /// dark backdrop), this footer overlays a light, pale image region, so a
+  /// thin saffron-tinted border is kept to give the circle a visible edge
+  /// instead of relying on the shadow alone.
   Widget _buildRoundBtn(IconData icon, VoidCallback onTap,
       {required Color bg, required Color iconColor, double size = 52}) {
     return GestureDetector(
@@ -950,9 +953,13 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: bg,
+          border: Border.all(
+            color: AppTheme.saffron.withValues(alpha: 0.35),
+            width: (size * 0.025).clamp(1.2, 2.0),
+          ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.18),
+              color: Colors.black.withValues(alpha: 0.28),
               blurRadius: size * 0.22,
               offset: Offset(0, size * 0.08),
             ),

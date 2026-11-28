@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/services/api_service.dart';
@@ -9,12 +11,10 @@ import '../chat/services/chat_service.dart';
 import '../onboarding/onboarding_screen.dart';
 import 'auth_service.dart';
 import 'auth_state.dart';
-import 'msg91_otp_service.dart';
 import 'user_model.dart';
 
-/// Login screen — shows sign-in UI only.
-/// All auto-login / session-restore logic lives in SplashScreen.
-/// This screen is only reached when the user genuinely needs to sign in.
+/// Login screen — OTP (phone) + Google Sign-In on the same page.
+/// Session is permanent (no expiry) — only invalidated on explicit logout.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -33,16 +33,30 @@ class _LoginScreenState extends State<LoginScreen>
   final AuthState _authState = AuthState();
   final ApiService _apiService = ApiService();
   final OneSignalService _oneSignal = OneSignalService();
-  final Msg91OtpService _msg91 = Msg91OtpService();
+
+  // Phone number input
+  final TextEditingController _phoneController = TextEditingController();
+  final FocusNode _phoneFocus = FocusNode();
+
+  // OTP input (6 digits)
+  final TextEditingController _otpController = TextEditingController();
+  final FocusNode _otpFocus = FocusNode();
 
   bool _isLoading = false;
-  // Prevents double-tap / concurrent sign-in attempts
   bool _loginInProgress = false;
+
+  // OTP flow state
+  _OtpStep _otpStep = _OtpStep.idle;
+  String _otpSentToMobile = '';
+
+  // Resend countdown
+  int _resendCooldown = 0;
+  Timer? _resendTimer;
+  bool _isResending = false;
 
   @override
   void initState() {
     super.initState();
-
     _slideController = AnimationController(
       duration: const Duration(milliseconds: 700),
       vsync: this,
@@ -51,63 +65,156 @@ class _LoginScreenState extends State<LoginScreen>
       duration: const Duration(milliseconds: 500),
       vsync: this,
     );
-
     _slideAnimation = Tween<Offset>(
       begin: const Offset(0, 0.25),
       end: Offset.zero,
-    ).animate(
-        CurvedAnimation(parent: _slideController, curve: Curves.easeOutCubic));
-
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-        CurvedAnimation(parent: _fadeController, curve: Curves.easeIn));
-
+    ).animate(CurvedAnimation(parent: _slideController, curve: Curves.easeOutCubic));
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0)
+        .animate(CurvedAnimation(parent: _fadeController, curve: Curves.easeIn));
     _slideController.forward();
     _fadeController.forward();
   }
 
   @override
   void dispose() {
+    _resendTimer?.cancel();
     _slideController.dispose();
     _fadeController.dispose();
+    _phoneController.dispose();
+    _phoneFocus.dispose();
+    _otpController.dispose();
+    _otpFocus.dispose();
     super.dispose();
   }
 
-  // ── MSG91 OTP ──────────────────────────────────────────────────────────────
-  // NOTE: OTP login is disabled for now - only Google Sign-In is enabled
-  // Keeping this code for future use when OTP is implemented
-  // ignore: unused_element
-  Future<void> _startOtpLogin() async {
+  // ── Resend countdown timer ─────────────────────────────────────────────────
+  void _startResendTimer() {
+    _resendTimer?.cancel();
+    setState(() => _resendCooldown = 30);
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      setState(() => _resendCooldown--);
+      if (_resendCooldown <= 0) timer.cancel();
+    });
+  }
+
+  // ── OTP Flow: Send OTP ─────────────────────────────────────────────────────
+  Future<void> _sendOtp() async {
+    final raw = _phoneController.text.trim();
+    if (raw.isEmpty) {
+      _showSnackBar('Please enter your mobile number');
+      return;
+    }
+
+    // Normalize to E.164 — prefix +91 for Indian numbers by default
+    String mobile = raw.replaceAll(RegExp(r'\s+'), '');
+    if (!mobile.startsWith('+')) mobile = '+91$mobile';
+
+    if (!RegExp(r'^\+\d{7,15}$').hasMatch(mobile)) {
+      _showSnackBar('Enter a valid 10-digit mobile number');
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    final result = await _apiService.sendOtp(mobile);
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    if (result['success'] == true) {
+      setState(() {
+        _otpSentToMobile = mobile;
+        _otpStep = _OtpStep.otpSent;
+        _otpController.clear();
+      });
+      _startResendTimer();
+      _showSnackBar('OTP sent to $mobile');
+      // Auto-focus OTP field
+      Future.delayed(const Duration(milliseconds: 300), () {
+        if (mounted) _otpFocus.requestFocus();
+      });
+    } else {
+      final errCode = result['error_code'] as String? ?? '';
+      if (errCode == 'OTP_RATE_LIMIT') {
+        // OTP was already sent — show OTP input so they can still enter it
+        setState(() {
+          _otpSentToMobile = mobile;
+          _otpStep = _OtpStep.otpSent;
+          _otpController.clear();
+        });
+        _startResendTimer();
+        _showSnackBar('OTP already sent. Please check your SMS.');
+      } else {
+        _showSnackBar(result['message'] as String? ?? 'Failed to send OTP. Please try again.');
+      }
+    }
+  }
+
+  // ── OTP Flow: Verify OTP entered by user ───────────────────────────────────
+  Future<void> _verifyOtp() async {
+    final otp = _otpController.text.trim();
+    if (otp.length < 4) {
+      _showSnackBar('Please enter the OTP sent to your mobile');
+      return;
+    }
+
     if (_loginInProgress || !mounted) return;
     _loginInProgress = true;
     setState(() => _isLoading = true);
 
-    try {
-      final result = await _msg91.showOtpWidget(context);
-      if (!mounted) {
-        _loginInProgress = false;
-        return;
-      }
+    // Step 1: verify the OTP code with MSG91 via backend
+    final verifyResult = await _apiService.verifyOtpCode(
+      mobile: _otpSentToMobile,
+      otp: otp,
+    );
 
-      if (result['success'] == true) {
-        final accessToken = result['access_token'] as String? ?? '';
-        if (accessToken.isEmpty) {
-          _resetLoading();
-          _showSnackBar('OTP verification failed. Please try again.');
-          return;
-        }
-        final loginResult = await _apiService.loginWithPhone(accessToken);
-        _loginInProgress = false;
-        if (!mounted) return;
-        await _handleLoginResult(loginResult, authProvider: 'phone');
-      } else {
-        _resetLoading();
-        final msg = result['message'] as String? ?? '';
-        if (msg.isNotEmpty && msg != 'OTP cancelled.') _showSnackBar(msg);
-      }
-    } catch (e) {
+    if (!mounted) {
+      _loginInProgress = false;
+      return;
+    }
+
+    if (verifyResult['success'] != true) {
       _resetLoading();
-      debugPrint('OTP login error: $e');
-      if (mounted) _showSnackBar('OTP verification failed. Please try again.');
+      _showSnackBar(verifyResult['message'] as String? ?? 'Invalid OTP. Please try again.');
+      return;
+    }
+
+    // Step 2: OTP verified — login with mobile directly (no access_token needed)
+    // The verify-code endpoint already confirmed the OTP is correct.
+    await _completePhoneLogin(_otpSentToMobile);
+  }
+
+  // ── OTP Flow: Complete login after OTP verified ────────────────────────────
+  Future<void> _completePhoneLogin(String mobile) async {
+    final loginResult = await _apiService.loginWithPhoneMobile(
+      mobile: mobile,
+      devicePlatform: defaultTargetPlatform.name.toLowerCase(),
+    );
+    _loginInProgress = false;
+    if (!mounted) return;
+    await _handleLoginResult(loginResult, authProvider: 'phone');
+  }
+
+  // ── OTP Flow: Resend OTP ───────────────────────────────────────────────────
+  Future<void> _resendOtp() async {
+    if (_isResending || _resendCooldown > 0) return;
+    setState(() => _isResending = true);
+
+    final result = await _apiService.resendOtp(_otpSentToMobile);
+
+    if (!mounted) return;
+    setState(() => _isResending = false);
+
+    if (result['success'] == true) {
+      _otpController.clear();
+      _startResendTimer();
+      _showSnackBar('OTP resent to $_otpSentToMobile');
+    } else {
+      _showSnackBar(result['message'] as String? ?? 'Failed to resend OTP. Please try again.');
     }
   }
 
@@ -118,24 +225,18 @@ class _LoginScreenState extends State<LoginScreen>
     setState(() => _isLoading = true);
 
     try {
-      // Step 1: Google / Firebase sign-in on device.
-      // No pre-flight DNS check — it was causing false negatives on slow networks
-      // and blocking sign-in unnecessarily. Let the sign-in itself fail with a
-      // proper error if there's truly no connectivity.
       final result = await _authService.signInWithGoogle();
       _loginInProgress = false;
-
       if (!mounted) return;
 
       if (result['success'] != true) {
         setState(() => _isLoading = false);
-        if (result['pending'] == true) return; // web redirect in progress
+        if (result['pending'] == true) return;
         final msg = result['message'] as String? ?? 'Google sign-in failed.';
         if (!msg.contains('cancelled')) _showSnackBar(msg);
         return;
       }
 
-      // Step 2: Backend login — use the fresh token returned by signInWithGoogle
       final freshIdToken = result['idToken'] as String?;
       final mobile = (result['mobile'] as String?)?.isNotEmpty == true
           ? result['mobile'] as String
@@ -148,26 +249,13 @@ class _LoginScreenState extends State<LoginScreen>
           email: result['email'] as String?,
           name: result['name'] as String?,
           photo: result['photo'] as String?,
-          // Use fresh token on first attempt; re-fetch on retries
           idToken: attempt == 1 ? freshIdToken : null,
         );
         if (loginResult['success'] == true) break;
-
         final errCode = loginResult['error_code'] as String? ?? '';
-        // Stop immediately on auth/token errors or network errors (no point retrying)
-        if (errCode == 'TOKEN_EXPIRED' ||
-            errCode == 'TOKEN_INVALID' ||
-            errCode == 'TOKEN_REVOKED' ||
-            errCode == 'NETWORK_ERROR' ||
-            errCode == 'DNS_RESOLUTION_FAILED' ||
-            errCode == 'CONNECTION_ERROR') {
-          debugPrint('❌ Non-retryable error on attempt $attempt: $errCode');
-          break;
-        }
-        if (attempt < 3) {
-          debugPrint('⚠️ Backend attempt $attempt failed, retrying...');
-          await Future.delayed(Duration(milliseconds: 600 * attempt));
-        }
+        if (errCode == 'TOKEN_EXPIRED' || errCode == 'TOKEN_INVALID' ||
+            errCode == 'NETWORK_ERROR' || errCode == 'DNS_RESOLUTION_FAILED') break;
+        if (attempt < 3) await Future.delayed(Duration(milliseconds: 600 * attempt));
       }
 
       if (!mounted) return;
@@ -182,7 +270,7 @@ class _LoginScreenState extends State<LoginScreen>
     }
   }
 
-  // ── Handle backend response ────────────────────────────────────────────────
+  // ── Handle backend login response ──────────────────────────────────────────
   Future<void> _handleLoginResult(
     Map<String, dynamic> loginResult, {
     required String authProvider,
@@ -191,21 +279,13 @@ class _LoginScreenState extends State<LoginScreen>
 
     if (loginResult['success'] != true) {
       setState(() => _isLoading = false);
-      _showSnackBar(
-          loginResult['message'] as String? ?? 'Login failed. Please try again.');
+      _showSnackBar(loginResult['message'] as String? ?? 'Login failed. Please try again.');
       return;
     }
 
-    // Cache the user
-    final user =
-        UserModel.fromJson(loginResult['user'] as Map<String, dynamic>);
+    final user = UserModel.fromJson(loginResult['user'] as Map<String, dynamic>);
     await _authState.setUser(user);
 
-    // OneSignal — Link user identity immediately on login.
-    // OneSignal.login() is safe to call even before notification permission
-    // is granted (SDK v5 behavior). The identity is stored and automatically
-    // associated with the push token once the user grants permission.
-    // This ensures external_id is always registered, preventing 0-recipient errors.
     try {
       await _oneSignal.setExternalUserId(user.uid);
       await _oneSignal.setTags({
@@ -213,7 +293,6 @@ class _LoginScreenState extends State<LoginScreen>
         if (user.email.isNotEmpty) 'email': user.email,
         if (user.mobile.isNotEmpty) 'mobile': user.mobile,
       });
-      debugPrint('✅ OneSignal.login(${user.uid}) called');
     } catch (e) {
       debugPrint('❌ OneSignal registration error: $e');
     }
@@ -235,15 +314,10 @@ class _LoginScreenState extends State<LoginScreen>
       if (!mounted) return;
       context.go(isLanguageSelected ? '/profile-setup' : '/language-selection');
     } else {
-      // Returning user with complete profile — show onboarding if first time.
       if (!mounted) return;
       final done = await hasCompletedOnboarding();
       if (!mounted) return;
-      if (!done) {
-        context.go('/onboarding');
-      } else {
-        context.go('/');
-      }
+      context.go(done ? '/' : '/onboarding');
     }
   }
 
@@ -268,6 +342,7 @@ class _LoginScreenState extends State<LoginScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -287,15 +362,16 @@ class _LoginScreenState extends State<LoginScreen>
                   children: [
                     Expanded(
                       child: SingleChildScrollView(
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
                         child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const SizedBox(height: 60),
+                            const SizedBox(height: 48),
 
-                            // Logo
+                            // ── Logo ─────────────────────────────────────────
                             Container(
-                              width: 110,
-                              height: 110,
+                              width: 100,
+                              height: 100,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 boxShadow: [AppTheme.glowShadow],
@@ -307,13 +383,13 @@ class _LoginScreenState extends State<LoginScreen>
                                   errorBuilder: (_, __, ___) => Container(
                                     color: AppTheme.beige,
                                     child: const Icon(Icons.person,
-                                        size: 60, color: AppTheme.primary),
+                                        size: 50, color: AppTheme.primary),
                                   ),
                                 ),
                               ),
                             ),
 
-                            const SizedBox(height: 32),
+                            const SizedBox(height: 24),
 
                             Text(
                               context.tr('welcome'),
@@ -326,57 +402,58 @@ class _LoginScreenState extends State<LoginScreen>
                                   ),
                             ),
 
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 6),
 
                             Text(
                               context.tr('login_subtitle'),
                               style: Theme.of(context)
                                   .textTheme
-                                  .bodyLarge
+                                  .bodyMedium
                                   ?.copyWith(color: AppTheme.textSecondary),
                               textAlign: TextAlign.center,
                             ),
 
-                            const SizedBox(height: 48),
+                            const SizedBox(height: 36),
 
-                            // Google Sign-In button (primary)
+                            // ── OTP Section ───────────────────────────────────
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 300),
+                              child: _otpStep == _OtpStep.idle
+                                  ? _buildPhoneInputStep()
+                                  : _buildOtpInputStep(),
+                            ),
+
+                            const SizedBox(height: 20),
+
+                            // ── Divider ───────────────────────────────────────
+                            Row(
+                              children: [
+                                const Expanded(child: Divider()),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12),
+                                  child: Text(
+                                    'or',
+                                    style: TextStyle(
+                                        color: AppTheme.textSecondary),
+                                  ),
+                                ),
+                                const Expanded(child: Divider()),
+                              ],
+                            ),
+
+                            const SizedBox(height: 20),
+
+                            // ── Google Sign-In ────────────────────────────────
                             _buildGoogleButton(),
 
-                            const SizedBox(height: 24),
-
-                            // DEBUG: Network diagnostic button (only in debug mode)
-                            if (kDebugMode) ...[
-                              const SizedBox(height: 8),
-                              TextButton.icon(
-                                onPressed: _isLoading
-                                    ? null
-                                    : () async {
-                                        _showSnackBar('Diagnostics: check console logs');
-                                        final authService = AuthService();
-                                        // Try a quick Firebase ready check
-                                        final ready = authService.currentUser != null
-                                            ? 'Firebase: ready'
-                                            : 'Firebase: no user';
-                                        if (mounted) {
-                                          _showSnackBar(ready);
-                                        }
-                                      },
-                                icon: const Icon(Icons.network_check,
-                                    size: 18, color: AppTheme.textSecondary),
-                                label: const Text(
-                                  'Test Auth (Debug)',
-                                  style: TextStyle(
-                                      fontSize: 13,
-                                      color: AppTheme.textSecondary),
-                                ),
-                              ),
-                            ],
+                            const SizedBox(height: 16),
                           ],
                         ),
                       ),
                     ),
 
-                    // Skip
+                    // ── Skip ──────────────────────────────────────────────────
                     Padding(
                       padding: const EdgeInsets.only(bottom: 16),
                       child: TextButton(
@@ -400,45 +477,288 @@ class _LoginScreenState extends State<LoginScreen>
     );
   }
 
-  // NOTE: This button is not currently used since OTP is disabled
-  // ignore: unused_element
-  Widget _buildPrimaryButton({
-    required String label,
-    required IconData icon,
-    required VoidCallback? onPressed,
-  }) {
-    return SizedBox(
-      width: double.infinity,
-      height: 56,
-      child: ElevatedButton.icon(
-        onPressed: onPressed,
-        icon: _isLoading
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                    color: Colors.white, strokeWidth: 2.5),
-              )
-            : Icon(icon, color: Colors.white),
-        label: Text(
-          label,
-          style: const TextStyle(
-              fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white),
+  // ── Step 1: Phone number input ─────────────────────────────────────────────
+  Widget _buildPhoneInputStep() {
+    return Column(
+      key: const ValueKey('phone_step'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Sign in with Mobile OTP',
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+            color: AppTheme.textPrimary,
+          ),
         ),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppTheme.primary,
-          disabledBackgroundColor: AppTheme.primary.withValues(alpha: 0.6),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        const SizedBox(height: 10),
+
+        // Phone input with +91 prefix
+        Row(
+          children: [
+            Container(
+              height: 54,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                border: Border.all(color: AppTheme.softGray),
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(12),
+                  bottomLeft: Radius.circular(12),
+                ),
+                color: AppTheme.beige.withValues(alpha: 0.3),
+              ),
+              alignment: Alignment.center,
+              child: const Text(
+                '+91',
+                style: TextStyle(
+                    fontSize: 15, fontWeight: FontWeight.w600),
+              ),
+            ),
+            Expanded(
+              child: TextFormField(
+                controller: _phoneController,
+                focusNode: _phoneFocus,
+                keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.done,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(10),
+                ],
+                decoration: InputDecoration(
+                  hintText: '9876543210',
+                  contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14, vertical: 16),
+                  border: OutlineInputBorder(
+                    borderRadius: const BorderRadius.only(
+                      topRight: Radius.circular(12),
+                      bottomRight: Radius.circular(12),
+                    ),
+                    borderSide: BorderSide(color: AppTheme.softGray),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: const BorderRadius.only(
+                      topRight: Radius.circular(12),
+                      bottomRight: Radius.circular(12),
+                    ),
+                    borderSide: BorderSide(color: AppTheme.softGray),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: const BorderRadius.only(
+                      topRight: Radius.circular(12),
+                      bottomRight: Radius.circular(12),
+                    ),
+                    borderSide:
+                        BorderSide(color: AppTheme.primary, width: 1.5),
+                  ),
+                ),
+                onFieldSubmitted: (_) {
+                  if (!_isLoading) _sendOtp();
+                },
+              ),
+            ),
+          ],
         ),
-      ),
+
+        const SizedBox(height: 12),
+
+        // Send OTP button
+        SizedBox(
+          width: double.infinity,
+          height: 52,
+          child: ElevatedButton(
+            onPressed: _isLoading ? null : _sendOtp,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primary,
+              disabledBackgroundColor:
+                  AppTheme.primary.withValues(alpha: 0.5),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
+            ),
+            child: _isLoading
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                        color: Colors.white, strokeWidth: 2.5),
+                  )
+                : const Text(
+                    'Send OTP',
+                    style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white),
+                  ),
+          ),
+        ),
+      ],
     );
   }
 
+  // ── Step 2: OTP input ──────────────────────────────────────────────────────
+  Widget _buildOtpInputStep() {
+    return Column(
+      key: const ValueKey('otp_step'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Header with back button
+        Row(
+          children: [
+            GestureDetector(
+              onTap: _isLoading
+                  ? null
+                  : () {
+                      _resendTimer?.cancel();
+                      setState(() {
+                        _otpStep = _OtpStep.idle;
+                        _otpController.clear();
+                        _resendCooldown = 0;
+                      });
+                    },
+              child: const Icon(Icons.arrow_back_ios,
+                  size: 18, color: Colors.black87),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Enter OTP',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.textPrimary,
+                    ),
+                  ),
+                  Text(
+                    'Sent to $_otpSentToMobile',
+                    style: TextStyle(
+                        fontSize: 12, color: AppTheme.textSecondary),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 16),
+
+        // OTP text field (numeric, 4–6 digits)
+        TextFormField(
+          controller: _otpController,
+          focusNode: _otpFocus,
+          keyboardType: TextInputType.number,
+          textInputAction: TextInputAction.done,
+          textAlign: TextAlign.center,
+          maxLength: 6,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          style: const TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 8,
+          ),
+          decoration: InputDecoration(
+            counterText: '',
+            hintText: '------',
+            hintStyle: TextStyle(
+              fontSize: 24,
+              letterSpacing: 8,
+              color: AppTheme.softGray,
+            ),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: AppTheme.softGray),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: AppTheme.softGray),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: AppTheme.primary, width: 1.5),
+            ),
+          ),
+          onFieldSubmitted: (_) {
+            if (!_isLoading) _verifyOtp();
+          },
+        ),
+
+        const SizedBox(height: 14),
+
+        // Verify OTP button
+        SizedBox(
+          width: double.infinity,
+          height: 52,
+          child: ElevatedButton(
+            onPressed: _isLoading ? null : _verifyOtp,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primary,
+              disabledBackgroundColor:
+                  AppTheme.primary.withValues(alpha: 0.5),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
+            ),
+            child: _isLoading
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                        color: Colors.white, strokeWidth: 2.5),
+                  )
+                : const Text(
+                    'Verify OTP',
+                    style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white),
+                  ),
+          ),
+        ),
+
+        const SizedBox(height: 14),
+
+        // Resend row — button disabled while timer is running
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              "Didn't receive OTP? ",
+              style:
+                  TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+            ),
+            GestureDetector(
+              onTap: (_resendCooldown > 0 || _isResending || _isLoading)
+                  ? null
+                  : _resendOtp,
+              child: Text(
+                _isResending
+                    ? 'Resending...'
+                    : _resendCooldown > 0
+                        ? 'Resend in ${_resendCooldown}s'
+                        : 'Resend OTP',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: (_resendCooldown > 0 || _isResending || _isLoading)
+                      ? AppTheme.textSecondary
+                      : AppTheme.primary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  // ── Google button ──────────────────────────────────────────────────────────
   Widget _buildGoogleButton() {
     return SizedBox(
       width: double.infinity,
-      height: 56,
+      height: 52,
       child: OutlinedButton(
         onPressed: _isLoading ? null : _signInWithGoogle,
         style: OutlinedButton.styleFrom(
@@ -449,22 +769,22 @@ class _LoginScreenState extends State<LoginScreen>
                 ? AppTheme.softGray.withValues(alpha: 0.5)
                 : AppTheme.softGray,
           ),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12)),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (_isLoading)
               const SizedBox(
-                width: 22,
-                height: 22,
+                width: 20,
+                height: 20,
                 child: CircularProgressIndicator(strokeWidth: 2.5),
               )
             else
               Container(
-                width: 24,
-                height: 24,
+                width: 22,
+                height: 22,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(4),
                   border: Border.all(color: AppTheme.softGray),
@@ -472,16 +792,16 @@ class _LoginScreenState extends State<LoginScreen>
                 child: const Center(
                   child: Text('G',
                       style: TextStyle(
-                          fontSize: 14,
+                          fontSize: 13,
                           fontWeight: FontWeight.bold,
                           color: Colors.red)),
                 ),
               ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             Text(
               'Continue with Google',
               style: TextStyle(
-                fontSize: 16,
+                fontSize: 15,
                 fontWeight: FontWeight.w600,
                 color: _isLoading
                     ? AppTheme.textSecondary
@@ -494,3 +814,5 @@ class _LoginScreenState extends State<LoginScreen>
     );
   }
 }
+
+enum _OtpStep { idle, otpSent }

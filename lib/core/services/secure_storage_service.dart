@@ -23,6 +23,7 @@ class SecureStorageService {
   static const String _refreshTokenKey = 'refresh_token';
   static const String _tokenExpiryKey = 'token_expiry';
   static const String _userUidKey = 'user_uid';
+  static const String _deviceIdKey = 'device_id';
 
   // Probe key used to verify the encrypted storage is functional
   static const String _probeKey = '_probe_check';
@@ -171,6 +172,8 @@ class SecureStorageService {
   Future<bool> isTokenExpired() async {
     final expiry = await getTokenExpiry();
     if (expiry == null) return true;
+    // For permanent sessions (expiry 100 years out), never expired
+    if (expiry.year > DateTime.now().year + 50) return false;
     // 5-minute safety margin before actual expiry
     return DateTime.now().isAfter(expiry.subtract(const Duration(minutes: 5)));
   }
@@ -203,9 +206,33 @@ class SecureStorageService {
   }) async {
     await saveAccessToken(accessToken);
     await saveRefreshToken(refreshToken);
-    final expiry = DateTime.now().add(Duration(seconds: expiresIn));
-    await saveTokenExpiry(expiry);
-    debugPrint('✅ JWT token pair saved (expires in ${expiresIn}s)');
+    if (expiresIn > 0) {
+      final expiry = DateTime.now().add(Duration(seconds: expiresIn));
+      await saveTokenExpiry(expiry);
+    } else {
+      // Permanent session — set expiry 100 years in the future
+      await saveTokenExpiry(DateTime.now().add(const Duration(days: 36500)));
+    }
+    debugPrint('✅ Session token saved (expiresIn=${expiresIn == 0 ? "never" : "${expiresIn}s"})');
+  }
+
+  // ── Device ID ─────────────────────────────────────────────────────────────
+
+  Future<void> saveDeviceId(String deviceId) async {
+    try {
+      await _store.write(key: _deviceIdKey, value: deviceId);
+    } catch (e) {
+      debugPrint('❌ Error saving device ID: $e');
+    }
+  }
+
+  Future<String?> getDeviceId() async {
+    try {
+      return await _store.read(key: _deviceIdKey);
+    } catch (e) {
+      debugPrint('❌ Error reading device ID: $e');
+      return null;
+    }
   }
 
   Future<Map<String, String?>> getTokenPair() async {

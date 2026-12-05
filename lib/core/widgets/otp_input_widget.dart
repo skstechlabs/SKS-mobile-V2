@@ -106,7 +106,7 @@ class _OtpInputWidgetState extends State<OtpInputWidget>
               width: 48,
               height: 58,
               decoration: BoxDecoration(
-                color: isFocused ? AppTheme.primary.withOpacity(0.05) : Colors.white,
+                color: isFocused ? AppTheme.primary.withValues(alpha: 0.05) : Colors.white,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: isFocused ? AppTheme.primary : AppTheme.softGray,

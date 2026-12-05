@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/content_screens_theme_helpers.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/services/notification_storage_service.dart';
 import '../../core/services/onesignal_service.dart';
 import '../../core/services/localization_service.dart';
@@ -16,7 +18,8 @@ class NotificationsPage extends StatefulWidget {
 }
 
 class _NotificationsPageState extends State<NotificationsPage> {
-  final NotificationStorageService _storageService = NotificationStorageService();
+  final NotificationStorageService _storageService =
+      NotificationStorageService();
   final OneSignalService _oneSignalService = OneSignalService();
   List<NotificationModel> _notifications = [];
   int _unreadCount = 0;
@@ -29,15 +32,16 @@ class _NotificationsPageState extends State<NotificationsPage> {
     _loadNotifications();
     _cleanupExpiredNotifications();
     _checkNotificationPermission();
-    
+
     // Listen for notification changes
     _storageService.addListener(_onNotificationsChanged);
   }
-  
+
   Future<void> _cleanupExpiredNotifications() async {
     // Trigger cleanup of expired notifications
     final allNotifications = _storageService.getAll();
-    debugPrint('🗑️ Checking for expired notifications (showing ${allNotifications.length} active)');
+    debugPrint(
+        '🗑️ Checking for expired notifications (showing ${allNotifications.length} active)');
   }
 
   Future<void> _checkNotificationPermission() async {
@@ -51,16 +55,16 @@ class _NotificationsPageState extends State<NotificationsPage> {
   Future<void> _requestNotificationPermission() async {
     // Check current permission status
     final currentPermission = await _oneSignalService.getPermissionStatus();
-    
+
     if (currentPermission == OSNotificationPermission.denied) {
       // Permission was permanently denied, need to open settings
       _showOpenSettingsDialog();
       return;
     }
-    
+
     // Request permission
     final granted = await _oneSignalService.requestPermission();
-    
+
     if (granted) {
       // Link user to OneSignal
       final authState = AuthState();
@@ -68,11 +72,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
         await _oneSignalService.setExternalUserId(authState.user!.uid);
         await _oneSignalService.optIn();
       }
-      
+
       setState(() {
         _hasPermission = true;
       });
-      
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -80,7 +84,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
               children: [
                 Icon(Icons.check_circle, color: Colors.white),
                 SizedBox(width: 12),
-                Expanded(child: Text(context.tr('notifications_enabled_success'))),
+                Expanded(
+                    child: Text(context.tr('notifications_enabled_success'))),
               ],
             ),
             backgroundColor: AppTheme.primary,
@@ -134,7 +139,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.info_outline, color: Colors.orange.shade700, size: 20),
+                  Icon(Icons.info_outline,
+                      color: Colors.orange.shade700, size: 20),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -196,9 +202,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
             SizedBox(height: 16),
             _buildBenefitItem(Icons.event, context.tr('benefit_events')),
             SizedBox(height: 8),
-            _buildBenefitItem(Icons.auto_awesome, context.tr('benefit_new_content')),
+            _buildBenefitItem(
+                Icons.auto_awesome, context.tr('benefit_new_content')),
             SizedBox(height: 8),
-            _buildBenefitItem(Icons.celebration, context.tr('benefit_achievements')),
+            _buildBenefitItem(
+                Icons.celebration, context.tr('benefit_achievements')),
             SizedBox(height: 8),
             _buildBenefitItem(Icons.schedule, context.tr('benefit_reminders')),
           ],
@@ -293,7 +301,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(context.tr('clear_all'), style: const TextStyle(color: Colors.red)),
+            child: Text(context.tr('clear_all'),
+                style: const TextStyle(color: Colors.red)),
           ),
         ],
       ),
@@ -326,20 +335,21 @@ class _NotificationsPageState extends State<NotificationsPage> {
     final hasNotifications = _notifications.isNotEmpty;
 
     return Scaffold(
-      backgroundColor: AppTheme.cream,
+      backgroundColor: contentBackground(context),
       appBar: AppBar(
-        backgroundColor: AppTheme.cream,
+        backgroundColor: contentBackground(context),
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
+          icon: Icon(Icons.arrow_back, color: contentTextPrimary(context)),
+          tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
         title: Row(
           children: [
             Text(
               context.tr('notifications'),
-              style: const TextStyle(
-                color: AppTheme.textPrimary,
+              style: TextStyle(
+                color: contentTextPrimary(context),
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
               ),
@@ -392,7 +402,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
           // Permission Banner
           if (!_isCheckingPermission && !_hasPermission)
             _buildPermissionBanner(),
-          
+
           // Main Content
           Expanded(
             child: hasNotifications
@@ -418,9 +428,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
                         children: [
                           Text(
                             context.tr('stay_updated_spiritual'),
-                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                  color: AppTheme.textSecondary,
-                                ),
+                            style:
+                                Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                      color: contentTextSecondary(context),
+                                    ),
                           ),
                           const SizedBox(height: 60),
                           _buildEmptyState(context),
@@ -608,16 +619,19 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 decoration: BoxDecoration(
                   color: AppTheme.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppTheme.primary.withValues(alpha: 0.3)),
+                  border: Border.all(
+                      color: AppTheme.primary.withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.privacy_tip_outlined, color: AppTheme.primary, size: 20),
+                    Icon(Icons.privacy_tip_outlined,
+                        color: AppTheme.primary, size: 20),
                     SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         context.tr('privacy_message'),
-                        style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                        style: TextStyle(
+                            fontSize: 12, color: contentTextSecondary(context)),
                       ),
                     ),
                   ],
@@ -649,7 +663,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
     );
   }
 
-  Widget _buildDetailedBenefit(IconData icon, String title, String description, Color color) {
+  Widget _buildDetailedBenefit(
+      IconData icon, String title, String description, Color color) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -671,7 +686,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
+                  color: contentTextPrimary(context),
                 ),
               ),
               SizedBox(height: 4),
@@ -679,7 +694,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 description,
                 style: TextStyle(
                   fontSize: 13,
-                  color: AppTheme.textSecondary,
+                  color: contentTextSecondary(context),
                   height: 1.4,
                 ),
               ),
@@ -715,7 +730,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
           context.push('/notifications/${notification.id}');
         },
         child: Container(
-          color: notification.isRead ? Colors.white : AppTheme.primary.withValues(alpha: 0.05),
+          color: notification.isRead
+              ? contentSurface(context)
+              : AppTheme.primary.withValues(alpha: 0.05),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -766,7 +783,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       notification.body,
                       style: TextStyle(
                         fontSize: 14,
-                        color: AppTheme.textSecondary,
+                        color: contentTextSecondary(context),
                         height: 1.4,
                       ),
                       maxLines: 2,
@@ -777,7 +794,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       _formatTime(notification.receivedAt),
                       style: TextStyle(
                         fontSize: 12,
-                        color: AppTheme.textSecondary.withValues(alpha: 0.7),
+                        color: contentTextSecondary(context).withValues(alpha: 0.7),
                       ),
                     ),
                   ],
@@ -813,13 +830,13 @@ class _NotificationsPageState extends State<NotificationsPage> {
             child: Text(
               context.tr('notifications_description'),
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: AppTheme.textSecondary,
+                    color: contentTextSecondary(context),
                     height: 1.5,
                   ),
               textAlign: TextAlign.center,
             ),
           ),
-          
+
           // Show enable button if permission not granted
           if (!_hasPermission) ...[
             const SizedBox(height: 32),
@@ -852,7 +869,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.textPrimary,
+                      color: contentTextPrimary(context),
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -861,7 +878,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     context.tr('enable_notifications_subtitle'),
                     style: TextStyle(
                       fontSize: 14,
-                      color: AppTheme.textSecondary,
+                      color: contentTextSecondary(context),
                       height: 1.4,
                     ),
                     textAlign: TextAlign.center,
@@ -874,7 +891,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.primary,
                       foregroundColor: Colors.white,
-                      padding: EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 32, vertical: 16),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -928,7 +946,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.grey[50],
+        color: contentMutedSurface(
+            context, Colors.grey[50]!, DesignTokens.of(context).colors.surface),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -961,7 +980,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 Text(
                   description,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppTheme.textSecondary,
+                        color: contentTextSecondary(context),
                         fontSize: 13,
                       ),
                 ),

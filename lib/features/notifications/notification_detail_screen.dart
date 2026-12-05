@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/content_screens_theme_helpers.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/services/notification_storage_service.dart';
 import 'package:intl/intl.dart';
 
@@ -14,11 +16,13 @@ class NotificationDetailScreen extends StatefulWidget {
   });
 
   @override
-  State<NotificationDetailScreen> createState() => _NotificationDetailScreenState();
+  State<NotificationDetailScreen> createState() =>
+      _NotificationDetailScreenState();
 }
 
 class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
-  final NotificationStorageService _storageService = NotificationStorageService();
+  final NotificationStorageService _storageService =
+      NotificationStorageService();
   NotificationModel? _notification;
   bool _isExpanded = false;
 
@@ -43,26 +47,26 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
   Future<void> _openUrl(String url) async {
     try {
       debugPrint('🔗 Attempting to open URL: $url');
-      
+
       // Ensure URL has proper scheme
       String finalUrl = url.trim();
       if (!finalUrl.startsWith('http://') && !finalUrl.startsWith('https://')) {
         finalUrl = 'https://$finalUrl';
       }
-      
+
       final uri = Uri.parse(finalUrl);
       debugPrint('🔗 Parsed URI: $uri');
-      
+
       final canLaunch = await canLaunchUrl(uri);
       debugPrint('🔗 Can launch URL: $canLaunch');
-      
+
       if (canLaunch) {
         final launched = await launchUrl(
           uri,
           mode: LaunchMode.externalApplication,
         );
         debugPrint('✅ URL launched: $launched');
-        
+
         if (!launched) {
           _showError('Failed to open link');
         }
@@ -102,10 +106,11 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
     if (_notification == null) {
       return Scaffold(
         appBar: AppBar(
-          backgroundColor: AppTheme.cream,
+          backgroundColor: contentBackground(context),
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: Colors.black),
+            icon: Icon(Icons.arrow_back, color: contentTextPrimary(context)),
+            tooltip: 'Back',
             onPressed: () => context.pop(),
           ),
         ),
@@ -186,25 +191,27 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
     }
 
     return Scaffold(
-      backgroundColor: AppTheme.cream,
+      backgroundColor: contentBackground(context),
       appBar: AppBar(
-        backgroundColor: AppTheme.cream,
+        backgroundColor: contentBackground(context),
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
+          icon: Icon(Icons.arrow_back, color: contentTextPrimary(context)),
+          tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
-        title: const Text(
+        title: Text(
           'Notification',
           style: TextStyle(
-            color: AppTheme.textPrimary,
+            color: contentTextPrimary(context),
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.delete_outline, color: Colors.black),
+            icon: Icon(Icons.delete_outline, color: contentTextPrimary(context)),
+            tooltip: 'Delete notification',
             onPressed: () async {
               await _storageService.deleteNotification(widget.notificationId);
               if (mounted) {
@@ -224,7 +231,9 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
               decoration: BoxDecoration(
                 color: AppTheme.primary.withValues(alpha: 0.05),
                 border: Border(
-                  bottom: BorderSide(color: Colors.grey.shade200),
+                  bottom: BorderSide(
+                      color: contentMutedSurface(context, Colors.grey.shade200,
+                          DesignTokens.of(context).colors.divider)),
                 ),
               ),
               child: Row(
@@ -250,7 +259,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
                           _formatDateTime(notification.receivedAt),
                           style: TextStyle(
                             fontSize: 13,
-                            color: AppTheme.textSecondary,
+                            color: contentTextSecondary(context),
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -258,7 +267,8 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
                           'Expires: ${_formatDateTime(notification.receivedAt.add(Duration(days: notification.ttlDays)))}',
                           style: TextStyle(
                             fontSize: 11,
-                            color: AppTheme.textSecondary.withValues(alpha: 0.7),
+                            color: contentTextSecondary(context)
+                                .withValues(alpha: 0.7),
                           ),
                         ),
                       ],
@@ -292,7 +302,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
                       notification.body,
                       style: TextStyle(
                         fontSize: 15,
-                        color: AppTheme.textPrimary,
+                        color: contentTextPrimary(context),
                         height: 1.6,
                       ),
                       maxLines: 4,
@@ -302,7 +312,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
                       notification.body,
                       style: TextStyle(
                         fontSize: 15,
-                        color: AppTheme.textPrimary,
+                        color: contentTextPrimary(context),
                         height: 1.6,
                       ),
                     ),
@@ -392,7 +402,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: AppTheme.textSecondary,
+                        color: contentTextSecondary(context),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -452,7 +462,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: AppTheme.textSecondary,
+                      color: contentTextSecondary(context),
                     ),
                   ),
                   children: [
@@ -460,17 +470,22 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade50,
+                        color: contentMutedSurface(context, Colors.grey.shade50,
+                            DesignTokens.of(context).colors.surface),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: notification.additionalData!.entries
-                            .where((e) => e.key != 'url' && e.key != 'action_url' && e.key != 'button_text')
+                            .where((e) =>
+                                e.key != 'url' &&
+                                e.key != 'action_url' &&
+                                e.key != 'button_text')
                             .map((entry) => Padding(
                                   padding: const EdgeInsets.only(bottom: 8),
                                   child: Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         '${entry.key}: ',

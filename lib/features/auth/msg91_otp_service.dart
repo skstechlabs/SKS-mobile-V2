@@ -240,6 +240,7 @@ class _Msg91WebViewSheetState extends State<_Msg91WebViewSheet> {
                 ),
                 IconButton(
                   icon: const Icon(Icons.close),
+                  tooltip: 'Cancel verification',
                   onPressed: () {
                     widget.onCancel();
                     Navigator.of(context).pop();

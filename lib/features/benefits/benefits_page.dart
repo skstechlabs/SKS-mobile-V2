@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/content_screens_theme_helpers.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/services/sks_cache_manager.dart';
@@ -11,18 +12,19 @@ class BenefitsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.cream,
+      backgroundColor: contentBackground(context),
       appBar: AppBar(
-        backgroundColor: AppTheme.cream,
+        backgroundColor: contentBackground(context),
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Colors.black),
+          icon: Icon(Icons.arrow_back, color: contentTextPrimary(context)),
+          tooltip: 'Back',
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
           context.tr('benefits_title'),
-          style: const TextStyle(
-            color: AppTheme.textPrimary,
+          style: TextStyle(
+            color: contentTextPrimary(context),
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
@@ -54,9 +56,9 @@ class BenefitsPage extends StatelessWidget {
                 ),
               ),
             ),
-            
+
             SizedBox(height: 24),
-            
+
             // Content
             Padding(
               padding: const EdgeInsets.all(20),
@@ -65,56 +67,64 @@ class BenefitsPage extends StatelessWidget {
                 children: [
                   Text(
                     context.tr('benefits_title'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.darkBrown,
+                      color: contentTextPrimary(context),
                     ),
                   ),
                   const SizedBox(height: 24),
-                  
+
                   _buildBenefit(
+                    context,
                     icon: Icons.bolt,
                     title: context.tr('benefit_enhanced_energy'),
                     description: context.tr('benefit_enhanced_energy_desc'),
                   ),
-                  
+
                   _buildBenefit(
+                    context,
                     icon: Icons.psychology,
                     title: context.tr('benefit_mental_clarity'),
                     description: context.tr('benefit_mental_clarity_desc'),
                   ),
-                  
+
                   _buildBenefit(
+                    context,
                     icon: Icons.mood,
                     title: context.tr('benefit_emotional_balance'),
                     description: context.tr('benefit_emotional_balance_desc'),
                   ),
-                  
+
                   _buildBenefit(
+                    context,
                     icon: Icons.circle,
                     title: context.tr('benefit_chakra_activation'),
                     description: context.tr('benefit_chakra_activation_desc'),
                   ),
-                  
+
                   _buildBenefit(
+                    context,
                     icon: Icons.auto_awesome,
                     title: context.tr('benefit_spiritual_awakening'),
                     description: context.tr('benefit_spiritual_awakening_desc'),
                   ),
-                  
+
                   _buildBenefit(
+                    context,
                     icon: Icons.transform,
                     title: context.tr('benefit_inner_transformation'),
-                    description: context.tr('benefit_inner_transformation_desc'),
+                    description:
+                        context.tr('benefit_inner_transformation_desc'),
                   ),
-                  
+
                   const SizedBox(height: 16),
-                  
+
                   // Decorative bottom element
                   Center(
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 24, vertical: 12),
                       decoration: BoxDecoration(
                         gradient: AppTheme.saffronGradient,
                         borderRadius: BorderRadius.circular(30),
@@ -129,7 +139,7 @@ class BenefitsPage extends StatelessWidget {
                       ),
                     ),
                   ),
-                  
+
                   SizedBox(height: 32),
                 ],
               ),
@@ -139,8 +149,9 @@ class BenefitsPage extends StatelessWidget {
       ),
     );
   }
-  
-  Widget _buildBenefit({
+
+  Widget _buildBenefit(
+    BuildContext context, {
     required IconData icon,
     required String title,
     required String description,
@@ -181,7 +192,7 @@ class BenefitsPage extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.darkBrown,
+                    color: contentTextPrimary(context),
                   ),
                 ),
                 SizedBox(height: 6),
@@ -190,7 +201,7 @@ class BenefitsPage extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 15,
                     height: 1.5,
-                    color: AppTheme.textPrimary,
+                    color: contentTextPrimary(context),
                   ),
                 ),
               ],

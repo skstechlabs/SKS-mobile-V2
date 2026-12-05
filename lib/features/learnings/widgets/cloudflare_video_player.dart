@@ -358,7 +358,8 @@ class _CloudflareVideoPlayerState extends State<CloudflareVideoPlayer> {
       }
 
       // Milestone tracking
-      if (duration > 0 && !_isCompleted &&
+      if (duration > 0 &&
+          !_isCompleted &&
           (type == 'progress' || type == 'complete')) {
         final pct = (position / duration) * 100;
         for (final m in _milestones) {
@@ -426,36 +427,40 @@ class _CloudflareVideoPlayerState extends State<CloudflareVideoPlayer> {
         // ── Tap-to-play poster (before first tap) ──────────────────────────
         if (!_iframeLoaded)
           Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: _onTapPlay,
-              child: Container(
-                color: Colors.black,
-                child: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: 80,
-                        height: 80,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.15),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2.5),
+            child: Semantics(
+              label: 'Play video',
+              button: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _onTapPlay,
+                child: Container(
+                  color: Colors.black,
+                  child: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 80,
+                          height: 80,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.15),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 2.5),
+                          ),
+                          child: const Icon(Icons.play_arrow,
+                              color: Colors.white, size: 48),
                         ),
-                        child: const Icon(Icons.play_arrow,
-                            color: Colors.white, size: 48),
-                      ),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'Tap to play',
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Tap to play',
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -476,7 +481,8 @@ class _CloudflareVideoPlayerState extends State<CloudflareVideoPlayer> {
           const Positioned.fill(
             child: ColoredBox(
               color: Colors.black54,
-              child: Center(child: CircularProgressIndicator(color: Colors.white)),
+              child:
+                  Center(child: CircularProgressIndicator(color: Colors.white)),
             ),
           ),
 

@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode;
+import 'package:flutter/foundation.dart'
+    show kIsWeb, kDebugMode, LicenseRegistry, LicenseEntryWithLineBreaks;
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'dart:developer' as developer;
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_manager.dart';
+import 'core/icons/app_icon_registry_init.dart';
 import 'core/router.dart';
 import 'core/services/audio_handler.dart';
 import 'core/services/api_service.dart';
@@ -38,6 +42,28 @@ Future<void> _safe(String label, Future<void> Function() fn) async {
 void main() async {
   // Always guaranteed first — required before any Flutter plugin call.
   WidgetsFlutterBinding.ensureInitialized();
+
+  // UI Modernization task 21.1 (Requirement 7.2): the App's typeface loads
+  // only from the bundled `assets/fonts/google_fonts/` files — never via a
+  // runtime network fetch. Disabling `allowRuntimeFetching` makes
+  // `google_fonts` throw instead of silently falling back to HTTP if a
+  // bundled font file is ever missing from a build; see
+  // `theme_manager.dart`'s font-bundling comments for how that in turn
+  // produces the Requirement 7.6 platform-default-font fallback.
+  GoogleFonts.config.allowRuntimeFetching = false;
+
+  // Register the bundled "Inter" typeface's SIL Open Font License so it
+  // appears on the App's licenses page, per google_fonts' bundling
+  // guidance.
+  LicenseRegistry.addLicense(() async* {
+    final String license =
+        await rootBundle.loadString('assets/fonts/google_fonts/OFL.txt');
+    yield LicenseEntryWithLineBreaks(<String>['google_fonts'], license);
+  });
+
+  // Register the approved Icon_System entries (task 13.1) before any
+  // screen using AppIcon/AppIconButton is built.
+  initializeAppIconRegistry();
 
   // Expand ImageCache limits BEFORE any image is loaded so icons are
   // never evicted by CDN images loaded later.
@@ -126,7 +152,7 @@ Future<void> _runInitialization() async {
 
   // ── 9. AudioService — guard against warm-restart double-init ─────────────
   await _safe('AudioService', () async {
-    if (!AudioService.running) {
+    if (!MyAudioHandler.isServiceRunning) {
       await AudioService.init(
         builder: () => MyAudioHandler(),
         config: const AudioServiceConfig(
@@ -137,6 +163,7 @@ Future<void> _runInitialization() async {
           androidStopForegroundOnPause: true,
         ),
       );
+      MyAudioHandler.isServiceRunning = true;
     } else {
       developer.log('ℹ️ AudioService already running');
     }
@@ -216,12 +243,33 @@ class SpiritualApp extends StatefulWidget {
   State<SpiritualApp> createState() => _SpiritualAppState();
 }
 
-class _SpiritualAppState extends State<SpiritualApp> {
+class _SpiritualAppState extends State<SpiritualApp>
+    with WidgetsBindingObserver {
   final LocalizationService _locSvc = LocalizationService();
+
+  // Task 19.5 (Requirement 14.5): the single ThemeManager instance driving
+  // `MaterialApp.router`'s `theme`/`darkTheme`/`themeMode` for the entire
+  // app lifetime. Held here rather than re-created per build, following the
+  // same singleton-field-on-the-root-State convention already used for
+  // `_locSvc` above.
+  final ThemeManager _themeManager = ThemeManager();
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+
+    // Seed ThemeManager with the device's current system brightness before
+    // the first build, then restore any persisted explicit preference.
+    // Both paths call notifyListeners(), which _onThemeChanged below turns
+    // into a setState — safe even before the listener is attached, since a
+    // notify with no listeners is a no-op.
+    _themeManager.onSystemBrightnessChanged(
+      WidgetsBinding.instance.platformDispatcher.platformBrightness,
+    );
+    _themeManager.addListener(_onThemeChanged);
+    _themeManager.loadPersistedPreference();
+
     _locSvc.addListener(_onLocaleChanged);
     // If translations weren't ready during main() (e.g. rootBundle wasn't
     // ready on very first frame), retry now — the widget tree is live.
@@ -234,12 +282,66 @@ class _SpiritualAppState extends State<SpiritualApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _themeManager.removeListener(_onThemeChanged);
     _locSvc.removeListener(_onLocaleChanged);
     super.dispose();
   }
 
+  @override
+  void didChangePlatformBrightness() {
+    super.didChangePlatformBrightness();
+    // Requirement 14.4: propagate a system theme-change notification to
+    // ThemeManager so a `system`-following preference switches palettes
+    // promptly (ThemeManager notifies listeners synchronously, well within
+    // the 1-second budget).
+    _themeManager.onSystemBrightnessChanged(
+      WidgetsBinding.instance.platformDispatcher.platformBrightness,
+    );
+  }
+
   void _onLocaleChanged() {
     if (mounted) setState(() {});
+  }
+
+  void _onThemeChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Maps [ThemeManager.preference] onto the [ThemeMode] `MaterialApp`
+  /// understands, so Flutter's own light/dark resolution for `theme:`/
+  /// `darkTheme:` stays in lockstep with [ThemeManager.resolvedBrightness]
+  /// (used below for the status bar/navigation bar overlay style).
+  ThemeMode get _themeMode {
+    switch (_themeManager.preference) {
+      case ThemePreference.light:
+        return ThemeMode.light;
+      case ThemePreference.dark:
+        return ThemeMode.dark;
+      case ThemePreference.system:
+        return ThemeMode.system;
+    }
+  }
+
+  /// The status bar / navigation bar overlay style matching [brightness],
+  /// sourced from the corresponding [ThemeManager] palette's
+  /// `scaffoldBackgroundColor` rather than a literal color.
+  SystemUiOverlayStyle _overlayStyleFor(Brightness brightness) {
+    final ThemeData palette =
+        brightness == Brightness.dark ? _themeManager.dark : _themeManager.light;
+    // Android (`statusBarIconBrightness`/`systemNavigationBarIconBrightness`)
+    // wants the *icon's* brightness — the inverse of the background.
+    final Brightness iconBrightness =
+        brightness == Brightness.dark ? Brightness.light : Brightness.dark;
+    return SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: iconBrightness,
+      // iOS (`statusBarBrightness`) wants the *background's* brightness.
+      statusBarBrightness: brightness,
+      systemNavigationBarColor: palette.scaffoldBackgroundColor,
+      systemNavigationBarIconBrightness: iconBrightness,
+      systemNavigationBarDividerColor: Colors.transparent,
+    );
   }
 
   @override
@@ -247,7 +349,25 @@ class _SpiritualAppState extends State<SpiritualApp> {
     return MaterialApp.router(
       title: 'SKS',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
+      theme: _themeManager.light,
+      darkTheme: _themeManager.dark,
+      themeMode: _themeMode,
+      // Task 19.6 (Requirement 14.6): `MaterialApp`'s default
+      // `themeAnimationDuration` (`kThemeAnimationDuration`, 200ms) wraps
+      // descendants in an `AnimatedTheme` that smoothly lerps between the
+      // old and new `ThemeData` over that duration — meaning `Theme.of
+      // (context)` would keep returning an in-between, neither-old-nor-new
+      // `ColorScheme` for up to 200ms after a theme change, missing the
+      // 100ms budget and defeating the "no intermediate mixed-theme frame"
+      // guarantee this task verifies (an open dialog, rendered through a
+      // separate `Overlay` route, is not guaranteed to share the exact same
+      // animation clock as the main content's `AnimatedTheme`, which could
+      // let the two drift out of sync mid-transition). Setting this to
+      // zero makes the switch instantaneous: the very next frame after
+      // `ThemeManager.notifyListeners()` already shows every widget's final
+      // new-theme color, with nothing to lerp, which is what
+      // `test/core/theme/atomic_theme_application_test.dart` verifies.
+      themeAnimationDuration: Duration.zero,
       locale: _locSvc.currentLocale,
       supportedLocales: LocalizationService.supportedLocales,
       localizationsDelegates: const [
@@ -295,14 +415,23 @@ class _SpiritualAppState extends State<SpiritualApp> {
           };
         }
         if (child == null) return Container(color: Colors.white);
-        return MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            textScaler: MediaQuery.of(context).textScaler.clamp(
-                  minScaleFactor: 0.8,
-                  maxScaleFactor: 1.3,
-                ),
+        // Task 19.5 (Requirement 14.5): keep the status bar / navigation
+        // bar colors in sync with the active theme. AnnotatedRegion applies
+        // its value on every build — including the rebuild triggered by
+        // ThemeManager's notifyListeners() on a theme change — so the
+        // overlay style updates on the very next frame, well within the
+        // 100ms budget.
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: _overlayStyleFor(_themeManager.resolvedBrightness),
+          child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: MediaQuery.of(context).textScaler.clamp(
+                    minScaleFactor: 0.85,
+                    maxScaleFactor: 2.0,
+                  ),
+            ),
+            child: child,
           ),
-          child: child,
         );
       },
     );

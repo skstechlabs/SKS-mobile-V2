@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/services/api_service.dart';
+import 'auth_theme_helpers.dart';
 
 class _PermissionItem {
   final String title;
@@ -161,11 +162,7 @@ class _PermissionScreenState extends State<PermissionScreen>
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [AppTheme.white, AppTheme.beige.withOpacity(0.2)],
-          ),
+          gradient: authBackgroundGradient(context),
         ),
         child: SafeArea(
           child: FadeTransition(
@@ -181,7 +178,7 @@ class _PermissionScreenState extends State<PermissionScreen>
                     width: 80, height: 80,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppTheme.primary.withOpacity(0.1),
+                      color: AppTheme.primary.withValues(alpha: 0.1),
                     ),
                     child: Icon(Icons.security_outlined, size: 40, color: AppTheme.primary),
                   ),
@@ -195,7 +192,7 @@ class _PermissionScreenState extends State<PermissionScreen>
                   Text(
                     'We need the following permissions\nto give you the best experience',
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: AppTheme.textSecondary,
+                      color: authTextSecondary(context),
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -242,10 +239,10 @@ class _PermissionScreenState extends State<PermissionScreen>
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: authSurface(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isGranted ? Colors.green.shade200 : AppTheme.softGray,
+          color: isGranted ? Colors.green.shade200 : authDivider(context),
           width: 1.5,
         ),
         boxShadow: [AppTheme.softShadow],
@@ -257,8 +254,8 @@ class _PermissionScreenState extends State<PermissionScreen>
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: isGranted
-                  ? Colors.green.withOpacity(0.1)
-                  : AppTheme.primary.withOpacity(0.1),
+                  ? Colors.green.withValues(alpha: 0.1)
+                  : AppTheme.primary.withValues(alpha: 0.1),
             ),
             child: Icon(item.icon,
               color: isGranted ? Colors.green : AppTheme.primary, size: 24),
@@ -272,13 +269,13 @@ class _PermissionScreenState extends State<PermissionScreen>
                   style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
                 const SizedBox(height: 2),
                 Text(item.description,
-                  style: TextStyle(color: AppTheme.textSecondary, fontSize: 13)),
+                  style: TextStyle(color: authTextSecondary(context), fontSize: 13)),
               ],
             ),
           ),
           Icon(
             isGranted ? Icons.check_circle : Icons.radio_button_unchecked,
-            color: isGranted ? Colors.green : AppTheme.softGray,
+            color: isGranted ? Colors.green : authDivider(context),
             size: 24,
           ),
         ],

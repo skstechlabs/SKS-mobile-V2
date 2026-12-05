@@ -6,6 +6,13 @@ class CdnImages {
   // Core App Images (Keep as assets - critical for app launch)
   static const String logoAsset = 'assets/images/Guruji_logo.JPG';
   
+  // Home screen hero/dashboard banner — previously a bare literal in
+  // home_page.dart, not preloaded with the rest of the "critical images"
+  // list; see ImagePreloaderService.preloadCriticalImages (direct feature
+  // request: "Home screen image also should be pre-loaded").
+  static const String homeHeroImage =
+      'https://pub-dd90b1233fb04abcb6ca3930721e7056.r2.dev/mobile/Guruji_dashboard.png';
+
   // Main Images - CDN URLs
   static const String guruji = '$_baseUrl/f30a1be3-73ca-4e16-c569-7dbcdab40200/public';
   static const String gurujiLogo = '$_baseUrl/e0220a2b-4a2f-4f47-3d7f-1b738c940300/public';

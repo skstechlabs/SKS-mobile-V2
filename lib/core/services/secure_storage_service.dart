@@ -242,6 +242,31 @@ class SecureStorageService {
     };
   }
 
+  // ── Generic Key-Value (e.g. simple preference flags) ───────────────────────
+
+  /// Writes an arbitrary [key]/[value] pair. Intended for small, non-secret
+  /// preference values (e.g. theme preference) that still benefit from
+  /// living alongside the rest of this service's storage/fallback handling,
+  /// rather than introducing a second persistence mechanism.
+  Future<void> write(String key, String value) async {
+    try {
+      await _store.write(key: key, value: value);
+    } catch (e) {
+      debugPrint('❌ Error writing $key: $e');
+    }
+  }
+
+  /// Reads back a value written via [write]. Returns null if the key was
+  /// never written or the read fails.
+  Future<String?> read(String key) async {
+    try {
+      return await _store.read(key: key);
+    } catch (e) {
+      debugPrint('❌ Error reading $key: $e');
+      return null;
+    }
+  }
+
   // ── Clear All ─────────────────────────────────────────────────────────────
 
   Future<void> clearAll() async {

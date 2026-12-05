@@ -1,18 +1,52 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/services/localization_service.dart';
+
+// ── Theme-aware color helpers (Checkpoint 32, Requirement 14.7) ───────────
+//
+// This screen previously read the literal `AppTheme.cream`/
+// `AppTheme.textPrimary`/`AppTheme.textSecondary`/`Colors.white`/
+// `Colors.black` constants directly, so it stayed light-colored
+// (near-unreadable against a dark background/surface) when the user
+// switched to dark mode. `_appBackground`/`_appSurface` resolve the
+// page's `AppTheme.cream` scaffold/app-bar background and `Colors.white`
+// language-option-card background to `DesignTokens.of(context).colors
+// .background`/`.surface` — in light mode these are byte-identical to
+// the previous literals (`AppColorTokens.light.background` is
+// `AppTheme.cream`; `AppColorTokens.light.surface` is `AppTheme
+// .cardSurface`, i.e. exactly `Colors.white`), so light mode is
+// unchanged. `_appTextPrimary`/`_appTextSecondary` mirror the identical
+// pattern already used by `home_page.dart`/`all_songs_page.dart` for the
+// `AppTheme.textPrimary`/`textSecondary` literals.
+Color _appBackground(BuildContext context) =>
+    DesignTokens.of(context).colors.background;
+
+Color _appSurface(BuildContext context) =>
+    DesignTokens.of(context).colors.surface;
+
+Color _appTextPrimary(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? AppTheme.textPrimaryDark
+        : AppTheme.textPrimary;
+
+Color _appTextSecondary(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? AppTheme.textSecondaryDark
+        : AppTheme.textSecondary;
 
 class LanguageSelectionScreen extends StatefulWidget {
   final bool isFromSettings;
-  
+
   const LanguageSelectionScreen({
     super.key,
     this.isFromSettings = false,
   });
 
   @override
-  State<LanguageSelectionScreen> createState() => _LanguageSelectionScreenState();
+  State<LanguageSelectionScreen> createState() =>
+      _LanguageSelectionScreenState();
 }
 
 class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
@@ -28,7 +62,7 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
   void initState() {
     super.initState();
     _selectedLanguage = _localizationService.currentLocale.languageCode;
-    
+
     _animationController = AnimationController(
       duration: const Duration(milliseconds: 800),
       vsync: this,
@@ -83,19 +117,25 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.cream,
+      backgroundColor: _appBackground(context),
       appBar: widget.isFromSettings
           ? AppBar(
-              backgroundColor: AppTheme.cream,
+              backgroundColor: _appBackground(context),
               elevation: 0,
               leading: IconButton(
-                icon: const Icon(Icons.arrow_back, color: Colors.black),
+                icon: Icon(
+                  Icons.arrow_back,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? AppTheme.textPrimaryDark
+                      : Colors.black,
+                ),
+                tooltip: 'Back',
                 onPressed: () => context.pop(),
               ),
               title: Text(
                 context.tr('change_language'),
-                style: const TextStyle(
-                  color: AppTheme.textPrimary,
+                style: TextStyle(
+                  color: _appTextPrimary(context),
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                 ),
@@ -156,28 +196,28 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
                   // Title
                   Text(
                     context.tr('language_selection_title'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.textPrimary,
+                      color: _appTextPrimary(context),
                     ),
                     textAlign: TextAlign.center,
                   ),
-                  
+
                   const SizedBox(height: 12),
-                  
+
                   // Subtitle
                   Text(
                     context.tr('language_selection_subtitle'),
                     style: TextStyle(
                       fontSize: 16,
-                      color: AppTheme.textSecondary,
+                      color: _appTextSecondary(context),
                     ),
                     textAlign: TextAlign.center,
                   ),
-                  
+
                   const SizedBox(height: 48),
-                  
+
                   // Language Options
                   Expanded(
                     child: ListView(
@@ -196,9 +236,9 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
                       ],
                     ),
                   ),
-                  
+
                   const SizedBox(height: 24),
-                  
+
                   // Continue Button
                   ElevatedButton(
                     onPressed: (_selectedLanguage != null && !_isChanging)
@@ -212,7 +252,8 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
                         borderRadius: BorderRadius.circular(12),
                       ),
                       elevation: 2,
-                      disabledBackgroundColor: AppTheme.textSecondary.withValues(alpha: 0.3),
+                      disabledBackgroundColor:
+                          AppTheme.textSecondary.withValues(alpha: 0.3),
                     ),
                     child: _isChanging
                         ? const SizedBox(
@@ -231,7 +272,7 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
                             ),
                           ),
                   ),
-                  
+
                   const SizedBox(height: 16),
                 ],
               ),
@@ -248,7 +289,7 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
     required String icon,
   }) {
     final isSelected = _selectedLanguage == languageCode;
-    
+
     return InkWell(
       onTap: () {
         setState(() {
@@ -262,12 +303,12 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
         decoration: BoxDecoration(
           color: isSelected
               ? AppTheme.saffron.withValues(alpha: 0.1)
-              : Colors.white,
+              : _appSurface(context),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isSelected
                 ? AppTheme.saffron
-                : AppTheme.textSecondary.withValues(alpha: 0.2),
+                : _appTextSecondary(context).withValues(alpha: 0.2),
             width: isSelected ? 2 : 1,
           ),
           boxShadow: isSelected
@@ -289,7 +330,9 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
               decoration: BoxDecoration(
                 color: isSelected
                     ? AppTheme.saffron.withValues(alpha: 0.1)
-                    : AppTheme.beige.withValues(alpha: 0.3),
+                    : (Theme.of(context).brightness == Brightness.dark
+                        ? _appSurface(context)
+                        : AppTheme.beige.withValues(alpha: 0.3)),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Center(
@@ -299,9 +342,9 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
                 ),
               ),
             ),
-            
+
             const SizedBox(width: 16),
-            
+
             // Language Name
             Expanded(
               child: Text(
@@ -309,11 +352,13 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  color: isSelected ? AppTheme.saffron : AppTheme.textPrimary,
+                  color: isSelected
+                      ? AppTheme.saffron
+                      : _appTextPrimary(context),
                 ),
               ),
             ),
-            
+
             // Check Icon
             if (isSelected)
               Container(

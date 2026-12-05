@@ -2,8 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/services/localization_service.dart';
-import '../../core/widgets/cached_image.dart';
+import '../../core/widgets/app_image.dart';
 import '../../core/theme/app_theme.dart';
+
+// Checkpoint 32 (Requirement 14.7) — intentional fixed-palette exception.
+//
+// `ChakraLandingPage` is a full-bleed, swipeable "story" slideshow: each
+// slide is a full-screen photo with a fixed black backdrop/vignette and a
+// white info card over it (the same immersive treatment as the sibling
+// journey slideshows `KalpataruPage`, `GuruJourneyPage`, and
+// `KundaliniSciencePage`, and the standalone `_LightboxScreen`/photo
+// viewer inside `kalpataru_page.dart`). This cinematic presentation is a
+// deliberate brand/content choice, not a themeable app-chrome screen — it
+// is deliberately NOT wrapped by `MainScaffold`'s `ShellRoute` (see
+// `router.dart`'s top-level `/chakras` route) specifically so it can
+// render its own fixed dark backdrop and leading back button, independent
+// of the user's light/dark `Theme_Manager` preference. It therefore does
+// not read `DesignTokens.of(context)`, by design, and is left unchanged
+// here rather than migrated.
 
 // Slide accent colours — one per content slide
 const List<Color> _accentColors = [
@@ -15,13 +31,23 @@ const List<Color> _accentColors = [
 ];
 
 const List<Color> _chakraColors = [
-  Color(0xFFB71C1C), Color(0xFFE65100), Color(0xFFF9A825),
-  Color(0xFF2E7D32), Color(0xFF1565C0), Color(0xFF4527A0), Color(0xFF6A1B9A),
+  Color(0xFFB71C1C),
+  Color(0xFFE65100),
+  Color(0xFFF9A825),
+  Color(0xFF2E7D32),
+  Color(0xFF1565C0),
+  Color(0xFF4527A0),
+  Color(0xFF6A1B9A),
 ];
 
 const List<String> _chakraSanskrit = [
-  'Mooladhara', 'Swadhisthana', 'Manipura',
-  'Anahata', 'Vishuddha', 'Ajna', 'Sahasrara',
+  'Mooladhara',
+  'Swadhisthana',
+  'Manipura',
+  'Anahata',
+  'Vishuddha',
+  'Ajna',
+  'Sahasrara',
 ];
 
 class ChakraLandingPage extends StatefulWidget {
@@ -32,7 +58,6 @@ class ChakraLandingPage extends StatefulWidget {
 
 class _ChakraLandingPageState extends State<ChakraLandingPage>
     with TickerProviderStateMixin {
-
   late PageController _pageController;
   late AnimationController _bounceCtrl;
   late AnimationController _pulseCtrl;
@@ -74,49 +99,49 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
   String _tr(BuildContext context, String key) => context.tr(key);
 
   List<Map<String, dynamic>> _slides(BuildContext context) => [
-    {'type': 'cover'},
-    {
-      'type': 'content',
-      'title': _tr(context, 'chakra_what_are_title'),
-      'body': _tr(context, 'chakra_what_are_body'),
-      'accent': _accentColors[0],
-      'image': AppConstants.chakraSlide2,
-      'num': '01',
-    },
-    {
-      'type': 'content',
-      'title': _tr(context, 'chakra_activation_title'),
-      'body': _tr(context, 'chakra_activation_body'),
-      'accent': _accentColors[1],
-      'image': AppConstants.chakraSlide3,
-      'num': '02',
-    },
-    {
-      'type': 'content',
-      'title': _tr(context, 'chakra_how_kundalini_title'),
-      'body': _tr(context, 'chakra_how_kundalini_body'),
-      'accent': _accentColors[2],
-      'image': AppConstants.chakraSlide4,
-      'num': '03',
-    },
-    {
-      'type': 'content',
-      'title': _tr(context, 'chakra_blocks_title'),
-      'body': _tr(context, 'chakra_blocks_body'),
-      'accent': _accentColors[3],
-      'image': AppConstants.chakraSlide5,
-      'num': '04',
-    },
-    {
-      'type': 'content',
-      'title': _tr(context, 'chakra_physical_title'),
-      'body': _tr(context, 'chakra_physical_body'),
-      'accent': _accentColors[4],
-      'image': AppConstants.chakraSlide6,
-      'num': '05',
-    },
-    {'type': 'explore'},
-  ];
+        {'type': 'cover'},
+        {
+          'type': 'content',
+          'title': _tr(context, 'chakra_what_are_title'),
+          'body': _tr(context, 'chakra_what_are_body'),
+          'accent': _accentColors[0],
+          'image': AppConstants.chakraSlide2,
+          'num': '01',
+        },
+        {
+          'type': 'content',
+          'title': _tr(context, 'chakra_activation_title'),
+          'body': _tr(context, 'chakra_activation_body'),
+          'accent': _accentColors[1],
+          'image': AppConstants.chakraSlide3,
+          'num': '02',
+        },
+        {
+          'type': 'content',
+          'title': _tr(context, 'chakra_how_kundalini_title'),
+          'body': _tr(context, 'chakra_how_kundalini_body'),
+          'accent': _accentColors[2],
+          'image': AppConstants.chakraSlide4,
+          'num': '03',
+        },
+        {
+          'type': 'content',
+          'title': _tr(context, 'chakra_blocks_title'),
+          'body': _tr(context, 'chakra_blocks_body'),
+          'accent': _accentColors[3],
+          'image': AppConstants.chakraSlide5,
+          'num': '04',
+        },
+        {
+          'type': 'content',
+          'title': _tr(context, 'chakra_physical_title'),
+          'body': _tr(context, 'chakra_physical_body'),
+          'accent': _accentColors[4],
+          'image': AppConstants.chakraSlide6,
+          'num': '05',
+        },
+        {'type': 'explore'},
+      ];
 
   @override
   Widget build(BuildContext context) {
@@ -136,6 +161,7 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
             ),
             child: IconButton(
               icon: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
+              tooltip: 'Back',
               onPressed: () => Navigator.pop(context),
             ),
           ),
@@ -152,7 +178,10 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
               ),
               child: Text(
                 '${_currentPage + 1} / $_totalSlides',
-                style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600),
               ),
             ),
           ),
@@ -179,7 +208,9 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
           if (!_hintDismissed && _currentPage < _totalSlides - 1)
             _buildSwipeHint(context),
           Positioned(
-            bottom: 0, left: 0, right: 0,
+            bottom: 0,
+            left: 0,
+            right: 0,
             child: _buildDotNav(),
           ),
         ],
@@ -193,8 +224,8 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
     return Stack(
       fit: StackFit.expand,
       children: [
-        CachedImage(
-          imageUrl: AppConstants.chakraSlide1,
+        AppImage.network(
+          AppConstants.chakraSlide1,
           width: double.infinity,
           fit: BoxFit.cover,
         ),
@@ -210,12 +241,15 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
         ),
         // Bottom gradient band
         Positioned(
-          bottom: 0, left: 0, right: 0,
+          bottom: 0,
+          left: 0,
+          right: 0,
           child: Container(
             padding: const EdgeInsets.fromLTRB(24, 52, 24, 110),
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                begin: Alignment.bottomCenter, end: Alignment.topCenter,
+                begin: Alignment.bottomCenter,
+                end: Alignment.topCenter,
                 colors: [
                   Colors.black.withValues(alpha: 0.95),
                   Colors.black.withValues(alpha: 0.75),
@@ -241,8 +275,11 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
                 Text(
                   _tr(context, 'seven_chakras'),
                   style: const TextStyle(
-                    color: Colors.white, fontSize: 30,
-                    fontWeight: FontWeight.bold, letterSpacing: 0.5, height: 1.2,
+                    color: Colors.white,
+                    fontSize: 30,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.5,
+                    height: 1.2,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -251,7 +288,9 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
                   _tr(context, 'chakra_understanding_title'),
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.7),
-                    fontSize: 13, letterSpacing: 1.5, fontStyle: FontStyle.italic,
+                    fontSize: 13,
+                    letterSpacing: 1.5,
+                    fontStyle: FontStyle.italic,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -296,7 +335,9 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
         ),
         // Purple top accent line
         Positioned(
-          top: 0, left: 0, right: 0,
+          top: 0,
+          left: 0,
+          right: 0,
           child: Container(
             height: 3,
             decoration: BoxDecoration(
@@ -317,7 +358,9 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
   Widget _buildContentSlide(BuildContext context, Map<String, dynamic> slide) {
     final accent = slide['accent'] as Color;
     final paragraphs = (slide['body'] as String)
-        .split('\n\n').where((p) => p.trim().isNotEmpty).toList();
+        .split('\n\n')
+        .where((p) => p.trim().isNotEmpty)
+        .toList();
 
     return Container(
       color: const Color(0xFFFFF8F0),
@@ -346,35 +389,53 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: accent.withValues(alpha: 0.15)),
-                    boxShadow: [BoxShadow(color: accent.withValues(alpha: 0.1),
-                        blurRadius: 18, offset: const Offset(0, 4))],
+                    boxShadow: [
+                      BoxShadow(
+                          color: accent.withValues(alpha: 0.1),
+                          blurRadius: 18,
+                          offset: const Offset(0, 4))
+                    ],
                   ),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: accent.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: accent.withValues(alpha: 0.3)),
-                      ),
-                      child: Text(
-                        '${_tr(context, 'chakra_understanding_title')} · ${slide['num']}',
-                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800,
-                            color: accent, letterSpacing: 1.5),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(slide['title'] as String,
-                        style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold,
-                            color: accent, height: 1.25, letterSpacing: 0.2)),
-                    const SizedBox(height: 10),
-                    Container(height: 2, width: 48,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(colors: [accent, Colors.transparent]),
-                        borderRadius: BorderRadius.circular(1),
-                      ),
-                    ),
-                  ]),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                                color: accent.withValues(alpha: 0.3)),
+                          ),
+                          child: Text(
+                            '${_tr(context, 'chakra_understanding_title')} · ${slide['num']}',
+                            style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                color: accent,
+                                letterSpacing: 1.5),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(slide['title'] as String,
+                            style: TextStyle(
+                                fontSize: 21,
+                                fontWeight: FontWeight.bold,
+                                color: accent,
+                                height: 1.25,
+                                letterSpacing: 0.2)),
+                        const SizedBox(height: 10),
+                        Container(
+                          height: 2,
+                          width: 48,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                                colors: [accent, Colors.transparent]),
+                            borderRadius: BorderRadius.circular(1),
+                          ),
+                        ),
+                      ]),
                 ),
                 // Body paragraphs
                 Container(
@@ -384,40 +445,61 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: accent.withValues(alpha: 0.1)),
-                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03),
-                        blurRadius: 8, offset: const Offset(0, 3))],
-                  ),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    for (int i = 0; i < paragraphs.length; i++) ...[
-                      if (i > 0) ...[
-                        const SizedBox(height: 10),
-                        Row(children: [
-                          Container(width: 20, height: 1, color: accent.withValues(alpha: 0.2)),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            child: Container(width: 5, height: 5,
-                                decoration: BoxDecoration(
-                                    color: accent.withValues(alpha: 0.4),
-                                    shape: BoxShape.circle)),
-                          ),
-                          Expanded(child: Container(height: 1, color: accent.withValues(alpha: 0.08))),
-                        ]),
-                        const SizedBox(height: 10),
-                      ],
-                      Text(paragraphs[i].trim(),
-                          style: const TextStyle(fontSize: 15, height: 1.85,
-                              color: Color(0xFF4A3728), letterSpacing: 0.1),
-                          textAlign: TextAlign.justify),
+                    boxShadow: [
+                      BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.03),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3))
                     ],
-                    const SizedBox(height: 16),
-                    Container(height: 2,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                            colors: [accent.withValues(alpha: 0.35), Colors.transparent]),
-                        borderRadius: BorderRadius.circular(1),
-                      ),
-                    ),
-                  ]),
+                  ),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (int i = 0; i < paragraphs.length; i++) ...[
+                          if (i > 0) ...[
+                            const SizedBox(height: 10),
+                            Row(children: [
+                              Container(
+                                  width: 20,
+                                  height: 1,
+                                  color: accent.withValues(alpha: 0.2)),
+                              Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 6),
+                                child: Container(
+                                    width: 5,
+                                    height: 5,
+                                    decoration: BoxDecoration(
+                                        color: accent.withValues(alpha: 0.4),
+                                        shape: BoxShape.circle)),
+                              ),
+                              Expanded(
+                                  child: Container(
+                                      height: 1,
+                                      color: accent.withValues(alpha: 0.08))),
+                            ]),
+                            const SizedBox(height: 10),
+                          ],
+                          Text(paragraphs[i].trim(),
+                              style: const TextStyle(
+                                  fontSize: 15,
+                                  height: 1.85,
+                                  color: Color(0xFF4A3728),
+                                  letterSpacing: 0.1),
+                              textAlign: TextAlign.justify),
+                        ],
+                        const SizedBox(height: 16),
+                        Container(
+                          height: 2,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(colors: [
+                              accent.withValues(alpha: 0.35),
+                              Colors.transparent
+                            ]),
+                            borderRadius: BorderRadius.circular(1),
+                          ),
+                        ),
+                      ]),
                 ),
                 const SizedBox(height: 100),
               ],
@@ -432,11 +514,12 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
     return Stack(
       fit: StackFit.expand,
       children: [
-        CachedImage(imageUrl: url, width: double.infinity, fit: BoxFit.cover),
+        AppImage.network(url, width: double.infinity, fit: BoxFit.cover),
         Container(
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              begin: Alignment.topCenter, end: Alignment.bottomCenter,
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
               colors: [
                 Colors.black.withValues(alpha: 0.08),
                 accent.withValues(alpha: 0.65),
@@ -446,8 +529,11 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
           ),
         ),
         Positioned(
-          bottom: 0, left: 0, right: 0,
-          child: Container(height: 3,
+          bottom: 0,
+          left: 0,
+          right: 0,
+          child: Container(
+            height: 3,
             decoration: BoxDecoration(
               gradient: LinearGradient(colors: [
                 Colors.transparent,
@@ -467,15 +553,16 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
     return Stack(
       fit: StackFit.expand,
       children: [
-        CachedImage(
-          imageUrl: AppConstants.chakrasImageUrl,
+        AppImage.network(
+          AppConstants.chakrasImageUrl,
           width: double.infinity,
           fit: BoxFit.cover,
         ),
         Container(
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              begin: Alignment.topCenter, end: Alignment.bottomCenter,
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
               colors: [
                 Colors.black.withValues(alpha: 0.35),
                 const Color(0xFF0D0028).withValues(alpha: 0.97),
@@ -486,8 +573,11 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
         ),
         // Purple top accent
         Positioned(
-          top: 0, left: 0, right: 0,
-          child: Container(height: 3,
+          top: 0,
+          left: 0,
+          right: 0,
+          child: Container(
+            height: 3,
             decoration: BoxDecoration(
               gradient: LinearGradient(colors: [
                 Colors.transparent,
@@ -498,98 +588,149 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
           ),
         ),
         // Content
-        Positioned(
-          bottom: 100, left: 24, right: 24,
-          child: Column(children: [
-            _ornamentalRule(),
-            const SizedBox(height: 18),
-            Text(
-              _tr(context, 'seven_chakras'),
-              style: const TextStyle(
-                color: Colors.white, fontSize: 28,
-                fontWeight: FontWeight.bold, letterSpacing: 0.5, height: 1.2,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              _tr(context, 'explore_chakras'),
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.75),
-                fontSize: 14, letterSpacing: 1, fontStyle: FontStyle.italic,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 20),
-            // Chakra rainbow strip
-            Container(
-              height: 5,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(3),
-                gradient: const LinearGradient(colors: _chakraColors),
-              ),
-            ),
-            const SizedBox(height: 24),
-            // 7 chakra buttons in a grid
-            Wrap(
-              spacing: 10, runSpacing: 10,
-              alignment: WrapAlignment.center,
-              children: List.generate(7, (i) => GestureDetector(
-                onTap: () => context.push('/chakra-detail', extra: {'initialIndex': i}),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: _chakraColors[i].withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: _chakraColors[i].withValues(alpha: 0.6), width: 1.5),
-                    boxShadow: [BoxShadow(
-                        color: _chakraColors[i].withValues(alpha: 0.3),
-                        blurRadius: 8, offset: const Offset(0, 3))],
-                  ),
-                  child: Text(
-                    _chakraSanskrit[i],
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.3,
-                    ),
-                  ),
+        // Task 30.8 (Requirement 12.6): this slide previously used a
+        // `Positioned(bottom: 100, ...)` that shrink-wrapped the Column, so
+        // its fixed height (title + rainbow strip + 7-chip Wrap + CTA
+        // button) extended upward from that anchor. On a rotated/landscape
+        // viewport — where available height drops sharply — the content no
+        // longer fits and the top of the block is clipped by the Stack.
+        // Wrapping it in a `SingleChildScrollView` keeps today's
+        // bottom-anchored look when there's room (via `reverse: true`,
+        // matching the pattern already used by the closing slide in
+        // `kalpataru_page.dart`) and becomes scrollable instead of clipping
+        // when the viewport shrinks after a rotation.
+        Positioned.fill(
+          child: SingleChildScrollView(
+            reverse: true,
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 100),
+            child:
+                Column(key: const ValueKey('chakraExploreContent'), children: [
+              _ornamentalRule(),
+              const SizedBox(height: 18),
+              Text(
+                _tr(context, 'seven_chakras'),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.5,
+                  height: 1.2,
                 ),
-              )),
-            ),
-            const SizedBox(height: 24),
-            // Main CTA button
-            GestureDetector(
-              onTap: () => context.push('/chakra-detail', extra: {'initialIndex': 0}),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _tr(context, 'explore_chakras'),
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.75),
+                  fontSize: 14,
+                  letterSpacing: 1,
+                  fontStyle: FontStyle.italic,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 20),
+              // Chakra rainbow strip
+              Container(
+                height: 5,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF6A1B9A), Color(0xFF4A148C)]),
-                  borderRadius: BorderRadius.circular(32),
-                  boxShadow: [BoxShadow(
-                      color: const Color(0xFF6A1B9A).withValues(alpha: 0.5),
-                      blurRadius: 20, offset: const Offset(0, 6))],
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.explore_outlined, color: Colors.white, size: 22),
-                    const SizedBox(width: 10),
-                    Text(
-                      _tr(context, 'explore_chakras'),
-                      style: const TextStyle(
-                        color: Colors.white, fontSize: 17,
-                        fontWeight: FontWeight.bold, letterSpacing: 0.5,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    const Icon(Icons.arrow_forward_ios, color: Colors.white, size: 16),
-                  ],
+                  borderRadius: BorderRadius.circular(3),
+                  gradient: const LinearGradient(colors: _chakraColors),
                 ),
               ),
-            ),
-          ]),
+              const SizedBox(height: 24),
+              // 7 chakra buttons in a grid
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                alignment: WrapAlignment.center,
+                children: List.generate(
+                    7,
+                    (i) => Semantics(
+                          label: 'View ${_chakraSanskrit[i]} chakra details',
+                          button: true,
+                          child: GestureDetector(
+                            onTap: () => context.push('/chakra-detail',
+                                extra: {'initialIndex': i}),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: _chakraColors[i].withValues(alpha: 0.18),
+                                borderRadius: BorderRadius.circular(22),
+                                border: Border.all(
+                                    color:
+                                        _chakraColors[i].withValues(alpha: 0.6),
+                                    width: 1.5),
+                                boxShadow: [
+                                  BoxShadow(
+                                      color: _chakraColors[i]
+                                          .withValues(alpha: 0.3),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 3))
+                                ],
+                              ),
+                              child: Text(
+                                _chakraSanskrit[i],
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.3,
+                                ),
+                              ),
+                            ),
+                          ),
+                        )),
+              ),
+              const SizedBox(height: 24),
+              // Main CTA button
+              Semantics(
+                label: 'Explore chakras',
+                button: true,
+                child: GestureDetector(
+                  onTap: () => context
+                      .push('/chakra-detail', extra: {'initialIndex': 0}),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                          colors: [Color(0xFF6A1B9A), Color(0xFF4A148C)]),
+                      borderRadius: BorderRadius.circular(32),
+                      boxShadow: [
+                        BoxShadow(
+                            color:
+                                const Color(0xFF6A1B9A).withValues(alpha: 0.5),
+                            blurRadius: 20,
+                            offset: const Offset(0, 6))
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.explore_outlined,
+                            color: Colors.white, size: 22),
+                        const SizedBox(width: 10),
+                        Text(
+                          _tr(context, 'explore_chakras'),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        const Icon(Icons.arrow_forward_ios,
+                            color: Colors.white, size: 16),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ]),
+          ),
         ),
       ],
     );
@@ -608,33 +749,42 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
             animation: _bounceAnim,
             builder: (_, __) => Transform.translate(
               offset: Offset(-_bounceAnim.value, 0),
-              child: const Icon(Icons.swipe_left_rounded, color: Colors.white, size: 48),
+              child: const Icon(Icons.swipe_left_rounded,
+                  color: Colors.white, size: 48),
             ),
           ),
         ),
         Positioned(
-          bottom: 100, left: 0, right: 0,
+          bottom: 100,
+          left: 0,
+          right: 0,
           child: Center(
             child: AnimatedBuilder(
               animation: _pulseCtrl,
               builder: (_, __) => Opacity(
                 opacity: 0.6 + (_pulseCtrl.value * 0.4),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
                   decoration: BoxDecoration(
                     color: Colors.black.withValues(alpha: 0.55),
                     borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+                    border:
+                        Border.all(color: Colors.white.withValues(alpha: 0.2)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.swipe_left_rounded,
-                          color: AppTheme.gold.withValues(alpha: 0.9), size: 16),
+                          color: AppTheme.gold.withValues(alpha: 0.9),
+                          size: 16),
                       const SizedBox(width: 6),
                       Text(_tr(context, 'swipe_to_explore'),
-                          style: const TextStyle(color: Colors.white, fontSize: 12,
-                              fontWeight: FontWeight.w600, letterSpacing: 0.5)),
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.5)),
                     ],
                   ),
                 ),
@@ -655,11 +805,23 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
       return _accentColors[i - 1];
     }
 
+    // Task 30.3 (Requirement 12.2): the previous/next tap targets below sit
+    // flush with the screen's bottom edge via the enclosing
+    // `Positioned(bottom: 0, ...)`, so the fixed 32lp of breathing room
+    // alone isn't enough on a device with a home-indicator/gesture-nav
+    // inset — it would land those tap targets partly under that system UI
+    // region. Adding the device's actual bottom safe-area inset on top of
+    // the original 32lp keeps the existing visual spacing unchanged on
+    // devices that report zero inset (e.g. most test/simulator
+    // environments) while lifting the tap targets clear of the inset on
+    // devices that have one.
+    final bottomSafeInset = MediaQuery.paddingOf(context).bottom;
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
+      padding: EdgeInsets.fromLTRB(16, 10, 16, 32 + bottomSafeInset),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          begin: Alignment.topCenter, end: Alignment.bottomCenter,
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
           colors: [Colors.transparent, Colors.black.withValues(alpha: 0.7)],
         ),
       ),
@@ -667,16 +829,25 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           if (_currentPage > 0)
-            GestureDetector(
-              onTap: () => _pageController.previousPage(
-                  duration: const Duration(milliseconds: 350), curve: Curves.easeInOut),
-              child: Container(
-                width: 36, height: 36,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.18), shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+            Semantics(
+              label: 'Previous slide',
+              button: true,
+              child: GestureDetector(
+                onTap: () => _pageController.previousPage(
+                    duration: const Duration(milliseconds: 350),
+                    curve: Curves.easeInOut),
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.18),
+                    shape: BoxShape.circle,
+                    border:
+                        Border.all(color: Colors.white.withValues(alpha: 0.3)),
+                  ),
+                  child: const Icon(Icons.arrow_back_ios,
+                      color: Colors.white, size: 15),
                 ),
-                child: const Icon(Icons.arrow_back_ios, color: Colors.white, size: 15),
               ),
             )
           else
@@ -695,7 +866,10 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
                   color: isActive ? c : Colors.white.withValues(alpha: 0.35),
                   borderRadius: BorderRadius.circular(4),
                   boxShadow: isActive
-                      ? [BoxShadow(color: c.withValues(alpha: 0.5), blurRadius: 6)]
+                      ? [
+                          BoxShadow(
+                              color: c.withValues(alpha: 0.5), blurRadius: 6)
+                        ]
                       : null,
                 ),
               );
@@ -703,17 +877,28 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
           ),
           const SizedBox(width: 12),
           if (_currentPage < _totalSlides - 1)
-            GestureDetector(
-              onTap: () => _pageController.nextPage(
-                  duration: const Duration(milliseconds: 350), curve: Curves.easeInOut),
-              child: Container(
-                width: 36, height: 36,
-                decoration: BoxDecoration(
-                  color: dotFor(_currentPage), shape: BoxShape.circle,
-                  boxShadow: [BoxShadow(
-                      color: dotFor(_currentPage).withValues(alpha: 0.45), blurRadius: 8)],
+            Semantics(
+              label: 'Next slide',
+              button: true,
+              child: GestureDetector(
+                onTap: () => _pageController.nextPage(
+                    duration: const Duration(milliseconds: 350),
+                    curve: Curves.easeInOut),
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: dotFor(_currentPage),
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                          color: dotFor(_currentPage).withValues(alpha: 0.45),
+                          blurRadius: 8)
+                    ],
+                  ),
+                  child: const Icon(Icons.arrow_forward_ios,
+                      color: Colors.white, size: 15),
                 ),
-                child: const Icon(Icons.arrow_forward_ios, color: Colors.white, size: 15),
               ),
             )
           else
@@ -729,18 +914,21 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
     return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
       _dot(AppTheme.gold.withValues(alpha: 0.3), size: 5),
       const SizedBox(width: 4),
-      Container(width: 28, height: 1, color: AppTheme.gold.withValues(alpha: 0.4)),
+      Container(
+          width: 28, height: 1, color: AppTheme.gold.withValues(alpha: 0.4)),
       const SizedBox(width: 4),
       _dot(AppTheme.gold.withValues(alpha: 0.7), size: 7),
       const SizedBox(width: 4),
-      Container(width: 28, height: 1, color: AppTheme.gold.withValues(alpha: 0.4)),
+      Container(
+          width: 28, height: 1, color: AppTheme.gold.withValues(alpha: 0.4)),
       const SizedBox(width: 4),
       _dot(AppTheme.gold.withValues(alpha: 0.3), size: 5),
     ]);
   }
 
   Widget _dot(Color color, {double size = 6}) => Container(
-    width: size, height: size,
-    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-  );
+        width: size,
+        height: size,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      );
 }

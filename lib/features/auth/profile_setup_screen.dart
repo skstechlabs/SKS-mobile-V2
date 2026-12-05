@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/services/api_service.dart';
 import 'auth_state.dart';
+import 'auth_theme_helpers.dart';
 
 const List<String> _indianStates = [
   'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
@@ -175,11 +176,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [AppTheme.white, AppTheme.beige.withOpacity(0.2)],
-          ),
+          gradient: authBackgroundGradient(context),
         ),
         child: SafeArea(
           child: FadeTransition(
@@ -197,7 +194,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                           width: 72, height: 72,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: AppTheme.primary.withOpacity(0.1),
+                            color: AppTheme.primary.withValues(alpha: 0.1),
                           ),
                           child: Icon(Icons.person_outline, size: 36, color: AppTheme.primary),
                         ),
@@ -209,7 +206,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                         const SizedBox(height: 6),
                         Text('Tell us a little about yourself',
                           style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                            color: AppTheme.textSecondary,
+                            color: authTextSecondary(context),
                           )),
                       ],
                     ),
@@ -337,7 +334,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: authSurface(context),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [AppTheme.softShadow],
       ),
@@ -357,7 +354,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
             borderSide: BorderSide.none,
           ),
           filled: true,
-          fillColor: Colors.white,
+          fillColor: authSurface(context),
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         ),
       ),
@@ -373,12 +370,12 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: authSurface(context),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [AppTheme.softShadow],
       ),
       child: DropdownButtonFormField<String>(
-        value: value,
+        initialValue: value,
         onChanged: onChanged,
         decoration: InputDecoration(
           labelText: label,
@@ -388,7 +385,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
             borderSide: BorderSide.none,
           ),
           filled: true,
-          fillColor: Colors.white,
+          fillColor: authSurface(context),
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         ),
         borderRadius: BorderRadius.circular(16),

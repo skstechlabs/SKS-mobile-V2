@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../theme/app_theme.dart';
+import '../theme/design_tokens.dart';
 import '../services/localization_service.dart';
 
 /// Shared "not logged in" gate widget.
@@ -50,9 +51,12 @@ class LoginGate extends StatelessWidget {
             ? IconButton(
                 icon: const Icon(Icons.arrow_back_ios_rounded,
                     color: AppTheme.textPrimary, size: 20),
+                tooltip: 'Go back',
                 onPressed: () {
-                  if (context.canPop()) context.pop();
-                  else context.go('/');
+                  if (context.canPop())
+                    context.pop();
+                  else
+                    context.go('/');
                 },
               )
             : null,
@@ -166,14 +170,26 @@ class LoginGate extends StatelessWidget {
 
                 // ── Divider ──────────────────────────────────────────────
                 Row(children: [
-                  Expanded(child: Divider(color: AppTheme.softGray.withValues(alpha: 0.6))),
+                  Expanded(
+                      child: Divider(
+                          color: DesignTokens.of(context)
+                              .colors
+                              .divider
+                              .withValues(alpha: 0.6))),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Text('or',
                         style: TextStyle(
-                            fontSize: 12, color: AppTheme.textSecondary.withValues(alpha: 0.7))),
+                            fontSize: 12,
+                            color:
+                                AppTheme.textSecondary.withValues(alpha: 0.7))),
                   ),
-                  Expanded(child: Divider(color: AppTheme.softGray.withValues(alpha: 0.6))),
+                  Expanded(
+                      child: Divider(
+                          color: DesignTokens.of(context)
+                              .colors
+                              .divider
+                              .withValues(alpha: 0.6))),
                 ]),
 
                 const SizedBox(height: 20),
@@ -295,45 +311,49 @@ class _QuickTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppTheme.softGray),
-          boxShadow: [AppTheme.softShadow],
+    return Semantics(
+      label: title,
+      button: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppTheme.softGray),
+            boxShadow: [AppTheme.softShadow],
+          ),
+          child: Row(children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: AppTheme.tagBg,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, size: 20, color: AppTheme.primary),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                      style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.textPrimary)),
+                  Text(subtitle,
+                      style: const TextStyle(
+                          fontSize: 11, color: AppTheme.textSecondary)),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded,
+                color: AppTheme.textSecondary, size: 18),
+          ]),
         ),
-        child: Row(children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: AppTheme.tagBg,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, size: 20, color: AppTheme.primary),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title,
-                    style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.textPrimary)),
-                Text(subtitle,
-                    style: const TextStyle(
-                        fontSize: 11, color: AppTheme.textSecondary)),
-              ],
-            ),
-          ),
-          const Icon(Icons.chevron_right_rounded,
-              color: AppTheme.textSecondary, size: 18),
-        ]),
       ),
     );
   }

@@ -1,0 +1,702 @@
+// Widget tests for task 13.1 ("Migrate bottom-navigation and app-bar
+// icons"): confirm `MainScaffold` renders its 5 bottom-nav items and its
+// two app-bar actions through the Icon_System (`AppIcon`), with the nav
+// items' `isActive` state driving `AppIcon.selected`, and the app-bar
+// icons still wrapped in their existing unread-badge/circle-decoration
+// containers.
+//
+// Also covers task 13.5 ("Implement per-screen migration verification and
+// revert"): for every migrated call site, assert (a) its outer
+// layout/tap-target box keeps its exact pre-migration dimensions, and (b)
+// tapping it still triggers the same pre-migration navigation. See
+// `docs/modernization/phase-2-icons/migration-verification-pattern.md` for
+// the full checklist this follows.
+//
+// _Requirements: 4.1, 4.3, 4.4, 4.6, 19.6, 19.8_
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:spiritual_app/core/icons/icon_system.dart';
+import 'package:spiritual_app/core/widgets/main_scaffold.dart';
+import 'package:spiritual_app/core/widgets/offline_banner.dart';
+
+// Task 29.6 ("Implement reduce-motion handling", Requirement 8.7): the
+// tab-switch fade+slide `.animate()` call in `MainScaffold`'s `build` is a
+// non-essential transition, so while the OS reduce-motion accessibility
+// setting is enabled, its duration collapses to zero — the new tab's
+// content must render fully visible (opacity 1.0) on the very next frame
+// instead of fading in over its normal 220ms.
+
+void main() {
+  /// Builds a minimal real `GoRouter` (not a lone `MaterialApp`) because
+  /// `MainScaffold` reads `GoRouterState.of(context)` directly in
+  /// `_buildAppBar`, and its nav items/app-bar actions navigate via
+  /// `context.go`/`context.push` — every route `MainScaffold` can navigate
+  /// to needs a real destination to land on.
+  ///
+  /// Each destination is rendered with a `ValueKey` equal to its own path
+  /// so migration-verification tests can confirm navigation actually
+  /// landed on the expected screen (`go_router`'s `push()` does not update
+  /// `GoRouter.routerDelegate.currentConfiguration.uri` the same way
+  /// `go()` does, so asserting on the displayed destination widget is the
+  /// reliable signal here).
+  Widget buildApp({required int currentIndex}) {
+    Widget destination(String path) => SizedBox.shrink(key: ValueKey(path));
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, state) => MainScaffold(
+            currentIndex: currentIndex,
+            child: const SizedBox.shrink(),
+          ),
+        ),
+        GoRoute(
+          path: '/learnings',
+          builder: (context, state) => destination('/learnings'),
+        ),
+        GoRoute(
+          path: '/all-songs',
+          builder: (context, state) => destination('/all-songs'),
+        ),
+        GoRoute(
+          path: '/events',
+          builder: (context, state) => destination('/events'),
+        ),
+        GoRoute(
+          path: '/meditation/timer',
+          builder: (context, state) => destination('/meditation/timer'),
+        ),
+        GoRoute(
+          path: '/notifications',
+          builder: (context, state) => destination('/notifications'),
+        ),
+        GoRoute(
+          path: '/notification-permission',
+          builder: (context, state) => destination('/notification-permission'),
+        ),
+        GoRoute(
+          path: '/profile',
+          builder: (context, state) => destination('/profile'),
+        ),
+        GoRoute(
+          path: '/chat',
+          builder: (context, state) => destination('/chat'),
+        ),
+      ],
+    );
+    return MaterialApp.router(routerConfig: router);
+  }
+
+  AppIcon findAppIcon(WidgetTester tester, String id) => tester.widget<AppIcon>(
+        find.byWidgetPredicate((widget) => widget is AppIcon && widget.id == id),
+      );
+
+  group('MainScaffold bottom navigation (Requirements 4.1, 4.6)', () {
+    testWidgets(
+        'renders all 5 bottom-nav items as AppIcon, with isActive driving '
+        'the AppIcon.selected state', (tester) async {
+      // currentIndex: 1 -> "classes" is the active tab.
+      await tester.pumpWidget(buildApp(currentIndex: 1));
+      await tester.pumpAndSettle();
+
+      const navIds = <String>[
+        'nav.home',
+        'nav.classes',
+        'nav.songs',
+        'nav.events',
+        'nav.meditation',
+      ];
+      for (final id in navIds) {
+        expect(
+          find.byWidgetPredicate((widget) => widget is AppIcon && widget.id == id),
+          findsOneWidget,
+          reason: 'expected exactly one AppIcon("$id")',
+        );
+      }
+
+      expect(findAppIcon(tester, 'nav.classes').selected, isTrue);
+      expect(findAppIcon(tester, 'nav.home').selected, isFalse);
+      expect(findAppIcon(tester, 'nav.songs').selected, isFalse);
+      expect(findAppIcon(tester, 'nav.events').selected, isFalse);
+      expect(findAppIcon(tester, 'nav.meditation').selected, isFalse);
+    });
+
+    testWidgets(
+        'drives the meditation AppIcon.selected from currentIndex == 2, '
+        'same as the other nav items', (tester) async {
+      await tester.pumpWidget(buildApp(currentIndex: 2));
+      await tester.pumpAndSettle();
+
+      expect(findAppIcon(tester, 'nav.meditation').selected, isTrue);
+      expect(findAppIcon(tester, 'nav.home').selected, isFalse);
+    });
+  });
+
+  group('MainScaffold app-bar actions (Requirement 4.1)', () {
+    testWidgets(
+        'renders the notification-bell and profile AppIcons inside their '
+        'existing circular badge containers', (tester) async {
+      await tester.pumpWidget(buildApp(currentIndex: 0));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byWidgetPredicate(
+            (widget) => widget is AppIcon && widget.id == 'action.notification-bell'),
+        findsOneWidget,
+      );
+      expect(
+        find.byWidgetPredicate(
+            (widget) => widget is AppIcon && widget.id == 'action.profile'),
+        findsOneWidget,
+      );
+
+      // The unread-badge/circle-decoration wrapper around the bell icon is
+      // untouched by the migration: a 44x44 circular Container still
+      // surrounds it.
+      final bellCircle = tester.widget<Container>(
+        find.ancestor(
+          of: find.byWidgetPredicate(
+              (widget) => widget is AppIcon && widget.id == 'action.notification-bell'),
+          matching: find.byType(Container),
+        ).first,
+      );
+      final bellDecoration = bellCircle.decoration as BoxDecoration;
+      expect(bellDecoration.shape, BoxShape.circle);
+      expect(bellCircle.constraints, const BoxConstraints.tightFor(width: 44, height: 44));
+
+      final profileCircle = tester.widget<Container>(
+        find.ancestor(
+          of: find.byWidgetPredicate(
+              (widget) => widget is AppIcon && widget.id == 'action.profile'),
+          matching: find.byType(Container),
+        ).first,
+      );
+      final profileDecoration = profileCircle.decoration as BoxDecoration;
+      expect(profileDecoration.shape, BoxShape.circle);
+      // Same 44x44 pre-migration dimension as the bell's circle above.
+      expect(profileCircle.constraints, const BoxConstraints.tightFor(width: 44, height: 44));
+    });
+  });
+
+  group(
+      'MainScaffold migration verification: layout dimensions preserved '
+      '(Requirements 4.3, 4.4, 19.6, 19.8)', () {
+    testWidgets(
+        'each regular nav item keeps its pre-migration icon-box dimensions '
+        '(44x44, except nav.events at 46x46)', (tester) async {
+      await tester.pumpWidget(buildApp(currentIndex: 0));
+      await tester.pumpAndSettle();
+
+      SizedBox iconBoxFor(String id) => tester.widget<SizedBox>(
+            find.ancestor(
+              of: find.byWidgetPredicate((widget) => widget is AppIcon && widget.id == id),
+              matching: find.byType(SizedBox),
+            ).first,
+          );
+
+      for (final id in ['nav.home', 'nav.classes', 'nav.songs']) {
+        final box = iconBoxFor(id);
+        expect(box.width, 44, reason: '$id icon box width changed');
+        expect(box.height, 44, reason: '$id icon box height changed');
+      }
+
+      final eventsBox = iconBoxFor('nav.events');
+      expect(eventsBox.width, 46);
+      expect(eventsBox.height, 46);
+    });
+  });
+
+  group(
+      'MainScaffold migration verification: tap targets preserve '
+      'pre-migration navigation (Requirements 4.3, 4.4, 19.6, 19.8)', () {
+    // Invoke the enclosing `GestureDetector.onTap` callback directly rather
+    // than simulating a tap gesture at a screen offset: the nav bar is
+    // positioned via nested `Positioned`/`Stack`/`SafeArea` layout that
+    // makes pixel-offset hit-testing unreliable in the test harness, while
+    // the `GestureDetector` is the actual pre-migration tap target whose
+    // wiring this check cares about — unchanged from before the `AppIcon`
+    // migration.
+    Future<void> tapAppIcon(WidgetTester tester, String iconId) async {
+      final gestureDetector = tester.widget<GestureDetector>(
+        find
+            .ancestor(
+              of: find.byWidgetPredicate((widget) => widget is AppIcon && widget.id == iconId),
+              matching: find.byType(GestureDetector),
+            )
+            .first,
+      );
+      gestureDetector.onTap!();
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets(
+        'tapping each migrated nav AppIcon still navigates to its '
+        'pre-migration route', (tester) async {
+      const navigationByIconId = <String, String>{
+        'nav.classes': '/learnings',
+        'nav.songs': '/all-songs',
+        'nav.events': '/events',
+        'nav.meditation': '/meditation/timer',
+      };
+
+      for (final entry in navigationByIconId.entries) {
+        // Rebuilt fresh on every iteration: navigating away unmounts
+        // MainScaffold (the destination routes above don't re-wrap it).
+        await tester.pumpWidget(buildApp(currentIndex: 0));
+        await tester.pumpAndSettle();
+
+        await tapAppIcon(tester, entry.key);
+
+        expect(
+          find.byKey(ValueKey(entry.value)),
+          findsOneWidget,
+          reason: 'expected tapping AppIcon("${entry.key}") to navigate to "${entry.value}"',
+        );
+      }
+    });
+
+    testWidgets('tapping the migrated profile AppIcon still navigates to /profile',
+        (tester) async {
+      await tester.pumpWidget(buildApp(currentIndex: 0));
+      await tester.pumpAndSettle();
+
+      await tapAppIcon(tester, 'action.profile');
+
+      expect(find.byKey(const ValueKey('/profile')), findsOneWidget);
+    });
+  });
+
+  group(
+      'MainScaffold text scaling: no overflow across the supported range '
+      '(Requirements 7.3, 7.5, 13.4)', () {
+    // Covers task 21.4: at every supported device text-scale factor (0.85x
+    // to 2.0x), MainScaffold's app-bar title and bottom-nav labels must
+    // re-layout without a `RenderFlex` overflow/clip error. The ancestor
+    // `MediaQuery` below is read by `MaterialApp.router`'s own
+    // `MediaQueryData.fromView`-built descendant (confirmed empirically:
+    // an explicit ancestor `MediaQuery.textScaler` propagates to
+    // `Theme.of(context)`/`Text` layout inside `MaterialApp.router`).
+    for (final scale in <double>[0.85, 1.0, 1.5, 2.0]) {
+      testWidgets('renders with no overflow at ${scale}x text scale',
+          (tester) async {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+            child: buildApp(currentIndex: 0),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull,
+            reason: 'MainScaffold overflowed at ${scale}x text scale');
+      });
+    }
+  });
+
+  group(
+      'MainScaffold screen-reader focus order matches visual order '
+      '(Requirement 13.5, Property 27)', () {
+    // Task 31.3: the meditation icon is declared LAST in `_buildBottomNav`'s
+    // Stack (it must paint on top to rise above the bar — see the comment
+    // there), but it sits visually BETWEEN "classes" and "songs". Without
+    // the `OrdinalSortKey`s added for this task, a screen reader would
+    // traverse the bar as home → classes → songs → events → meditation,
+    // which does not match the visual left-to-right order. This test
+    // exercises the real accessibility-traversal simulation (not raw tree
+    // order) so it only passes when the sort keys actually take effect.
+    //
+    // Uses a real-sized `child` (unlike `buildApp`'s `SizedBox.shrink()`
+    // placeholder) because `MainScaffold`'s body `Stack` sizes itself from
+    // its non-positioned child: a zero-size `child` collapses the whole
+    // `Stack` to a near-zero box, which in turn collapses the bottom-nav's
+    // `Positioned(left: 0, right: 0, ...)` geometry and drops those
+    // semantics nodes from the tree entirely — a test-harness artifact
+    // that has nothing to do with focus order.
+    //
+    // Task 31.4 below generalizes the single fixed `currentIndex: 0`
+    // example into a property across every valid `currentIndex`.
+    Widget buildAppWithRealBody({required int currentIndex}) {
+      Widget destination(String path) => SizedBox.shrink(key: ValueKey(path));
+      final router = GoRouter(
+        initialLocation: '/',
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (context, state) => MainScaffold(
+              currentIndex: currentIndex,
+              child: Container(color: Colors.white),
+            ),
+          ),
+          GoRoute(path: '/learnings', builder: (context, state) => destination('/learnings')),
+          GoRoute(path: '/all-songs', builder: (context, state) => destination('/all-songs')),
+          GoRoute(path: '/events', builder: (context, state) => destination('/events')),
+          GoRoute(
+              path: '/meditation/timer',
+              builder: (context, state) => destination('/meditation/timer')),
+          GoRoute(
+              path: '/notifications',
+              builder: (context, state) => destination('/notifications')),
+          GoRoute(path: '/profile', builder: (context, state) => destination('/profile')),
+          GoRoute(path: '/chat', builder: (context, state) => destination('/chat')),
+        ],
+      );
+      return MaterialApp.router(routerConfig: router);
+    }
+
+    testWidgets(
+        'bottom-nav items are announced in visual left-to-right order: '
+        'home, classes, meditation, songs, events', (tester) async {
+      final handle = tester.ensureSemantics();
+
+      await tester.pumpWidget(buildAppWithRealBody(currentIndex: 0));
+      await tester.pumpAndSettle();
+
+      // Each regular nav item's `Semantics(label: ...)` merges with its own
+      // visible label `Text` descendant, so the resulting node label is the
+      // translation key doubled (e.g. "home\nhome") rather than a single
+      // copy — unrelated to focus order and left as-is here.
+      expect(
+        tester.semantics.simulatedAccessibilityTraversal(),
+        containsAllInOrder(<Matcher>[
+          containsSemantics(label: 'home\nhome'),
+          containsSemantics(label: 'classes\nclasses'),
+          containsSemantics(label: 'Meditation timer'),
+          containsSemantics(label: 'songs\nsongs'),
+          containsSemantics(label: 'events\nevents'),
+        ]),
+      );
+
+      handle.dispose();
+    });
+
+    // Task 31.4, Property 27: generalizes the fixed example above
+    // (currentIndex: 0 only) into a property across the one dimension
+    // that's actually meaningful here — currentIndex, i.e. which bottom-nav
+    // item is "active". The isActive/selected state it drives changes each
+    // item's rendered content (the active-dot width, the label's font
+    // weight, and each item's/`nav.meditation`'s `Semantics(selected: ...)`
+    // flag), but must never change the semantics TRAVERSAL ORDER itself —
+    // the sort keys fixed in task 31.3 are static per item and don't depend
+    // on which tab is active, so this checks that stays true for every tab.
+    //
+    // currentIndex's valid domain is the 5 discrete tab indices (0..4 for
+    // home/classes/meditation/songs/events) — small enough to enumerate
+    // exhaustively rather than draw from a `glados` generator, following
+    // the same reasoning `test/audit/asset_classifier_property_test.dart`
+    // uses for its own small discrete input space: exhaustive enumeration
+    // over all 5 values checks strictly more than random sampling over the
+    // same domain would, so it's a faithful (indeed stronger) substitute
+    // for a `glados`-generated property here.
+    for (final currentIndex in <int>[0, 1, 2, 3, 4]) {
+      testWidgets(
+          'bottom-nav traversal order stays home, classes, meditation, '
+          'songs, events when currentIndex is $currentIndex (the active tab)',
+          (tester) async {
+        final handle = tester.ensureSemantics();
+
+        await tester.pumpWidget(buildAppWithRealBody(currentIndex: currentIndex));
+        await tester.pumpAndSettle();
+
+        expect(
+          tester.semantics.simulatedAccessibilityTraversal(),
+          containsAllInOrder(<Matcher>[
+            containsSemantics(label: 'home\nhome'),
+            containsSemantics(label: 'classes\nclasses'),
+            containsSemantics(label: 'Meditation timer'),
+            containsSemantics(label: 'songs\nsongs'),
+            containsSemantics(label: 'events\nevents'),
+          ]),
+          reason: 'traversal order changed at currentIndex: $currentIndex',
+        );
+
+        handle.dispose();
+      });
+    }
+  });
+
+  group(
+      'MainScaffold responsive layout: no overflow/overlap across the '
+      'supported width ranges (Requirement 12.1)', () {
+    // Task 30.1: 360/390/480lp cover the supported phone range, 600/900/
+    // 1280lp cover the supported tablet range (Requirement 12.1). The
+    // viewport's logical width is set directly via `tester.view
+    // .physicalSize`/`devicePixelRatio` (the approach `flutter_test`
+    // itself recommends for this Flutter version) rather than wrapping an
+    // ancestor `MediaQuery`, because `MaterialApp.router` derives its own
+    // `MediaQueryData.fromView` from the real test view's size, which
+    // would silently override a merely-wrapped ancestor `MediaQuery.size`.
+    for (final width in <double>[360, 390, 480, 600, 900, 1280]) {
+      testWidgets('renders with no overflow at ${width}lp width',
+          (tester) async {
+        tester.view.physicalSize = Size(width, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(buildApp(currentIndex: 0));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull,
+            reason: 'MainScaffold overflowed at ${width}lp width');
+      });
+    }
+
+    for (final width in <double>[360, 390, 480, 600, 900, 1280]) {
+      testWidgets(
+          'bottom-nav items never overlap the rising meditation icon at '
+          '${width}lp width', (tester) async {
+        tester.view.physicalSize = Size(width, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(buildApp(currentIndex: 0));
+        await tester.pumpAndSettle();
+
+        final meditationRect = tester.getRect(find.byWidgetPredicate(
+            (widget) => widget is AppIcon && widget.id == 'nav.meditation'));
+        for (final id in ['nav.classes', 'nav.songs']) {
+          final itemRect = tester.getRect(
+              find.byWidgetPredicate((widget) => widget is AppIcon && widget.id == id));
+          expect(
+            meditationRect.overlaps(itemRect),
+            isFalse,
+            reason: 'nav.meditation overlapped $id at ${width}lp width '
+                '(meditation: $meditationRect, $id: $itemRect)',
+          );
+        }
+      });
+    }
+  });
+
+  group(
+      'MainScaffold touch targets: every shared interactive control meets '
+      'the 48x48lp minimum (Requirement 12.3)', () {
+    // Task 30.4: the app-bar notification/profile icons previously
+    // exposed only a 44lp-wide `GestureDetector` hit area (their 44x44
+    // circular badge plus vertical-only padding) — fixed by widening the
+    // padding to >=48lp and adding `HitTestBehavior.opaque` so the full
+    // padded area actually responds to taps. (The header's chat icon was
+    // removed by a later direct feature request — "remove chat icon also
+    // the functionality" — so it no longer has an assertion here.)
+    testWidgets(
+        'the notification and profile app-bar GestureDetectors are each at '
+        'least 48x48lp', (tester) async {
+      await tester.pumpWidget(buildApp(currentIndex: 0));
+      await tester.pumpAndSettle();
+
+      Size gestureDetectorSizeFor(String iconId) => tester.getSize(
+            find
+                .ancestor(
+                  of: find.byWidgetPredicate(
+                      (widget) => widget is AppIcon && widget.id == iconId),
+                  matching: find.byType(GestureDetector),
+                )
+                .first,
+          );
+
+      for (final id in ['action.notification-bell', 'action.profile']) {
+        final size = gestureDetectorSizeFor(id);
+        expect(size.width, greaterThanOrEqualTo(48),
+            reason: '$id tap-target width was ${size.width}lp');
+        expect(size.height, greaterThanOrEqualTo(48),
+            reason: '$id tap-target height was ${size.height}lp');
+      }
+    });
+
+    testWidgets(
+        'every regular bottom-nav item GestureDetector is at least '
+        '48x48lp, including at the narrowest supported phone width',
+        (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildApp(currentIndex: 0));
+      await tester.pumpAndSettle();
+
+      // `nav.meditation` is checked separately below, not in this loop:
+      // it sits in a `Positioned(top: ..., left: 0, right: 0)` (no
+      // `bottom`) inside a Stack whose other children are fully-pinned
+      // `Positioned.fill`s — a pre-existing layout shape (unchanged by
+      // this task) under which `tester.getRect`/`getSize` measures a
+      // collapsed 0-wide box for everything inside it, independent of
+      // this task's fix. This is the same reason `tapAppIcon` below (and
+      // the "migration verification: tap targets" group above) already
+      // invokes `GestureDetector.onTap!()` directly instead of
+      // `tester.tap()` at a screen offset. See the loop below this one
+      // for how `nav.meditation`'s target size is instead asserted from
+      // its declared size in the widget tree.
+      for (final id in ['nav.home', 'nav.classes', 'nav.songs', 'nav.events']) {
+        final size = tester.getSize(
+          find
+              .ancestor(
+                of: find.byWidgetPredicate(
+                    (widget) => widget is AppIcon && widget.id == id),
+                matching: find.byType(GestureDetector),
+              )
+              .first,
+        );
+        expect(size.width, greaterThanOrEqualTo(48),
+            reason: '$id tap-target width was ${size.width}lp');
+        expect(size.height, greaterThanOrEqualTo(48),
+            reason: '$id tap-target height was ${size.height}lp');
+      }
+    });
+
+    testWidgets(
+        "the meditation icon's tap target is its SizedBox's own declared "
+        'medIconSize, which is clamped to a 90-120lp range (always '
+        '>=48x48lp) — asserted on the widget tree rather than rendered '
+        'geometry, per this test group\'s note above', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildApp(currentIndex: 0));
+      await tester.pumpAndSettle();
+
+      final sizedBox = tester.widget<SizedBox>(
+        find
+            .ancestor(
+              of: find.byWidgetPredicate(
+                  (widget) => widget is AppIcon && widget.id == 'nav.meditation'),
+              matching: find.byType(SizedBox),
+            )
+            .first,
+      );
+      expect(sizedBox.width, greaterThanOrEqualTo(48),
+          reason: 'nav.meditation declared tap-target width was ${sizedBox.width}lp');
+      expect(sizedBox.height, greaterThanOrEqualTo(48),
+          reason: 'nav.meditation declared tap-target height was ${sizedBox.height}lp');
+    });
+  });
+
+  group(
+      'MainScaffold keeps interactive controls clear of system UI insets '
+      '(Requirement 12.2)', () {
+    // Simulates an iPhone-14-Pro-class device: a ~59lp Dynamic-Island/
+    // notch inset at the top and a ~34lp home-indicator inset at the
+    // bottom. `devicePixelRatio` is kept at 1.0 so the `FakeViewPadding`
+    // values below (which `tester.view` treats as physical pixels) read
+    // directly as logical pixels, matching the Rects `tester.getRect`
+    // returns. `_buildAppBar`'s content relies on `AppBar`'s own built-in
+    // top `SafeArea` and `_buildBottomNav`'s content relies on its own
+    // explicit `SafeArea(top: false)` — this test locks in that both
+    // actually hold on a device with non-zero insets, rather than only on
+    // the zero-inset test/simulator default.
+    testWidgets(
+        'the app-bar notification and profile icons never land under the '
+        'top inset', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildApp(currentIndex: 0));
+      await tester.pumpAndSettle();
+
+      for (final id in ['action.notification-bell', 'action.profile']) {
+        final rect = tester.getRect(find.byWidgetPredicate(
+            (widget) => widget is AppIcon && widget.id == id));
+        expect(rect.top, greaterThanOrEqualTo(59),
+            reason: 'AppIcon("$id") overlapped the simulated top inset');
+      }
+    });
+
+    testWidgets(
+        'the bottom-nav items and the rising meditation icon never land '
+        'under the bottom inset', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildApp(currentIndex: 0));
+      await tester.pumpAndSettle();
+
+      final screenHeight =
+          tester.view.physicalSize.height / tester.view.devicePixelRatio;
+      const navIds = <String>[
+        'nav.home',
+        'nav.classes',
+        'nav.songs',
+        'nav.events',
+        'nav.meditation',
+      ];
+      for (final id in navIds) {
+        final rect = tester.getRect(find.byWidgetPredicate(
+            (widget) => widget is AppIcon && widget.id == id));
+        expect(rect.bottom, lessThanOrEqualTo(screenHeight - 34),
+            reason: 'AppIcon("$id") overlapped the simulated bottom '
+                '(home-indicator) inset');
+      }
+    });
+  });
+
+  group(
+      'MainScaffold reduce-motion handling: tab-switch transition '
+      '(Requirement 8.7)', () {
+    // The `.animate()` call wraps `OfflineBanner(child: widget.child)`
+    // directly, so the `FadeTransition` it builds is the nearest one
+    // *above* `OfflineBanner` in the tree — located this way rather than
+    // via `find.byType(FadeTransition).first` because `MaterialApp.router`
+    // builds its own unrelated `FadeTransition`s (e.g. for route
+    // transitions) elsewhere in the same tree.
+    FadeTransition tabFadeTransition(WidgetTester tester) =>
+        tester.widget<FadeTransition>(
+          find.ancestor(
+            of: find.byType(OfflineBanner),
+            matching: find.byType(FadeTransition),
+          ).first,
+        );
+
+    testWidgets(
+        'the active tab content is fully visible immediately (no mid-fade '
+        'frame) when the OS reduce-motion setting is enabled',
+        (tester) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: buildApp(currentIndex: 0),
+        ),
+      );
+      // `Animate` schedules its (now zero-duration) delay via
+      // `Future.delayed`, which only fires once fake time is actually
+      // elapsed — hence the explicit `Duration.zero` (as opposed to a
+      // no-argument `pump()`, which does not elapse the fake clock at
+      // all). If the transition still ran over its normal 220ms
+      // duration instead of collapsing to zero, this frame would still
+      // be mid-fade (opacity < 1.0).
+      await tester.pump(Duration.zero);
+
+      expect(tabFadeTransition(tester).opacity.value, 1.0,
+          reason: 'tab content should appear instantly under reduce-motion');
+
+      // Flushes the `Animate` widget's own pending delay timer so it
+      // doesn't leak past this test.
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'the active tab content still fades in gradually (mid-fade shortly '
+        'after the switch) when reduce-motion is disabled — unchanged '
+        'regression behavior', (tester) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: false),
+          child: buildApp(currentIndex: 0),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(tabFadeTransition(tester).opacity.value, lessThan(1.0),
+          reason: 'tab content should still be mid-transition 100ms into '
+              'its 220ms fade when reduce-motion is disabled');
+
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

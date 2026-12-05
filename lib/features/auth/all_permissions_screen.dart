@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/services/onesignal_service.dart';
 import '../../core/services/api_service.dart';
 import 'auth_state.dart';
+import 'auth_theme_helpers.dart';
 
 /// Key stored in SharedPreferences once the user grants notification permission.
 /// This lets us skip the permission screen on subsequent app launches
@@ -291,11 +292,7 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
       child: Scaffold(
         body: Container(
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [AppTheme.white, AppTheme.beige.withValues(alpha: 0.2)],
-            ),
+            gradient: authBackgroundGradient(context),
           ),
           child: SafeArea(
             child: FadeTransition(
@@ -333,7 +330,7 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
                     Text(
                       'Allow notifications to receive blessings and updates from Gurudev',
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: AppTheme.textSecondary,
+                        color: authTextSecondary(context),
                         height: 1.6,
                       ),
                       textAlign: TextAlign.center,
@@ -345,7 +342,7 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
                     Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: authSurface(context),
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [AppTheme.softShadow],
                         border: Border.all(
@@ -353,7 +350,7 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
                               ? Colors.green.shade200
                               : _notificationPermanentlyDenied
                                   ? Colors.red.shade200
-                                  : AppTheme.softGray,
+                                  : authDivider(context),
                           width: 1.5,
                         ),
                       ),
@@ -403,7 +400,7 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
                                         ? Colors.green.shade700
                                         : _notificationPermanentlyDenied
                                             ? Colors.red.shade700
-                                            : AppTheme.textSecondary,
+                                            : authTextSecondary(context),
                                   ),
                                 ),
                               ],
@@ -449,9 +446,9 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
                     // Skip option — lets users proceed without granting permission
                     TextButton(
                       onPressed: _skipPermission,
-                      child: const Text(
+                      child: Text(
                         'Skip for Now',
-                        style: TextStyle(color: AppTheme.textSecondary, fontSize: 14),
+                        style: TextStyle(color: authTextSecondary(context), fontSize: 14),
                       ),
                     ),
 

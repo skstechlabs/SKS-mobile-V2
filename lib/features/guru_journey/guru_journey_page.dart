@@ -1,9 +1,24 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/services/localization_service.dart';
-import '../../core/widgets/cached_image.dart';
+import '../../core/widgets/app_image.dart';
 import '../../core/constants/app_constants.dart';
 import '../video/youtube_player.dart';
+
+// Checkpoint 32 (Requirement 14.7) — intentional fixed-palette exception.
+//
+// `GuruJourneyPage` is a full-bleed, swipeable "story" slideshow (the same
+// immersive treatment as the sibling journey slideshows `KalpataruPage`,
+// `ChakraLandingPage`, and `KundaliniSciencePage`): each slide is a
+// full-screen photo with a fixed black backdrop/vignette and a white info
+// card over it. This cinematic presentation is a deliberate brand/content
+// choice, not a themeable app-chrome screen — it is deliberately NOT
+// wrapped by `MainScaffold`'s `ShellRoute` (see `router.dart`'s top-level
+// `/guru-journey` route) specifically so it can render its own fixed dark
+// backdrop and leading back button, independent of the user's light/dark
+// `Theme_Manager` preference. It therefore does not read
+// `DesignTokens.of(context)`, by design, and is left unchanged here rather
+// than migrated.
 
 const Map<String, String> _enFallbacks = {
   'guru_journey_gift_of_grace': 'THE GIFT OF GRACE',
@@ -56,20 +71,21 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
   void initState() {
     super.initState();
     final lang = LocalizationService().currentLocale.languageCode;
-    LocalizationService().patchStrings(lang == 'te' ? _teFallbacks : _enFallbacks);
+    LocalizationService()
+        .patchStrings(lang == 'te' ? _teFallbacks : _enFallbacks);
 
     _pageController = PageController();
 
     // Swipe hint: bouncing arrow animation
     _bounceCtrl = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 600))
+        vsync: this, duration: const Duration(milliseconds: 600))
       ..repeat(reverse: true);
-    _bounceAnim = Tween<double>(begin: 0, end: 16).animate(
-      CurvedAnimation(parent: _bounceCtrl, curve: Curves.easeInOut));
+    _bounceAnim = Tween<double>(begin: 0, end: 16)
+        .animate(CurvedAnimation(parent: _bounceCtrl, curve: Curves.easeInOut));
 
     // Swipe hint: subtle shimmer on the hint label
     _swipeHintCtrl = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1200))
+        vsync: this, duration: const Duration(milliseconds: 1200))
       ..repeat(reverse: true);
 
     // Auto-dismiss after 5 s
@@ -105,6 +121,7 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
             ),
             child: IconButton(
               icon: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
+              tooltip: 'Back',
               onPressed: () => Navigator.pop(context),
             ),
           ),
@@ -121,7 +138,10 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
               ),
               child: Text(
                 '${_currentPage + 1} / $_totalSlides',
-                style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600),
               ),
             ),
           ),
@@ -152,7 +172,9 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
 
           // Bottom dot nav — always visible
           Positioned(
-            bottom: 0, left: 0, right: 0,
+            bottom: 0,
+            left: 0,
+            right: 0,
             child: _buildDotNav(),
           ),
         ],
@@ -167,8 +189,8 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
       fit: StackFit.expand,
       children: [
         // Full-screen CDN image
-        CachedImage(
-          imageUrl: AppConstants.guruJourneySlide1,
+        AppImage.network(
+          AppConstants.guruJourneySlide1,
           width: double.infinity,
           fit: BoxFit.cover,
         ),
@@ -189,7 +211,9 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
 
         // Bottom gradient — dark band for text
         Positioned(
-          bottom: 0, left: 0, right: 0,
+          bottom: 0,
+          left: 0,
+          right: 0,
           child: Container(
             padding: const EdgeInsets.fromLTRB(24, 40, 24, 110),
             decoration: BoxDecoration(
@@ -215,7 +239,9 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
                   context.tr('parama_pujya').toUpperCase(),
                   style: TextStyle(
                     color: AppTheme.gold.withValues(alpha: 0.9),
-                    fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 4,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 4,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -224,8 +250,11 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
                 Text(
                   context.tr('sri_jeeveswara_yogi'),
                   style: const TextStyle(
-                    color: Colors.white, fontSize: 30,
-                    fontWeight: FontWeight.bold, letterSpacing: 0.5, height: 1.2,
+                    color: Colors.white,
+                    fontSize: 30,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.5,
+                    height: 1.2,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -235,7 +264,9 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
                   context.tr('guru_journey_title'),
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.7),
-                    fontSize: 13, letterSpacing: 2, fontStyle: FontStyle.italic,
+                    fontSize: 13,
+                    letterSpacing: 2,
+                    fontStyle: FontStyle.italic,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -260,7 +291,9 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
 
         // Gold top line
         Positioned(
-          top: 0, left: 0, right: 0,
+          top: 0,
+          left: 0,
+          right: 0,
           child: Container(
             height: 3,
             decoration: BoxDecoration(
@@ -278,18 +311,25 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
 
   Widget _coverStat(String value, String label) {
     return Column(children: [
-      Text(value, style: TextStyle(
-          fontSize: 17, fontWeight: FontWeight.bold, color: AppTheme.gold)),
+      Text(value,
+          style: TextStyle(
+              fontSize: 17, fontWeight: FontWeight.bold, color: AppTheme.gold)),
       const SizedBox(height: 3),
-      Text(label, style: TextStyle(
-          fontSize: 9, color: Colors.white.withValues(alpha: 0.65), letterSpacing: 0.2),
-          textAlign: TextAlign.center, maxLines: 2),
+      Text(label,
+          style: TextStyle(
+              fontSize: 9,
+              color: Colors.white.withValues(alpha: 0.65),
+              letterSpacing: 0.2),
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis),
     ]);
   }
 
   Widget _statDivider() {
     return Container(
-      width: 1, height: 32,
+      width: 1,
+      height: 32,
       margin: const EdgeInsets.symmetric(horizontal: 16),
       color: Colors.white.withValues(alpha: 0.2),
     );
@@ -372,35 +412,51 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: accent.withValues(alpha: 0.15)),
                     boxShadow: [
-                      BoxShadow(color: accent.withValues(alpha: 0.1),
-                          blurRadius: 18, offset: const Offset(0, 4)),
+                      BoxShadow(
+                          color: accent.withValues(alpha: 0.1),
+                          blurRadius: 18,
+                          offset: const Offset(0, 4)),
                     ],
                   ),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    // Era pill
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: accent.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: accent.withValues(alpha: 0.3)),
-                      ),
-                      child: Text(eras[chapterIndex],
-                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800,
-                              color: accent, letterSpacing: 1.5)),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(titles[chapterIndex],
-                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold,
-                            color: accent, height: 1.25, letterSpacing: 0.2)),
-                    const SizedBox(height: 10),
-                    Container(height: 2, width: 48,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(colors: [accent, Colors.transparent]),
-                        borderRadius: BorderRadius.circular(1),
-                      ),
-                    ),
-                  ]),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Era pill
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                                color: accent.withValues(alpha: 0.3)),
+                          ),
+                          child: Text(eras[chapterIndex],
+                              style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  color: accent,
+                                  letterSpacing: 1.5)),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(titles[chapterIndex],
+                            style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                                color: accent,
+                                height: 1.25,
+                                letterSpacing: 0.2)),
+                        const SizedBox(height: 10),
+                        Container(
+                          height: 2,
+                          width: 48,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                                colors: [accent, Colors.transparent]),
+                            borderRadius: BorderRadius.circular(1),
+                          ),
+                        ),
+                      ]),
                 ),
 
                 // Body
@@ -411,39 +467,61 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: accent.withValues(alpha: 0.1)),
-                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03),
-                        blurRadius: 8, offset: const Offset(0, 3))],
-                  ),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    for (int i = 0; i < paragraphs.length; i++) ...[
-                      if (i > 0) ...[
-                        const SizedBox(height: 10),
-                        Row(children: [
-                          Container(width: 20, height: 1, color: accent.withValues(alpha: 0.2)),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            child: Container(width: 5, height: 5,
-                                decoration: BoxDecoration(color: accent.withValues(alpha: 0.4),
-                                    shape: BoxShape.circle)),
-                          ),
-                          Expanded(child: Container(height: 1, color: accent.withValues(alpha: 0.08))),
-                        ]),
-                        const SizedBox(height: 10),
-                      ],
-                      Text(paragraphs[i].trim(),
-                          style: const TextStyle(fontSize: 15, height: 1.85,
-                              color: Color(0xFF4A3728), letterSpacing: 0.1),
-                          textAlign: TextAlign.justify),
+                    boxShadow: [
+                      BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.03),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3))
                     ],
-                    const SizedBox(height: 16),
-                    Container(height: 2,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                            colors: [accent.withValues(alpha: 0.35), Colors.transparent]),
-                        borderRadius: BorderRadius.circular(1),
-                      ),
-                    ),
-                  ]),
+                  ),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (int i = 0; i < paragraphs.length; i++) ...[
+                          if (i > 0) ...[
+                            const SizedBox(height: 10),
+                            Row(children: [
+                              Container(
+                                  width: 20,
+                                  height: 1,
+                                  color: accent.withValues(alpha: 0.2)),
+                              Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 6),
+                                child: Container(
+                                    width: 5,
+                                    height: 5,
+                                    decoration: BoxDecoration(
+                                        color: accent.withValues(alpha: 0.4),
+                                        shape: BoxShape.circle)),
+                              ),
+                              Expanded(
+                                  child: Container(
+                                      height: 1,
+                                      color: accent.withValues(alpha: 0.08))),
+                            ]),
+                            const SizedBox(height: 10),
+                          ],
+                          Text(paragraphs[i].trim(),
+                              style: const TextStyle(
+                                  fontSize: 15,
+                                  height: 1.85,
+                                  color: Color(0xFF4A3728),
+                                  letterSpacing: 0.1),
+                              textAlign: TextAlign.justify),
+                        ],
+                        const SizedBox(height: 16),
+                        Container(
+                          height: 2,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(colors: [
+                              accent.withValues(alpha: 0.35),
+                              Colors.transparent
+                            ]),
+                            borderRadius: BorderRadius.circular(1),
+                          ),
+                        ),
+                      ]),
                 ),
 
                 // Quote + blessing on last chapter
@@ -461,16 +539,18 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
     );
   }
 
-  Widget _buildChapterImage(String url, Color accent, String number, String symbol) {
+  Widget _buildChapterImage(
+      String url, Color accent, String number, String symbol) {
     return Stack(
       fit: StackFit.expand,
       children: [
-        CachedImage(imageUrl: url, width: double.infinity, fit: BoxFit.cover),
+        AppImage.network(url, width: double.infinity, fit: BoxFit.cover),
         // Gradient overlay
         Container(
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              begin: Alignment.topCenter, end: Alignment.bottomCenter,
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
               colors: [
                 Colors.black.withValues(alpha: 0.08),
                 accent.withValues(alpha: 0.65),
@@ -481,8 +561,11 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
         ),
         // Gold bottom accent line
         Positioned(
-          bottom: 0, left: 0, right: 0,
-          child: Container(height: 3,
+          bottom: 0,
+          left: 0,
+          right: 0,
+          child: Container(
+            height: 3,
             decoration: BoxDecoration(
               gradient: LinearGradient(colors: [
                 Colors.transparent,
@@ -503,8 +586,8 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
       fit: StackFit.expand,
       children: [
         // CDN background image for YouTube slide
-        CachedImage(
-          imageUrl: AppConstants.guruJourneyYouTubeSlide,
+        AppImage.network(
+          AppConstants.guruJourneyYouTubeSlide,
           width: double.infinity,
           fit: BoxFit.cover,
         ),
@@ -512,7 +595,8 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
         Container(
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              begin: Alignment.topCenter, end: Alignment.bottomCenter,
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
               colors: [
                 Colors.black.withValues(alpha: 0.3),
                 const Color(0xFF1A0A00).withValues(alpha: 0.9),
@@ -523,8 +607,11 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
         ),
         // Gold top line
         Positioned(
-          top: 0, left: 0, right: 0,
-          child: Container(height: 3,
+          top: 0,
+          left: 0,
+          right: 0,
+          child: Container(
+            height: 3,
             decoration: BoxDecoration(
               gradient: LinearGradient(colors: [
                 Colors.transparent,
@@ -536,49 +623,62 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
         ),
         // Centre: circular YouTube play button
         Center(
-          child: GestureDetector(
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => YouTubeVideoPlayer(
-                  videoId: _videoId,
-                  title: context.tr('guru_journey_title'),
+          child: Semantics(
+            label: context.tr('guru_journey_watch_youtube'),
+            button: true,
+            child: GestureDetector(
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => YouTubeVideoPlayer(
+                    videoId: _videoId,
+                    title: context.tr('guru_journey_title'),
+                  ),
                 ),
               ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 96, height: 96,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFF0000),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.4), width: 2.5),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.red.withValues(alpha: 0.6),
-                        blurRadius: 32, spreadRadius: 6,
-                      ),
-                    ],
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 96,
+                    height: 96,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFF0000),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.4),
+                          width: 2.5),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.red.withValues(alpha: 0.6),
+                          blurRadius: 32,
+                          spreadRadius: 6,
+                        ),
+                      ],
+                    ),
+                    child: const Icon(Icons.play_arrow_rounded,
+                        color: Colors.white, size: 52),
                   ),
-                  child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 52),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  context.tr('guru_journey_watch_youtube'),
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.9),
-                    fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: 0.5,
+                  const SizedBox(height: 14),
+                  Text(
+                    context.tr('guru_journey_watch_youtube'),
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.9),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.5,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
         // Bottom: ornamental rule + Jai Gurudev
         Positioned(
-          bottom: 100, left: 24, right: 24,
+          bottom: 100,
+          left: 24,
+          right: 24,
           child: Column(children: [
             _ornamentalRule(),
             const SizedBox(height: 16),
@@ -614,35 +714,43 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
             animation: _bounceAnim,
             builder: (_, __) => Transform.translate(
               offset: Offset(-_bounceAnim.value, 0),
-              child: const Icon(Icons.swipe_left_rounded, color: Colors.white, size: 48),
+              child: const Icon(Icons.swipe_left_rounded,
+                  color: Colors.white, size: 48),
             ),
           ),
         ),
         // Label — bottom of screen above nav
         Positioned(
-          bottom: 100, left: 0, right: 0,
+          bottom: 100,
+          left: 0,
+          right: 0,
           child: Center(
             child: AnimatedBuilder(
               animation: _swipeHintCtrl,
               builder: (_, __) => Opacity(
                 opacity: 0.6 + (_swipeHintCtrl.value * 0.4),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
                   decoration: BoxDecoration(
                     color: Colors.black.withValues(alpha: 0.55),
                     borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+                    border:
+                        Border.all(color: Colors.white.withValues(alpha: 0.2)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.swipe_left_rounded, color: AppTheme.gold, size: 16),
+                      Icon(Icons.swipe_left_rounded,
+                          color: AppTheme.gold, size: 16),
                       const SizedBox(width: 6),
                       Text(
                         context.tr('swipe_to_explore'),
                         style: const TextStyle(
-                          color: Colors.white, fontSize: 12,
-                          fontWeight: FontWeight.w600, letterSpacing: 0.5,
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.5,
                         ),
                       ),
                     ],
@@ -666,11 +774,23 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
       return _accentColors[i - 1];
     }
 
+    // Task 30.3 (Requirement 12.2): the previous/next tap targets below sit
+    // flush with the screen's bottom edge via the enclosing
+    // `Positioned(bottom: 0, ...)`, so the fixed 32lp of breathing room
+    // alone isn't enough on a device with a home-indicator/gesture-nav
+    // inset — it would land those tap targets partly under that system UI
+    // region. Adding the device's actual bottom safe-area inset on top of
+    // the original 32lp keeps the existing visual spacing unchanged on
+    // devices that report zero inset (e.g. most test/simulator
+    // environments) while lifting the tap targets clear of the inset on
+    // devices that have one.
+    final bottomSafeInset = MediaQuery.paddingOf(context).bottom;
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
+      padding: EdgeInsets.fromLTRB(16, 10, 16, 32 + bottomSafeInset),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          begin: Alignment.topCenter, end: Alignment.bottomCenter,
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
           colors: [Colors.transparent, Colors.black.withValues(alpha: 0.7)],
         ),
       ),
@@ -679,16 +799,25 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
         children: [
           // Prev
           if (_currentPage > 0)
-            GestureDetector(
-              onTap: () => _pageController.previousPage(
-                  duration: const Duration(milliseconds: 350), curve: Curves.easeInOut),
-              child: Container(
-                width: 36, height: 36,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.18), shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+            Semantics(
+              label: 'Previous slide',
+              button: true,
+              child: GestureDetector(
+                onTap: () => _pageController.previousPage(
+                    duration: const Duration(milliseconds: 350),
+                    curve: Curves.easeInOut),
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.18),
+                    shape: BoxShape.circle,
+                    border:
+                        Border.all(color: Colors.white.withValues(alpha: 0.3)),
+                  ),
+                  child: const Icon(Icons.arrow_back_ios,
+                      color: Colors.white, size: 15),
                 ),
-                child: const Icon(Icons.arrow_back_ios, color: Colors.white, size: 15),
               ),
             )
           else
@@ -710,7 +839,10 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
                   color: isActive ? c : Colors.white.withValues(alpha: 0.35),
                   borderRadius: BorderRadius.circular(4),
                   boxShadow: isActive
-                      ? [BoxShadow(color: c.withValues(alpha: 0.5), blurRadius: 6)]
+                      ? [
+                          BoxShadow(
+                              color: c.withValues(alpha: 0.5), blurRadius: 6)
+                        ]
                       : null,
                 ),
               );
@@ -721,19 +853,29 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
 
           // Next
           if (_currentPage < _totalSlides - 1)
-            GestureDetector(
-              onTap: () => _pageController.nextPage(
-                  duration: const Duration(milliseconds: 350), curve: Curves.easeInOut),
-              child: Container(
-                width: 36, height: 36,
-                decoration: BoxDecoration(
-                  color: dotColorFor(_currentPage),
-                  shape: BoxShape.circle,
-                  boxShadow: [BoxShadow(
-                      color: dotColorFor(_currentPage).withValues(alpha: 0.45),
-                      blurRadius: 8)],
+            Semantics(
+              label: 'Next slide',
+              button: true,
+              child: GestureDetector(
+                onTap: () => _pageController.nextPage(
+                    duration: const Duration(milliseconds: 350),
+                    curve: Curves.easeInOut),
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: dotColorFor(_currentPage),
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                          color:
+                              dotColorFor(_currentPage).withValues(alpha: 0.45),
+                          blurRadius: 8)
+                    ],
+                  ),
+                  child: const Icon(Icons.arrow_forward_ios,
+                      color: Colors.white, size: 15),
                 ),
-                child: const Icon(Icons.arrow_forward_ios, color: Colors.white, size: 15),
               ),
             )
           else
@@ -751,16 +893,22 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
       padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          begin: Alignment.topLeft, end: Alignment.bottomRight,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
           colors: [
             const Color(0xFF3E1A00).withValues(alpha: 0.94),
             const Color(0xFF5D2A00).withValues(alpha: 0.92),
           ],
         ),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppTheme.gold.withValues(alpha: 0.35), width: 1.5),
-        boxShadow: [BoxShadow(color: AppTheme.saffron.withValues(alpha: 0.22),
-            blurRadius: 20, offset: const Offset(0, 8))],
+        border: Border.all(
+            color: AppTheme.gold.withValues(alpha: 0.35), width: 1.5),
+        boxShadow: [
+          BoxShadow(
+              color: AppTheme.saffron.withValues(alpha: 0.22),
+              blurRadius: 20,
+              offset: const Offset(0, 8))
+        ],
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -780,10 +928,15 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
       child: Column(children: [
         Row(children: [
-          Expanded(child: Container(height: 1, color: AppTheme.saffron.withValues(alpha: 0.2))),
-          const Padding(padding: EdgeInsets.symmetric(horizontal: 16),
+          Expanded(
+              child: Container(
+                  height: 1, color: AppTheme.saffron.withValues(alpha: 0.2))),
+          const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
               child: Text('🪷', style: TextStyle(fontSize: 22))),
-          Expanded(child: Container(height: 1, color: AppTheme.saffron.withValues(alpha: 0.2))),
+          Expanded(
+              child: Container(
+                  height: 1, color: AppTheme.saffron.withValues(alpha: 0.2))),
         ]),
         const SizedBox(height: 20),
         Container(
@@ -791,12 +944,19 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
           decoration: BoxDecoration(
             gradient: AppTheme.saffronGradient,
             borderRadius: BorderRadius.circular(32),
-            boxShadow: [BoxShadow(color: AppTheme.saffron.withValues(alpha: 0.4),
-                blurRadius: 18, offset: const Offset(0, 5))],
+            boxShadow: [
+              BoxShadow(
+                  color: AppTheme.saffron.withValues(alpha: 0.4),
+                  blurRadius: 18,
+                  offset: const Offset(0, 5))
+            ],
           ),
           child: Text(context.tr('jai_gurudev'),
-              style: const TextStyle(color: Colors.white, fontSize: 17,
-                  fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.2)),
         ),
       ]),
     );
@@ -808,18 +968,21 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
     return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
       _dot(AppTheme.gold.withValues(alpha: 0.3), size: 5),
       const SizedBox(width: 4),
-      Container(width: 28, height: 1, color: AppTheme.gold.withValues(alpha: 0.4)),
+      Container(
+          width: 28, height: 1, color: AppTheme.gold.withValues(alpha: 0.4)),
       const SizedBox(width: 4),
       _dot(AppTheme.gold.withValues(alpha: 0.7), size: 7),
       const SizedBox(width: 4),
-      Container(width: 28, height: 1, color: AppTheme.gold.withValues(alpha: 0.4)),
+      Container(
+          width: 28, height: 1, color: AppTheme.gold.withValues(alpha: 0.4)),
       const SizedBox(width: 4),
       _dot(AppTheme.gold.withValues(alpha: 0.3), size: 5),
     ]);
   }
 
   Widget _dot(Color color, {double size = 6}) => Container(
-    width: size, height: size,
-    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-  );
+        width: size,
+        height: size,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      );
 }

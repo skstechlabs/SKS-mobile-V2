@@ -5,6 +5,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/services/onesignal_service.dart';
 import '../../core/services/api_service.dart';
 import 'auth_state.dart';
+import 'auth_theme_helpers.dart';
 
 class NotificationPermissionScreen extends StatefulWidget {
   const NotificationPermissionScreen({super.key});
@@ -296,11 +297,7 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
       child: Scaffold(
         body: Container(
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [AppTheme.white, AppTheme.beige.withValues(alpha: 0.2)],
-            ),
+            gradient: authBackgroundGradient(context),
           ),
           child: SafeArea(
             child: FadeTransition(
@@ -363,7 +360,7 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
                                 'To receive spiritual guidance, event updates, and connect with the community, '
                                 'you must enable notifications.',
                                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                      color: AppTheme.textSecondary,
+                                      color: authTextSecondary(context),
                                       height: 1.6,
                                     ),
                                 textAlign: TextAlign.center,
@@ -488,7 +485,7 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: authSurface(context),
         borderRadius: BorderRadius.circular(12),
         boxShadow: [AppTheme.softShadow],
       ),
@@ -519,7 +516,7 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
                 Text(
                   description,
                   style: TextStyle(
-                    color: AppTheme.textSecondary,
+                    color: authTextSecondary(context),
                     fontSize: 13,
                   ),
                 ),

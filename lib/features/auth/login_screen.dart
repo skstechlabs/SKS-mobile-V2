@@ -7,10 +7,14 @@ import '../../core/theme/app_theme.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/onesignal_service.dart';
 import '../../core/services/localization_service.dart';
+import '../../core/widgets/form/app_otp_field.dart';
+import '../../core/services/otp_sms_retriever.dart';
+import '../../core/widgets/press_scale.dart';
 import '../chat/services/chat_service.dart';
 import '../onboarding/onboarding_screen.dart';
 import 'auth_service.dart';
 import 'auth_state.dart';
+import 'auth_theme_helpers.dart';
 import 'user_model.dart';
 
 /// Login screen — OTP (phone) + Google Sign-In on the same page.
@@ -38,9 +42,30 @@ class _LoginScreenState extends State<LoginScreen>
   final TextEditingController _phoneController = TextEditingController();
   final FocusNode _phoneFocus = FocusNode();
 
-  // OTP input (6 digits)
+  // OTP input (4 digits)
   final TextEditingController _otpController = TextEditingController();
   final FocusNode _otpFocus = FocusNode();
+
+  // Task 26.8 (Form_Component migration): `AppOtpField` wraps `Pinput`,
+  // which has no external-`TextEditingController` hookup of its own (see
+  // `app_otp_field.dart`). `_otpController` is kept as the unchanged value
+  // `_verifyOtp()` already reads from — `AppOtpField.onChanged`/`onCompleted`
+  // write every digit straight back into it — but clearing it
+  // programmatically (e.g. on resend) no longer clears the rendered pin
+  // boxes on its own, since they are no longer bound to it. Bumping this
+  // token and folding it into `AppOtpField`'s `Key` forces a fresh mount
+  // (and therefore a visually empty field) everywhere `_otpController.clear()`
+  // is already called below.
+  int _otpResetToken = 0;
+
+  // Android SMS autofill (direct feature request) — a fresh retriever is
+  // created every time a new OTP is sent/resent (alongside
+  // `_otpResetToken`, which also remounts the `AppOtpField` at the same
+  // moments via its `Key`), so listening restarts cleanly for each new
+  // code rather than reusing one that may have already fired, been
+  // dismissed, or been disposed by a previous `AppOtpField` instance. See
+  // `otp_sms_retriever.dart` for why this is Android-only.
+  OtpSmsRetriever? _smsRetriever;
 
   bool _isLoading = false;
   bool _loginInProgress = false;
@@ -68,9 +93,10 @@ class _LoginScreenState extends State<LoginScreen>
     _slideAnimation = Tween<Offset>(
       begin: const Offset(0, 0.25),
       end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _slideController, curve: Curves.easeOutCubic));
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0)
-        .animate(CurvedAnimation(parent: _fadeController, curve: Curves.easeIn));
+    ).animate(
+        CurvedAnimation(parent: _slideController, curve: Curves.easeOutCubic));
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+        CurvedAnimation(parent: _fadeController, curve: Curves.easeIn));
     _slideController.forward();
     _fadeController.forward();
   }
@@ -130,6 +156,8 @@ class _LoginScreenState extends State<LoginScreen>
         _otpSentToMobile = mobile;
         _otpStep = _OtpStep.otpSent;
         _otpController.clear();
+        _otpResetToken++;
+        _smsRetriever = OtpSmsRetriever();
       });
       _startResendTimer();
       _showSnackBar('OTP sent to $mobile');
@@ -145,11 +173,14 @@ class _LoginScreenState extends State<LoginScreen>
           _otpSentToMobile = mobile;
           _otpStep = _OtpStep.otpSent;
           _otpController.clear();
+          _otpResetToken++;
+          _smsRetriever = OtpSmsRetriever();
         });
         _startResendTimer();
         _showSnackBar('OTP already sent. Please check your SMS.');
       } else {
-        _showSnackBar(result['message'] as String? ?? 'Failed to send OTP. Please try again.');
+        _showSnackBar(result['message'] as String? ??
+            'Failed to send OTP. Please try again.');
       }
     }
   }
@@ -179,7 +210,8 @@ class _LoginScreenState extends State<LoginScreen>
 
     if (verifyResult['success'] != true) {
       _resetLoading();
-      _showSnackBar(verifyResult['message'] as String? ?? 'Invalid OTP. Please try again.');
+      _showSnackBar(verifyResult['message'] as String? ??
+          'Invalid OTP. Please try again.');
       return;
     }
 
@@ -210,11 +242,16 @@ class _LoginScreenState extends State<LoginScreen>
     setState(() => _isResending = false);
 
     if (result['success'] == true) {
-      _otpController.clear();
+      setState(() {
+        _otpController.clear();
+        _otpResetToken++;
+        _smsRetriever = OtpSmsRetriever();
+      });
       _startResendTimer();
       _showSnackBar('OTP resent to $_otpSentToMobile');
     } else {
-      _showSnackBar(result['message'] as String? ?? 'Failed to resend OTP. Please try again.');
+      _showSnackBar(result['message'] as String? ??
+          'Failed to resend OTP. Please try again.');
     }
   }
 
@@ -253,9 +290,12 @@ class _LoginScreenState extends State<LoginScreen>
         );
         if (loginResult['success'] == true) break;
         final errCode = loginResult['error_code'] as String? ?? '';
-        if (errCode == 'TOKEN_EXPIRED' || errCode == 'TOKEN_INVALID' ||
-            errCode == 'NETWORK_ERROR' || errCode == 'DNS_RESOLUTION_FAILED') break;
-        if (attempt < 3) await Future.delayed(Duration(milliseconds: 600 * attempt));
+        if (errCode == 'TOKEN_EXPIRED' ||
+            errCode == 'TOKEN_INVALID' ||
+            errCode == 'NETWORK_ERROR' ||
+            errCode == 'DNS_RESOLUTION_FAILED') break;
+        if (attempt < 3)
+          await Future.delayed(Duration(milliseconds: 600 * attempt));
       }
 
       if (!mounted) return;
@@ -279,11 +319,13 @@ class _LoginScreenState extends State<LoginScreen>
 
     if (loginResult['success'] != true) {
       setState(() => _isLoading = false);
-      _showSnackBar(loginResult['message'] as String? ?? 'Login failed. Please try again.');
+      _showSnackBar(loginResult['message'] as String? ??
+          'Login failed. Please try again.');
       return;
     }
 
-    final user = UserModel.fromJson(loginResult['user'] as Map<String, dynamic>);
+    final user =
+        UserModel.fromJson(loginResult['user'] as Map<String, dynamic>);
     await _authState.setUser(user);
 
     try {
@@ -345,11 +387,7 @@ class _LoginScreenState extends State<LoginScreen>
       resizeToAvoidBottomInset: true,
       body: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [AppTheme.white, AppTheme.beige.withValues(alpha: 0.2)],
-          ),
+          gradient: authBackgroundGradient(context),
         ),
         child: SafeArea(
           child: FadeTransition(
@@ -409,7 +447,7 @@ class _LoginScreenState extends State<LoginScreen>
                               style: Theme.of(context)
                                   .textTheme
                                   .bodyMedium
-                                  ?.copyWith(color: AppTheme.textSecondary),
+                                  ?.copyWith(color: authTextSecondary(context)),
                               textAlign: TextAlign.center,
                             ),
 
@@ -435,7 +473,7 @@ class _LoginScreenState extends State<LoginScreen>
                                   child: Text(
                                     'or',
                                     style: TextStyle(
-                                        color: AppTheme.textSecondary),
+                                        color: authTextSecondary(context)),
                                   ),
                                 ),
                                 const Expanded(child: Divider()),
@@ -462,8 +500,8 @@ class _LoginScreenState extends State<LoginScreen>
                             : () => context.go('/notification-permission'),
                         child: Text(
                           context.tr('skip_for_now'),
-                          style: const TextStyle(
-                              color: AppTheme.textSecondary, fontSize: 15),
+                          style: TextStyle(
+                              color: authTextSecondary(context), fontSize: 15),
                         ),
                       ),
                     ),
@@ -488,7 +526,7 @@ class _LoginScreenState extends State<LoginScreen>
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w600,
-            color: AppTheme.textPrimary,
+            color: authTextPrimary(context),
           ),
         ),
         const SizedBox(height: 10),
@@ -500,18 +538,25 @@ class _LoginScreenState extends State<LoginScreen>
               height: 54,
               padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: BoxDecoration(
-                border: Border.all(color: AppTheme.softGray),
+                border: Border.all(color: authDivider(context)),
                 borderRadius: const BorderRadius.only(
                   topLeft: Radius.circular(12),
                   bottomLeft: Radius.circular(12),
                 ),
-                color: AppTheme.beige.withValues(alpha: 0.3),
+                // Preserves the light-mode literal
+                // `AppTheme.beige.withValues(alpha: 0.3)` exactly; in dark
+                // mode a light-beige tint at 30% alpha would render as a
+                // washed-out patch over the dark background, so this
+                // resolves to the dark palette's own input-fill color
+                // instead.
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? authInputFill(context)
+                    : AppTheme.beige.withValues(alpha: 0.3),
               ),
               alignment: Alignment.center,
               child: const Text(
                 '+91',
-                style: TextStyle(
-                    fontSize: 15, fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
               ),
             ),
             Expanded(
@@ -526,29 +571,28 @@ class _LoginScreenState extends State<LoginScreen>
                 ],
                 decoration: InputDecoration(
                   hintText: '9876543210',
-                  contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14, vertical: 16),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
                   border: OutlineInputBorder(
                     borderRadius: const BorderRadius.only(
                       topRight: Radius.circular(12),
                       bottomRight: Radius.circular(12),
                     ),
-                    borderSide: BorderSide(color: AppTheme.softGray),
+                    borderSide: BorderSide(color: authDivider(context)),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: const BorderRadius.only(
                       topRight: Radius.circular(12),
                       bottomRight: Radius.circular(12),
                     ),
-                    borderSide: BorderSide(color: AppTheme.softGray),
+                    borderSide: BorderSide(color: authDivider(context)),
                   ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: const BorderRadius.only(
+                  focusedBorder: const OutlineInputBorder(
+                    borderRadius: BorderRadius.only(
                       topRight: Radius.circular(12),
                       bottomRight: Radius.circular(12),
                     ),
-                    borderSide:
-                        BorderSide(color: AppTheme.primary, width: 1.5),
+                    borderSide: BorderSide(color: AppTheme.primary, width: 1.5),
                   ),
                 ),
                 onFieldSubmitted: (_) {
@@ -561,33 +605,39 @@ class _LoginScreenState extends State<LoginScreen>
 
         const SizedBox(height: 12),
 
-        // Send OTP button
-        SizedBox(
-          width: double.infinity,
-          height: 52,
-          child: ElevatedButton(
-            onPressed: _isLoading ? null : _sendOtp,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primary,
-              disabledBackgroundColor:
-                  AppTheme.primary.withValues(alpha: 0.5),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
+        // Send OTP button — `PressScale` adds press feedback via a
+        // `Listener` that never consumes the gesture, so `onPressed` below
+        // (this screen's auth critical-path action) still fires at exactly
+        // the same time it always did; the animation plays concurrently
+        // rather than delaying it (Requirement 8.1, 8.4).
+        PressScale(
+          child: SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: ElevatedButton(
+              onPressed: _isLoading ? null : _sendOtp,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.primary,
+                disabledBackgroundColor:
+                    AppTheme.primary.withValues(alpha: 0.5),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
+              ),
+              child: _isLoading
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                          color: Colors.white, strokeWidth: 2.5),
+                    )
+                  : const Text(
+                      'Send OTP',
+                      style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white),
+                    ),
             ),
-            child: _isLoading
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                        color: Colors.white, strokeWidth: 2.5),
-                  )
-                : const Text(
-                    'Send OTP',
-                    style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white),
-                  ),
           ),
         ),
       ],
@@ -603,19 +653,25 @@ class _LoginScreenState extends State<LoginScreen>
         // Header with back button
         Row(
           children: [
-            GestureDetector(
-              onTap: _isLoading
-                  ? null
-                  : () {
-                      _resendTimer?.cancel();
-                      setState(() {
-                        _otpStep = _OtpStep.idle;
-                        _otpController.clear();
-                        _resendCooldown = 0;
-                      });
-                    },
-              child: const Icon(Icons.arrow_back_ios,
-                  size: 18, color: Colors.black87),
+            Semantics(
+              label: 'Go back',
+              button: true,
+              enabled: !_isLoading,
+              child: GestureDetector(
+                onTap: _isLoading
+                    ? null
+                    : () {
+                        _resendTimer?.cancel();
+                        setState(() {
+                          _otpStep = _OtpStep.idle;
+                          _otpController.clear();
+                          _otpResetToken++;
+                          _resendCooldown = 0;
+                        });
+                      },
+                child: const Icon(Icons.arrow_back_ios,
+                    size: 18, color: Colors.black87),
+              ),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -627,13 +683,13 @@ class _LoginScreenState extends State<LoginScreen>
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: AppTheme.textPrimary,
+                      color: authTextPrimary(context),
                     ),
                   ),
                   Text(
                     'Sent to $_otpSentToMobile',
-                    style: TextStyle(
-                        fontSize: 12, color: AppTheme.textSecondary),
+                    style:
+                        TextStyle(fontSize: 12, color: authTextSecondary(context)),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
@@ -644,77 +700,62 @@ class _LoginScreenState extends State<LoginScreen>
 
         const SizedBox(height: 16),
 
-        // OTP text field (numeric, 4–6 digits)
-        TextFormField(
-          controller: _otpController,
+        // OTP field (numeric, 4 digits) — Task 26.8 (Form_Component
+        // migration): `AppOtpField` wraps `pinput` (Requirement 11.7) and
+        // has no `controller` parameter of its own, so `_otpController` is
+        // kept, unchanged, as the value `_verifyOtp()` already reads —
+        // `onChanged`/`onCompleted` just mirror every digit into it (see
+        // `_otpResetToken`'s field-level doc comment for why clearing it
+        // elsewhere also bumps that token). `_verifyOtp()` itself, and the
+        // explicit "Verify OTP" button below, are both unchanged — this
+        // field intentionally does not auto-trigger verification from
+        // `onCompleted`, so verification still only happens exactly when it
+        // did before (an explicit tap, since `Pinput`'s `onCompleted` has no
+        // equivalent to the old field's keyboard-"done" `onFieldSubmitted`
+        // hook, which `AppOtpField` does not expose).
+        AppOtpField(
+          key: ValueKey('otp_field_$_otpResetToken'),
+          name: 'otp',
+          label: 'OTP Code',
+          length: 4,
           focusNode: _otpFocus,
-          keyboardType: TextInputType.number,
-          textInputAction: TextInputAction.done,
-          textAlign: TextAlign.center,
-          maxLength: 6,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          style: const TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 8,
-          ),
-          decoration: InputDecoration(
-            counterText: '',
-            hintText: '------',
-            hintStyle: TextStyle(
-              fontSize: 24,
-              letterSpacing: 8,
-              color: AppTheme.softGray,
-            ),
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppTheme.softGray),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppTheme.softGray),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppTheme.primary, width: 1.5),
-            ),
-          ),
-          onFieldSubmitted: (_) {
-            if (!_isLoading) _verifyOtp();
-          },
+          smsRetriever: _smsRetriever,
+          onChanged: (value) => _otpController.text = value ?? '',
+          onCompleted: (value) => _otpController.text = value,
         ),
 
         const SizedBox(height: 14),
 
-        // Verify OTP button
-        SizedBox(
-          width: double.infinity,
-          height: 52,
-          child: ElevatedButton(
-            onPressed: _isLoading ? null : _verifyOtp,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primary,
-              disabledBackgroundColor:
-                  AppTheme.primary.withValues(alpha: 0.5),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
+        // Verify OTP button — same `PressScale` press-feedback pattern as
+        // the Send OTP button above (Requirement 8.1, 8.4).
+        PressScale(
+          child: SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: ElevatedButton(
+              onPressed: _isLoading ? null : _verifyOtp,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.primary,
+                disabledBackgroundColor:
+                    AppTheme.primary.withValues(alpha: 0.5),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
+              ),
+              child: _isLoading
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                          color: Colors.white, strokeWidth: 2.5),
+                    )
+                  : const Text(
+                      'Verify OTP',
+                      style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white),
+                    ),
             ),
-            child: _isLoading
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                        color: Colors.white, strokeWidth: 2.5),
-                  )
-                : const Text(
-                    'Verify OTP',
-                    style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white),
-                  ),
           ),
         ),
 
@@ -726,25 +767,29 @@ class _LoginScreenState extends State<LoginScreen>
           children: [
             Text(
               "Didn't receive OTP? ",
-              style:
-                  TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+              style: TextStyle(fontSize: 13, color: authTextSecondary(context)),
             ),
-            GestureDetector(
-              onTap: (_resendCooldown > 0 || _isResending || _isLoading)
-                  ? null
-                  : _resendOtp,
-              child: Text(
-                _isResending
-                    ? 'Resending...'
-                    : _resendCooldown > 0
-                        ? 'Resend in ${_resendCooldown}s'
-                        : 'Resend OTP',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: (_resendCooldown > 0 || _isResending || _isLoading)
-                      ? AppTheme.textSecondary
-                      : AppTheme.primary,
+            Semantics(
+              label: 'Resend OTP',
+              button: true,
+              enabled: !(_resendCooldown > 0 || _isResending || _isLoading),
+              child: GestureDetector(
+                onTap: (_resendCooldown > 0 || _isResending || _isLoading)
+                    ? null
+                    : _resendOtp,
+                child: Text(
+                  _isResending
+                      ? 'Resending...'
+                      : _resendCooldown > 0
+                          ? 'Resend in ${_resendCooldown}s'
+                          : 'Resend OTP',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: (_resendCooldown > 0 || _isResending || _isLoading)
+                        ? authTextSecondary(context)
+                        : AppTheme.primary,
+                  ),
                 ),
               ),
             ),
@@ -762,15 +807,15 @@ class _LoginScreenState extends State<LoginScreen>
       child: OutlinedButton(
         onPressed: _isLoading ? null : _signInWithGoogle,
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppTheme.textPrimary,
-          disabledForegroundColor: AppTheme.textSecondary,
+          foregroundColor: authTextPrimary(context),
+          disabledForegroundColor: authTextSecondary(context),
           side: BorderSide(
             color: _isLoading
-                ? AppTheme.softGray.withValues(alpha: 0.5)
-                : AppTheme.softGray,
+                ? authDivider(context).withValues(alpha: 0.5)
+                : authDivider(context),
           ),
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -787,7 +832,7 @@ class _LoginScreenState extends State<LoginScreen>
                 height: 22,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: AppTheme.softGray),
+                  border: Border.all(color: authDivider(context)),
                 ),
                 child: const Center(
                   child: Text('G',
@@ -798,14 +843,22 @@ class _LoginScreenState extends State<LoginScreen>
                 ),
               ),
             const SizedBox(width: 10),
-            Text(
-              'Continue with Google',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: _isLoading
-                    ? AppTheme.textSecondary
-                    : AppTheme.textPrimary,
+            // Task 30.1 (Requirement 12.1): wrapped in Flexible with a
+            // visible ellipsis — at narrow phone widths (360–390lp) this
+            // label previously overflowed the button's Row without any
+            // truncation indicator.
+            Flexible(
+              child: Text(
+                'Continue with Google',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: _isLoading
+                      ? authTextSecondary(context)
+                      : authTextPrimary(context),
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],

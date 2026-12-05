@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/content_screens_theme_helpers.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/services/sks_cache_manager.dart';
@@ -23,6 +25,7 @@ class GurujiConnectPage extends StatelessWidget {
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
+          tooltip: 'Back',
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
@@ -38,16 +41,16 @@ class GurujiConnectPage extends StatelessWidget {
                   Text(
                     context.tr('guruji_connect'),
                     style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                    ),
+                          fontSize: 28,
+                          fontWeight: FontWeight.bold,
+                        ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     context.tr('direct_spiritual_guidance'),
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: AppTheme.textSecondary,
-                    ),
+                          color: contentTextSecondary(context),
+                        ),
                   ),
                 ],
               ),
@@ -63,12 +66,19 @@ class GurujiConnectPage extends StatelessWidget {
     return Container(
       margin: EdgeInsets.only(top: 8),
       decoration: BoxDecoration(
+        // Light-only `Colors.grey[50]/[100]` gradient — unchanged in light
+        // mode. In dark mode a near-white gradient would render as a pale
+        // sheet over dark-themed content, so it resolves to a flat
+        // gradient between the dark palette's own background/surface
+        // tones instead (matching `authBackgroundGradient`'s rationale).
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            Colors.grey[50]!,
-            Colors.grey[100]!,
+            contentMutedSurface(context, Colors.grey[50]!,
+                DesignTokens.of(context).colors.background),
+            contentMutedSurface(context, Colors.grey[100]!,
+                DesignTokens.of(context).colors.surface),
           ],
         ),
       ),
@@ -87,11 +97,11 @@ class GurujiConnectPage extends StatelessWidget {
                         width: 120,
                         height: 120,
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: contentSurface(context),
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
-                              color: AppTheme.saffron.withOpacity(0.2),
+                              color: AppTheme.saffron.withValues(alpha: 0.2),
                               blurRadius: 20,
                               offset: Offset(0, 4),
                             ),
@@ -142,7 +152,7 @@ class GurujiConnectPage extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 14,
                             height: 1.6,
-                            color: AppTheme.textSecondary,
+                            color: contentTextSecondary(context),
                             letterSpacing: 0.2,
                           ),
                           textAlign: TextAlign.center,
@@ -151,26 +161,28 @@ class GurujiConnectPage extends StatelessWidget {
                     ],
                   ),
                 ),
-                
+
                 SizedBox(height: 40),
-                
+
                 // Contact Info Section
                 Text(
                   context.tr('contact_us'),
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
+                    color: contentTextPrimary(context),
                   ),
                 ),
                 SizedBox(height: 20),
-                
+
                 // Email
                 InkWell(
                   onTap: () async {
                     try {
-                      final uri = Uri.parse('mailto:${AppConstants.contactEmail}');
-                      await launchUrl(uri, mode: LaunchMode.externalApplication);
+                      final uri =
+                          Uri.parse('mailto:${AppConstants.contactEmail}');
+                      await launchUrl(uri,
+                          mode: LaunchMode.externalApplication);
                     } catch (e) {
                       debugPrint('Error launching email: $e');
                     }
@@ -182,7 +194,7 @@ class GurujiConnectPage extends StatelessWidget {
                         Container(
                           padding: EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: AppTheme.saffron.withOpacity(0.1),
+                            color: AppTheme.saffron.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Icon(
@@ -197,7 +209,7 @@ class GurujiConnectPage extends StatelessWidget {
                             AppConstants.contactEmail,
                             style: TextStyle(
                               fontSize: 14,
-                              color: AppTheme.textPrimary,
+                              color: contentTextPrimary(context),
                             ),
                           ),
                         ),
@@ -205,13 +217,14 @@ class GurujiConnectPage extends StatelessWidget {
                     ),
                   ),
                 ),
-                
+
                 // Call Us
                 InkWell(
                   onTap: () async {
                     try {
                       final uri = Uri.parse('tel:${AppConstants.contactPhone}');
-                      await launchUrl(uri, mode: LaunchMode.externalApplication);
+                      await launchUrl(uri,
+                          mode: LaunchMode.externalApplication);
                     } catch (e) {
                       debugPrint('Error launching phone: $e');
                     }
@@ -223,7 +236,7 @@ class GurujiConnectPage extends StatelessWidget {
                         Container(
                           padding: EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: AppTheme.saffron.withOpacity(0.1),
+                            color: AppTheme.saffron.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Icon(
@@ -241,7 +254,7 @@ class GurujiConnectPage extends StatelessWidget {
                                 context.tr('call_us'),
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: AppTheme.textSecondary,
+                                  color: contentTextSecondary(context),
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -250,7 +263,7 @@ class GurujiConnectPage extends StatelessWidget {
                                 AppConstants.contactPhone,
                                 style: TextStyle(
                                   fontSize: 14,
-                                  color: AppTheme.textPrimary,
+                                  color: contentTextPrimary(context),
                                 ),
                               ),
                             ],
@@ -260,13 +273,14 @@ class GurujiConnectPage extends StatelessWidget {
                     ),
                   ),
                 ),
-                
+
                 // WhatsApp
                 InkWell(
                   onTap: () async {
                     try {
                       final uri = Uri.parse(AppConstants.whatsappUrl);
-                      await launchUrl(uri, mode: LaunchMode.externalApplication);
+                      await launchUrl(uri,
+                          mode: LaunchMode.externalApplication);
                     } catch (e) {
                       debugPrint('Error launching WhatsApp: $e');
                     }
@@ -278,7 +292,7 @@ class GurujiConnectPage extends StatelessWidget {
                         Container(
                           padding: EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: Color(0xFF25D366).withOpacity(0.1),
+                            color: Color(0xFF25D366).withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Icon(
@@ -296,7 +310,7 @@ class GurujiConnectPage extends StatelessWidget {
                                 context.tr('whatsapp_us'),
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: AppTheme.textSecondary,
+                                  color: contentTextSecondary(context),
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -305,7 +319,7 @@ class GurujiConnectPage extends StatelessWidget {
                                 AppConstants.whatsappNumber,
                                 style: TextStyle(
                                   fontSize: 14,
-                                  color: AppTheme.textPrimary,
+                                  color: contentTextPrimary(context),
                                 ),
                               ),
                             ],
@@ -315,7 +329,7 @@ class GurujiConnectPage extends StatelessWidget {
                     ),
                   ),
                 ),
-                
+
                 // Address — Himalaya Ashram
                 Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
@@ -325,7 +339,7 @@ class GurujiConnectPage extends StatelessWidget {
                       Container(
                         padding: EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: AppTheme.saffron.withOpacity(0.1),
+                          color: AppTheme.saffron.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Icon(
@@ -343,7 +357,7 @@ class GurujiConnectPage extends StatelessWidget {
                               'Himalaya Ashram',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: AppTheme.textSecondary,
+                                color: contentTextSecondary(context),
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -352,7 +366,7 @@ class GurujiConnectPage extends StatelessWidget {
                               AppConstants.contactAddress,
                               style: TextStyle(
                                 fontSize: 14,
-                                color: AppTheme.textPrimary,
+                                color: contentTextPrimary(context),
                                 height: 1.5,
                               ),
                             ),
@@ -372,7 +386,7 @@ class GurujiConnectPage extends StatelessWidget {
                       Container(
                         padding: EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: AppTheme.saffron.withOpacity(0.1),
+                          color: AppTheme.saffron.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Icon(
@@ -390,7 +404,7 @@ class GurujiConnectPage extends StatelessWidget {
                               'Karnataka Ashram',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: AppTheme.textSecondary,
+                                color: contentTextSecondary(context),
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -399,7 +413,7 @@ class GurujiConnectPage extends StatelessWidget {
                               AppConstants.karnatakaAddress,
                               style: TextStyle(
                                 fontSize: 14,
-                                color: AppTheme.textPrimary,
+                                color: contentTextPrimary(context),
                                 height: 1.5,
                               ),
                             ),
@@ -409,9 +423,9 @@ class GurujiConnectPage extends StatelessWidget {
                     ],
                   ),
                 ),
-                
+
                 SizedBox(height: 32),
-                
+
                 // Social Media Links
                 Center(
                   child: Column(
@@ -421,7 +435,7 @@ class GurujiConnectPage extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.textPrimary,
+                          color: contentTextPrimary(context),
                         ),
                       ),
                       SizedBox(height: 16),
@@ -433,7 +447,8 @@ class GurujiConnectPage extends StatelessWidget {
                             onTap: () async {
                               try {
                                 final uri = Uri.parse(AppConstants.facebookUrl);
-                                await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                await launchUrl(uri,
+                                    mode: LaunchMode.externalApplication);
                               } catch (e) {
                                 debugPrint('Error launching Facebook: $e');
                               }
@@ -446,7 +461,7 @@ class GurujiConnectPage extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(12),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Color(0xFF1877F2).withOpacity(0.3),
+                                    color: Color(0xFF1877F2).withValues(alpha: 0.3),
                                     blurRadius: 8,
                                     offset: Offset(0, 2),
                                   ),
@@ -460,13 +475,15 @@ class GurujiConnectPage extends StatelessWidget {
                             ),
                           ),
                           SizedBox(width: 16),
-                          
+
                           // Instagram
                           InkWell(
                             onTap: () async {
                               try {
-                                final uri = Uri.parse(AppConstants.instagramUrl);
-                                await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                final uri =
+                                    Uri.parse(AppConstants.instagramUrl);
+                                await launchUrl(uri,
+                                    mode: LaunchMode.externalApplication);
                               } catch (e) {
                                 debugPrint('Error launching Instagram: $e');
                               }
@@ -485,7 +502,7 @@ class GurujiConnectPage extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(12),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Color(0xFFE1306C).withOpacity(0.3),
+                                    color: Color(0xFFE1306C).withValues(alpha: 0.3),
                                     blurRadius: 8,
                                     offset: Offset(0, 2),
                                   ),
@@ -499,13 +516,15 @@ class GurujiConnectPage extends StatelessWidget {
                             ),
                           ),
                           SizedBox(width: 16),
-                          
+
                           // YouTube (Telugu channel)
                           InkWell(
                             onTap: () async {
                               try {
-                                final uri = Uri.parse(AppConstants.youtubeChannelUrl);
-                                await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                final uri =
+                                    Uri.parse(AppConstants.youtubeChannelUrl);
+                                await launchUrl(uri,
+                                    mode: LaunchMode.externalApplication);
                               } catch (e) {
                                 debugPrint('Error launching YouTube: $e');
                               }
@@ -518,7 +537,7 @@ class GurujiConnectPage extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(12),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Color(0xFFFF0000).withOpacity(0.3),
+                                    color: Color(0xFFFF0000).withValues(alpha: 0.3),
                                     blurRadius: 8,
                                     offset: Offset(0, 2),
                                   ),
@@ -527,9 +546,14 @@ class GurujiConnectPage extends StatelessWidget {
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.play_arrow, color: Colors.white, size: 22),
+                                  Icon(Icons.play_arrow,
+                                      color: Colors.white, size: 22),
                                   SizedBox(height: 2),
-                                  Text('Telugu', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+                                  Text('Telugu',
+                                      style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.bold)),
                                 ],
                               ),
                             ),
@@ -540,10 +564,13 @@ class GurujiConnectPage extends StatelessWidget {
                           InkWell(
                             onTap: () async {
                               try {
-                                final uri = Uri.parse(AppConstants.youtubeEnglishChannelUrl);
-                                await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                final uri = Uri.parse(
+                                    AppConstants.youtubeEnglishChannelUrl);
+                                await launchUrl(uri,
+                                    mode: LaunchMode.externalApplication);
                               } catch (e) {
-                                debugPrint('Error launching YouTube English: $e');
+                                debugPrint(
+                                    'Error launching YouTube English: $e');
                               }
                             },
                             borderRadius: BorderRadius.circular(12),
@@ -554,7 +581,7 @@ class GurujiConnectPage extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(12),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Color(0xFFCC0000).withOpacity(0.3),
+                                    color: Color(0xFFCC0000).withValues(alpha: 0.3),
                                     blurRadius: 8,
                                     offset: Offset(0, 2),
                                   ),
@@ -563,9 +590,14 @@ class GurujiConnectPage extends StatelessWidget {
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.play_arrow, color: Colors.white, size: 22),
+                                  Icon(Icons.play_arrow,
+                                      color: Colors.white, size: 22),
                                   SizedBox(height: 2),
-                                  Text('English', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+                                  Text('English',
+                                      style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.bold)),
                                 ],
                               ),
                             ),
@@ -578,15 +610,20 @@ class GurujiConnectPage extends StatelessWidget {
               ],
             ),
           ),
-          
+
           // Copyright Section
           Container(
             padding: EdgeInsets.symmetric(vertical: 20),
             decoration: BoxDecoration(
-              color: Colors.grey[200],
+              // Light-only `Colors.grey[200]`/`[300]` bar/divider —
+              // unchanged in light mode; resolves to the active
+              // palette's own surface/divider tones in dark mode.
+              color: contentMutedSurface(
+                  context, Colors.grey[200]!, DesignTokens.of(context).colors.surface),
               border: Border(
                 top: BorderSide(
-                  color: Colors.grey[300]!,
+                  color: contentMutedSurface(context, Colors.grey[300]!,
+                      DesignTokens.of(context).colors.divider),
                   width: 1,
                 ),
               ),
@@ -596,7 +633,7 @@ class GurujiConnectPage extends StatelessWidget {
                 '© ${DateTime.now().year} ${AppConstants.organizationName}. ${context.tr('all_rights_reserved')}',
                 style: TextStyle(
                   fontSize: 12,
-                  color: AppTheme.textSecondary,
+                  color: contentTextSecondary(context),
                 ),
                 textAlign: TextAlign.center,
               ),

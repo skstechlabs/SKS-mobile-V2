@@ -1,11 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/services/api_service.dart';
 import '../../core/widgets/login_gate.dart';
+import '../auth/auth_state.dart';
+
+// Theme-responsive helpers (UI Modernization & Production Readiness,
+// Requirement 14.7) — see `meditation_sessions_page.dart`'s identical
+// helpers (mirroring `home_page.dart`/`all_songs_page.dart`) for the
+// no-op-in-light-mode rationale. `_surface` is used for this page's
+// `Colors.white` backgrounds too: `AppColorTokens.light.surface` is
+// `AppTheme.cardSurface` (`0xFFFFFFFF`), the same value as the
+// `AppTheme.white` this page's `Scaffold` previously used literally, so
+// substituting it is a no-op in light mode.
+Color _appTextSecondary(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? AppTheme.textSecondaryDark
+        : AppTheme.textSecondary;
+
+Color _surface(BuildContext context) =>
+    DesignTokens.of(context).colors.surface;
 
 class MeditationHistoryPage extends StatefulWidget {
   const MeditationHistoryPage({Key? key}) : super(key: key);
@@ -16,31 +33,35 @@ class MeditationHistoryPage extends StatefulWidget {
 
 class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
   final ApiService _apiService = ApiService();
-  
+
   bool _isLoadingSessions = true;
   bool _isLoadingStats = true;
   bool _isLoadingStreak = true;
-  
+
   List<Map<String, dynamic>> _sessions = [];
   Map<String, dynamic>? _stats;
   Map<String, dynamic>? _streak;
-  
+
   String _selectedPeriod = 'week';
-  
-  bool get _isLoggedIn {
-    try {
-      return FirebaseAuth.instance.currentUser != null;
-    } catch (e) {
-      // Firebase not initialized
-      return false;
-    }
-  }
-  
+
+  // Direct feature-request fix: this previously checked
+  // `FirebaseAuth.instance.currentUser != null`, which is only ever
+  // non-null for a Google-signed-in session — a user who logged in via
+  // phone/OTP (the app's other, equally valid login path; see
+  // `login_screen.dart`'s `_completePhoneLogin`) has no Firebase Auth
+  // session at all, so this screen incorrectly showed the "please log in"
+  // gate even though they were genuinely logged in. `AuthState()` is the
+  // app's single source of truth for login state (already used correctly
+  // by `ProfileScreen`, `AuthGuard`, and `meditation_timer_page.dart`) and
+  // is backed by a persistent cache that survives app restarts
+  // independent of Firebase, so this now matches every other screen.
+  bool get _isLoggedIn => AuthState().isAuthenticated;
+
   // Motivational messages based on streak
   String get _motivationalMessage {
     final currentStreak = _parseIntValue(_streak?['current_streak']);
     final totalSessions = _parseIntValue(_stats?['total_sessions']);
-    
+
     if (currentStreak >= 30) {
       return '🌟 Incredible! 30+ days of dedication. You\'re a meditation master!';
     } else if (currentStreak >= 21) {
@@ -82,13 +103,14 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
 
   Future<void> _loadSessions() async {
     setState(() => _isLoadingSessions = true);
-    
+
     try {
       final response = await _apiService.getMeditationSessions(limit: 20);
-      
+
       if (response['success'] == true && mounted) {
         setState(() {
-          _sessions = List<Map<String, dynamic>>.from(response['sessions'] ?? []);
+          _sessions =
+              List<Map<String, dynamic>>.from(response['sessions'] ?? []);
           _isLoadingSessions = false;
         });
       } else if (mounted) {
@@ -116,7 +138,8 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
         // Show generic error message
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Unable to load meditation sessions. Please try again later.'),
+            content: Text(
+                'Unable to load meditation sessions. Please try again later.'),
             backgroundColor: Colors.orange,
             duration: Duration(seconds: 3),
           ),
@@ -127,10 +150,11 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
 
   Future<void> _loadStats() async {
     setState(() => _isLoadingStats = true);
-    
+
     try {
-      final response = await _apiService.getMeditationStats(period: _selectedPeriod);
-      
+      final response =
+          await _apiService.getMeditationStats(period: _selectedPeriod);
+
       if (response['success'] == true && mounted) {
         setState(() {
           _stats = response['summary'] as Map<String, dynamic>?;
@@ -154,10 +178,10 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
 
   Future<void> _loadStreak() async {
     setState(() => _isLoadingStreak = true);
-    
+
     try {
       final response = await _apiService.getMeditationStreak();
-      
+
       if (response['success'] == true && mounted) {
         setState(() {
           _streak = response;
@@ -182,7 +206,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
   String _formatDuration(int seconds) {
     final hours = seconds ~/ 3600;
     final minutes = (seconds % 3600) ~/ 60;
-    
+
     if (hours > 0) {
       return '${hours}h ${minutes}m';
     }
@@ -195,16 +219,18 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
     if (!_isLoggedIn) {
       return LoginGate(
         title: 'Meditation History',
-        featureHint: '🧘 Track your sessions, daily practice record and progress',
+        featureHint:
+            '🧘 Track your sessions, daily practice record and progress',
         showBackButton: true,
       );
     }
-    
+
     return Scaffold(
-      backgroundColor: AppTheme.white,
+      backgroundColor: _surface(context),
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
+          tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
         title: const Text('Meditation Journey'),
@@ -225,32 +251,32 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
             children: [
               // Motivational banner
               _buildMotivationalBanner(),
-              
+
               const SizedBox(height: 16),
-              
+
               // Streak cards
               _buildStreakSection(),
-              
+
               const SizedBox(height: 24),
-              
+
               // Period selector
               _buildPeriodSelector(),
-              
+
               const SizedBox(height: 16),
-              
+
               // Statistics cards
               _buildStatsSection(),
-              
+
               const SizedBox(height: 24),
-              
+
               // Weekly chart
               _buildWeeklyChart(),
-              
+
               const SizedBox(height: 24),
-              
+
               // Recent sessions
               _buildSessionsSection(),
-              
+
               const SizedBox(height: 40),
             ],
           ),
@@ -264,12 +290,12 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
       ),
     );
   }
-  
+
   Widget _buildMotivationalBanner() {
     if (_isLoadingStreak || _isLoadingStats) {
       return const SizedBox.shrink();
     }
-    
+
     return Container(
       margin: const EdgeInsets.fromLTRB(20, 20, 20, 0),
       padding: const EdgeInsets.all(20),
@@ -321,7 +347,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
       ),
     );
   }
-  
+
   Widget _buildWeeklyChart() {
     if (_isLoadingSessions) {
       return const Padding(
@@ -329,7 +355,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
         child: Center(child: CircularProgressIndicator()),
       );
     }
-    
+
     if (_sessions.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -339,17 +365,17 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
             Text(
               'Last 7 Days',
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
             ),
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(40),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: _surface(context),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppTheme.softGray),
+                border: Border.all(color: DesignTokens.of(context).colors.divider),
               ),
               child: Center(
                 child: Column(
@@ -357,22 +383,22 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                     Icon(
                       Icons.bar_chart,
                       size: 48,
-                      color: AppTheme.textSecondary.withValues(alpha: 0.5),
+                      color: _appTextSecondary(context).withValues(alpha: 0.5),
                     ),
                     const SizedBox(height: 16),
                     Text(
                       'No data to display',
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: AppTheme.textSecondary,
-                      ),
+                            color: _appTextSecondary(context),
+                          ),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       'Start meditating to see your progress',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppTheme.textSecondary,
-                        fontSize: 13,
-                      ),
+                            color: _appTextSecondary(context),
+                            fontSize: 13,
+                          ),
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -383,19 +409,20 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
         ),
       );
     }
-    
+
     // Prepare data for last 7 days
     final now = DateTime.now();
     final last7Days = List.generate(7, (index) {
-      return DateTime(now.year, now.month, now.day).subtract(Duration(days: 6 - index));
+      return DateTime(now.year, now.month, now.day)
+          .subtract(Duration(days: 6 - index));
     });
-    
+
     // Calculate total minutes per day
     final Map<String, double> dailyMinutes = {};
     for (var day in last7Days) {
       dailyMinutes[DateFormat('yyyy-MM-dd').format(day)] = 0;
     }
-    
+
     for (var session in _sessions) {
       final startTime = session['start_time'] as String?;
       if (startTime != null) {
@@ -404,14 +431,15 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
           final dateKey = DateFormat('yyyy-MM-dd').format(date);
           if (dailyMinutes.containsKey(dateKey)) {
             final durationSeconds = _parseIntValue(session['duration_seconds']);
-            dailyMinutes[dateKey] = (dailyMinutes[dateKey] ?? 0) + (durationSeconds / 60);
+            dailyMinutes[dateKey] =
+                (dailyMinutes[dateKey] ?? 0) + (durationSeconds / 60);
           }
         } catch (e) {
           // Ignore parse errors
         }
       }
     }
-    
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
@@ -420,17 +448,17 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
           Text(
             'Last 7 Days',
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
           ),
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: _surface(context),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppTheme.softGray),
+              border: Border.all(color: DesignTokens.of(context).colors.divider),
             ),
             child: Column(
               children: [
@@ -439,9 +467,13 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                   child: BarChart(
                     BarChartData(
                       alignment: BarChartAlignment.spaceAround,
-                      maxY: dailyMinutes.values.isEmpty 
-                          ? 10.0 
-                          : (dailyMinutes.values.reduce((a, b) => a > b ? a : b) * 1.2).ceilToDouble().clamp(10.0, double.infinity),
+                      maxY: dailyMinutes.values.isEmpty
+                          ? 10.0
+                          : (dailyMinutes.values
+                                      .reduce((a, b) => a > b ? a : b) *
+                                  1.2)
+                              .ceilToDouble()
+                              .clamp(10.0, double.infinity),
                       barTouchData: BarTouchData(
                         enabled: true,
                         touchTooltipData: BarTouchTooltipData(
@@ -462,13 +494,15 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                           sideTitles: SideTitles(
                             showTitles: true,
                             getTitlesWidget: (value, meta) {
-                              if (value.toInt() >= 0 && value.toInt() < last7Days.length) {
+                              if (value.toInt() >= 0 &&
+                                  value.toInt() < last7Days.length) {
                                 return Padding(
                                   padding: const EdgeInsets.only(top: 8),
                                   child: Text(
-                                    DateFormat('E').format(last7Days[value.toInt()]),
+                                    DateFormat('E')
+                                        .format(last7Days[value.toInt()]),
                                     style: TextStyle(
-                                      color: AppTheme.textSecondary,
+                                      color: _appTextSecondary(context),
                                       fontSize: 12,
                                     ),
                                   ),
@@ -486,7 +520,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                               return Text(
                                 '${value.toInt()}m',
                                 style: TextStyle(
-                                  color: AppTheme.textSecondary,
+                                  color: _appTextSecondary(context),
                                   fontSize: 12,
                                 ),
                               );
@@ -506,17 +540,19 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                         horizontalInterval: 10,
                         getDrawingHorizontalLine: (value) {
                           return FlLine(
-                            color: AppTheme.softGray,
+                            color: DesignTokens.of(context).colors.divider,
                             strokeWidth: 1,
                           );
                         },
                       ),
                       borderData: FlBorderData(show: false),
                       barGroups: List.generate(last7Days.length, (index) {
-                        final dateKey = DateFormat('yyyy-MM-dd').format(last7Days[index]);
+                        final dateKey =
+                            DateFormat('yyyy-MM-dd').format(last7Days[index]);
                         final minutes = dailyMinutes[dateKey] ?? 0;
-                        final isToday = DateFormat('yyyy-MM-dd').format(now) == dateKey;
-                        
+                        final isToday =
+                            DateFormat('yyyy-MM-dd').format(now) == dateKey;
+
                         return BarChartGroupData(
                           x: index,
                           barRods: [
@@ -524,8 +560,14 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                               toY: minutes,
                               gradient: LinearGradient(
                                 colors: isToday
-                                    ? [AppTheme.saffron, AppTheme.saffron.withValues(alpha: 0.7)]
-                                    : [Colors.purple, Colors.purple.withValues(alpha: 0.7)],
+                                    ? [
+                                        AppTheme.saffron,
+                                        AppTheme.saffron.withValues(alpha: 0.7)
+                                      ]
+                                    : [
+                                        Colors.purple,
+                                        Colors.purple.withValues(alpha: 0.7)
+                                      ],
                                 begin: Alignment.bottomCenter,
                                 end: Alignment.topCenter,
                               ),
@@ -556,7 +598,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
       ),
     );
   }
-  
+
   Widget _buildChartLegend(String label, Color color) {
     return Row(
       children: [
@@ -572,7 +614,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
         Text(
           label,
           style: TextStyle(
-            color: AppTheme.textSecondary,
+            color: _appTextSecondary(context),
             fontSize: 12,
           ),
         ),
@@ -587,10 +629,10 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
         child: Center(child: CircularProgressIndicator()),
       );
     }
-    
+
     final currentStreak = _streak?['current_streak'] ?? 0;
     final longestStreak = _streak?['longest_streak'] ?? 0;
-    
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
       child: Row(
@@ -650,9 +692,9 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
           Text(
             title,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: AppTheme.textSecondary,
-              fontSize: 12,
-            ),
+                  color: _appTextSecondary(context),
+                  fontSize: 12,
+                ),
             textAlign: TextAlign.center,
           ),
         ],
@@ -668,9 +710,9 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
           Text(
             'Statistics',
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
           ),
           const Spacer(),
           DropdownButton<String>(
@@ -701,13 +743,13 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
         child: Center(child: CircularProgressIndicator()),
       );
     }
-    
+
     // Parse values safely, handling both string and int types from API
     final totalDuration = _parseIntValue(_stats?['total_duration_seconds']);
     final totalSessions = _parseIntValue(_stats?['total_sessions']);
     final longestSession = _parseIntValue(_stats?['longest_session_seconds']);
     final avgDuration = _parseIntValue(_stats?['avg_daily_duration_seconds']);
-    
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
@@ -768,13 +810,14 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
     return 0;
   }
 
-  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
+  Widget _buildStatCard(
+      String title, String value, IconData icon, Color color) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _surface(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.softGray),
+        border: Border.all(color: DesignTokens.of(context).colors.divider),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -805,9 +848,9 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
           Text(
             title,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: AppTheme.textSecondary,
-              fontSize: 12,
-            ),
+                  color: _appTextSecondary(context),
+                  fontSize: 12,
+                ),
           ),
         ],
       ),
@@ -823,13 +866,12 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
           child: Text(
             'Recent Sessions',
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
           ),
         ),
         const SizedBox(height: 16),
-        
         if (_isLoadingSessions)
           const Padding(
             padding: EdgeInsets.all(20),
@@ -844,21 +886,21 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                   Icon(
                     Icons.self_improvement,
                     size: 64,
-                    color: AppTheme.textSecondary.withValues(alpha: 0.5),
+                    color: _appTextSecondary(context).withValues(alpha: 0.5),
                   ),
                   const SizedBox(height: 16),
                   Text(
                     'No meditation sessions yet',
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: AppTheme.textSecondary,
-                    ),
+                          color: _appTextSecondary(context),
+                        ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'Start your first session to track your progress',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppTheme.textSecondary,
-                    ),
+                          color: _appTextSecondary(context),
+                        ),
                     textAlign: TextAlign.center,
                   ),
                 ],
@@ -886,7 +928,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
     final sessionDate = session['session_date'] as String?;
     final notes = session['notes'] as String?;
     final hasNotes = notes != null && notes.isNotEmpty;
-    
+
     DateTime? dateTime;
     if (startTime != null) {
       try {
@@ -895,11 +937,11 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
         // Ignore parse error
       }
     }
-    
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: Colors.white,
+        color: _surface(context),
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           onTap: hasNotes ? () => _showSessionDetails(session) : null,
@@ -907,7 +949,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              border: Border.all(color: AppTheme.softGray),
+              border: Border.all(color: DesignTokens.of(context).colors.divider),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
@@ -939,15 +981,19 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                         children: [
                           Text(
                             _formatDuration(durationSeconds),
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 18,
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 18,
+                                ),
                           ),
                           if (hasNotes) ...[
                             const SizedBox(width: 8),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 2),
                               decoration: BoxDecoration(
                                 color: Colors.blue.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(8),
@@ -955,7 +1001,8 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.edit_note, size: 14, color: Colors.blue),
+                                  Icon(Icons.edit_note,
+                                      size: 14, color: Colors.blue),
                                   const SizedBox(width: 4),
                                   Text(
                                     'Journal',
@@ -974,12 +1021,13 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                       const SizedBox(height: 4),
                       Text(
                         dateTime != null
-                            ? DateFormat('MMM dd, yyyy • hh:mm a').format(dateTime)
+                            ? DateFormat('MMM dd, yyyy • hh:mm a')
+                                .format(dateTime)
                             : sessionDate ?? 'Unknown date',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppTheme.textSecondary,
-                          fontSize: 13,
-                        ),
+                              color: _appTextSecondary(context),
+                              fontSize: 13,
+                            ),
                       ),
                     ],
                   ),
@@ -994,10 +1042,10 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                     ),
                     if (hasNotes) ...[
                       const SizedBox(width: 8),
-                      const Icon(
+                      Icon(
                         Icons.arrow_forward_ios,
                         size: 16,
-                        color: AppTheme.textSecondary,
+                        color: _appTextSecondary(context),
                       ),
                     ],
                   ],
@@ -1015,10 +1063,10 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
     final startTime = session['start_time'] as String?;
     final endTime = session['end_time'] as String?;
     final notes = session['notes'] as String?;
-    
+
     DateTime? startDateTime;
     DateTime? endDateTime;
-    
+
     if (startTime != null) {
       try {
         startDateTime = DateTime.parse(startTime);
@@ -1026,7 +1074,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
         // Ignore
       }
     }
-    
+
     if (endTime != null) {
       try {
         endDateTime = DateTime.parse(endTime);
@@ -1034,7 +1082,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
         // Ignore
       }
     }
-    
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -1075,7 +1123,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                 AppTheme.saffron,
               ),
               const SizedBox(height: 12),
-              
+
               // Start time
               if (startDateTime != null)
                 _buildDetailRow(
@@ -1084,9 +1132,9 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                   DateFormat('MMM dd, yyyy • hh:mm a').format(startDateTime),
                   Colors.green,
                 ),
-              
+
               if (startDateTime != null) const SizedBox(height: 12),
-              
+
               // End time
               if (endDateTime != null)
                 _buildDetailRow(
@@ -1095,9 +1143,9 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                   DateFormat('MMM dd, yyyy • hh:mm a').format(endDateTime),
                   Colors.red,
                 ),
-              
+
               if (endDateTime != null) const SizedBox(height: 16),
-              
+
               // Journal entry
               if (notes != null && notes.isNotEmpty) ...[
                 const Divider(),
@@ -1109,9 +1157,9 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                     Text(
                       'Journal Entry',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.blue,
-                      ),
+                            fontWeight: FontWeight.bold,
+                            color: Colors.blue,
+                          ),
                     ),
                   ],
                 ),
@@ -1122,14 +1170,15 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                   decoration: BoxDecoration(
                     color: Colors.blue.withValues(alpha: 0.05),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.blue.withValues(alpha: 0.2)),
+                    border:
+                        Border.all(color: Colors.blue.withValues(alpha: 0.2)),
                   ),
                   child: Text(
                     notes,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      height: 1.5,
-                      fontSize: 14,
-                    ),
+                          height: 1.5,
+                          fontSize: 14,
+                        ),
                   ),
                 ),
               ],
@@ -1146,7 +1195,8 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
     );
   }
 
-  Widget _buildDetailRow(IconData icon, String label, String value, Color color) {
+  Widget _buildDetailRow(
+      IconData icon, String label, String value, Color color) {
     return Row(
       children: [
         Container(
@@ -1166,7 +1216,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                 label,
                 style: TextStyle(
                   fontSize: 12,
-                  color: AppTheme.textSecondary,
+                  color: _appTextSecondary(context),
                 ),
               ),
               const SizedBox(height: 2),

@@ -1,11 +1,39 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:go_router/go_router.dart';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/design_tokens.dart';
+import '../../core/icons/icon_system.dart';
 import '../../core/services/localization_service.dart';
+import '../../core/widgets/press_scale.dart';
+
+// ── Theme-aware color helpers (Checkpoint 32, Requirement 14.7) ───────────
+//
+// Mirrors the pattern already used by `home_page.dart`/`all_songs_page
+// .dart`/`wallpaper_settings_page.dart`. `_surface` replaces this page's
+// literal `AppTheme.white`/`Colors.white` card backgrounds with
+// `DesignTokens.of(context).colors.surface` — `AppColorTokens.light
+// .surface` is `AppTheme.cardSurface` (`0xFFFFFFFF`), i.e. exactly
+// `AppTheme.white`/`Colors.white`, so this is a no-op in light mode while
+// resolving to the dark palette's real surface color in dark mode.
+// `_appTextPrimary`/`_appTextSecondary` cover the `AppTheme.textPrimary`/
+// `textSecondary` literals, which have no corresponding `DesignTokens`
+// color-role field.
+Color _surface(BuildContext context) => DesignTokens.of(context).colors.surface;
+
+Color _appTextPrimary(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? AppTheme.textPrimaryDark
+        : AppTheme.textPrimary;
+
+Color _appTextSecondary(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? AppTheme.textSecondaryDark
+        : AppTheme.textSecondary;
 
 class RingtoneSettingsPage extends StatefulWidget {
   const RingtoneSettingsPage({super.key});
@@ -66,11 +94,13 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
     try {
       final results = await Future.wait([
         _channel.invokeMethod<bool>('checkRingtone').catchError((_) => false),
-        _channel.invokeMethod<bool>('checkAppNotification').catchError((_) => false),
+        _channel
+            .invokeMethod<bool>('checkAppNotification')
+            .catchError((_) => false),
       ]);
       if (mounted) {
         setState(() {
-          _ringtoneEnabled        = results[0] ?? false;
+          _ringtoneEnabled = results[0] ?? false;
           _appNotificationEnabled = results[1] ?? false;
         });
       }
@@ -194,8 +224,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
 
     if (mounted) setState(() => _loadingType = type);
     try {
-      final ok =
-          await _channel.invokeMethod<bool>(methodMap[type]!) ?? false;
+      final ok = await _channel.invokeMethod<bool>(methodMap[type]!) ?? false;
       if (ok) {
         await _checkAllStates();
         _snack('Reset to system default', Colors.orange);
@@ -249,11 +278,16 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
               child: const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Steps:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  Text('Steps:',
+                      style:
+                          TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                   SizedBox(height: 4),
-                  Text('1. Tap "Open Settings"', style: TextStyle(fontSize: 13)),
-                  Text('2. Enable "Allow modifying system settings"', style: TextStyle(fontSize: 13)),
-                  Text('3. Press Back — app will continue automatically', style: TextStyle(fontSize: 13)),
+                  Text('1. Tap "Open Settings"',
+                      style: TextStyle(fontSize: 13)),
+                  Text('2. Enable "Allow modifying system settings"',
+                      style: TextStyle(fontSize: 13)),
+                  Text('3. Press Back — app will continue automatically',
+                      style: TextStyle(fontSize: 13)),
                 ],
               ),
             ),
@@ -283,7 +317,8 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.saffron,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8)),
             ),
           ),
         ],
@@ -322,7 +357,8 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red.shade400,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8)),
             ),
             child: const Text('Disable'),
           ),
@@ -349,10 +385,11 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.white,
+      backgroundColor: _surface(context),
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
+          tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
         title: Text(context.tr('sivoham_ringtone_page_title')),
@@ -425,8 +462,10 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton.icon(
-                          onPressed: _loadingType != null ? null : _togglePreview,
-                          icon: Icon(_isPlaying ? Icons.stop : Icons.play_arrow),
+                          onPressed:
+                              _loadingType != null ? null : _togglePreview,
+                          icon:
+                              Icon(_isPlaying ? Icons.stop : Icons.play_arrow),
                           label: Text(_isPlaying
                               ? context.tr('stop_preview')
                               : context.tr('play_preview')),
@@ -455,8 +494,11 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
                     children: [
                       Text(
                         context.tr('set_device_sound'),
-                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                              fontSize: 20, fontWeight: FontWeight.bold),
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineMedium
+                            ?.copyWith(
+                                fontSize: 20, fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -464,7 +506,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
                         style: Theme.of(context)
                             .textTheme
                             .bodyMedium
-                            ?.copyWith(color: AppTheme.textSecondary),
+                            ?.copyWith(color: _appTextSecondary(context)),
                       ),
                     ],
                   ),
@@ -475,22 +517,24 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
                 // ── Sound type cards ─────────────────────────────────────────
                 _buildCard(
                   icon: Icons.phone_in_talk,
-                  iconAsset: 'assets/images/icons/phone-ringtone-icon.png',
+                  iconId: 'settings.phone-ringtone',
                   title: context.tr('phone_ringtone'),
                   description: context.tr('set_default_ringtone'),
                   color: Colors.blue,
                   type: 'ringtone',
                   isEnabled: _ringtoneEnabled,
+                  index: 0,
                 ),
                 _buildCard(
                   icon: Icons.notifications,
-                  iconAsset: 'assets/images/icons/notification-icon.png',
+                  iconId: 'action.notification-bell',
                   title: context.tr('app_notification_sound'),
                   description: context.tr('set_app_notification_only'),
                   color: Colors.purple,
                   type: 'appNotification',
                   isEnabled: _appNotificationEnabled,
                   isRecommended: true,
+                  index: 1,
                 ),
 
                 // ── Info note ────────────────────────────────────────────────
@@ -500,8 +544,8 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
                   decoration: BoxDecoration(
                     color: Colors.blue.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                        color: Colors.blue.withValues(alpha: 0.25)),
+                    border:
+                        Border.all(color: Colors.blue.withValues(alpha: 0.25)),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -515,8 +559,11 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
                           'Tap the ON badge to disable it. '
                           'Some devices require "Modify system settings" permission — '
                           'the app will guide you automatically.',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: Colors.blue.shade700, height: 1.4),
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(
+                                  color: Colors.blue.shade700, height: 1.4),
                         ),
                       ),
                     ],
@@ -577,20 +624,70 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
 
   Widget _buildCard({
     required IconData icon,
-    String? iconAsset,
+    AppIconId? iconId,
     required String title,
     required String description,
     required Color color,
     required String type,
     required bool isEnabled,
     bool isRecommended = false,
+    int index = 0,
   }) {
     final isLoading = _loadingType == type;
 
+    return _buildCardContent(
+      icon: icon,
+      iconId: iconId,
+      title: title,
+      description: description,
+      color: color,
+      type: type,
+      isEnabled: isEnabled,
+      isRecommended: isRecommended,
+      isLoading: isLoading,
+    )
+        // Card-appearance entrance: fade + slide-in, staggered per card
+        // (Requirement 8.1 — card appearances; 8.2 — ≤600ms per animation).
+        //
+        // Task 29.6 (Requirement 8.7): non-essential, so while
+        // reduce-motion is enabled both the delay and duration collapse to
+        // zero — the card appears in its final state immediately instead
+        // of fading/sliding in.
+        .animate()
+        .fadeIn(
+            delay: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : (80 * index).ms,
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : 300.ms)
+        .slideY(
+            begin: 0.1,
+            end: 0,
+            delay: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : (80 * index).ms,
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : 300.ms,
+            curve: Curves.easeOut);
+  }
+
+  Widget _buildCardContent({
+    required IconData icon,
+    AppIconId? iconId,
+    required String title,
+    required String description,
+    required Color color,
+    required String type,
+    required bool isEnabled,
+    required bool isRecommended,
+    required bool isLoading,
+  }) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
-        color: isEnabled ? color.withValues(alpha: 0.06) : Colors.white,
+        color: isEnabled ? color.withValues(alpha: 0.06) : _surface(context),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: isEnabled ? color : Colors.grey.shade200,
@@ -609,8 +706,12 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
         child: Row(
           children: [
             // Icon
-            iconAsset != null
-                ? Image.asset(iconAsset, width: 56, height: 56, fit: BoxFit.contain)
+            iconId != null
+                ? SizedBox(
+                    width: 56,
+                    height: 56,
+                    child: Center(child: AppIcon(iconId, size: 56)),
+                  )
                 : Container(
                     width: 46,
                     height: 46,
@@ -635,7 +736,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
                             fontSize: 15,
-                            color: isEnabled ? color : AppTheme.textPrimary,
+                            color: isEnabled ? color : _appTextPrimary(context),
                           ),
                         ),
                       ),
@@ -658,14 +759,16 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
                     ],
                   ),
                   const SizedBox(height: 3),
+                  // Caption role (`textTheme.bodySmall`, 12/normal) —
+                  // sourced from the typography scale (Requirement 7.4)
+                  // instead of a duplicated literal.
                   Text(
                     isEnabled ? '✓ Sivoham is active' : description,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: isEnabled ? color : AppTheme.textSecondary,
-                      fontWeight:
-                          isEnabled ? FontWeight.w500 : FontWeight.normal,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: isEnabled ? color : _appTextSecondary(context),
+                          fontWeight:
+                              isEnabled ? FontWeight.w500 : FontWeight.normal,
+                        ),
                   ),
                 ],
               ),
@@ -682,57 +785,90 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
               )
             else if (isEnabled)
               // ON badge — tap to disable
-              GestureDetector(
-                onTap: () => _confirmDisable(type, title, color),
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(20),
-                    border:
-                        Border.all(color: color.withValues(alpha: 0.3)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.check_circle, color: color, size: 16),
-                      const SizedBox(width: 5),
-                      Text(
-                        'ON',
-                        style: TextStyle(
-                          color: color,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
+              Semantics(
+                label: 'Disable $title ringtone',
+                button: true,
+                child: PressScale(
+                child: GestureDetector(
+                  onTap: () => _confirmDisable(type, title, color),
+                  // Task 30.4 (Requirement 12.3): the pill badge below
+                  // visually measures well under 48x48lp. `opaque` makes
+                  // the enlarged `ConstrainedBox` below (not just the
+                  // badge itself) respond to taps, matching the pattern
+                  // used for the SET button below.
+                  behavior: HitTestBehavior.opaque,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(20),
+                          border:
+                              Border.all(color: color.withValues(alpha: 0.3)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.check_circle, color: color, size: 16),
+                            const SizedBox(width: 5),
+                            Text(
+                              'ON',
+                              style: TextStyle(
+                                color: color,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
+                ),
                 ),
               )
             else
               // SET button
-              GestureDetector(
-                onTap: _loadingType != null ? null : () => _set(type),
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                  decoration: BoxDecoration(
-                    color: _loadingType != null
-                        ? Colors.grey.shade300
-                        : color,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    'SET',
-                    style: TextStyle(
-                      color: _loadingType != null
-                          ? Colors.grey.shade600
-                          : Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
+              Semantics(
+                label: 'Set $title ringtone',
+                button: true,
+                child: PressScale(
+                child: GestureDetector(
+                  onTap: _loadingType != null ? null : () => _set(type),
+                  // Task 30.4 (Requirement 12.3): same enlarged-hit-area
+                  // pattern as the ON badge above — the visible pill stays
+                  // its existing compact size, but the actual tap target
+                  // is grown to >=48x48lp via the ConstrainedBox below.
+                  behavior: HitTestBehavior.opaque,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: _loadingType != null
+                              ? Colors.grey.shade300
+                              : color,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          'SET',
+                          style: TextStyle(
+                            color: _loadingType != null
+                                ? Colors.grey.shade600
+                                : Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
+                ),
                 ),
               ),
           ],

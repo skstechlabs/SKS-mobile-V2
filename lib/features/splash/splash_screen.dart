@@ -17,6 +17,19 @@ import '../../core/services/asset_cache_service.dart';
 import '../chat/services/chat_service.dart';
 import 'dart:developer' as developer;
 
+// Checkpoint 32 (Requirement 14.7) — intentional fixed-palette exception.
+//
+// `SplashScreen` is the app's brand launch screen (logo + wordmark on a
+// warm cream/beige gradient backdrop), shown for a few seconds while
+// `_initializeApp()` resolves the session/navigation decision, before any
+// screen the user can reach by choice. Like a native splash/launch
+// screen, its look is a fixed brand presentation — the same convention
+// this initiative already treats as a deliberate exception for
+// `kalpataru_page.dart`'s fixed-dark immersive slideshow — rather than
+// themeable app chrome the user's light/dark `Theme_Manager` preference
+// should affect. This screen does not read `DesignTokens.of(context)`,
+// by design, and is left unchanged here rather than migrated.
+
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -30,6 +43,18 @@ class _SplashScreenState extends State<SplashScreen>
   late Animation<double> _scaleAnimation;
   late Animation<double> _fadeAnimation;
   bool _isLoading = true;
+
+  // Guards against `_navigate` being invoked twice: once by the 15s
+  // timeout's fallback path, and again later when `_performInitialization`
+  // (which keeps running in the background after losing that race) finally
+  // resolves and tries to navigate on its own.
+  bool _hasNavigated = false;
+
+  // Owns the 15s initialization-timeout Timer so it can be cancelled as
+  // soon as `_initializeApp` settles (by either race branch) instead of
+  // lingering for the full 15s doing nothing — and cancelled on dispose if
+  // the widget is torn down before initialization settles.
+  Timer? _initTimeoutTimer;
 
   @override
   void initState() {
@@ -54,6 +79,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   void dispose() {
+    _initTimeoutTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -70,23 +96,37 @@ class _SplashScreenState extends State<SplashScreen>
   // The backend is only consulted on the very first login, not on every restart.
   // ─────────────────────────────────────────────────────────────────────────
   Future<void> _initializeApp() async {
+    // Generous timeout — 15s is enough for slow devices + DNS.
+    // On timeout: trust local cache if available, else go to login.
+    //
+    // Built from a cancellable Timer (rather than a bare `Future.delayed`)
+    // so it can be cancelled the moment `_initializeApp` settles, instead of
+    // continuing to tick down in the background for the rest of its 15s even
+    // though the race was already decided. `Future.any` never cancels the
+    // "losing" futures itself, so without this the timer would linger as a
+    // dangling resource for up to 15s after initialization already finished.
+    final timeoutCompleter = Completer<void>();
+    _initTimeoutTimer = Timer(const Duration(seconds: 15), () {
+      developer.log('⏰ Splash initialization timeout');
+      if (!timeoutCompleter.isCompleted) {
+        timeoutCompleter.completeError(
+            TimeoutException('Splash initialization timed out'));
+      }
+    });
+
     try {
       developer.log('🚀 Splash: initializing...');
-
-      // Generous timeout — 15s is enough for slow devices + DNS.
-      // On timeout: trust local cache if available, else go to login.
       await Future.any([
         _performInitialization(),
-        Future.delayed(const Duration(seconds: 15), () {
-          developer.log('⏰ Splash initialization timeout');
-          throw TimeoutException('Splash initialization timed out');
-        }),
+        timeoutCompleter.future,
       ]);
     } catch (e, st) {
       developer.log('❌ Splash error: $e\n$st');
       // On any error: check if we have a cached user before giving up.
       // This prevents a bad network from logging the user out.
       await _navigateWithCacheFallback();
+    } finally {
+      _initTimeoutTimer?.cancel();
     }
   }
 
@@ -386,7 +426,17 @@ class _SplashScreenState extends State<SplashScreen>
       developer.log('⚠️ Cannot navigate - widget not mounted');
       return;
     }
-    
+    if (_hasNavigated) {
+      // Already navigated once — this happens when the 15s timeout's
+      // cache-fallback path fires _navigate, and _performInitialization
+      // (which is still running in the background after losing that race)
+      // later tries to navigate again on its own. Only the first decision
+      // should ever take effect.
+      developer.log('⚠️ Cannot navigate - already navigated once, ignoring $path');
+      return;
+    }
+    _hasNavigated = true;
+
     try {
       developer.log('🎯 Setting _isLoading = false');
       setState(() => _isLoading = false);

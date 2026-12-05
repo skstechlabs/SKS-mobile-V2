@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/onesignal_service.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/services/enhanced_audio_player_service.dart';
-import '../../core/widgets/cached_image.dart';
+import '../../core/widgets/app_image.dart';
 import '../auth/auth_service.dart';
 import '../auth/auth_state.dart';
 import '../auth/user_model.dart';
@@ -168,6 +169,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_rounded,
               color: AppTheme.textPrimary, size: 20),
+          tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
         title: Text(
@@ -218,8 +220,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   child: ClipOval(
                     child: user.photo.isNotEmpty
-                        ? CachedImage(
-                            imageUrl: user.photo,
+                        ? AppImage.network(
+                            user.photo,
                             width: 120,
                             height: 120,
                             fit: BoxFit.cover,
@@ -234,7 +236,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Positioned(
                   bottom: 2,
                   right: 2,
-                  child: GestureDetector(
+                  child: Semantics(
+                    label: 'Edit profile',
+                    button: true,
+                    child: GestureDetector(
                     onTap: () => context.push('/edit-profile'),
                     child: Container(
                       width: 32,
@@ -249,6 +254,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       child: const Icon(Icons.edit_rounded,
                           size: 15, color: AppTheme.primary),
                     ),
+                  ),
                   ),
                 ),
               ],
@@ -342,7 +348,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           // ── Logout ──────────────────────────────────────────────────
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: GestureDetector(
+            child: Semantics(
+              label: 'Log out',
+              button: true,
+              child: GestureDetector(
               onTap: _handleLogout,
               child: Container(
                 width: double.infinity,
@@ -370,6 +379,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ],
                 ),
+              ),
               ),
             ),
           ),
@@ -399,7 +409,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Divider(
                   height: 1,
                   indent: 58,
-                  color: AppTheme.softGray.withValues(alpha: 0.6),
+                  color: DesignTokens.of(context)
+                      .colors
+                      .divider
+                      .withValues(alpha: 0.6),
                 ),
             ],
           );
@@ -409,7 +422,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildMenuItem(_MenuItem item) {
-    return GestureDetector(
+    return Semantics(
+      label: item.label,
+      button: true,
+      child: GestureDetector(
       onTap: item.onTap,
       child: Container(
         color: Colors.transparent,
@@ -454,6 +470,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 color: AppTheme.textSecondary, size: 18),
           ],
         ),
+      ),
       ),
     );
   }

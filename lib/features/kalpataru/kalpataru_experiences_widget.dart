@@ -2,6 +2,21 @@ import 'package:flutter/material.dart';
 import '../../core/services/api_service.dart';
 import '../../core/theme/app_theme.dart';
 
+// Checkpoint 32 (Requirement 14.7) — intentional fixed-palette exception.
+//
+// This widget (the horizontal "experience cards" strip and its
+// `_FullImageViewer` full-screen lightbox) is embedded inside
+// `kalpataru_page.dart`'s immersive slideshow experience. It shares the
+// exact same fixed-dark-palette rationale already recorded at the top of
+// `kalpataru_page.dart`: it is a deliberate brand/content presentation
+// (a full-bleed photo gallery + swipe-to-view lightbox with a fixed dark
+// backdrop), not themeable app chrome, and is intentionally independent
+// of the user's light/dark `Theme_Manager` preference — the same
+// "always-dark image viewer" convention `kalpataru_page.dart`'s
+// `_LightboxScreen` follows. This widget does not read
+// `DesignTokens.of(context)`, by design, and is left unchanged here
+// rather than migrated.
+
 // CDN base for the experience images
 const _cdnBase =
     'https://pub-dd90b1233fb04abcb6ca3930721e7056.r2.dev/sadhaks/kalpatharu_experience/';
@@ -70,8 +85,7 @@ class _KalpataruExperiencesWidgetState
     return FutureBuilder<List<String>>(
       future: _future,
       builder: (context, snapshot) {
-        final images =
-            snapshot.data ?? _fallbackImages;
+        final images = snapshot.data ?? _fallbackImages;
 
         if (images.isEmpty) return const SizedBox.shrink();
 
@@ -86,7 +100,8 @@ class _KalpataruExperiencesWidgetState
                 children: [
                   // Saffron accent bar
                   Container(
-                    width: 4, height: 36,
+                    width: 4,
+                    height: 36,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
@@ -128,8 +143,8 @@ class _KalpataruExperiencesWidgetState
                   ),
                   // Tap count badge
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 5),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
                       color: AppTheme.saffron.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
@@ -186,98 +201,105 @@ class _ExperienceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 150,
-        margin: const EdgeInsets.only(right: 12),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: AppTheme.saffron.withValues(alpha: 0.15),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              // Saffron gradient background — always visible
-              Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      AppTheme.saffron.withValues(alpha: 0.7),
-                      AppTheme.gold.withValues(alpha: 0.5),
-                    ],
-                  ),
-                ),
+    return Semantics(
+      label: 'View experience ${index + 1}',
+      button: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 150,
+          margin: const EdgeInsets.only(right: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.saffron.withValues(alpha: 0.15),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
               ),
-              // Network image
-              Image.network(
-                imageUrl,
-                fit: BoxFit.cover,
-                loadingBuilder: (_, child, prog) =>
-                    prog == null ? child : const SizedBox.shrink(),
-                errorBuilder: (_, __, ___) => Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.auto_stories,
-                          color: Colors.white.withValues(alpha: 0.8),
-                          size: 36),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Experience ${index + 1}',
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.9),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              // Bottom gradient + tap hint
-              Positioned(
-                bottom: 0, left: 0, right: 0,
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // Saffron gradient background — always visible
+                Container(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      begin: Alignment.bottomCenter,
-                      end: Alignment.topCenter,
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                       colors: [
-                        Colors.black.withValues(alpha: 0.6),
-                        Colors.transparent,
+                        AppTheme.saffron.withValues(alpha: 0.7),
+                        AppTheme.gold.withValues(alpha: 0.5),
                       ],
                     ),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.zoom_in, color: Colors.white, size: 14),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Tap to read',
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.9),
-                          fontSize: 10,
-                          fontWeight: FontWeight.w500,
+                ),
+                // Network image
+                Image.network(
+                  imageUrl,
+                  fit: BoxFit.cover,
+                  loadingBuilder: (_, child, prog) =>
+                      prog == null ? child : const SizedBox.shrink(),
+                  errorBuilder: (_, __, ___) => Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.auto_stories,
+                            color: Colors.white.withValues(alpha: 0.8),
+                            size: 36),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Experience ${index + 1}',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.9),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+                // Bottom gradient + tap hint
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.bottomCenter,
+                        end: Alignment.topCenter,
+                        colors: [
+                          Colors.black.withValues(alpha: 0.6),
+                          Colors.transparent,
+                        ],
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.zoom_in,
+                            color: Colors.white, size: 14),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Tap to read',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.9),
+                            fontSize: 10,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -348,8 +370,7 @@ class _FullImageViewerState extends State<_FullImageViewer> {
                             color: Colors.white54, size: 64),
                         const SizedBox(height: 12),
                         const Text('Image not available',
-                            style:
-                                TextStyle(color: Colors.white54)),
+                            style: TextStyle(color: Colors.white54)),
                       ],
                     ),
                   ),
@@ -359,7 +380,9 @@ class _FullImageViewerState extends State<_FullImageViewer> {
 
             // Top bar — close button + counter
             Positioned(
-              top: 0, left: 0, right: 0,
+              top: 0,
+              left: 0,
+              right: 0,
               child: Container(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                 decoration: BoxDecoration(
@@ -374,18 +397,23 @@ class _FullImageViewerState extends State<_FullImageViewer> {
                 ),
                 child: Row(
                   children: [
-                    GestureDetector(
-                      onTap: () => Navigator.pop(context),
-                      child: Container(
-                        width: 38, height: 38,
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.5),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.3)),
+                    Semantics(
+                      label: 'Close',
+                      button: true,
+                      child: GestureDetector(
+                        onTap: () => Navigator.pop(context),
+                        child: Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.5),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.3)),
+                          ),
+                          child: const Icon(Icons.close,
+                              color: Colors.white, size: 20),
                         ),
-                        child: const Icon(Icons.close,
-                            color: Colors.white, size: 20),
                       ),
                     ),
                     const Spacer(),
@@ -411,7 +439,9 @@ class _FullImageViewerState extends State<_FullImageViewer> {
 
             // Bottom dot indicators
             Positioned(
-              bottom: 16, left: 0, right: 0,
+              bottom: 16,
+              left: 0,
+              right: 0,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: List.generate(

@@ -1,7 +1,6 @@
 import 'package:just_audio/just_audio.dart' as just_audio;
 import 'package:just_audio/just_audio.dart';
 import 'package:flutter/material.dart';
-import 'package:audio_service/audio_service.dart';
 import 'dart:developer' as developer;
 import '../models/audio_model.dart';
 import 'audio_cache_service.dart';
@@ -78,7 +77,7 @@ class EnhancedAudioPlayerService extends ChangeNotifier {
     try {
       await _cacheService.initialize();
 
-      if (AudioService.running) {
+      if (MyAudioHandler.isServiceRunning) {
         _audioHandler = MyAudioHandler();
         _audioPlayer = _audioHandler!.player;
         developer.log('✅ EnhancedAudioPlayerService using AudioHandler player');

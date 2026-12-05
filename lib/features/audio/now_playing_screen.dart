@@ -8,6 +8,25 @@ import '../../core/services/now_playing_state.dart';
 import '../../core/services/sks_cache_manager.dart';
 import '../../core/theme/app_theme.dart';
 
+// Checkpoint 32 (Requirement 14.7) — intentional fixed-palette exception.
+//
+// This screen is a fixed-dark, Spotify/Apple-Music-style "Now Playing"
+// treatment: a `Colors.black` scrim over a full-bleed, blurred album-art
+// background, with `Colors.white`/`white70`/`white54` text and controls
+// on top. The scrim's only job is guaranteeing text/control contrast
+// against arbitrary photo content, not representing an app surface —
+// the same "always-dark" convention media-player Now Playing screens use
+// universally, and the same category of deliberate fixed-palette
+// exception this initiative already documents for
+// `kalpataru_page.dart`'s immersive slideshow. Reading
+// `DesignTokens.of(context)` here would swap this scrim for the light
+// palette's cream background behind the blurred artwork in light mode,
+// breaking the contrast the scrim exists to guarantee and changing
+// today's light-mode look. This screen does not read
+// `DesignTokens.of(context)`, by design, and is left unchanged here
+// rather than migrated. `AppTheme.saffron` remains in use throughout as
+// the fixed brand accent for active-state controls/badges.
+//
 /// Full-screen Spotify-style Now Playing screen.
 /// Opened from MiniAudioPlayer tap or from AllSongsPage song tap.
 class NowPlayingScreen extends StatefulWidget {
@@ -80,7 +99,8 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
 
   ImageProvider _thumb(AudioModel? song) {
     final url = song?.thumbnailUrl ?? '';
-    if (url.startsWith('http')) return CachedNetworkImageProvider(url, cacheManager: SksCacheManager());
+    if (url.startsWith('http'))
+      return CachedNetworkImageProvider(url, cacheManager: SksCacheManager());
     return const AssetImage('assets/images/Guruji_logo.JPG');
   }
 
@@ -142,6 +162,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                       IconButton(
                         icon: const Icon(Icons.keyboard_arrow_down,
                             color: Colors.white, size: 32),
+                        tooltip: 'Minimize player',
                         onPressed: () => Navigator.of(context).pop(),
                       ),
                       Expanded(
@@ -174,6 +195,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                           color: Colors.white.withValues(alpha: 0.7),
                           size: 24,
                         ),
+                        tooltip: 'Close and stop playback',
                         onPressed: () {
                           // Detach listener before popping so _onStateChanged
                           // can't fire on a half-disposed widget
@@ -224,8 +246,8 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
 
                 // ── Song info ────────────────────────────────────────────
                 Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 32, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 32, vertical: 4),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -268,8 +290,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                             color: AppTheme.saffron.withValues(alpha: 0.25),
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                                color:
-                                    AppTheme.saffron.withValues(alpha: 0.5)),
+                                color: AppTheme.saffron.withValues(alpha: 0.5)),
                           ),
                           child: Text(
                             song.language[0].toUpperCase() +
@@ -324,20 +345,16 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                             ),
                           ),
                           Padding(
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 8),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
                             child: Row(
-                              mainAxisAlignment:
-                                  MainAxisAlignment.spaceBetween,
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(_fmt(pos),
                                     style: const TextStyle(
-                                        color: Colors.white70,
-                                        fontSize: 12)),
+                                        color: Colors.white70, fontSize: 12)),
                                 Text(_fmt(dur),
                                     style: const TextStyle(
-                                        color: Colors.white70,
-                                        fontSize: 12)),
+                                        color: Colors.white70, fontSize: 12)),
                               ],
                             ),
                           ),
@@ -366,6 +383,11 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                               : Colors.white54,
                           size: 24,
                         ),
+                        tooltip: _service.loopMode == LoopMode.one
+                            ? 'Repeat one song'
+                            : _service.loopMode == LoopMode.all
+                                ? 'Repeat all songs'
+                                : 'Repeat off',
                         onPressed: () => _service.toggleLoopMode(),
                       ),
 
@@ -373,48 +395,53 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                       _CtrlBtn(
                         icon: Icons.skip_previous_rounded,
                         size: 40,
+                        label: 'Previous song',
                         onTap: _service.playlist.length > 1
                             ? () => _service.previousSong()
                             : null,
                       ),
 
                       // Play / Pause
-                      GestureDetector(
-                        onTap: () {
-                          if (_service.isPlaying) {
-                            _service.pause();
-                          } else {
-                            _service.play();
-                          }
-                        },
-                        child: Container(
-                          width: 72,
-                          height: 72,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.25),
-                                blurRadius: 16,
-                                offset: const Offset(0, 6),
-                              ),
-                            ],
-                          ),
-                          child: _service.isLoading
-                              ? Padding(
-                                  padding: const EdgeInsets.all(20),
-                                  child: CircularProgressIndicator(
-                                      strokeWidth: 2.5,
-                                      color: AppTheme.saffron),
-                                )
-                              : Icon(
-                                  _service.isPlaying
-                                      ? Icons.pause_rounded
-                                      : Icons.play_arrow_rounded,
-                                  color: AppTheme.saffron,
-                                  size: 42,
+                      Semantics(
+                        label: _service.isPlaying ? 'Pause' : 'Play',
+                        button: true,
+                        child: GestureDetector(
+                          onTap: () {
+                            if (_service.isPlaying) {
+                              _service.pause();
+                            } else {
+                              _service.play();
+                            }
+                          },
+                          child: Container(
+                            width: 72,
+                            height: 72,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.25),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 6),
                                 ),
+                              ],
+                            ),
+                            child: _service.isLoading
+                                ? Padding(
+                                    padding: const EdgeInsets.all(20),
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2.5,
+                                        color: AppTheme.saffron),
+                                  )
+                                : Icon(
+                                    _service.isPlaying
+                                        ? Icons.pause_rounded
+                                        : Icons.play_arrow_rounded,
+                                    color: AppTheme.saffron,
+                                    size: 42,
+                                  ),
+                          ),
                         ),
                       ),
 
@@ -422,6 +449,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                       _CtrlBtn(
                         icon: Icons.skip_next_rounded,
                         size: 40,
+                        label: 'Next song',
                         onTap: _service.playlist.length > 1
                             ? () => _service.nextSong()
                             : null,
@@ -479,56 +507,60 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
               final s = playlist[i];
               final isCurrent = i == currentIdx;
               final thumb = s.thumbnailUrl ?? '';
-              return GestureDetector(
-                onTap: () => _service.playSong(playlist, i),
-                child: Container(
-                  width: 56,
-                  margin: const EdgeInsets.only(right: 12),
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(8),
-                          border: isCurrent
-                              ? Border.all(
-                                  color: AppTheme.saffron, width: 2)
-                              : null,
-                          image: DecorationImage(
-                            image: thumb.startsWith('http')
-                                ? CachedNetworkImageProvider(thumb, cacheManager: SksCacheManager())
-                                    as ImageProvider
-                                : const AssetImage(
-                                    'assets/images/Guruji_logo.JPG'),
-                            fit: BoxFit.cover,
+              return Semantics(
+                label: 'Play ${s.title}',
+                button: true,
+                selected: isCurrent,
+                child: GestureDetector(
+                  onTap: () => _service.playSong(playlist, i),
+                  child: Container(
+                    width: 56,
+                    margin: const EdgeInsets.only(right: 12),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(8),
+                            border: isCurrent
+                                ? Border.all(color: AppTheme.saffron, width: 2)
+                                : null,
+                            image: DecorationImage(
+                              image: thumb.startsWith('http')
+                                  ? CachedNetworkImageProvider(thumb,
+                                          cacheManager: SksCacheManager())
+                                      as ImageProvider
+                                  : const AssetImage(
+                                      'assets/images/Guruji_logo.JPG'),
+                              fit: BoxFit.cover,
+                            ),
                           ),
+                          child: isCurrent
+                              ? Container(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(8),
+                                    color: Colors.black.withValues(alpha: 0.4),
+                                  ),
+                                  child: const Icon(Icons.graphic_eq,
+                                      color: Colors.white, size: 20),
+                                )
+                              : null,
                         ),
-                        child: isCurrent
-                            ? Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(8),
-                                  color: Colors.black.withValues(alpha: 0.4),
-                                ),
-                                child: const Icon(Icons.graphic_eq,
-                                    color: Colors.white, size: 20),
-                              )
-                            : null,
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        s.title,
-                        style: TextStyle(
-                          color: isCurrent
-                              ? AppTheme.saffron
-                              : Colors.white54,
-                          fontSize: 9,
+                        const SizedBox(height: 3),
+                        Text(
+                          s.title,
+                          style: TextStyle(
+                            color:
+                                isCurrent ? AppTheme.saffron : Colors.white54,
+                            fontSize: 9,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               );
@@ -544,17 +576,27 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
 class _CtrlBtn extends StatelessWidget {
   final IconData icon;
   final double size;
+  final String label;
   final VoidCallback? onTap;
 
-  const _CtrlBtn({required this.icon, required this.size, this.onTap});
+  const _CtrlBtn(
+      {required this.icon,
+      required this.size,
+      required this.label,
+      this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Opacity(
-        opacity: onTap == null ? 0.35 : 1.0,
-        child: Icon(icon, color: Colors.white, size: size),
+    return Semantics(
+      label: label,
+      button: true,
+      enabled: onTap != null,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Opacity(
+          opacity: onTap == null ? 0.35 : 1.0,
+          child: Icon(icon, color: Colors.white, size: size),
+        ),
       ),
     );
   }

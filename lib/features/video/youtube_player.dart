@@ -131,6 +131,7 @@ class _YouTubeVideoPlayerState extends State<YouTubeVideoPlayer> {
           elevation: 0,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back, color: Colors.white),
+            tooltip: 'Back',
             onPressed: () => Navigator.pop(context),
           ),
           title: Text(widget.title,
@@ -166,6 +167,7 @@ class _YouTubeVideoPlayerState extends State<YouTubeVideoPlayer> {
           elevation: 0,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back, color: Colors.white),
+            tooltip: 'Back',
             onPressed: () => Navigator.pop(context),
           ),
           title: Text(widget.title,

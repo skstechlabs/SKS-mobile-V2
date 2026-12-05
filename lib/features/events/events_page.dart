@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/content_screens_theme_helpers.dart';
 
 class EventsPage extends StatefulWidget {
   const EventsPage({super.key});
@@ -37,7 +38,7 @@ class _EventsPageState extends State<EventsPage> {
 
   Future<void> _loadEvents({bool forceRefresh = false}) async {
     if (!mounted) return;
-    
+
     // Only show loading on initial load, not on refresh
     if (!forceRefresh) {
       setState(() {
@@ -48,7 +49,7 @@ class _EventsPageState extends State<EventsPage> {
 
     try {
       final response = await _apiService.getEvents(forceRefresh: forceRefresh);
-      
+
       if (response['success'] == true && mounted) {
         setState(() {
           _events = List<Map<String, dynamic>>.from(response['events'] ?? []);
@@ -72,7 +73,7 @@ class _EventsPageState extends State<EventsPage> {
 
   Future<void> _registerForEvent(int eventId) async {
     final response = await _apiService.registerForEvent(eventId);
-    
+
     if (response['success'] == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -84,7 +85,8 @@ class _EventsPageState extends State<EventsPage> {
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(response['message'] ?? context.tr('failed_to_register')),
+          content:
+              Text(response['message'] ?? context.tr('failed_to_register')),
           backgroundColor: Colors.red,
         ),
       );
@@ -102,11 +104,14 @@ class _EventsPageState extends State<EventsPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.error_outline, size: 64, color: Colors.grey[400]),
+            Icon(Icons.error_outline,
+                size: 64, color: contentMutedIcon(context, Colors.grey[400]!)),
             const SizedBox(height: 16),
             Text(
               _errorMessage!,
-              style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+              style: TextStyle(
+                  fontSize: 16,
+                  color: contentMutedText(context, Colors.grey[600]!)),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -124,64 +129,78 @@ class _EventsPageState extends State<EventsPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.event_busy, size: 64, color: Colors.grey[400]),
+            Icon(Icons.event_busy,
+                size: 64, color: contentMutedIcon(context, Colors.grey[400]!)),
             const SizedBox(height: 16),
             Text(
               context.tr('no_upcoming_events'),
-              style: TextStyle(fontSize: 18, color: Colors.grey[600]),
+              style: TextStyle(
+                  fontSize: 18,
+                  color: contentMutedText(context, Colors.grey[600]!)),
             ),
             const SizedBox(height: 8),
             Text(
               context.tr('check_back_later'),
-              style: TextStyle(color: Colors.grey[500]),
+              style: TextStyle(color: contentMutedText(context, Colors.grey[500]!)),
             ),
           ],
         ),
       );
     }
 
+    // Performance: more than 20 events is plausible for this screen (an
+    // unbounded `/api/events` response, not capped client-side like the
+    // home page's 3-event preview), so the list is built lazily via
+    // `ListView.builder` instead of eagerly mapping every event into a
+    // `Column` up front (Requirement 15.4). The header (title + subtitle)
+    // renders as item 0 so it scrolls away with the list exactly as it did
+    // inside the original `Column`, with no visual change.
     return RefreshIndicator(
       color: AppTheme.primary,
       onRefresh: () => _loadEvents(forceRefresh: true),
-      child: SingleChildScrollView(
+      child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Events',
-                style: TextStyle(
-                  fontSize: 26, fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+        itemCount: _events.length + 1,
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Events',
+                  style: TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.bold,
+                    color: contentTextPrimary(context),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                context.tr('join_spiritual_gatherings'),
-                style: const TextStyle(
-                    fontSize: 13, color: AppTheme.textSecondary),
-              ),
-              const SizedBox(height: 20),
-              ..._events.map((event) => _buildEventCard(event)),
-            ],
-          ),
-        ),
+                const SizedBox(height: 2),
+                Text(
+                  context.tr('join_spiritual_gatherings'),
+                  style:
+                      TextStyle(fontSize: 13, color: contentTextSecondary(context)),
+                ),
+                const SizedBox(height: 20),
+              ],
+            );
+          }
+          return _buildEventCard(_events[index - 1]);
+        },
       ),
     );
   }
 
   Widget _buildEventCard(Map<String, dynamic> event) {
-    final eventId        = event['id'] as int;
-    final title          = event['title'] as String;
-    final description    = event['description'] as String?;
-    final eventDate      = event['eventDate'] as String?;
-    final eventTime      = event['eventTime'] as String?;
-    final location       = event['location'] as String?;
-    final imageUrl       = event['imageUrl'] as String?;
+    final eventId = event['id'] as int;
+    final title = event['title'] as String;
+    final description = event['description'] as String?;
+    final eventDate = event['eventDate'] as String?;
+    final eventTime = event['eventTime'] as String?;
+    final location = event['location'] as String?;
+    final imageUrl = event['imageUrl'] as String?;
     final registrationLink = event['registrationLink'] as String?;
-    final isRegistered   = event['isRegistered'] as bool? ?? false;
+    final isRegistered = event['isRegistered'] as bool? ?? false;
 
     // Format date to "22 Jul 2026"
     String displayDate = '';
@@ -189,8 +208,18 @@ class _EventsPageState extends State<EventsPage> {
       try {
         final dt = DateTime.parse(eventDate).toLocal();
         const months = [
-          'Jan','Feb','Mar','Apr','May','Jun',
-          'Jul','Aug','Sep','Oct','Nov','Dec'
+          'Jan',
+          'Feb',
+          'Mar',
+          'Apr',
+          'May',
+          'Jun',
+          'Jul',
+          'Aug',
+          'Sep',
+          'Oct',
+          'Nov',
+          'Dec'
         ];
         displayDate = '${dt.day} ${months[dt.month - 1]} ${dt.year}';
       } catch (_) {
@@ -201,7 +230,7 @@ class _EventsPageState extends State<EventsPage> {
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
       decoration: BoxDecoration(
-        color: AppTheme.cardSurface,
+        color: contentSurface(context),
         borderRadius: BorderRadius.circular(18),
         boxShadow: [AppTheme.cardShadow],
       ),
@@ -227,8 +256,8 @@ class _EventsPageState extends State<EventsPage> {
                       ),
                     ),
                     child: const Center(
-                      child: Icon(Icons.event_rounded, size: 52,
-                          color: Colors.white54),
+                      child: Icon(Icons.event_rounded,
+                          size: 52, color: Colors.white54),
                     ),
                   ),
                   // Network image on top — loads silently, shows when available
@@ -256,10 +285,10 @@ class _EventsPageState extends State<EventsPage> {
                 // Title
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
+                    color: contentTextPrimary(context),
                     height: 1.3,
                   ),
                   maxLines: 2,
@@ -271,9 +300,9 @@ class _EventsPageState extends State<EventsPage> {
                   const SizedBox(height: 6),
                   Text(
                     description,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 13,
-                        color: AppTheme.textSecondary,
+                        color: contentTextSecondary(context),
                         height: 1.5),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -288,14 +317,14 @@ class _EventsPageState extends State<EventsPage> {
                   runSpacing: 6,
                   children: [
                     if (displayDate.isNotEmpty)
-                      _metaChip(Icons.calendar_today_rounded,
-                          displayDate, AppTheme.primary),
+                      _metaChip(Icons.calendar_today_rounded, displayDate,
+                          AppTheme.primary),
                     if (eventTime != null && eventTime.isNotEmpty)
-                      _metaChip(Icons.access_time_rounded,
-                          eventTime, AppTheme.textSecondary),
+                      _metaChip(Icons.access_time_rounded, eventTime,
+                          contentTextSecondary(context)),
                     if (location != null && location.isNotEmpty)
-                      _metaChip(Icons.location_on_rounded,
-                          location, AppTheme.textSecondary),
+                      _metaChip(Icons.location_on_rounded, location,
+                          contentTextSecondary(context)),
                   ],
                 ),
 
@@ -329,47 +358,51 @@ class _EventsPageState extends State<EventsPage> {
                             ],
                           ),
                         )
-                      : GestureDetector(
-                          onTap: () {
-                            if (registrationLink != null &&
-                                registrationLink.isNotEmpty) {
-                              // External link — open in browser
-                              _launchUrl(registrationLink);
-                            } else {
-                              // In-app backend registration
-                              _registerForEvent(eventId);
-                            }
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            decoration: BoxDecoration(
-                              gradient: AppTheme.primaryGradient,
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppTheme.primary
-                                      .withValues(alpha: 0.28),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(Icons.how_to_reg_rounded,
-                                    color: Colors.white, size: 17),
-                                const SizedBox(width: 6),
-                                Text(
-                                  context.tr('register_now'),
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.white,
-                                    letterSpacing: 0.3,
+                      : Semantics(
+                          label: context.tr('register_now'),
+                          button: true,
+                          child: GestureDetector(
+                            onTap: () {
+                              if (registrationLink != null &&
+                                  registrationLink.isNotEmpty) {
+                                // External link — open in browser
+                                _launchUrl(registrationLink);
+                              } else {
+                                // In-app backend registration
+                                _registerForEvent(eventId);
+                              }
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              decoration: BoxDecoration(
+                                gradient: AppTheme.primaryGradient,
+                                borderRadius: BorderRadius.circular(12),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppTheme.primary
+                                        .withValues(alpha: 0.28),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 4),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(Icons.how_to_reg_rounded,
+                                      color: Colors.white, size: 17),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    context.tr('register_now'),
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                      letterSpacing: 0.3,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -391,9 +424,7 @@ class _EventsPageState extends State<EventsPage> {
         Text(
           label,
           style: TextStyle(
-              fontSize: 12,
-              color: color,
-              fontWeight: FontWeight.w500),
+              fontSize: 12, color: color, fontWeight: FontWeight.w500),
         ),
       ],
     );

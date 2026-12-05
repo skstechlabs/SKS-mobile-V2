@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/services/api_service.dart';
+import '../../core/widgets/form/app_form_field.dart';
+import '../../core/widgets/form/app_submit_button.dart';
+import '../../core/widgets/press_scale.dart';
 
 class ReminderFormScreen extends StatefulWidget {
   final int? reminderId;
@@ -12,17 +17,31 @@ class ReminderFormScreen extends StatefulWidget {
 }
 
 class _ReminderFormScreenState extends State<ReminderFormScreen> {
-  final _formKey = GlobalKey<FormState>();
+  final _formKey = GlobalKey<FormBuilderState>();
   final _apiService = ApiService();
-  final _titleController = TextEditingController();
-  final _messageController = TextEditingController();
-  
+
+  // Initial values read once a reminder is loaded for editing (Task 26.8:
+  // `AppFormField` is controller-less — it registers under `name` in the
+  // surrounding `FormBuilder` instead — so these simply seed the fields'
+  // `initialValue` the same way `_titleController.text`/`_messageController.text`
+  // used to).
+  String _initialTitle = '';
+  String _initialMessage = '';
+
   TimeOfDay _selectedTime = const TimeOfDay(hour: 6, minute: 0);
   final List<bool> _selectedDays = List.filled(7, false);
   bool _isLoading = false;
   bool _isSaving = false;
 
-  final List<String> _dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  final List<String> _dayNames = [
+    'Sun',
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat'
+  ];
 
   @override
   void initState() {
@@ -32,31 +51,25 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
     }
   }
 
-  @override
-  void dispose() {
-    _titleController.dispose();
-    _messageController.dispose();
-    super.dispose();
-  }
-
   Future<void> _loadReminder() async {
     if (!mounted) return;
     setState(() => _isLoading = true);
-    
+
     try {
       final response = await _apiService.getReminders();
-      
+
       if (response['success'] == true && mounted) {
-        final reminders = List<Map<String, dynamic>>.from(response['reminders'] ?? []);
+        final reminders =
+            List<Map<String, dynamic>>.from(response['reminders'] ?? []);
         final reminder = reminders.firstWhere(
           (r) => r['id'] == widget.reminderId,
           orElse: () => {},
         );
-        
+
         if (reminder.isNotEmpty) {
-          _titleController.text = reminder['title'] as String;
-          _messageController.text = (reminder['message'] as String?) ?? '';
-          
+          _initialTitle = reminder['title'] as String;
+          _initialMessage = (reminder['message'] as String?) ?? '';
+
           final timeStr = reminder['reminderTime'] as String;
           // Handle ISO 8601 ("1970-01-01T06:30:00.000Z"), "HH:MM", or "HH:MM:SS"
           if (timeStr.contains('T')) {
@@ -69,13 +82,13 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
               minute: int.parse(parts[1]),
             );
           }
-          
+
           final days = List<int>.from(reminder['daysOfWeek'] as List);
           for (var day in days) {
             _selectedDays[day] = true;
           }
         }
-        
+
         setState(() => _isLoading = false);
       } else if (mounted) {
         setState(() => _isLoading = false);
@@ -108,7 +121,7 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
       context: context,
       initialTime: _selectedTime,
     );
-    
+
     if (time != null) {
       setState(() => _selectedTime = time);
     }
@@ -123,8 +136,14 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
   }
 
   Future<void> _saveReminder() async {
-    if (!_formKey.currentState!.validate()) return;
-    
+    // Task 26.8: validation now runs through `FormBuilderState.saveAndValidate()`
+    // (the `AppFormField`-registered "title"/"message" fields) instead of the
+    // old plain `Form`'s `FormState.validate()` — the validators themselves
+    // (required/3-200 chars for title, optional/max 500 for message) are
+    // unchanged, so this alters nothing about what gets sent to the API.
+    final formState = _formKey.currentState;
+    if (formState == null || !formState.saveAndValidate()) return;
+
     if (!_selectedDays.contains(true)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -144,21 +163,21 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
         if (_selectedDays[i]) selectedDayIndices.add(i);
       }
 
+      final title = (formState.value['title'] as String? ?? '').trim();
+      final messageText = (formState.value['message'] as String? ?? '').trim();
+      final message = messageText.isEmpty ? null : messageText;
+
       final response = widget.reminderId == null
           ? await _apiService.createReminder(
-              title: _titleController.text.trim(),
-              message: _messageController.text.trim().isEmpty 
-                  ? null 
-                  : _messageController.text.trim(),
+              title: title,
+              message: message,
               reminderTime: _formatTime(_selectedTime),
               daysOfWeek: selectedDayIndices,
             )
           : await _apiService.updateReminder(
               id: widget.reminderId!,
-              title: _titleController.text.trim(),
-              message: _messageController.text.trim().isEmpty 
-                  ? null 
-                  : _messageController.text.trim(),
+              title: title,
+              message: message,
               reminderTime: _formatTime(_selectedTime),
               daysOfWeek: selectedDayIndices,
             );
@@ -169,8 +188,8 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(widget.reminderId == null 
-                  ? 'Reminder created successfully' 
+              content: Text(widget.reminderId == null
+                  ? 'Reminder created successfully'
                   : 'Reminder updated successfully'),
               backgroundColor: Colors.green,
             ),
@@ -204,26 +223,26 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
+          tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
-        title: Text(widget.reminderId == null ? 'Add Reminder' : 'Edit Reminder'),
+        title:
+            Text(widget.reminderId == null ? 'Add Reminder' : 'Edit Reminder'),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
               padding: const EdgeInsets.all(16),
-              child: Form(
+              child: FormBuilder(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    TextFormField(
-                      controller: _titleController,
-                      decoration: const InputDecoration(
-                        labelText: 'Title',
-                        hintText: 'e.g., Morning Meditation',
-                        border: OutlineInputBorder(),
-                      ),
+                    AppFormField(
+                      name: 'title',
+                      label: 'Title',
+                      initialValue: _initialTitle,
+                      hintText: 'e.g., Morning Meditation',
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
                           return 'Please enter a title';
@@ -240,13 +259,11 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
                       textCapitalization: TextCapitalization.sentences,
                     ),
                     const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _messageController,
-                      decoration: const InputDecoration(
-                        labelText: 'Message (Optional)',
-                        hintText: 'e.g., Time for your daily meditation',
-                        border: OutlineInputBorder(),
-                      ),
+                    AppFormField(
+                      name: 'message',
+                      label: 'Message (Optional)',
+                      initialValue: _initialMessage,
+                      hintText: 'e.g., Time for your daily meditation',
                       maxLines: 3,
                       maxLength: 500,
                       textCapitalization: TextCapitalization.sentences,
@@ -254,7 +271,8 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
                     const SizedBox(height: 24),
                     const Text(
                       'Time',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      style:
+                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),
                     InkWell(
@@ -262,13 +280,17 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          border: Border.all(color: _isSaving ? Colors.grey : Colors.grey.shade400),
+                          border: Border.all(
+                              color: _isSaving
+                                  ? Colors.grey
+                                  : Colors.grey.shade400),
                           borderRadius: BorderRadius.circular(4),
                           color: _isSaving ? Colors.grey.shade100 : null,
                         ),
                         child: Row(
                           children: [
-                            Icon(Icons.access_time, color: _isSaving ? Colors.grey : null),
+                            Icon(Icons.access_time,
+                                color: _isSaving ? Colors.grey : null),
                             const SizedBox(width: 16),
                             Text(
                               _selectedTime.format(context),
@@ -284,36 +306,70 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
                     const SizedBox(height: 24),
                     const Text(
                       'Repeat on',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      style:
+                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
                       children: List.generate(7, (index) {
-                        return FilterChip(
-                          label: Text(_dayNames[index]),
-                          selected: _selectedDays[index],
-                          onSelected: _isSaving ? null : (selected) {
-                            setState(() => _selectedDays[index] = selected);
-                          },
-                        );
+                        // Card-appearance entrance: fade + slide-in,
+                        // staggered per chip (Requirement 8.1 — card
+                        // appearances; 8.2 — ≤600ms per animation). Press
+                        // feedback via `PressScale` (Requirement 8.1 —
+                        // button presses) is purely visual and does not
+                        // interfere with `FilterChip`'s own `onSelected`.
+                        return PressScale(
+                          child: FilterChip(
+                            label: Text(_dayNames[index]),
+                            selected: _selectedDays[index],
+                            onSelected: _isSaving
+                                ? null
+                                : (selected) {
+                                    setState(
+                                        () => _selectedDays[index] = selected);
+                                  },
+                          ),
+                        )
+                            // Task 29.6 (Requirement 8.7): non-essential,
+                            // so while reduce-motion is enabled both the
+                            // delay and duration collapse to zero — the
+                            // chip appears in its final state immediately
+                            // instead of fading/sliding in.
+                            .animate()
+                            .fadeIn(
+                                delay: MediaQuery.disableAnimationsOf(context)
+                                    ? Duration.zero
+                                    : (40 * index).ms,
+                                duration:
+                                    MediaQuery.disableAnimationsOf(context)
+                                        ? Duration.zero
+                                        : 250.ms)
+                            .slideY(
+                                begin: 0.2,
+                                end: 0,
+                                delay: MediaQuery.disableAnimationsOf(context)
+                                    ? Duration.zero
+                                    : (40 * index).ms,
+                                duration:
+                                    MediaQuery.disableAnimationsOf(context)
+                                        ? Duration.zero
+                                        : 250.ms,
+                                curve: Curves.easeOut);
                       }),
                     ),
                     const SizedBox(height: 32),
                     SizedBox(
                       width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: _isSaving ? null : _saveReminder,
-                        style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                        ),
-                        child: _isSaving
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : Text(widget.reminderId == null ? 'Create Reminder' : 'Update Reminder'),
+                      child: AppSubmitButton(
+                        // Wraps the exact, unmodified `_saveReminder()` logic
+                        // (Requirement 11.4/11.11 — same `_apiService.createReminder`/
+                        // `updateReminder` call, same payload). `AppSubmitButton`
+                        // only gates *when* it can be invoked again (Req 11.8/11.9).
+                        onSubmit: _saveReminder,
+                        label: widget.reminderId == null
+                            ? 'Create Reminder'
+                            : 'Update Reminder',
                       ),
                     ),
                   ],

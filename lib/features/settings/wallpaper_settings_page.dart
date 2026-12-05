@@ -1,9 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/services/wallpaper_service.dart';
 import '../../core/services/localization_service.dart';
-import '../../core/widgets/cached_image.dart';
+import '../../core/widgets/app_image.dart';
+
+// ── Theme-aware color helpers (Checkpoint 32, Requirement 14.7) ───────────
+//
+// Mirrors the pattern already used by `home_page.dart`/`all_songs_page
+// .dart`: `AppTheme.cream` for the scaffold background becomes
+// `DesignTokens.of(context).colors.background` (a no-op in light mode —
+// `AppColorTokens.light.background` is `AppTheme.cream` — and the real
+// dark background in dark mode), while `AppTheme.textPrimary`/
+// `textSecondary` (which have no corresponding `DesignTokens` color-role
+// field) get the brightness-ternary helper instead.
+Color _appTextPrimary(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? AppTheme.textPrimaryDark
+        : AppTheme.textPrimary;
+
+Color _appTextSecondary(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? AppTheme.textSecondaryDark
+        : AppTheme.textSecondary;
 
 class WallpaperSettingsPage extends StatefulWidget {
   const WallpaperSettingsPage({Key? key}) : super(key: key);
@@ -155,10 +175,11 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.cream,
+      backgroundColor: DesignTokens.of(context).colors.background,
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
+          tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
         title: Text(context.tr('wisdom_wallpapers_title')),
@@ -222,16 +243,16 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
                         children: [
                           Text(
                             context.tr('available_wallpapers'),
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
-                                color: AppTheme.textPrimary),
+                                color: _appTextPrimary(context)),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             'Tap an image to set it as your wallpaper',
-                            style: const TextStyle(
-                                fontSize: 13, color: AppTheme.textSecondary),
+                            style: TextStyle(
+                                fontSize: 13, color: _appTextSecondary(context)),
                           ),
                         ],
                       ),
@@ -244,7 +265,7 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
                           padding: const EdgeInsets.all(40),
                           child: Text(
                             context.tr('no_wallpapers_available'),
-                            style: const TextStyle(color: AppTheme.textSecondary),
+                            style: TextStyle(color: _appTextSecondary(context)),
                           ),
                         ),
                       )
@@ -290,7 +311,13 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
     // Only show "Current" badge if user has explicitly set this image
     final isCurrent = _currentIndex == index;
 
-    return GestureDetector(
+    return Semantics(
+      label: isCurrent
+          ? 'Wallpaper ${index + 1}, currently selected'
+          : 'Select wallpaper ${index + 1}',
+      button: true,
+      selected: isCurrent,
+      child: GestureDetector(
       onTap: () => _setSpecificWallpaper(index),
       child: Container(
         decoration: BoxDecoration(
@@ -312,11 +339,11 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              CachedImage(
-                imageUrl: imageUrl,
+              AppImage.network(
+                imageUrl,
                 fit: BoxFit.cover,
                 // When image fails fatally (EncodingError, corrupt), hide it from grid
-                errorWidget: Builder(builder: (_) {
+                errorBuilder: (_) {
                   // Schedule removal after the current frame — can't call setState in build
                   WidgetsBinding.instance.addPostFrameCallback((_) {
                     if (!_brokenUrls.contains(imageUrl) && mounted) {
@@ -325,7 +352,7 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
                     }
                   });
                   return const SizedBox.shrink();
-                }),
+                },
               ),
               if (isCurrent)
                 Positioned(
@@ -378,6 +405,7 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

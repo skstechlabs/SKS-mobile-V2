@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cometchat_chat_uikit/cometchat_chat_uikit.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/design_tokens.dart';
+import '../theme/chat_theme.dart';
 
 /// "Your groups" list — wraps `CometChatGroups`.
 class GroupsScreen extends StatelessWidget {
@@ -9,20 +10,23 @@ class GroupsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final backgroundColor = DesignTokens.of(context).colors.background;
+    final textColor = chatScreenTextPrimary(context);
     return Scaffold(
-      backgroundColor: AppTheme.cream,
+      backgroundColor: backgroundColor,
       appBar: AppBar(
-        backgroundColor: AppTheme.cream,
+        backgroundColor: backgroundColor,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppTheme.textPrimary),
+          icon: Icon(Icons.arrow_back, color: textColor),
+          tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
-        title: const Text('Groups',
-            style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold)),
+        title: Text('Groups',
+            style: TextStyle(color: textColor, fontWeight: FontWeight.bold)),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add, color: AppTheme.textPrimary),
+            icon: Icon(Icons.add, color: textColor),
             tooltip: 'Create group',
             onPressed: () => context.push('/chat/groups/create'),
           ),

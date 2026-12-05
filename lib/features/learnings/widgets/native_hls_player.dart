@@ -16,7 +16,8 @@ class NativeHLSPlayer extends StatefulWidget {
   final String? thumbnailUrl;
   final int lastPositionSeconds;
   final bool allowSkip;
-  final Function(int positionSeconds, int durationSeconds, String eventType) onProgress;
+  final Function(int positionSeconds, int durationSeconds, String eventType)
+      onProgress;
   final VoidCallback? onComplete;
   final VoidCallback? onStart;
 
@@ -105,7 +106,8 @@ class _NativeHLSPlayerState extends State<NativeHLSPlayer>
       debugPrint('✅ Video ready  duration=${_controller!.value.duration}');
 
       if (widget.lastPositionSeconds > 0) {
-        await _controller!.seekTo(Duration(seconds: widget.lastPositionSeconds));
+        await _controller!
+            .seekTo(Duration(seconds: widget.lastPositionSeconds));
         _maxWatchedPosition = widget.lastPositionSeconds.toDouble();
       }
 
@@ -163,7 +165,9 @@ class _NativeHLSPlayerState extends State<NativeHLSPlayer>
     if (currentPos > _maxWatchedPosition) _maxWatchedPosition = currentPos;
 
     // Skip prevention
-    if (!widget.allowSkip && !_isDragging && currentPos > _maxWatchedPosition + 3) {
+    if (!widget.allowSkip &&
+        !_isDragging &&
+        currentPos > _maxWatchedPosition + 3) {
       _controller!.seekTo(Duration(seconds: _maxWatchedPosition.toInt()));
       return;
     }
@@ -209,7 +213,6 @@ class _NativeHLSPlayerState extends State<NativeHLSPlayer>
     _hideControlsTimer = Timer(const Duration(seconds: 3), () {
       if (mounted && _controller?.value.isPlaying == true) {
         setState(() => _showControls = false);
-    
       }
     });
   }
@@ -226,7 +229,6 @@ class _NativeHLSPlayerState extends State<NativeHLSPlayer>
       _startHideControlsTimer();
     }
     setState(() {});
-
   }
 
   void _seekTo(Duration position) {
@@ -258,7 +260,6 @@ class _NativeHLSPlayerState extends State<NativeHLSPlayer>
   void _setSpeed(double speed) {
     setState(() => _playbackSpeed = speed);
     _controller?.setPlaybackSpeed(speed);
-
   }
 
   void _enterFullscreen() {
@@ -273,7 +274,8 @@ class _NativeHLSPlayerState extends State<NativeHLSPlayer>
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _isFullscreen = true;
 
-    Navigator.of(context, rootNavigator: true).push(
+    Navigator.of(context, rootNavigator: true)
+        .push(
       PageRouteBuilder(
         opaque: true,
         barrierColor: Colors.black,
@@ -292,7 +294,8 @@ class _NativeHLSPlayerState extends State<NativeHLSPlayer>
             FadeTransition(opacity: anim, child: child),
         transitionDuration: const Duration(milliseconds: 200),
       ),
-    ).then((_) {
+    )
+        .then((_) {
       _isFullscreen = false;
       SystemChrome.setPreferredOrientations([
         DeviceOrientation.portraitUp,
@@ -300,8 +303,8 @@ class _NativeHLSPlayerState extends State<NativeHLSPlayer>
         DeviceOrientation.landscapeLeft,
         DeviceOrientation.landscapeRight,
       ]);
-      SystemChrome.setEnabledSystemUIMode(
-          SystemUiMode.manual, overlays: SystemUiOverlay.values);
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual,
+          overlays: SystemUiOverlay.values);
       if (mounted) setState(() {});
     });
   }
@@ -368,8 +371,8 @@ class _NativeHLSPlayerState extends State<NativeHLSPlayer>
         DeviceOrientation.landscapeLeft,
         DeviceOrientation.landscapeRight,
       ]);
-      SystemChrome.setEnabledSystemUIMode(
-          SystemUiMode.manual, overlays: SystemUiOverlay.values);
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual,
+          overlays: SystemUiOverlay.values);
     }
     WidgetsBinding.instance.removeObserver(this);
     _hideControlsTimer?.cancel();
@@ -406,35 +409,41 @@ class _NativeHLSPlayerState extends State<NativeHLSPlayer>
     final pos = val.position;
     final dur = val.duration;
     final durMs = dur.inMilliseconds.toDouble();
-    final posMs = pos.inMilliseconds.toDouble().clamp(0.0, durMs > 0 ? durMs : 1.0);
+    final posMs =
+        pos.inMilliseconds.toDouble().clamp(0.0, durMs > 0 ? durMs : 1.0);
 
-    return GestureDetector(
-      onTap: () {
-        setState(() => _showControls = !_showControls);
-        if (_showControls) _startHideControlsTimer();
-      },
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Center(
-            child: AspectRatio(
-              aspectRatio: val.aspectRatio > 0 ? val.aspectRatio : 16 / 9,
-              child: VideoPlayer(_controller!),
+    return Semantics(
+      label: 'Toggle video controls',
+      button: true,
+      child: GestureDetector(
+        onTap: () {
+          setState(() => _showControls = !_showControls);
+          if (_showControls) _startHideControlsTimer();
+        },
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Center(
+              child: AspectRatio(
+                aspectRatio: val.aspectRatio > 0 ? val.aspectRatio : 16 / 9,
+                child: VideoPlayer(_controller!),
+              ),
             ),
-          ),
-          // Buffering spinner with grace delay
-          if (_showBuffering)
-            const Center(
-                child: CircularProgressIndicator(
-                    color: Colors.white, strokeWidth: 2)),
-          if (_showControls) _buildControls(pos, dur, val.isPlaying, posMs, durMs),
-        ],
+            // Buffering spinner with grace delay
+            if (_showBuffering)
+              const Center(
+                  child: CircularProgressIndicator(
+                      color: Colors.white, strokeWidth: 2)),
+            if (_showControls)
+              _buildControls(pos, dur, val.isPlaying, posMs, durMs),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildControls(Duration pos, Duration dur, bool playing,
-      double posMs, double durMs) {
+  Widget _buildControls(
+      Duration pos, Duration dur, bool playing, double posMs, double durMs) {
     return Container(
       color: Colors.black38,
       child: Column(
@@ -445,17 +454,22 @@ class _NativeHLSPlayerState extends State<NativeHLSPlayer>
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                GestureDetector(
-                  onTap: _showSpeedSheet,
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                        color: Colors.black54,
-                        borderRadius: BorderRadius.circular(4)),
-                    child: Text(
-                      _playbackSpeed == 1.0 ? '1x' : '${_playbackSpeed}x',
-                      style: const TextStyle(color: Colors.white, fontSize: 12),
+                Semantics(
+                  label: 'Playback speed',
+                  button: true,
+                  child: GestureDetector(
+                    onTap: _showSpeedSheet,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                          color: Colors.black54,
+                          borderRadius: BorderRadius.circular(4)),
+                      child: Text(
+                        _playbackSpeed == 1.0 ? '1x' : '${_playbackSpeed}x',
+                        style:
+                            const TextStyle(color: Colors.white, fontSize: 12),
+                      ),
                     ),
                   ),
                 ),
@@ -467,14 +481,20 @@ class _NativeHLSPlayerState extends State<NativeHLSPlayer>
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                _ctrlBtn(Icons.replay_10,
-                    () => _seekTo(pos - const Duration(seconds: 10)), 28),
+                _ctrlBtn(
+                    Icons.replay_10,
+                    () => _seekTo(pos - const Duration(seconds: 10)),
+                    28,
+                    'Rewind 10 seconds'),
                 const SizedBox(width: 24),
                 _ctrlBtn(playing ? Icons.pause : Icons.play_arrow,
-                    _togglePlayPause, 44),
+                    _togglePlayPause, 44, playing ? 'Pause' : 'Play'),
                 const SizedBox(width: 24),
-                _ctrlBtn(Icons.forward_10,
-                    () => _seekTo(pos + const Duration(seconds: 10)), 28),
+                _ctrlBtn(
+                    Icons.forward_10,
+                    () => _seekTo(pos + const Duration(seconds: 10)),
+                    28,
+                    'Forward 10 seconds'),
               ],
             ),
           ),
@@ -484,17 +504,18 @@ class _NativeHLSPlayerState extends State<NativeHLSPlayer>
             child: Row(
               children: [
                 Text(_fmt(pos),
-                    style:
-                        const TextStyle(color: Colors.white, fontSize: 10)),
+                    style: const TextStyle(color: Colors.white, fontSize: 10)),
                 Expanded(child: _buildSlider(posMs, durMs)),
                 Text(_fmt(dur),
-                    style:
-                        const TextStyle(color: Colors.white, fontSize: 10)),
+                    style: const TextStyle(color: Colors.white, fontSize: 10)),
                 const SizedBox(width: 4),
-                GestureDetector(
-                    onTap: _enterFullscreen,
-                    child: const Icon(Icons.fullscreen,
-                        color: Colors.white, size: 22)),
+                Semantics(
+                    label: 'Enter fullscreen',
+                    button: true,
+                    child: GestureDetector(
+                        onTap: _enterFullscreen,
+                        child: const Icon(Icons.fullscreen,
+                            color: Colors.white, size: 22))),
               ],
             ),
           ),
@@ -530,14 +551,19 @@ class _NativeHLSPlayerState extends State<NativeHLSPlayer>
     );
   }
 
-  Widget _ctrlBtn(IconData icon, VoidCallback onTap, double size) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(6),
-        decoration:
-            const BoxDecoration(color: Colors.black45, shape: BoxShape.circle),
-        child: Icon(icon, color: Colors.white, size: size),
+  Widget _ctrlBtn(
+      IconData icon, VoidCallback onTap, double size, String label) {
+    return Semantics(
+      label: label,
+      button: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(6),
+          decoration: const BoxDecoration(
+              color: Colors.black45, shape: BoxShape.circle),
+          child: Icon(icon, color: Colors.white, size: size),
+        ),
       ),
     );
   }
@@ -581,10 +607,10 @@ class _NativeHLSPlayerState extends State<NativeHLSPlayer>
                 style: TextStyle(color: Colors.white, fontSize: 13)),
             const SizedBox(height: 4),
             Text(_errorMessage ?? '',
-                style:
-                    const TextStyle(color: Colors.white54, fontSize: 10),
+                style: const TextStyle(color: Colors.white54, fontSize: 10),
                 textAlign: TextAlign.center,
-                maxLines: 2),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis),
             const SizedBox(height: 12),
             ElevatedButton(
               onPressed: () {
@@ -746,159 +772,182 @@ class _FullscreenPlayerPageState extends State<_FullscreenPlayerPage> {
 
     return Scaffold(
       backgroundColor: Colors.black,
-      body: GestureDetector(
-        onTap: _toggleControls,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            // Video — same controller, no reload
-            Center(
-              child: AspectRatio(
-                aspectRatio: val.aspectRatio > 0 ? val.aspectRatio : 16 / 9,
-                child: VideoPlayer(ctrl),
-              ),
-            ),
-            // Buffering
-            if (val.isBuffering)
-              const Center(
-                  child: CircularProgressIndicator(
-                      color: Colors.white, strokeWidth: 2)),
-            // Controls
-            if (_showControls)
-              Container(
-                color: Colors.black38,
-                child: SafeArea(
-                  child: Column(
-                    children: [
-                      // Top: back + speed
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 8),
-                        child: Row(
-                          children: [
-                            GestureDetector(
-                              onTap: widget.onExit,
-                              child: const Icon(Icons.arrow_back,
-                                  color: Colors.white, size: 26),
-                            ),
-                            const Spacer(),
-                            GestureDetector(
-                              onTap: () => _showSpeedSheet(context),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 5),
-                                decoration: BoxDecoration(
-                                    color: Colors.black45,
-                                    borderRadius: BorderRadius.circular(4)),
-                                child: Text(
-                                  widget.playbackSpeed == 1.0
-                                      ? '1x'
-                                      : '${widget.playbackSpeed}x',
-                                  style: const TextStyle(
-                                      color: Colors.white, fontSize: 13),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      // Centre: transport
-                      Expanded(
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            _ctrlBtn(Icons.replay_10,
-                                () => widget.onSeek(
-                                    pos - const Duration(seconds: 10)),
-                                40),
-                            const SizedBox(width: 48),
-                            _ctrlBtn(
-                                val.isPlaying
-                                    ? Icons.pause
-                                    : Icons.play_arrow,
-                                () {
-                                  widget.onTogglePlayPause();
-                                  _scheduleHide();
-                                },
-                                56),
-                            const SizedBox(width: 48),
-                            _ctrlBtn(Icons.forward_10,
-                                () => widget.onSeek(
-                                    pos + const Duration(seconds: 10)),
-                                40),
-                          ],
-                        ),
-                      ),
-                      // Bottom: seek + exit
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                        child: Row(
-                          children: [
-                            Text(_fmt(pos),
-                                style: const TextStyle(
-                                    color: Colors.white, fontSize: 12)),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: SliderTheme(
-                                data: SliderTheme.of(context).copyWith(
-                                  trackHeight: 3,
-                                  thumbShape: const RoundSliderThumbShape(
-                                      enabledThumbRadius: 8),
-                                  activeTrackColor: Colors.red,
-                                  inactiveTrackColor: Colors.white24,
-                                  thumbColor: Colors.red,
-                                ),
-                                child: Slider(
-                                  value: _isDragging ? _dragValue : posMs,
-                                  min: 0,
-                                  max: durMs > 0 ? durMs : 1.0,
-                                  onChangeStart: (v) => setState(() {
-                                    _isDragging = true;
-                                    _dragValue = v;
-                                  }),
-                                  onChanged: (v) =>
-                                      setState(() => _dragValue = v),
-                                  onChangeEnd: (v) {
-                                    setState(() => _isDragging = false);
-                                    widget.onSeek(
-                                        Duration(milliseconds: v.toInt()));
-                                  },
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(_fmt(dur),
-                                style: const TextStyle(
-                                    color: Colors.white, fontSize: 12)),
-                            const SizedBox(width: 12),
-                            GestureDetector(
-                              onTap: widget.onExit,
-                              child: const Icon(
-                                  Icons.fullscreen_exit_rounded,
-                                  color: Colors.white,
-                                  size: 28),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+      body: Semantics(
+        label: 'Toggle video controls',
+        button: true,
+        child: GestureDetector(
+          onTap: _toggleControls,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Video — same controller, no reload
+              Center(
+                child: AspectRatio(
+                  aspectRatio: val.aspectRatio > 0 ? val.aspectRatio : 16 / 9,
+                  child: VideoPlayer(ctrl),
                 ),
               ),
-          ],
+              // Buffering
+              if (val.isBuffering)
+                const Center(
+                    child: CircularProgressIndicator(
+                        color: Colors.white, strokeWidth: 2)),
+              // Controls
+              if (_showControls)
+                Container(
+                  color: Colors.black38,
+                  child: SafeArea(
+                    child: Column(
+                      children: [
+                        // Top: back + speed
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 8),
+                          child: Row(
+                            children: [
+                              Semantics(
+                                label: 'Exit fullscreen',
+                                button: true,
+                                child: GestureDetector(
+                                  onTap: widget.onExit,
+                                  child: const Icon(Icons.arrow_back,
+                                      color: Colors.white, size: 26),
+                                ),
+                              ),
+                              const Spacer(),
+                              Semantics(
+                                label: 'Playback speed',
+                                button: true,
+                                child: GestureDetector(
+                                  onTap: () => _showSpeedSheet(context),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 10, vertical: 5),
+                                    decoration: BoxDecoration(
+                                        color: Colors.black45,
+                                        borderRadius: BorderRadius.circular(4)),
+                                    child: Text(
+                                      widget.playbackSpeed == 1.0
+                                          ? '1x'
+                                          : '${widget.playbackSpeed}x',
+                                      style: const TextStyle(
+                                          color: Colors.white, fontSize: 13),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        // Centre: transport
+                        Expanded(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              _ctrlBtn(
+                                  Icons.replay_10,
+                                  () => widget.onSeek(
+                                      pos - const Duration(seconds: 10)),
+                                  40,
+                                  'Rewind 10 seconds'),
+                              const SizedBox(width: 48),
+                              _ctrlBtn(
+                                  val.isPlaying
+                                      ? Icons.pause
+                                      : Icons.play_arrow, () {
+                                widget.onTogglePlayPause();
+                                _scheduleHide();
+                              }, 56, val.isPlaying ? 'Pause' : 'Play'),
+                              const SizedBox(width: 48),
+                              _ctrlBtn(
+                                  Icons.forward_10,
+                                  () => widget.onSeek(
+                                      pos + const Duration(seconds: 10)),
+                                  40,
+                                  'Forward 10 seconds'),
+                            ],
+                          ),
+                        ),
+                        // Bottom: seek + exit
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                          child: Row(
+                            children: [
+                              Text(_fmt(pos),
+                                  style: const TextStyle(
+                                      color: Colors.white, fontSize: 12)),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: SliderTheme(
+                                  data: SliderTheme.of(context).copyWith(
+                                    trackHeight: 3,
+                                    thumbShape: const RoundSliderThumbShape(
+                                        enabledThumbRadius: 8),
+                                    activeTrackColor: Colors.red,
+                                    inactiveTrackColor: Colors.white24,
+                                    thumbColor: Colors.red,
+                                  ),
+                                  child: Slider(
+                                    value: _isDragging ? _dragValue : posMs,
+                                    min: 0,
+                                    max: durMs > 0 ? durMs : 1.0,
+                                    onChangeStart: (v) => setState(() {
+                                      _isDragging = true;
+                                      _dragValue = v;
+                                    }),
+                                    onChanged: (v) =>
+                                        setState(() => _dragValue = v),
+                                    onChangeEnd: (v) {
+                                      setState(() => _isDragging = false);
+                                      widget.onSeek(
+                                          Duration(milliseconds: v.toInt()));
+                                    },
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(_fmt(dur),
+                                  style: const TextStyle(
+                                      color: Colors.white, fontSize: 12)),
+                              const SizedBox(width: 12),
+                              Semantics(
+                                label: 'Exit fullscreen',
+                                button: true,
+                                child: GestureDetector(
+                                  onTap: widget.onExit,
+                                  child: const Icon(
+                                      Icons.fullscreen_exit_rounded,
+                                      color: Colors.white,
+                                      size: 28),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _ctrlBtn(IconData icon, VoidCallback onTap, double size) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: const BoxDecoration(
-            color: Colors.black45, shape: BoxShape.circle),
-        child: Icon(icon, color: Colors.white, size: size),
+  Widget _ctrlBtn(
+      IconData icon, VoidCallback onTap, double size, String label) {
+    return Semantics(
+      label: label,
+      button: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: const BoxDecoration(
+              color: Colors.black45, shape: BoxShape.circle),
+          child: Icon(icon, color: Colors.white, size: size),
+        ),
       ),
     );
   }
@@ -929,8 +978,7 @@ class _FullscreenPlayerPageState extends State<_FullscreenPlayerPage> {
                                 ? Colors.amber
                                 : Colors.white)),
                     trailing: widget.playbackSpeed == s
-                        ? const Icon(Icons.check,
-                            color: Colors.amber, size: 20)
+                        ? const Icon(Icons.check, color: Colors.amber, size: 20)
                         : null,
                     onTap: () {
                       widget.onSpeedChanged(s);

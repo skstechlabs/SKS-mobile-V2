@@ -1,12 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/widgets/login_gate.dart';
+import '../auth/auth_state.dart';
+
+// Theme-responsive helpers (UI Modernization & Production Readiness,
+// Requirement 14.7) — see `meditation_sessions_page.dart`'s identical
+// helpers (mirroring `home_page.dart`/`all_songs_page.dart`) for the
+// no-op-in-light-mode rationale.
+Color _appTextPrimary(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? AppTheme.textPrimaryDark
+        : AppTheme.textPrimary;
+
+Color _appTextSecondary(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? AppTheme.textSecondaryDark
+        : AppTheme.textSecondary;
+
+Color _surface(BuildContext context) =>
+    DesignTokens.of(context).colors.surface;
 
 /// Meditation Journey page — replaces the old history page.
 /// Shows 3 tabs: Journey (stats + history), Leaderboard, Achievements.
@@ -23,38 +41,52 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
   late TabController _tabs;
 
   // ── State ─────────────────────────────────────────────────────────────────
-  bool _loadingStats    = true;
+  bool _loadingStats = true;
   bool _loadingSessions = true;
-  bool _loadingLB       = true;
+  bool _loadingLB = true;
 
   Map<String, dynamic>? _stats;
-  List<Map<String, dynamic>> _sessions   = [];
+  List<Map<String, dynamic>> _sessions = [];
   List<Map<String, dynamic>> _leaderboard = [];
   String _lbType = 'total_duration';
 
-  bool get _isLoggedIn {
-    try { return FirebaseAuth.instance.currentUser != null; } catch (_) { return false; }
-  }
+  // Direct feature-request fix: this previously checked
+  // `FirebaseAuth.instance.currentUser != null`, which is only ever
+  // non-null for a Google-signed-in session — a user who logged in via
+  // phone/OTP (the app's other, equally valid login path; see
+  // `login_screen.dart`'s `_completePhoneLogin`) has no Firebase Auth
+  // session at all, so this screen incorrectly showed the "please log in"
+  // gate even though they were genuinely logged in. `AuthState()` is the
+  // app's single source of truth for login state (already used correctly
+  // by `ProfileScreen`, `AuthGuard`, and `meditation_timer_page.dart`) and
+  // is backed by a persistent cache that survives app restarts
+  // independent of Firebase, so this now matches every other screen.
+  bool get _isLoggedIn => AuthState().isAuthenticated;
 
   // ── Computed helpers ──────────────────────────────────────────────────────
-  int get _currentStreak  => _parseI(_stats?['current_streak'] ?? _stats?['streak']?['current']);
-  int get _longestStreak  => _parseI(_stats?['longest_streak'] ?? _stats?['streak']?['longest']);
-  int get _totalSessions  => _parseI(_stats?['lifetime']?['total_sessions'] ?? _stats?['summary']?['total_sessions']);
-  int get _totalSeconds   => _parseI(_stats?['lifetime']?['total_duration_seconds'] ?? _stats?['summary']?['total_duration_seconds']);
-  int get _totalDays      => _parseI(_stats?['lifetime']?['total_meditation_days']);
+  int get _currentStreak =>
+      _parseI(_stats?['current_streak'] ?? _stats?['streak']?['current']);
+  int get _longestStreak =>
+      _parseI(_stats?['longest_streak'] ?? _stats?['streak']?['longest']);
+  int get _totalSessions => _parseI(_stats?['lifetime']?['total_sessions'] ??
+      _stats?['summary']?['total_sessions']);
+  int get _totalSeconds =>
+      _parseI(_stats?['lifetime']?['total_duration_seconds'] ??
+          _stats?['summary']?['total_duration_seconds']);
+  int get _totalDays => _parseI(_stats?['lifetime']?['total_meditation_days']);
 
-  List<dynamic> get _daily   => (_stats?['daily']   as List?) ?? [];
-  List<dynamic> get _weekly  => (_stats?['weekly']  as List?) ?? [];
+  List<dynamic> get _daily => (_stats?['daily'] as List?) ?? [];
+  List<dynamic> get _weekly => (_stats?['weekly'] as List?) ?? [];
   List<dynamic> get _monthly => (_stats?['monthly'] as List?) ?? [];
-  List<dynamic> get _yearly  => (_stats?['yearly']  as List?) ?? [];
+  List<dynamic> get _yearly => (_stats?['yearly'] as List?) ?? [];
 
   String _motivationalMsg(BuildContext context) {
     if (_currentStreak >= 30) return context.tr('motivational_30');
     if (_currentStreak >= 21) return context.tr('motivational_21');
     if (_currentStreak >= 14) return context.tr('motivational_14');
-    if (_currentStreak >= 7)  return context.tr('motivational_7');
-    if (_currentStreak >= 3)  return context.tr('motivational_3');
-    if (_totalSessions > 0)   return context.tr('motivational_any');
+    if (_currentStreak >= 7) return context.tr('motivational_7');
+    if (_currentStreak >= 3) return context.tr('motivational_3');
+    if (_totalSessions > 0) return context.tr('motivational_any');
     return context.tr('motivational_begin');
   }
 
@@ -62,10 +94,18 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
   void initState() {
     super.initState();
     _tabs = TabController(length: 3, vsync: this);
-    _tabs.addListener(() { if (_tabs.indexIsChanging && _tabs.index == 1) _loadLeaderboard(); });
+    _tabs.addListener(() {
+      if (_tabs.indexIsChanging && _tabs.index == 1) _loadLeaderboard();
+    });
     LocalizationService().addListener(_onLocaleChanged);
-    if (_isLoggedIn) _loadAll();
-    else setState(() { _loadingStats = false; _loadingSessions = false; _loadingLB = false; });
+    if (_isLoggedIn)
+      _loadAll();
+    else
+      setState(() {
+        _loadingStats = false;
+        _loadingSessions = false;
+        _loadingLB = false;
+      });
   }
 
   @override
@@ -75,16 +115,28 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
     super.dispose();
   }
 
-  void _onLocaleChanged() { if (mounted) setState(() {}); }
+  void _onLocaleChanged() {
+    if (mounted) setState(() {});
+  }
 
-  Future<void> _loadAll() => Future.wait([_loadStats(), _loadSessions(), _loadLeaderboard()]);
+  Future<void> _loadAll() =>
+      Future.wait([_loadStats(), _loadSessions(), _loadLeaderboard()]);
 
   Future<void> _loadStats() async {
     setState(() => _loadingStats = true);
     try {
       final r = await _api.getMeditationStats();
-      if (mounted) setState(() { _stats = r['success'] == true ? r : null; _loadingStats = false; });
-    } catch (_) { if (mounted) setState(() { _loadingStats = false; }); }
+      if (mounted)
+        setState(() {
+          _stats = r['success'] == true ? r : null;
+          _loadingStats = false;
+        });
+    } catch (_) {
+      if (mounted)
+        setState(() {
+          _loadingStats = false;
+        });
+    }
   }
 
   Future<void> _loadSessions() async {
@@ -92,37 +144,45 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
     try {
       // Always load last 10 on the Journey tab — lightweight
       final r = await _api.getMeditationSessions(limit: 10, page: 1);
-      if (mounted) setState(() {
-        _sessions = r['success'] == true ? List<Map<String, dynamic>>.from(r['sessions'] ?? []) : [];
-        _loadingSessions = false;
-      });
-    } catch (_) { if (mounted) setState(() => _loadingSessions = false); }
+      if (mounted)
+        setState(() {
+          _sessions = r['success'] == true
+              ? List<Map<String, dynamic>>.from(r['sessions'] ?? [])
+              : [];
+          _loadingSessions = false;
+        });
+    } catch (_) {
+      if (mounted) setState(() => _loadingSessions = false);
+    }
   }
 
   Future<void> _loadLeaderboard() async {
     setState(() => _loadingLB = true);
     try {
-      final now   = DateTime.now();
+      final now = DateTime.now();
       final extra = _lbType == 'monthly'
           ? {'month': now.month, 'year': now.year}
           : _lbType == 'weekly'
               ? {'weekStart': _getMonday(now)}
               : <String, dynamic>{};
       final r = await _api.getMeditationLeaderboard(
-        type:      _lbType,
-        limit:     50,
-        year:      extra['year'] as int?,
-        month:     extra['month'] as int?,
+        type: _lbType,
+        limit: 50,
+        year: extra['year'] as int?,
+        month: extra['month'] as int?,
         weekStart: extra['weekStart'] as String?,
-        myRank:    true,
+        myRank: true,
       );
-      if (mounted) setState(() {
-        _leaderboard = r['success'] == true
-            ? List<Map<String, dynamic>>.from(r['leaderboard'] ?? [])
-            : [];
-        _loadingLB = false;
-      });
-    } catch (_) { if (mounted) setState(() => _loadingLB = false); }
+      if (mounted)
+        setState(() {
+          _leaderboard = r['success'] == true
+              ? List<Map<String, dynamic>>.from(r['leaderboard'] ?? [])
+              : [];
+          _loadingLB = false;
+        });
+    } catch (_) {
+      if (mounted) setState(() => _loadingLB = false);
+    }
   }
 
   String _getMonday(DateTime d) {
@@ -139,15 +199,18 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
   }
 
   String _fmtDur(int secs) {
-    final h = secs ~/ 3600; final m = (secs % 3600) ~/ 60;
+    final h = secs ~/ 3600;
+    final m = (secs % 3600) ~/ 60;
     return h > 0 ? '${h}h ${m}m' : '${m}m';
   }
 
   String _fmtDurSecs(int secs) {
-    final h = secs ~/ 3600; final m = (secs % 3600) ~/ 60; final s = secs % 60;
+    final h = secs ~/ 3600;
+    final m = (secs % 3600) ~/ 60;
+    final s = secs % 60;
     return h > 0
-        ? '${h.toString().padLeft(2,'0')}:${m.toString().padLeft(2,'0')}:${s.toString().padLeft(2,'0')}'
-        : '${m.toString().padLeft(2,'0')}:${s.toString().padLeft(2,'0')}';
+        ? '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}'
+        : '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
   }
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -158,21 +221,27 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
     if (!_isLoggedIn) return _buildLoginGate();
 
     return Scaffold(
-      backgroundColor: AppTheme.cream,
+      backgroundColor: DesignTokens.of(context).colors.background,
       appBar: AppBar(
-        backgroundColor: AppTheme.cream,
+        backgroundColor: DesignTokens.of(context).colors.background,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_rounded, color: AppTheme.textPrimary, size: 20),
+          icon: Icon(Icons.arrow_back_ios_rounded,
+              color: _appTextPrimary(context), size: 20),
+          tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
         title: Text(context.tr('meditation_journey'),
-            style: const TextStyle(color: AppTheme.primary, fontSize: 20, fontWeight: FontWeight.bold)),
+            style: const TextStyle(
+                color: AppTheme.primary,
+                fontSize: 20,
+                fontWeight: FontWeight.bold)),
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.self_improvement, color: AppTheme.primary, size: 22),
+            icon: const Icon(Icons.self_improvement,
+                color: AppTheme.primary, size: 22),
             onPressed: () => context.push('/meditation/timer'),
             tooltip: context.tr('meditate_now'),
           ),
@@ -180,12 +249,18 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
         bottom: TabBar(
           controller: _tabs,
           labelColor: AppTheme.primary,
-          unselectedLabelColor: AppTheme.textSecondary,
+          unselectedLabelColor: _appTextSecondary(context),
           indicatorColor: AppTheme.primary,
           tabs: [
-            Tab(icon: const Icon(Icons.timeline),      text: context.tr('journey_tab')),
-            Tab(icon: const Icon(Icons.workspace_premium), text: context.tr('leaderboard_tab')),
-            Tab(icon: const Icon(Icons.emoji_events),  text: context.tr('stats_tab')),
+            Tab(
+                icon: const Icon(Icons.timeline),
+                text: context.tr('journey_tab')),
+            Tab(
+                icon: const Icon(Icons.workspace_premium),
+                text: context.tr('leaderboard_tab')),
+            Tab(
+                icon: const Icon(Icons.emoji_events),
+                text: context.tr('stats_tab')),
           ],
         ),
       ),
@@ -240,20 +315,33 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [AppTheme.saffron, AppTheme.saffron.withValues(alpha: 0.75)],
-          begin: Alignment.topLeft, end: Alignment.bottomRight,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(18),
-        boxShadow: [BoxShadow(color: AppTheme.saffron.withValues(alpha: 0.3), blurRadius: 16, offset: const Offset(0,8))],
+        boxShadow: [
+          BoxShadow(
+              color: AppTheme.saffron.withValues(alpha: 0.3),
+              blurRadius: 16,
+              offset: const Offset(0, 8))
+        ],
       ),
       child: Row(children: [
         Container(
           padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(12)),
           child: const Icon(Icons.emoji_events, color: Colors.white, size: 28),
         ),
         const SizedBox(width: 14),
-        Expanded(child: Text(_motivationalMsg(context),
-            style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600, height: 1.4))),
+        Expanded(
+            child: Text(_motivationalMsg(context),
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    height: 1.4))),
       ]),
     );
   }
@@ -262,11 +350,17 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(children: [
-        Expanded(child: _streakCard(context.tr('current_streak'), _currentStreak, Icons.local_fire_department, Colors.orange)),
+        Expanded(
+            child: _streakCard(context.tr('current_streak'), _currentStreak,
+                Icons.local_fire_department, Colors.orange)),
         const SizedBox(width: 12),
-        Expanded(child: _streakCard(context.tr('longest_streak'), _longestStreak, Icons.emoji_events, Colors.amber)),
+        Expanded(
+            child: _streakCard(context.tr('longest_streak'), _longestStreak,
+                Icons.emoji_events, Colors.amber)),
         const SizedBox(width: 12),
-        Expanded(child: _streakCard(context.tr('days_meditated'), _totalDays, Icons.calendar_today, Colors.green)),
+        Expanded(
+            child: _streakCard(context.tr('days_meditated'), _totalDays,
+                Icons.calendar_today, Colors.green)),
       ]),
     );
   }
@@ -275,16 +369,20 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _surface(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Column(children: [
         Icon(icon, color: color, size: 24),
         const SizedBox(height: 8),
-        Text('$value', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: color)),
+        Text('$value',
+            style: TextStyle(
+                fontSize: 26, fontWeight: FontWeight.bold, color: color)),
         const SizedBox(height: 2),
-        Text(label, style: TextStyle(fontSize: 10, color: AppTheme.textSecondary), textAlign: TextAlign.center),
+        Text(label,
+            style: TextStyle(fontSize: 10, color: _appTextSecondary(context)),
+            textAlign: TextAlign.center),
       ]),
     );
   }
@@ -294,9 +392,13 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(children: [
         Row(children: [
-          Expanded(child: _statCard(context.tr('total_time'),  _fmtDur(_totalSeconds),   Icons.timer_outlined,      AppTheme.saffron)),
+          Expanded(
+              child: _statCard(context.tr('total_time'), _fmtDur(_totalSeconds),
+                  Icons.timer_outlined, AppTheme.saffron)),
           const SizedBox(width: 12),
-          Expanded(child: _statCard(context.tr('sessions'),    '$_totalSessions',         Icons.self_improvement,    Colors.purple)),
+          Expanded(
+              child: _statCard(context.tr('sessions'), '$_totalSessions',
+                  Icons.self_improvement, Colors.purple)),
         ]),
       ]),
     );
@@ -306,20 +408,26 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _surface(context),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.softGray),
+        border: Border.all(color: DesignTokens.of(context).colors.divider),
       ),
       child: Row(children: [
         Container(
           padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(10)),
           child: Icon(icon, color: color, size: 20),
         ),
         const SizedBox(width: 12),
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: color)),
-          Text(title, style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+          Text(value,
+              style: TextStyle(
+                  fontSize: 20, fontWeight: FontWeight.bold, color: color)),
+          Text(title,
+              style:
+                  TextStyle(fontSize: 11, color: _appTextSecondary(context))),
         ]),
       ]),
     );
@@ -328,9 +436,14 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
   // ── Weekly bar chart (last 7 days from daily summary) ─────────────────────
   Widget _buildWeeklyChart() {
     final now = DateTime.now();
-    final days = List.generate(7, (i) => DateTime(now.year, now.month, now.day).subtract(Duration(days: 6 - i)));
+    final days = List.generate(
+        7,
+        (i) => DateTime(now.year, now.month, now.day)
+            .subtract(Duration(days: 6 - i)));
 
-    final Map<String, double> dm = { for (var d in days) DateFormat('yyyy-MM-dd').format(d): 0.0 };
+    final Map<String, double> dm = {
+      for (var d in days) DateFormat('yyyy-MM-dd').format(d): 0.0
+    };
 
     for (final row in _daily) {
       final key = (row['meditation_date'] as String?)?.split('T').first ?? '';
@@ -345,12 +458,17 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
         if (st == null) continue;
         try {
           final key = st.split('T').first;
-          if (dm.containsKey(key)) dm[key] = dm[key]! + (_parseI(s['duration_seconds']) / 60);
+          if (dm.containsKey(key))
+            dm[key] = dm[key]! + (_parseI(s['duration_seconds']) / 60);
         } catch (_) {}
       }
     }
 
-    final maxY = dm.values.isEmpty ? 10.0 : (dm.values.reduce((a,b)=>a>b?a:b)*1.25).ceilToDouble().clamp(10.0, double.infinity);
+    final maxY = dm.values.isEmpty
+        ? 10.0
+        : (dm.values.reduce((a, b) => a > b ? a : b) * 1.25)
+            .ceilToDouble()
+            .clamp(10.0, double.infinity);
 
     return _chartCard(
       title: context.tr('last_7_days'),
@@ -360,39 +478,71 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
           maxY: maxY,
           barTouchData: BarTouchData(
             touchTooltipData: BarTouchTooltipData(
-              getTooltipItem: (g, gi, rod, ri) =>
-                  BarTooltipItem('${rod.toY.toInt()}m', const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              getTooltipItem: (g, gi, rod, ri) => BarTooltipItem(
+                  '${rod.toY.toInt()}m',
+                  const TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.bold)),
             ),
           ),
           titlesData: FlTitlesData(
-            bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, getTitlesWidget: (v, _) {
-              final i = v.toInt();
-              return i >= 0 && i < days.length
-                  ? Padding(padding: const EdgeInsets.only(top: 4),
-                      child: Text(DateFormat('E').format(days[i]), style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)))
-                  : const SizedBox();
-            })),
-            leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 36,
-                getTitlesWidget: (v, _) => Text('${v.toInt()}m', style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary)))),
-            topTitles:   const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            bottomTitles: AxisTitles(
+                sideTitles: SideTitles(
+                    showTitles: true,
+                    getTitlesWidget: (v, _) {
+                      final i = v.toInt();
+                      return i >= 0 && i < days.length
+                          ? Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(DateFormat('E').format(days[i]),
+                                  style: TextStyle(
+                                      fontSize: 11,
+                                      color: _appTextSecondary(context))))
+                          : const SizedBox();
+                    })),
+            leftTitles: AxisTitles(
+                sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 36,
+                    getTitlesWidget: (v, _) => Text('${v.toInt()}m',
+                        style: TextStyle(
+                            fontSize: 10, color: _appTextSecondary(context))))),
+            topTitles:
+                const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            rightTitles:
+                const AxisTitles(sideTitles: SideTitles(showTitles: false)),
           ),
-          gridData: FlGridData(show: true, drawVerticalLine: false,
-              getDrawingHorizontalLine: (_) => FlLine(color: AppTheme.softGray, strokeWidth: 1)),
+          gridData: FlGridData(
+              show: true,
+              drawVerticalLine: false,
+              getDrawingHorizontalLine: (_) => FlLine(
+                  color: DesignTokens.of(context).colors.divider,
+                  strokeWidth: 1)),
           borderData: FlBorderData(show: false),
           barGroups: List.generate(days.length, (i) {
-            final key    = DateFormat('yyyy-MM-dd').format(days[i]);
-            final mins   = dm[key] ?? 0;
+            final key = DateFormat('yyyy-MM-dd').format(days[i]);
+            final mins = dm[key] ?? 0;
             final isToday = DateFormat('yyyy-MM-dd').format(now) == key;
-            return BarChartGroupData(x: i, barRods: [BarChartRodData(
-              toY: mins,
-              gradient: LinearGradient(
-                colors: isToday ? [AppTheme.saffron, AppTheme.saffron.withValues(alpha: 0.7)]
-                    : [Colors.deepPurple, Colors.deepPurple.withValues(alpha: 0.6)],
-                begin: Alignment.bottomCenter, end: Alignment.topCenter,
-              ),
-              width: 22, borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
-            )]);
+            return BarChartGroupData(x: i, barRods: [
+              BarChartRodData(
+                toY: mins,
+                gradient: LinearGradient(
+                  colors: isToday
+                      ? [
+                          AppTheme.saffron,
+                          AppTheme.saffron.withValues(alpha: 0.7)
+                        ]
+                      : [
+                          Colors.deepPurple,
+                          Colors.deepPurple.withValues(alpha: 0.6)
+                        ],
+                  begin: Alignment.bottomCenter,
+                  end: Alignment.topCenter,
+                ),
+                width: 22,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(6)),
+              )
+            ]);
           }),
         )),
       ),
@@ -403,7 +553,8 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
   Widget _buildMonthlyChart() {
     if (_monthly.isEmpty) return const SizedBox();
     final last6 = _monthly.take(6).toList().reversed.toList();
-    final maxY  = last6.map((r) => _parseI(r['total_duration_seconds']) / 3600.0)
+    final maxY = last6
+        .map((r) => _parseI(r['total_duration_seconds']) / 3600.0)
         .fold(0.0, (a, b) => a > b ? a : b);
 
     return _chartCard(
@@ -413,27 +564,65 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
         child: BarChart(BarChartData(
           maxY: (maxY * 1.2).ceilToDouble().clamp(1.0, double.infinity),
           titlesData: FlTitlesData(
-            bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, getTitlesWidget: (v, _) {
-              final i = v.toInt();
-              if (i < 0 || i >= last6.length) return const SizedBox();
-              final monthNames = ['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-              final m = _parseI(last6[i]['month']);
-              return Padding(padding: const EdgeInsets.only(top: 4),
-                  child: Text(monthNames[m], style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary)));
-            })),
-            leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 32,
-                getTitlesWidget: (v, _) => Text('${v.toInt()}h', style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary)))),
-            topTitles:   const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            bottomTitles: AxisTitles(
+                sideTitles: SideTitles(
+                    showTitles: true,
+                    getTitlesWidget: (v, _) {
+                      final i = v.toInt();
+                      if (i < 0 || i >= last6.length) return const SizedBox();
+                      final monthNames = [
+                        '',
+                        'Jan',
+                        'Feb',
+                        'Mar',
+                        'Apr',
+                        'May',
+                        'Jun',
+                        'Jul',
+                        'Aug',
+                        'Sep',
+                        'Oct',
+                        'Nov',
+                        'Dec'
+                      ];
+                      final m = _parseI(last6[i]['month']);
+                      return Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(monthNames[m],
+                              style: TextStyle(
+                                  fontSize: 10,
+                                  color: _appTextSecondary(context))));
+                    })),
+            leftTitles: AxisTitles(
+                sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 32,
+                    getTitlesWidget: (v, _) => Text('${v.toInt()}h',
+                        style: TextStyle(
+                            fontSize: 10, color: _appTextSecondary(context))))),
+            topTitles:
+                const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            rightTitles:
+                const AxisTitles(sideTitles: SideTitles(showTitles: false)),
           ),
-          gridData: FlGridData(show: true, drawVerticalLine: false,
-              getDrawingHorizontalLine: (_) => FlLine(color: AppTheme.softGray, strokeWidth: 1)),
+          gridData: FlGridData(
+              show: true,
+              drawVerticalLine: false,
+              getDrawingHorizontalLine: (_) => FlLine(
+                  color: DesignTokens.of(context).colors.divider,
+                  strokeWidth: 1)),
           borderData: FlBorderData(show: false),
-          barGroups: List.generate(last6.length, (i) => BarChartGroupData(x: i, barRods: [BarChartRodData(
-            toY: _parseI(last6[i]['total_duration_seconds']) / 3600.0,
-            color: AppTheme.primary.withValues(alpha: 0.8),
-            width: 28, borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
-          )])),
+          barGroups: List.generate(
+              last6.length,
+              (i) => BarChartGroupData(x: i, barRods: [
+                    BarChartRodData(
+                      toY: _parseI(last6[i]['total_duration_seconds']) / 3600.0,
+                      color: AppTheme.primary.withValues(alpha: 0.8),
+                      width: 28,
+                      borderRadius:
+                          const BorderRadius.vertical(top: Radius.circular(6)),
+                    )
+                  ])),
         )),
       ),
     );
@@ -444,12 +633,16 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _surface(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.softGray),
+        border: Border.all(color: DesignTokens.of(context).colors.divider),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
+        Text(title,
+            style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                color: _appTextPrimary(context))),
         const SizedBox(height: 12),
         child,
       ]),
@@ -464,36 +657,53 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
         child: Row(
           children: [
             Text(context.tr('recent_sessions'),
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                style:
+                    const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
             const Spacer(),
-            GestureDetector(
-              onTap: () => context.push('/meditation/sessions'),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                decoration: BoxDecoration(
-                  color: AppTheme.primary.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(10),
+            Semantics(
+              label: context.tr('view_all'),
+              button: true,
+              child: GestureDetector(
+                onTap: () => context.push('/meditation/sessions'),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primary.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text(context.tr('view_all'),
+                        style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.primary)),
+                    const SizedBox(width: 2),
+                    const Icon(Icons.arrow_forward_ios_rounded,
+                        size: 11, color: AppTheme.primary),
+                  ]),
                 ),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(context.tr('view_all'),
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.primary)),
-                  const SizedBox(width: 2),
-                  const Icon(Icons.arrow_forward_ios_rounded, size: 11, color: AppTheme.primary),
-                ]),
               ),
             ),
           ],
         ),
       ),
       if (_loadingSessions)
-        const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator()))
+        const Center(
+            child: Padding(
+                padding: EdgeInsets.all(20),
+                child: CircularProgressIndicator()))
       else if (_sessions.isEmpty)
         Padding(
           padding: const EdgeInsets.all(32),
-          child: Center(child: Column(children: [
-            Icon(Icons.self_improvement, size: 56, color: AppTheme.textSecondary.withValues(alpha: 0.4)),
+          child: Center(
+              child: Column(children: [
+            Icon(Icons.self_improvement,
+                size: 56,
+                color: _appTextSecondary(context).withValues(alpha: 0.4)),
             const SizedBox(height: 12),
-            Text(context.tr('no_sessions_yet'), style: const TextStyle(color: AppTheme.textSecondary)),
+            Text(context.tr('no_sessions_yet'),
+                style: TextStyle(color: _appTextSecondary(context))),
           ])),
         )
       else
@@ -508,40 +718,58 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
   }
 
   Widget _sessionCard(Map<String, dynamic> s) {
-    final dur   = _parseI(s['duration_seconds']);
+    final dur = _parseI(s['duration_seconds']);
     final stRaw = s['started_at'] as String? ?? s['start_time'] as String?;
     final notes = s['notes'] as String? ?? s['remarks'] as String?;
     DateTime? dt;
-    try { dt = stRaw != null ? DateTime.parse(stRaw) : null; } catch (_) {}
+    try {
+      dt = stRaw != null ? DateTime.parse(stRaw) : null;
+    } catch (_) {}
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _surface(context),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.softGray),
+        border: Border.all(color: DesignTokens.of(context).colors.divider),
       ),
       child: Row(children: [
         Container(
-          width: 48, height: 48,
+          width: 48,
+          height: 48,
           decoration: BoxDecoration(
-            gradient: LinearGradient(colors: [AppTheme.saffron, AppTheme.saffron.withValues(alpha: 0.7)]),
+            gradient: LinearGradient(colors: [
+              AppTheme.saffron,
+              AppTheme.saffron.withValues(alpha: 0.7)
+            ]),
             borderRadius: BorderRadius.circular(12),
           ),
-          child: const Icon(Icons.self_improvement, color: Colors.white, size: 26),
+          child:
+              const Icon(Icons.self_improvement, color: Colors.white, size: 26),
         ),
         const SizedBox(width: 12),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(_fmtDurSecs(dur),
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
+              style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                  color: _appTextPrimary(context))),
           const SizedBox(height: 2),
-          Text(dt != null ? DateFormat('MMM dd, yyyy • hh:mm a').format(dt) : '—',
-              style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+          Text(
+              dt != null
+                  ? DateFormat('MMM dd, yyyy • hh:mm a').format(dt)
+                  : '—',
+              style:
+                  TextStyle(fontSize: 12, color: _appTextSecondary(context))),
           if (notes != null && notes.isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text(notes, style: const TextStyle(fontSize: 12, color: Colors.blueGrey),
-                maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(notes,
+                style: const TextStyle(fontSize: 12, color: Colors.blueGrey),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis),
           ],
         ])),
         const Icon(Icons.check_circle, color: Colors.green, size: 20),
@@ -555,77 +783,116 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
       // ── Type selector ─────────────────────────────────────────────────────
       Container(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-        color: Colors.white,
+        color: _surface(context),
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(children: [
-            _lbChip(context.tr('leaderboard_all_time'),   'total_duration'),
-            _lbChip(context.tr('leaderboard_sessions'),   'total_sessions'),
-            _lbChip(context.tr('leaderboard_most_days'),  'total_days'),
-            _lbChip(context.tr('leaderboard_this_week'),  'weekly'),
+            _lbChip(context.tr('leaderboard_all_time'), 'total_duration'),
+            _lbChip(context.tr('leaderboard_sessions'), 'total_sessions'),
+            _lbChip(context.tr('leaderboard_most_days'), 'total_days'),
+            _lbChip(context.tr('leaderboard_this_week'), 'weekly'),
             _lbChip(context.tr('leaderboard_this_month'), 'monthly'),
           ]),
         ),
       ),
       // ── List ──────────────────────────────────────────────────────────────
-      Expanded(child: _loadingLB
-          ? const Center(child: CircularProgressIndicator())
-          : _leaderboard.isEmpty
-              ? _emptyState(context.tr('no_leaderboard_data'))
-              : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
-                  itemCount: _leaderboard.length,
-                  itemBuilder: (_, i) => _lbCard(_leaderboard[i], i),
-                )),
+      Expanded(
+          child: _loadingLB
+              ? const Center(child: CircularProgressIndicator())
+              : _leaderboard.isEmpty
+                  ? _emptyState(context.tr('no_leaderboard_data'))
+                  : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
+                      itemCount: _leaderboard.length,
+                      itemBuilder: (_, i) => _lbCard(_leaderboard[i], i),
+                    )),
     ]);
   }
 
   Widget _lbChip(String label, String type) {
     final sel = _lbType == type;
-    return GestureDetector(
-      onTap: () { setState(() => _lbType = type); _loadLeaderboard(); },
-      child: Container(
-        margin: const EdgeInsets.only(right: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color:        sel ? AppTheme.primary : AppTheme.tagBg,
-          borderRadius: BorderRadius.circular(20),
-          border:       Border.all(color: sel ? AppTheme.primary : AppTheme.softGray),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Semantics(
+      label: label,
+      button: true,
+      selected: sel,
+      child: GestureDetector(
+        onTap: () {
+          setState(() => _lbType = type);
+          _loadLeaderboard();
+        },
+        child: Container(
+          margin: const EdgeInsets.only(right: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            // Unselected previously fell back to the light-only
+            // `AppTheme.tagBg` saffron tint; dark mode falls back to the
+            // surface color instead (mirroring `home_page.dart`'s
+            // `AppTheme.tagBg` dark fallback pattern).
+            color: sel
+                ? AppTheme.primary
+                : (isDark ? _surface(context) : AppTheme.tagBg),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+                color: sel
+                    ? AppTheme.primary
+                    : DesignTokens.of(context).colors.divider),
+          ),
+          child: Text(label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: sel ? Colors.white : _appTextSecondary(context),
+              )),
         ),
-        child: Text(label, style: TextStyle(
-          fontSize: 13, fontWeight: FontWeight.w600,
-          color: sel ? Colors.white : AppTheme.textSecondary,
-        )),
       ),
     );
   }
 
   Widget _lbCard(Map<String, dynamic> entry, int index) {
-    final rank     = _parseI(entry['rank'] ?? (index + 1));
-    final name     = entry['user_name'] as String? ?? context.tr('anonymous');
-    final secs     = _parseI(entry['total_duration_seconds']);
+    final rank = _parseI(entry['rank'] ?? (index + 1));
+    final name = entry['user_name'] as String? ?? context.tr('anonymous');
+    final secs = _parseI(entry['total_duration_seconds']);
     final sessions = _parseI(entry['total_sessions']);
-    final days     = _parseI(entry['total_meditation_days']);
+    final days = _parseI(entry['total_meditation_days']);
 
-    Color rankColor = AppTheme.textSecondary;
+    Color rankColor = _appTextSecondary(context);
     IconData? rankIcon;
-    if (rank == 1) { rankColor = const Color(0xFFFFD700); rankIcon = Icons.emoji_events; }
-    else if (rank == 2) { rankColor = const Color(0xFFC0C0C0); rankIcon = Icons.emoji_events; }
-    else if (rank == 3) { rankColor = const Color(0xFFCD7F32); rankIcon = Icons.emoji_events; }
+    if (rank == 1) {
+      rankColor = const Color(0xFFFFD700);
+      rankIcon = Icons.emoji_events;
+    } else if (rank == 2) {
+      rankColor = const Color(0xFFC0C0C0);
+      rankIcon = Icons.emoji_events;
+    } else if (rank == 3) {
+      rankColor = const Color(0xFFCD7F32);
+      rankIcon = Icons.emoji_events;
+    }
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color:        rank <= 3 ? rankColor.withValues(alpha: 0.06) : Colors.white,
+        color: rank <= 3
+            ? rankColor.withValues(alpha: 0.06)
+            : _surface(context),
         borderRadius: BorderRadius.circular(14),
-        border:       Border.all(color: rank <= 3 ? rankColor.withValues(alpha: 0.4) : AppTheme.softGray),
+        border: Border.all(
+            color: rank <= 3
+                ? rankColor.withValues(alpha: 0.4)
+                : DesignTokens.of(context).colors.divider),
       ),
       child: Row(children: [
         // Rank badge
-        SizedBox(width: 36, child: rankIcon != null
-            ? Icon(rankIcon, color: rankColor, size: 28)
-            : Text('#$rank', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: rankColor))),
+        SizedBox(
+            width: 36,
+            child: rankIcon != null
+                ? Icon(rankIcon, color: rankColor, size: 28)
+                : Text('#$rank',
+                    style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: rankColor))),
         const SizedBox(width: 8),
         // Avatar — initials only, no profile picture for privacy
         CircleAvatar(
@@ -633,15 +900,26 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
           backgroundColor: AppTheme.primary.withValues(alpha: 0.1),
           child: Text(
             name.isNotEmpty ? name[0].toUpperCase() : '?',
-            style: const TextStyle(color: AppTheme.primary, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+                color: AppTheme.primary, fontWeight: FontWeight.bold),
           ),
         ),
         const SizedBox(width: 12),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
-              maxLines: 1, overflow: TextOverflow.ellipsis),
+        Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(name,
+              style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: _appTextPrimary(context)),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis),
           const SizedBox(height: 2),
-          Text('$sessions ${context.tr('sessions_label')} • $days ${context.tr('days_label')}', style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+          Text(
+              '$sessions ${context.tr('sessions_label')} • $days ${context.tr('days_label')}',
+              style: TextStyle(
+                  fontSize: 11, color: _appTextSecondary(context))),
         ])),
         // Duration badge
         Container(
@@ -651,7 +929,10 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
             borderRadius: BorderRadius.circular(10),
           ),
           child: Text(_fmtDur(secs),
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.primary)),
+              style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.primary)),
         ),
       ]),
     );
@@ -686,12 +967,16 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
   }
 
   Widget _sectionTitle(String t) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
-  );
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Text(t,
+            style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.bold,
+                color: _appTextPrimary(context))),
+      );
 
   Widget _lifetimeGrid() {
-    final lt = _stats?['lifetime'] as Map<String,dynamic>?;
+    final lt = _stats?['lifetime'] as Map<String, dynamic>?;
     return GridView.count(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -700,12 +985,24 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
       crossAxisSpacing: 10,
       mainAxisSpacing: 10,
       children: [
-        _miniStat(context.tr('total_time'),    _fmtDur(_totalSeconds),               Icons.timer_outlined,       AppTheme.saffron),
-        _miniStat(context.tr('sessions'),      '$_totalSessions',                     Icons.self_improvement,     Colors.purple),
-        _miniStat(context.tr('days_meditated'),'$_totalDays',                         Icons.calendar_today,       Colors.green),
-        _miniStat(context.tr('current_streak'),'$_currentStreak ${context.tr('days_label')}', Icons.local_fire_department, Colors.orange),
-        _miniStat(context.tr('best_streak'),   '$_longestStreak ${context.tr('days_label')}', Icons.emoji_events, Colors.amber),
-        _miniStat(context.tr('first_session'), _fmtDate(lt?['first_meditation_date']), Icons.flag,                Colors.blue),
+        _miniStat(context.tr('total_time'), _fmtDur(_totalSeconds),
+            Icons.timer_outlined, AppTheme.saffron),
+        _miniStat(context.tr('sessions'), '$_totalSessions',
+            Icons.self_improvement, Colors.purple),
+        _miniStat(context.tr('days_meditated'), '$_totalDays',
+            Icons.calendar_today, Colors.green),
+        _miniStat(
+            context.tr('current_streak'),
+            '$_currentStreak ${context.tr('days_label')}',
+            Icons.local_fire_department,
+            Colors.orange),
+        _miniStat(
+            context.tr('best_streak'),
+            '$_longestStreak ${context.tr('days_label')}',
+            Icons.emoji_events,
+            Colors.amber),
+        _miniStat(context.tr('first_session'),
+            _fmtDate(lt?['first_meditation_date']), Icons.flag, Colors.blue),
       ],
     );
   }
@@ -714,17 +1011,24 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _surface(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.softGray),
+        border: Border.all(color: DesignTokens.of(context).colors.divider),
       ),
       child: Row(children: [
         Icon(icon, color: color, size: 20),
         const SizedBox(width: 8),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(value, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: color),
-              maxLines: 1, overflow: TextOverflow.ellipsis),
-          Text(label, style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary)),
+        Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(value,
+              style: TextStyle(
+                  fontSize: 14, fontWeight: FontWeight.bold, color: color),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis),
+          Text(label,
+              style:
+                  TextStyle(fontSize: 10, color: _appTextSecondary(context))),
         ])),
       ]),
     );
@@ -737,13 +1041,26 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.softGray)),
+      decoration: BoxDecoration(
+          color: _surface(context),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: DesignTokens.of(context).colors.divider)),
       child: Row(children: [
-        Text('$year', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.primary)),
+        Text('$year',
+            style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.primary)),
         const SizedBox(width: 16),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(_fmtDur(secs), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-          Text('$sess ${context.tr('sessions_label')}', style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+        Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(_fmtDur(secs),
+              style:
+                  const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+          Text('$sess ${context.tr('sessions_label')}',
+              style: TextStyle(
+                  fontSize: 12, color: _appTextSecondary(context))),
         ])),
       ]),
     );
@@ -751,24 +1068,67 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
 
   Widget _monthCard(Map<String, dynamic> m) {
     final bool isTe = LocalizationService().currentLocale.languageCode == 'te';
-    final monthNamesEn = ['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    final monthNamesTe = ['','జన','ఫిబ్ర','మార్చి','ఏప్రి','మే','జూన్','జూలై','ఆగ','సెప్ట','అక్టో','నవం','డిసెం'];
+    final monthNamesEn = [
+      '',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
+    ];
+    final monthNamesTe = [
+      '',
+      'జన',
+      'ఫిబ్ర',
+      'మార్చి',
+      'ఏప్రి',
+      'మే',
+      'జూన్',
+      'జూలై',
+      'ఆగ',
+      'సెప్ట',
+      'అక్టో',
+      'నవం',
+      'డిసెం'
+    ];
     final monthNames = isTe ? monthNamesTe : monthNamesEn;
-    final mon  = _parseI(m['month']);
+    final mon = _parseI(m['month']);
     final year = _parseI(m['year']);
     final secs = _parseI(m['total_duration_seconds']);
     final sess = _parseI(m['total_sessions']);
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.softGray)),
+      decoration: BoxDecoration(
+          color: _surface(context),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: DesignTokens.of(context).colors.divider)),
       child: Row(children: [
-        SizedBox(width: 52, child: Text('${monthNames[mon]}\n$year',
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.primary), textAlign: TextAlign.center)),
+        SizedBox(
+            width: 52,
+            child: Text('${monthNames[mon]}\n$year',
+                style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.primary),
+                textAlign: TextAlign.center)),
         const SizedBox(width: 12),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(_fmtDur(secs), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-          Text('$sess ${context.tr('sessions_label')}', style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+        Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(_fmtDur(secs),
+              style:
+                  const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+          Text('$sess ${context.tr('sessions_label')}',
+              style: TextStyle(
+                  fontSize: 11, color: _appTextSecondary(context))),
         ])),
       ]),
     );
@@ -776,22 +1136,31 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
 
   String _fmtDate(dynamic v) {
     if (v == null) return '—';
-    try { return DateFormat('MMM dd, yyyy').format(DateTime.parse(v.toString())); } catch (_) { return '—'; }
+    try {
+      return DateFormat('MMM dd, yyyy').format(DateTime.parse(v.toString()));
+    } catch (_) {
+      return '—';
+    }
   }
 
-  Widget _emptyState(String msg) => Center(child: Padding(
-    padding: const EdgeInsets.all(40),
-    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-      Icon(Icons.self_improvement, size: 64, color: AppTheme.textSecondary.withValues(alpha: 0.35)),
-      const SizedBox(height: 16),
-      Text(msg, style: const TextStyle(color: AppTheme.textSecondary), textAlign: TextAlign.center),
-    ]),
-  ));
+  Widget _emptyState(String msg) => Center(
+          child: Padding(
+        padding: const EdgeInsets.all(40),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(Icons.self_improvement,
+              size: 64,
+              color: _appTextSecondary(context).withValues(alpha: 0.35)),
+          const SizedBox(height: 16),
+          Text(msg,
+              style: TextStyle(color: _appTextSecondary(context)),
+              textAlign: TextAlign.center),
+        ]),
+      ));
 
   // ── Login gate ────────────────────────────────────────────────────────────
   Widget _buildLoginGate() => LoginGate(
-    title: context.tr('meditation_journey'),
-    featureHint: context.tr('journey_login_hint'),
-    showBackButton: true,
-  );
+        title: context.tr('meditation_journey'),
+        featureHint: context.tr('journey_login_hint'),
+        showBackButton: true,
+      );
 }

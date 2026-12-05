@@ -1,14 +1,40 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'dart:async';
 import 'package:uuid/uuid.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/content_screens_theme_helpers.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/localization_service.dart';
 import 'widgets/cloudflare_video_player.dart';
 import 'widgets/native_hls_player.dart';
 import 'widgets/secure_screen_wrapper.dart';
+
+// Checkpoint 32 (Requirement 14.7) — partial intentional fixed-palette
+// exception.
+//
+// This screen has two distinct regions:
+//   - The video-player chrome (the `Scaffold`'s `Colors.black` background,
+//     its `AppBar`, the loading/error states drawn over it, and the
+//     celebration/"locked"-style dialogs built on `AppTheme.saffron`/
+//     `AppTheme.gold`/`AppTheme.beige` tinted accent boxes in
+//     `_showCompletionDialog`) is a fixed-dark treatment, the same
+//     "always-dark to guarantee contrast against arbitrary video content"
+//     convention documented as an intentional exception for
+//     `now_playing_screen.dart`. These stay unchanged.
+//   - The portrait-mode "Video Info" panel below the video
+//     (`_buildBody`'s trailing `Container`) is an ordinary content panel,
+//     not part of the video surface itself — its background and the text
+//     that sits directly on it (the day title, the duration row) are
+//     migrated to `content_screens_theme_helpers.dart`'s
+//     `contentSurface`/`contentTextPrimary`/`contentTextSecondary` so they
+//     respond to the light/dark `Design_Tokens` palette. The nested
+//     "Important Notes" card inside that panel keeps its fixed
+//     `AppTheme.beige`/`AppTheme.gold` accent-tint background and text
+//     unchanged, for the same reason the decorative accent boxes in
+//     `_showCompletionDialog` do: changing only the text color while
+//     leaving a fixed light tint background would break contrast.
 
 class DayVideoScreen extends StatefulWidget {
   final int dayId; // Keep for backward compatibility
@@ -30,10 +56,11 @@ class DayVideoScreen extends StatefulWidget {
   State<DayVideoScreen> createState() => _DayVideoScreenState();
 }
 
-class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObserver {
+class _DayVideoScreenState extends State<DayVideoScreen>
+    with WidgetsBindingObserver {
   final ApiService _apiService = ApiService();
   final String _sessionId = const Uuid().v4();
-  
+
   bool _isLoading = true;
   String? _error;
   Map<String, dynamic>? _videoConfig;
@@ -43,9 +70,10 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
   bool _hasStarted = false;
   bool _isCompleted = false;
   bool _isScreenRecording = false;
-  bool _hasLoggedScreenRecording = false; // Prevent duplicate security event logging
+  bool _hasLoggedScreenRecording =
+      false; // Prevent duplicate security event logging
   DateTime? _lastSecurityEventTime; // Debounce security events
-  
+
   // CRITICAL: Cache the video player widget to prevent rebuilds during rotation
   Widget? _cachedVideoPlayer;
 
@@ -62,10 +90,12 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
-    
+
     // Pause video when app goes to background (prevents screen recording)
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
-      debugPrint('⚠️ App went to background - potential screen recording attempt');
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      debugPrint(
+          '⚠️ App went to background - potential screen recording attempt');
       _logSecurityEvent('app_backgrounded');
     } else if (state == AppLifecycleState.resumed) {
       debugPrint('✅ App resumed');
@@ -88,7 +118,7 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
     // Note: Flutter doesn't have direct API to detect screen recording
     // This is a placeholder for platform-specific implementation
     // You would need to use platform channels to implement this
-    
+
     // For now, we log suspicious activity patterns
     // Only log once to prevent API spam
     if (_isScreenRecording && !_hasLoggedScreenRecording) {
@@ -101,14 +131,15 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
   Future<void> _logSecurityEvent(String eventType) async {
     // Debounce: Don't log same event type within 5 seconds
     final now = DateTime.now();
-    if (_lastSecurityEventTime != null && 
+    if (_lastSecurityEventTime != null &&
         now.difference(_lastSecurityEventTime!).inSeconds < 5) {
-      debugPrint('⏭️ Skipping duplicate security event: $eventType (debounced)');
+      debugPrint(
+          '⏭️ Skipping duplicate security event: $eventType (debounced)');
       return;
     }
-    
+
     _lastSecurityEventTime = now;
-    
+
     try {
       debugPrint('🔒 Logging security event: $eventType');
       await _apiService.post(
@@ -126,7 +157,7 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
 
   void _showSecurityWarning() {
     if (!mounted) return;
-    
+
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -152,13 +183,17 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
               style: const TextStyle(fontSize: 14),
             ),
             const SizedBox(height: 8),
-            Text(context.tr('immediate_account_suspension'), style: const TextStyle(fontSize: 14)),
-            Text(context.tr('legal_action_copyright'), style: const TextStyle(fontSize: 14)),
-            Text(context.tr('loss_of_access_courses'), style: const TextStyle(fontSize: 14)),
+            Text(context.tr('immediate_account_suspension'),
+                style: const TextStyle(fontSize: 14)),
+            Text(context.tr('legal_action_copyright'),
+                style: const TextStyle(fontSize: 14)),
+            Text(context.tr('loss_of_access_courses'),
+                style: const TextStyle(fontSize: 14)),
             const SizedBox(height: 12),
             Text(
               context.tr('incident_logged'),
-              style: const TextStyle(fontSize: 14, color: Colors.red, fontWeight: FontWeight.bold),
+              style: const TextStyle(
+                  fontSize: 14, color: Colors.red, fontWeight: FontWeight.bold),
             ),
           ],
         ),
@@ -177,12 +212,13 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
 
   Future<void> _loadVideoConfig() async {
     try {
-      debugPrint('🎥 Loading video config for class ${widget.classId}, day ${widget.dayNumber}');
-      
+      debugPrint(
+          '🎥 Loading video config for class ${widget.classId}, day ${widget.dayNumber}');
+
       // Get user's current language preference
       final currentLanguage = LocalizationService().currentLocale.languageCode;
       debugPrint('🌐 Using language: $currentLanguage');
-      
+
       final response = await _apiService.get(
         '/api/classes-v2/classes/${widget.classId}/days/${widget.dayNumber}/video-config',
         queryParameters: {'language': currentLanguage},
@@ -192,11 +228,11 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
 
       if (response['success'] == true) {
         final videoConfig = response['videoConfig'];
-        
+
         // Detect streaming type
         final streamingType = videoConfig['streamingType'] ?? 'cloudflare';
         debugPrint('🎬 Streaming type: $streamingType');
-        
+
         // Validate required fields based on streaming type
         if (streamingType == 'hls') {
           debugPrint('🔍 Validating HLS config...');
@@ -209,26 +245,32 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
             return;
           }
           debugPrint('✅ HLS URL found: ${videoConfig['hlsUrl']}');
-          debugPrint('📊 Video duration: ${videoConfig['videoDurationSeconds']}s');
+          debugPrint(
+              '📊 Video duration: ${videoConfig['videoDurationSeconds']}s');
           debugPrint('🔐 Allow skip: ${videoConfig['allowSkip']}');
-          debugPrint('⏮️ Last position: ${videoConfig['lastPositionSeconds']}s');
+          debugPrint(
+              '⏮️ Last position: ${videoConfig['lastPositionSeconds']}s');
         } else {
           // Cloudflare Stream validation
           debugPrint('🔍 Validating Cloudflare Stream config...');
-          if (videoConfig == null || 
-              videoConfig['cloudflareVideoId'] == null || 
+          if (videoConfig == null ||
+              videoConfig['cloudflareVideoId'] == null ||
               videoConfig['cloudflareAccountId'] == null) {
-            debugPrint('❌ Cloudflare validation failed - videoConfig: $videoConfig');
+            debugPrint(
+                '❌ Cloudflare validation failed - videoConfig: $videoConfig');
             setState(() {
-              _error = 'Video configuration is incomplete. Missing Cloudflare credentials.';
+              _error =
+                  'Video configuration is incomplete. Missing Cloudflare credentials.';
               _isLoading = false;
             });
             return;
           }
-          debugPrint('✅ Cloudflare Video ID: ${videoConfig['cloudflareVideoId']}');
-          debugPrint('✅ Cloudflare Account ID: ${videoConfig['cloudflareAccountId']}');
+          debugPrint(
+              '✅ Cloudflare Video ID: ${videoConfig['cloudflareVideoId']}');
+          debugPrint(
+              '✅ Cloudflare Account ID: ${videoConfig['cloudflareAccountId']}');
         }
-        
+
         setState(() {
           _videoConfig = videoConfig;
           _isLoading = false;
@@ -242,14 +284,15 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
       } else {
         final errorMsg = response['message'] ?? 'Failed to load video';
         final errorCode = response['error_code'];
-        
+
         debugPrint('❌ Failed to load video: $errorMsg (Code: $errorCode)');
         debugPrint('❌ Full response: $response');
-        
+
         // Handle specific error cases with user-friendly messages
         if (errorCode == 'VIDEO_NOT_CONFIGURED') {
           setState(() {
-            _error = 'Video content is not available yet. Please try again later or contact support.';
+            _error =
+                'Video content is not available yet. Please try again later or contact support.';
             _isLoading = false;
           });
         } else if (errorCode == 'DAY_NOT_FOUND') {
@@ -273,7 +316,8 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
       debugPrint('❌ Error loading video config: $e');
       debugPrint('❌ Stack trace: $stackTrace');
       setState(() {
-        _error = 'Error loading video. Please check your connection and try again.';
+        _error =
+            'Error loading video. Please check your connection and try again.';
         _isLoading = false;
       });
     }
@@ -281,7 +325,7 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
 
   Future<void> _markDayAsStarted() async {
     if (_hasStarted) return;
-    
+
     try {
       await _apiService.post(
         '/api/classes/days/${widget.dayId}/start',
@@ -293,38 +337,43 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
     }
   }
 
-  Future<void> _trackProgress(int positionSeconds, int durationSeconds, String eventType) async {
+  Future<void> _trackProgress(
+      int positionSeconds, int durationSeconds, String eventType) async {
     // Don't track if already completed
-    if (_isCompleted && eventType != 'complete' && !eventType.startsWith('milestone_')) {
+    if (_isCompleted &&
+        eventType != 'complete' &&
+        !eventType.startsWith('milestone_')) {
       debugPrint('⏭️ Skipping tracking - already completed');
       return;
     }
-    
+
     // ═══════════════════════════════════════════════════════════════
     // OPTIMIZED MILESTONE-BASED TRACKING
     // ═══════════════════════════════════════════════════════════════
     // Only make backend calls at critical milestones:
     // - 25% completion
-    // - 50% completion  
+    // - 50% completion
     // - 75% completion
     // - 90%+ completion (considered complete)
     // - Manual start/complete events
     //
     // This reduces from 1 call every 30s to only 4-5 calls total!
     // ═══════════════════════════════════════════════════════════════
-    
+
     final isMilestone = eventType.startsWith('milestone_');
     final isStartOrComplete = eventType == 'start' || eventType == 'complete';
-    
+
     // Only make backend calls for milestones or start/complete events
     if (!isMilestone && !isStartOrComplete) {
-      debugPrint('⏭️ Skipping non-milestone tracking: $eventType at ${positionSeconds}s');
+      debugPrint(
+          '⏭️ Skipping non-milestone tracking: $eventType at ${positionSeconds}s');
       return;
     }
 
     try {
-      debugPrint('📡 Tracking MILESTONE: $eventType at ${positionSeconds}s / ${durationSeconds}s (${(positionSeconds / durationSeconds * 100).toStringAsFixed(1)}%)');
-      
+      debugPrint(
+          '📡 Tracking MILESTONE: $eventType at ${positionSeconds}s / ${durationSeconds}s (${(positionSeconds / durationSeconds * 100).toStringAsFixed(1)}%)');
+
       final response = await _apiService.post(
         '/api/classes/days/${widget.dayId}/track',
         {
@@ -343,8 +392,9 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
         // Log milestones reached
         final milestonesReached = response['milestonesReached'] as List?;
         if (milestonesReached != null && milestonesReached.isNotEmpty) {
-          debugPrint('🎯 Backend confirmed milestones: ${milestonesReached.join('%, ')}%');
-          
+          debugPrint(
+              '🎯 Backend confirmed milestones: ${milestonesReached.join('%, ')}%');
+
           // Show toast for 50% milestone
           if (mounted && milestonesReached.contains(50)) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -353,7 +403,8 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
                   children: [
                     const Icon(Icons.star, color: Colors.white, size: 20),
                     const SizedBox(width: 12),
-                    Text('${context.tr('halfway_there')}! 50% ${context.tr('completed')}'),
+                    Text(
+                        '${context.tr('halfway_there')}! 50% ${context.tr('completed')}'),
                   ],
                 ),
                 backgroundColor: AppTheme.gold,
@@ -362,33 +413,35 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
             );
           }
         }
-        
+
         // Check for day completion
         if (response['dayCompleted'] == true && !_isCompleted) {
           setState(() => _isCompleted = true);
-          
+
           final classCompleted = response['classCompleted'] ?? false;
           final completedAt = response['completedAt'] as String?;
           final nextDayInfo = response['nextDay'] as Map<String, dynamic>?;
           final nextLevelInfo = response['nextLevel'] as Map<String, dynamic>?;
           final levelInfo = response['levelInfo'] as Map<String, dynamic>?;
-          
+
           debugPrint('🎉 Day completed! Class completed: $classCompleted');
-          
+
           // Show toast notification
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Row(
                   children: [
-                    const Icon(Icons.check_circle, color: Colors.white, size: 24),
+                    const Icon(Icons.check_circle,
+                        color: Colors.white, size: 24),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        classCompleted 
-                          ? '${context.tr('congratulations')}! ${context.tr('class_completed')}'
-                          : '${context.tr('congratulations')}! ${context.tr('day_completed')}',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        classCompleted
+                            ? '${context.tr('congratulations')}! ${context.tr('class_completed')}'
+                            : '${context.tr('congratulations')}! ${context.tr('day_completed')}',
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.bold),
                       ),
                     ),
                   ],
@@ -397,7 +450,7 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
                 duration: const Duration(seconds: 3),
               ),
             );
-            
+
             // Wait a moment before showing dialog so toast is visible
             Future.delayed(const Duration(milliseconds: 500), () {
               if (mounted) {
@@ -415,12 +468,13 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
       }
     } catch (e) {
       debugPrint('❌ Error tracking progress: $e');
-      
+
       // Show error toast only for important events
       if (mounted && (isStartOrComplete || eventType.contains('milestone'))) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${context.tr('error')}: ${context.tr('failed_to_save_progress')}'),
+            content: Text(
+                '${context.tr('error')}: ${context.tr('failed_to_save_progress')}'),
             backgroundColor: Colors.red,
             duration: const Duration(seconds: 2),
           ),
@@ -465,11 +519,9 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
             const Icon(Icons.check_circle, color: AppTheme.saffron, size: 32),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                classCompleted 
-                  ? context.tr('class_completed') 
-                  : context.tr('day_completed')
-              ),
+              child: Text(classCompleted
+                  ? context.tr('class_completed')
+                  : context.tr('day_completed')),
             ),
           ],
         ),
@@ -481,11 +533,12 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
               // Completion message
               Text(
                 classCompleted
-                  ? '${context.tr('congratulations_completed_class')} ${widget.dayTitle}!'
-                  : '${context.tr('congratulations_completed')} ${widget.dayTitle}.',
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                    ? '${context.tr('congratulations_completed_class')} ${widget.dayTitle}!'
+                    : '${context.tr('congratulations_completed')} ${widget.dayTitle}.',
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
               ),
-              
+
               // Completion timestamp
               if (completionTime != null) ...[
                 const SizedBox(height: 12),
@@ -498,7 +551,8 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.access_time, size: 18, color: Colors.green.shade700),
+                      Icon(Icons.access_time,
+                          size: 18, color: Colors.green.shade700),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -514,9 +568,9 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
                   ),
                 ),
               ],
-              
+
               const SizedBox(height: 16),
-              
+
               // Class completion info
               if (classCompleted) ...[
                 Container(
@@ -534,7 +588,8 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.celebration, color: AppTheme.saffron, size: 24),
+                          const Icon(Icons.celebration,
+                              color: AppTheme.saffron, size: 24),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
@@ -569,7 +624,7 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
                     ],
                   ),
                 ),
-                
+
                 // Next level info
                 if (nextLevelInfo != null) ...[
                   const SizedBox(height: 12),
@@ -585,7 +640,8 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
                       children: [
                         Row(
                           children: [
-                            Icon(Icons.arrow_forward, size: 20, color: Colors.blue.shade700),
+                            Icon(Icons.arrow_forward,
+                                size: 20, color: Colors.blue.shade700),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -629,14 +685,16 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
                     decoration: BoxDecoration(
                       color: AppTheme.beige.withValues(alpha: 0.3),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppTheme.gold.withValues(alpha: 0.3)),
+                      border: Border.all(
+                          color: AppTheme.gold.withValues(alpha: 0.3)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            const Icon(Icons.lock_clock, color: AppTheme.gold, size: 20),
+                            const Icon(Icons.lock_clock,
+                                color: AppTheme.gold, size: 20),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -661,14 +719,16 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
                         if (nextUnlockTime != null) ...[
                           const SizedBox(height: 8),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 6),
                             decoration: BoxDecoration(
                               color: AppTheme.gold.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Row(
                               children: [
-                                Icon(Icons.schedule, size: 16, color: AppTheme.gold),
+                                Icon(Icons.schedule,
+                                    size: 16, color: AppTheme.gold),
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
@@ -695,14 +755,16 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
                         ] else ...[
                           const SizedBox(height: 8),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 6),
                             decoration: BoxDecoration(
                               color: Colors.orange.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Row(
                               children: [
-                                Icon(Icons.info_outline, size: 16, color: Colors.orange),
+                                Icon(Icons.info_outline,
+                                    size: 16, color: Colors.orange),
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
@@ -742,8 +804,10 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
   String _formatDateTime(DateTime dateTime) {
     final now = DateTime.now();
     final localTime = dateTime.toLocal();
-    
-    if (localTime.year == now.year && localTime.month == now.month && localTime.day == now.day) {
+
+    if (localTime.year == now.year &&
+        localTime.month == now.month &&
+        localTime.day == now.day) {
       // Today - show time only
       return '${localTime.hour.toString().padLeft(2, '0')}:${localTime.minute.toString().padLeft(2, '0')}';
     } else {
@@ -755,14 +819,14 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
   String _getTimeUntilUnlock(DateTime unlockTime) {
     final now = DateTime.now();
     final difference = unlockTime.difference(now);
-    
+
     if (difference.isNegative) {
       return 'Available now!';
     }
-    
+
     final hours = difference.inHours;
     final minutes = difference.inMinutes % 60;
-    
+
     if (hours > 0) {
       return 'Unlocks in $hours hour${hours > 1 ? 's' : ''} ${minutes} minute${minutes != 1 ? 's' : ''}';
     } else {
@@ -786,10 +850,11 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
     if (_cachedVideoPlayer != null) {
       return _cachedVideoPlayer!;
     }
-    
+
     final streamingType = _videoConfig!['streamingType'] ?? 'cloudflare';
-    final videoDuration = _parseIntSafely(_videoConfig!['videoDurationSeconds']);
-    
+    final videoDuration =
+        _parseIntSafely(_videoConfig!['videoDurationSeconds']);
+
     Widget player;
     if (streamingType == 'hls') {
       // Use native HLS Video Player (video_player + chewie) - works with SSL
@@ -797,7 +862,8 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
         key: const ValueKey('native_hls_player'),
         hlsUrl: _videoConfig!['hlsUrl']?.toString() ?? '',
         thumbnailUrl: _videoConfig!['thumbnailUrl']?.toString(),
-        lastPositionSeconds: _parseIntSafely(_videoConfig!['lastPositionSeconds']),
+        lastPositionSeconds:
+            _parseIntSafely(_videoConfig!['lastPositionSeconds']),
         allowSkip: _videoConfig!['allowSkip'] == true,
         onStart: _markDayAsStarted,
         onProgress: _trackProgress,
@@ -820,7 +886,7 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
         },
       );
     }
-    
+
     // Cache the player to prevent rebuilds
     _cachedVideoPlayer = player;
     return player;
@@ -849,21 +915,25 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
 
   @override
   Widget build(BuildContext context) {
-    final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
+    final isLandscape =
+        MediaQuery.of(context).orientation == Orientation.landscape;
 
     return SecureScreenWrapper(
       child: Scaffold(
         backgroundColor: Colors.black,
         resizeToAvoidBottomInset: false, // Prevent rebuilds on keyboard
         // Hide AppBar in landscape — video fills the screen
-        appBar: isLandscape ? null : AppBar(
-          backgroundColor: Colors.black,
-          foregroundColor: Colors.white,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: Colors.white),
-            onPressed: () => context.pop(),
-          ),
-        ),
+        appBar: isLandscape
+            ? null
+            : AppBar(
+                backgroundColor: Colors.black,
+                foregroundColor: Colors.white,
+                leading: IconButton(
+                  icon: const Icon(Icons.arrow_back, color: Colors.white),
+                  tooltip: 'Back',
+                  onPressed: () => context.pop(),
+                ),
+              ),
         body: _buildBody(isLandscape: isLandscape),
       ),
     );
@@ -888,8 +958,8 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
               Text(
                 'Video Player Error',
                 style: const TextStyle(
-                  color: Colors.white, 
-                  fontSize: 20, 
+                  color: Colors.white,
+                  fontSize: 20,
                   fontWeight: FontWeight.bold,
                 ),
                 textAlign: TextAlign.center,
@@ -966,20 +1036,25 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
             Positioned(
               top: 8,
               left: 8,
-              child: GestureDetector(
-                onTap: () {
-                  // Rotate back to portrait when back is pressed
-                  SystemChrome.setPreferredOrientations([
-                    DeviceOrientation.portraitUp,
-                  ]).then((_) => context.pop());
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.6),
-                    borderRadius: BorderRadius.circular(8),
+              child: Semantics(
+                label: 'Back',
+                button: true,
+                child: GestureDetector(
+                  onTap: () {
+                    // Rotate back to portrait when back is pressed
+                    SystemChrome.setPreferredOrientations([
+                      DeviceOrientation.portraitUp,
+                    ]).then((_) => context.pop());
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.6),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(Icons.arrow_back,
+                        color: Colors.white, size: 22),
                   ),
-                  child: const Icon(Icons.arrow_back, color: Colors.white, size: 22),
                 ),
               ),
             ),
@@ -988,7 +1063,8 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
               top: 8,
               right: 8,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   color: Colors.black.withValues(alpha: 0.6),
                   borderRadius: BorderRadius.circular(8),
@@ -996,7 +1072,8 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.screen_rotation, color: Colors.white70, size: 16),
+                    const Icon(Icons.screen_rotation,
+                        color: Colors.white70, size: 16),
                     const SizedBox(width: 6),
                     Text(
                       'Rotate to exit fullscreen',
@@ -1023,23 +1100,22 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
           color: Colors.black,
           child: videoPlayer,
         ),
-        
+
         // Video Info
         Expanded(
           child: Container(
-            color: AppTheme.white,
+            color: contentSurface(context),
             padding: const EdgeInsets.all(20),
             child: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  
                   Text(
                     widget.dayTitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.darkBrown,
+                      color: contentTextPrimary(context),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -1064,23 +1140,23 @@ class _DayVideoScreenState extends State<DayVideoScreen> with WidgetsBindingObse
                         ),
                       ),
                       const SizedBox(width: 12),
-                      const Icon(
+                      Icon(
                         Icons.access_time,
                         size: 16,
-                        color: AppTheme.textSecondary,
+                        color: contentTextSecondary(context),
                       ),
                       const SizedBox(width: 4),
                       Text(
                         '${_parseIntSafely(_videoConfig!['videoDurationSeconds']) ~/ 60} ${context.tr('min')}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
-                          color: AppTheme.textSecondary,
+                          color: contentTextSecondary(context),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 24),
-                  
+
                   // Important Notes
                   Container(
                     padding: const EdgeInsets.all(16),

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/services/api_service.dart';
 import 'profile_model.dart';
+import 'profile_theme_helpers.dart';
 
 class ProfilesListScreen extends StatefulWidget {
   const ProfilesListScreen({super.key});
@@ -106,18 +107,24 @@ class _ProfilesListScreenState extends State<ProfilesListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.cream,
+      backgroundColor: profileBackground(context),
       appBar: AppBar(
-        backgroundColor: AppTheme.cream,
+        backgroundColor: profileBackground(context),
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
+          icon: Icon(
+            Icons.arrow_back,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? profileTextPrimary(context)
+                : Colors.black,
+          ),
+          tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
-        title: const Text(
+        title: Text(
           'Manage Profiles',
           style: TextStyle(
-            color: AppTheme.textPrimary,
+            color: profileTextPrimary(context),
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
@@ -153,7 +160,7 @@ class _ProfilesListScreenState extends State<ProfilesListScreen> {
                             'Multi-profile feature is coming soon. Currently showing your profile.',
                             style: TextStyle(
                               fontSize: 14,
-                              color: AppTheme.textPrimary,
+                              color: profileTextPrimary(context),
                             ),
                           ),
                         ),
@@ -170,7 +177,7 @@ class _ProfilesListScreenState extends State<ProfilesListScreen> {
                         'Account: $_accountPhone',
                         style: TextStyle(
                           fontSize: 14,
-                          color: AppTheme.textSecondary,
+                          color: profileTextSecondary(context),
                         ),
                       ),
                     ),
@@ -198,7 +205,7 @@ class _ProfilesListScreenState extends State<ProfilesListScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: profileSurface(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: AppTheme.saffron,

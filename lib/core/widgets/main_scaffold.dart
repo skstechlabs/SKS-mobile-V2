@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import '../theme/app_theme.dart';
+import '../theme/design_tokens.dart';
+import '../icons/icon_system.dart';
 import '../services/enhanced_audio_player_service.dart';
 import '../services/notification_storage_service.dart';
 import '../services/localization_service.dart';
 import '../services/onesignal_service.dart';
-import '../../features/chat/services/chat_unread_count_service.dart';
 import 'mini_audio_player.dart';
 import 'offline_banner.dart';
+import 'press_scale.dart';
 
 class MainScaffold extends StatefulWidget {
   final Widget child;
@@ -25,12 +29,10 @@ class MainScaffold extends StatefulWidget {
 }
 
 class _MainScaffoldState extends State<MainScaffold> {
-  final EnhancedAudioPlayerService _audioService =
-      EnhancedAudioPlayerService();
+  final EnhancedAudioPlayerService _audioService = EnhancedAudioPlayerService();
   final NotificationStorageService _notificationService =
       NotificationStorageService();
   final OneSignalService _oneSignal = OneSignalService();
-  final ChatUnreadCountService _chatUnreadService = ChatUnreadCountService();
   int _unreadCount = 0;
   DateTime? _lastBackPressTime;
 
@@ -40,10 +42,6 @@ class _MainScaffoldState extends State<MainScaffold> {
     _audioService.initialize();
     _audioService.addListener(_onAudioStateChanged);
     _notificationService.addListener(_onNotificationsChanged);
-    // Additive — this listens to a separate, chat-specific counter from
-    // ChatUnreadCountService; it never touches _unreadCount (the existing
-    // bell-icon notification badge) below.
-    _chatUnreadService.addListener(_onChatUnreadChanged);
     _updateUnreadCount();
   }
 
@@ -51,12 +49,7 @@ class _MainScaffoldState extends State<MainScaffold> {
   void dispose() {
     _audioService.removeListener(_onAudioStateChanged);
     _notificationService.removeListener(_onNotificationsChanged);
-    _chatUnreadService.removeListener(_onChatUnreadChanged);
     super.dispose();
-  }
-
-  void _onChatUnreadChanged() {
-    if (mounted) setState(() {});
   }
 
   void _onAudioStateChanged() {
@@ -75,7 +68,8 @@ class _MainScaffoldState extends State<MainScaffold> {
   }
 
   void _updateUnreadCount() {
-    if (mounted) setState(() => _unreadCount = _notificationService.getUnreadCount());
+    if (mounted)
+      setState(() => _unreadCount = _notificationService.getUnreadCount());
   }
 
   Future<bool> _onWillPop() async {
@@ -127,13 +121,36 @@ class _MainScaffoldState extends State<MainScaffold> {
         if (shouldPop && mounted) SystemNavigator.pop();
       },
       child: Scaffold(
-        backgroundColor: AppTheme.cream,
+        backgroundColor: DesignTokens.of(context).colors.background,
         appBar: _buildAppBar(context),
         body: Stack(
           children: [
             Padding(
               padding: const EdgeInsets.only(bottom: 72),
-              child: OfflineBanner(child: widget.child),
+              // Fade + slide entrance each time the active tab changes
+              // (Requirement 8.1 — screen transition). Keying the Animate
+              // wrapper to currentIndex forces a fresh play on every tab
+              // switch instead of only on the very first build; this is
+              // purely presentational and does not alter navigation.
+              //
+              // Task 29.6 (Requirement 8.7): this transition is
+              // non-essential, so while reduce-motion is enabled its
+              // duration collapses to zero — `flutter_animate` renders a
+              // zero-duration animation at its end state immediately,
+              // i.e. the new tab appears instantly instead of fading in.
+              child: OfflineBanner(child: widget.child)
+                  .animate(key: ValueKey(widget.currentIndex))
+                  .fadeIn(
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : 220.ms)
+                  .slideY(
+                      begin: 0.03,
+                      end: 0,
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : 220.ms,
+                      curve: Curves.easeOut),
             ),
             Positioned(
               left: 0,
@@ -165,14 +182,12 @@ class _MainScaffoldState extends State<MainScaffold> {
         currentLocation.startsWith('/guru-journey') ||
         currentLocation.startsWith('/chakras') ||
         currentLocation.startsWith('/meditation/timer');
-    final bool showBackButton = widget.currentIndex != 0 && !isFullScreenSlidePage;
-    // Hide the header chat icon only on the meditation timer page (the page
-    // has its own focused, distraction-free controls). Scoped narrowly to
-    // this route so every other screen keeps the chat icon unchanged.
-    final isMeditationTimerPage = currentLocation.startsWith('/meditation/timer');
+    final bool showBackButton =
+        widget.currentIndex != 0 && !isFullScreenSlidePage;
+    final colors = DesignTokens.of(context).colors;
 
     return AppBar(
-      backgroundColor: AppTheme.cream,
+      backgroundColor: colors.background,
       elevation: 0,
       scrolledUnderElevation: 0,
       titleSpacing: showBackButton ? 0 : 16,
@@ -180,8 +195,9 @@ class _MainScaffoldState extends State<MainScaffold> {
       automaticallyImplyLeading: false,
       leading: showBackButton
           ? IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                  color: AppTheme.primary, size: 20),
+              icon: Icon(Icons.arrow_back_ios_new_rounded,
+                  color: colors.primary, size: 20),
+              tooltip: 'Back to home',
               onPressed: () => context.go('/'),
             )
           : null,
@@ -194,7 +210,7 @@ class _MainScaffoldState extends State<MainScaffold> {
         style: TextStyle(
           fontSize: titleFontSize,
           fontWeight: FontWeight.bold,
-          color: AppTheme.primary,
+          color: colors.primary,
           letterSpacing: 0.2,
         ),
         maxLines: 1,
@@ -202,15 +218,92 @@ class _MainScaffoldState extends State<MainScaffold> {
       ),
       actions: [
         // Notification icon — small tight circle, icon clearly visible
-        GestureDetector(
-          onTap: () => _onNotificationTap(context),
-          child: Padding(
-            padding: const EdgeInsets.only(top: 6, bottom: 6),
-            child: Stack(
-              clipBehavior: Clip.none,
-              alignment: Alignment.center,
-              children: [
-                Container(
+        Semantics(
+          label: 'Notifications',
+          button: true,
+          child: PressScale(
+            child: GestureDetector(
+              onTap: () => _onNotificationTap(context),
+              // Task 30.4 (Requirement 12.3): the 44x44 badge circle below
+              // is purely visual — widening the hit-test area to >=48lp
+              // via horizontal padding (instead of resizing the circle
+              // itself) needs `HitTestBehavior.opaque`, since the default
+              // `deferToChild` behavior would only respond where the
+              // circle itself paints, not across the added invisible
+              // padding.
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.center,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AppTheme.tagBg,
+                        border:
+                            Border.all(color: AppTheme.tagBorder, width: 1.5),
+                      ),
+                      child: const Center(
+                        child: AppIcon(
+                          'action.notification-bell',
+                          size: 38,
+                        ),
+                      ),
+                    ),
+                    if (_unreadCount > 0)
+                      Positioned(
+                        right: -2,
+                        top: -2,
+                        child: Container(
+                          width: 14,
+                          height: 14,
+                          decoration: BoxDecoration(
+                            // Task 28.2 (Requirement 6.7): sourced from
+                            // AppColorTokens.badge (was a hardcoded
+                            // Color(0xFFFF3B30) literal duplicated here and
+                            // in the chat-icon badge below).
+                            color: colors.badge,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Center(
+                            child: Text(
+                              _unreadCount > 9 ? '9+' : _unreadCount.toString(),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 7,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        // Profile icon — same tight circle
+        Semantics(
+          label: 'Profile',
+          button: true,
+          child: PressScale(
+            child: GestureDetector(
+              onTap: () => context.push('/profile'),
+              // Task 30.4 (Requirement 12.3): the 44x44 circle plus its
+              // existing right:16 padding already measures 60x56lp, but
+              // needs `HitTestBehavior.opaque` to make that full padded
+              // region actually tappable (not just the circle itself) —
+              // see the matching note on the notification icon above.
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 16, top: 6, bottom: 6),
+                child: Container(
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
@@ -218,119 +311,12 @@ class _MainScaffoldState extends State<MainScaffold> {
                     color: AppTheme.tagBg,
                     border: Border.all(color: AppTheme.tagBorder, width: 1.5),
                   ),
-                  child: Center(
-                    child: Image.asset(
-                      'assets/images/icons/notification-icon.png',
-                      width: 38,
-                      height: 38,
-                      fit: BoxFit.contain,
+                  child: const Center(
+                    child: AppIcon(
+                      'action.profile',
+                      size: 38,
                     ),
                   ),
-                ),
-                if (_unreadCount > 0)
-                  Positioned(
-                    right: -2,
-                    top: -2,
-                    child: Container(
-                      width: 14,
-                      height: 14,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFFF3B30),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: Text(
-                          _unreadCount > 9 ? '9+' : _unreadCount.toString(),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 7,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        // Chat icon — same tight circle, with its own unread badge
-        // (additive, kept separate from the bell icon's _unreadCount above).
-        // Hidden on the meditation timer page only (see isMeditationTimerPage
-        // above); every other route keeps the icon and its spacing intact.
-        if (!isMeditationTimerPage) ...[
-          const SizedBox(width: 6),
-          GestureDetector(
-            onTap: () => context.push('/chat'),
-            child: Padding(
-              padding: const EdgeInsets.only(top: 6, bottom: 6),
-              child: Stack(
-                clipBehavior: Clip.none,
-                alignment: Alignment.center,
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppTheme.tagBg,
-                      border: Border.all(color: AppTheme.tagBorder, width: 1.5),
-                    ),
-                    child: const Center(
-                      child: Icon(Icons.chat_bubble_outline,
-                          size: 22, color: AppTheme.primary),
-                    ),
-                  ),
-                  if (_chatUnreadService.unreadCount > 0)
-                    Positioned(
-                      right: -2,
-                      top: -2,
-                      child: Container(
-                        width: 14,
-                        height: 14,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFFF3B30),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Center(
-                          child: Text(
-                            _chatUnreadService.unreadCount > 9
-                                ? '9+'
-                                : _chatUnreadService.unreadCount.toString(),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 7,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ],
-        const SizedBox(width: 6),
-        // Profile icon — same tight circle
-        GestureDetector(
-          onTap: () => context.push('/profile'),
-          child: Padding(
-            padding: const EdgeInsets.only(right: 16, top: 6, bottom: 6),
-            child: Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppTheme.tagBg,
-                border: Border.all(color: AppTheme.tagBorder, width: 1.5),
-              ),
-              child: Center(
-                child: Image.asset(
-                  'assets/images/icons/profile-icon.png',
-                  width: 38,
-                  height: 38,
-                  fit: BoxFit.contain,
                 ),
               ),
             ),
@@ -341,11 +327,12 @@ class _MainScaffoldState extends State<MainScaffold> {
         preferredSize: const Size.fromHeight(1),
         child: Container(
           height: 1,
-          color: AppTheme.softGray.withValues(alpha: 0.5),
+          color: colors.divider.withValues(alpha: 0.5),
         ),
       ),
     );
   }
+
   Widget _buildBottomNav(BuildContext context) {
     const double barHeight = 82;
     // Responsive icon size — scales with screen width, clamped between 90–120px
@@ -353,9 +340,10 @@ class _MainScaffoldState extends State<MainScaffold> {
         (MediaQuery.of(context).size.width * 0.26).clamp(90.0, 120.0);
     // How far the icon rises above the bar top
     final double riseAbove = (medIconSize - barHeight) / 2 + 4;
+    final colors = DesignTokens.of(context).colors;
 
     return Container(
-      color: AppTheme.cream,
+      color: colors.background,
       child: SafeArea(
         top: false,
         child: SizedBox(
@@ -367,10 +355,13 @@ class _MainScaffoldState extends State<MainScaffold> {
               Positioned.fill(
                 child: Container(
                   decoration: BoxDecoration(
-                    color: AppTheme.cardSurface,
+                    color: colors.surface,
                     border: Border(
                       top: BorderSide(
-                        color: AppTheme.gold.withValues(alpha: 0.40),
+                        // Acts as the bottom-nav's top divider/separator —
+                        // sourced from the secondary (gold) color token
+                        // rather than the AppTheme literal.
+                        color: colors.secondary.withValues(alpha: 0.40),
                         width: 1.5,
                       ),
                     ),
@@ -385,36 +376,48 @@ class _MainScaffoldState extends State<MainScaffold> {
                 ),
               ),
               // ── 4 regular items + 1 placeholder for meditation ──────────
+              // Task 31.3 (Requirement 13.5): the meditation icon below is
+              // declared AFTER this Row in the widget tree (it must paint on
+              // top so it can rise above the bar), but it sits visually
+              // BETWEEN "classes" and "songs" — the centre placeholder here
+              // marks its true position. Each nav item carries an explicit
+              // OrdinalSortKey so screen-reader focus order follows the
+              // visual left-to-right order (home, classes, meditation,
+              // songs, events) instead of the tree/paint order.
               Positioned.fill(
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
                     _NavImageItem(
-                      iconPath: 'assets/images/icons/home-icon.png',
+                      iconId: 'nav.home',
                       label: context.tr('home'),
                       isActive: widget.currentIndex == 0,
                       onTap: () => context.go('/'),
+                      sortOrder: 0,
                     ),
                     _NavImageItem(
-                      iconPath: 'assets/images/icons/classes-icon.png',
+                      iconId: 'nav.classes',
                       label: context.tr('classes'),
                       isActive: widget.currentIndex == 1,
                       onTap: () => context.go('/learnings'),
+                      sortOrder: 1,
                     ),
                     // Centre placeholder — same width keeps spacing symmetric
                     SizedBox(width: MediaQuery.of(context).size.width / 5),
                     _NavImageItem(
-                      iconPath: 'assets/images/icons/songs-icon.png',
+                      iconId: 'nav.songs',
                       label: context.tr('songs'),
                       isActive: widget.currentIndex == 3,
                       onTap: () => context.go('/all-songs'),
+                      sortOrder: 3,
                     ),
                     _NavImageItem(
-                      iconPath: 'assets/images/icons/events-icon.png',
+                      iconId: 'nav.events',
                       label: context.tr('events'),
                       isActive: widget.currentIndex == 4,
                       onTap: () => context.go('/events'),
                       iconSize: 46,
+                      sortOrder: 4,
                     ),
                   ],
                 ),
@@ -425,14 +428,27 @@ class _MainScaffoldState extends State<MainScaffold> {
                 left: 0,
                 right: 0,
                 child: Center(
-                  child: GestureDetector(
-                    onTap: () => context.go('/meditation/timer'),
-                    behavior: HitTestBehavior.opaque,
-                    child: Image.asset(
-                      'assets/images/icons/meditation-icon.png',
-                      width: medIconSize,
-                      height: medIconSize,
-                      fit: BoxFit.contain,
+                  child: Semantics(
+                    label: 'Meditation timer',
+                    button: true,
+                    selected: widget.currentIndex == 2,
+                    sortKey: const OrdinalSortKey(2),
+                    child: PressScale(
+                      child: GestureDetector(
+                        onTap: () => context.go('/meditation/timer'),
+                        behavior: HitTestBehavior.opaque,
+                        child: SizedBox(
+                          width: medIconSize,
+                          height: medIconSize,
+                          child: Center(
+                            child: AppIcon(
+                              'nav.meditation',
+                              selected: widget.currentIndex == 2,
+                              size: medIconSize,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -443,64 +459,87 @@ class _MainScaffoldState extends State<MainScaffold> {
       ),
     );
   }
-
 }
 
 /// Individual bottom nav item — fixed icon box + label + active dot.
 class _NavImageItem extends StatelessWidget {
-  final String iconPath;
+  final AppIconId iconId;
   final String label;
   final bool isActive;
   final VoidCallback onTap;
   final double iconSize;
+  // Task 31.3 (Requirement 13.5): explicit screen-reader focus-order
+  // position among the bottom-nav's siblings (including the meditation
+  // icon, which is painted separately — see _buildBottomNav). Keeps
+  // semantics traversal matching the visual left-to-right order even
+  // though the meditation icon is declared later in the widget tree.
+  final int sortOrder;
 
   const _NavImageItem({
-    required this.iconPath,
+    required this.iconId,
     required this.label,
     required this.isActive,
     required this.onTap,
+    required this.sortOrder,
     this.iconSize = 44,
   });
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: SizedBox(
-        width: MediaQuery.of(context).size.width / 5,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: iconSize,
-              height: iconSize,
-              child: Image.asset(iconPath, fit: BoxFit.contain),
+    final colors = DesignTokens.of(context).colors;
+    return Semantics(
+      label: label,
+      button: true,
+      selected: isActive,
+      sortKey: OrdinalSortKey(sortOrder.toDouble()),
+      child: PressScale(
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: SizedBox(
+            width: MediaQuery.of(context).size.width / 5,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: iconSize,
+                  height: iconSize,
+                  child: Center(
+                    child: AppIcon(
+                      iconId,
+                      selected: isActive,
+                      size: iconSize,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                    color: isActive
+                        ? colors.selectedIconColor
+                        : colors.unselectedIconColor,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 2),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 250),
+                  width: isActive ? 16 : 0,
+                  height: 3,
+                  decoration: BoxDecoration(
+                    color: colors.selectedIconColor,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                color: isActive ? AppTheme.primary : AppTheme.textSecondary,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 2),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              width: isActive ? 16 : 0,
-              height: 3,
-              decoration: BoxDecoration(
-                color: AppTheme.primary,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -523,47 +562,57 @@ class _NavIconItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: SizedBox(
-        width: MediaQuery.of(context).size.width / 5,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: 44,
-              height: 44,
-              child: Icon(
-                icon,
-                size: 28,
-                color: isActive ? AppTheme.primary : AppTheme.textSecondary,
+    final colors = DesignTokens.of(context).colors;
+    return Semantics(
+      label: label,
+      button: true,
+      selected: isActive,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: SizedBox(
+          width: MediaQuery.of(context).size.width / 5,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 44,
+                height: 44,
+                child: Icon(
+                  icon,
+                  size: 28,
+                  color: isActive
+                      ? colors.selectedIconColor
+                      : colors.unselectedIconColor,
+                ),
               ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                color: isActive ? AppTheme.primary : AppTheme.textSecondary,
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                  color: isActive
+                      ? colors.selectedIconColor
+                      : colors.unselectedIconColor,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 2),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              width: isActive ? 16 : 0,
-              height: 3,
-              decoration: BoxDecoration(
-                color: AppTheme.primary,
-                borderRadius: BorderRadius.circular(2),
+              const SizedBox(height: 2),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                width: isActive ? 16 : 0,
+                height: 3,
+                decoration: BoxDecoration(
+                  color: colors.selectedIconColor,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

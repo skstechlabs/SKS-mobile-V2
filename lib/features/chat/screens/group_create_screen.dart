@@ -3,7 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 import 'package:cometchat_chat_uikit/cometchat_chat_uikit.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/design_tokens.dart';
 import '../services/chat_service.dart';
+import '../theme/chat_theme.dart';
 
 /// Group creation form — name field + `CometChatUsers` multi-select for
 /// initial members.
@@ -69,7 +71,8 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
     if (result.group == null) {
       setState(() {
         _creating = false;
-        _errorMessage = result.error?.message ?? 'Could not create the group. Please try again.';
+        _errorMessage = result.error?.message ??
+            'Could not create the group. Please try again.';
       });
       return;
     }
@@ -88,27 +91,32 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
           behavior: SnackBarBehavior.floating,
         ),
       );
-      context.pushReplacement('/chat/conversation', extra: {'group': result.group});
+      context.pushReplacement('/chat/conversation',
+          extra: {'group': result.group});
       return;
     }
 
     setState(() => _creating = false);
-    context.pushReplacement('/chat/conversation', extra: {'group': result.group});
+    context
+        .pushReplacement('/chat/conversation', extra: {'group': result.group});
   }
 
   @override
   Widget build(BuildContext context) {
+    final backgroundColor = DesignTokens.of(context).colors.background;
+    final textColor = chatScreenTextPrimary(context);
     return Scaffold(
-      backgroundColor: AppTheme.cream,
+      backgroundColor: backgroundColor,
       appBar: AppBar(
-        backgroundColor: AppTheme.cream,
+        backgroundColor: backgroundColor,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppTheme.textPrimary),
+          icon: Icon(Icons.arrow_back, color: textColor),
+          tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
-        title: const Text('Create Group',
-            style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold)),
+        title: Text('Create Group',
+            style: TextStyle(color: textColor, fontWeight: FontWeight.bold)),
       ),
       body: Column(
         children: [
@@ -122,7 +130,7 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
                   decoration: InputDecoration(
                     labelText: 'Group name',
                     filled: true,
-                    fillColor: AppTheme.inputBg,
+                    fillColor: DesignTokens.of(context).colors.inputFillColor,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide.none,
@@ -131,7 +139,8 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
                 ),
                 if (_errorMessage != null) ...[
                   const SizedBox(height: 8),
-                  Text(_errorMessage!, style: const TextStyle(color: Colors.red, fontSize: 13)),
+                  Text(_errorMessage!,
+                      style: const TextStyle(color: Colors.red, fontSize: 13)),
                 ],
                 const SizedBox(height: 12),
                 Text('Add members (optional)',
@@ -158,16 +167,20 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
                   onPressed: _creating ? null : _createGroup,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.primary,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
                   ),
                   child: _creating
                       ? const SizedBox(
                           width: 22,
                           height: 22,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                          child: CircularProgressIndicator(
+                              color: Colors.white, strokeWidth: 2.5),
                         )
                       : const Text('Create group',
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600)),
                 ),
               ),
             ),

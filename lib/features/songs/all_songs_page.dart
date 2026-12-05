@@ -6,7 +6,40 @@ import '../../core/services/enhanced_audio_player_service.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/services/sks_cache_manager.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/utils/audio_navigation.dart';
+
+// ── Theme-aware color helpers (Checkpoint 32, Requirement 14.7) ───────────
+//
+// This page previously read `AppTheme.cream`/`AppTheme.textPrimary`/
+// `AppTheme.textSecondary`/`Colors.white`/`Colors.black87` literally, so it
+// stayed light-colored (near-unreadable against a dark background/surface)
+// when the user switched to dark mode. `_surface` resolves the page's
+// "white card" literal to `DesignTokens.of(context).colors.surface` —
+// `AppColorTokens.light.surface` is `AppTheme.cardSurface`
+// (`0xFFFFFFFF`), i.e. exactly `Colors.white`, so this is a no-op in light
+// mode while resolving to the dark palette's real surface color in dark
+// mode. `_appTextPrimary`/`_appTextSecondary` mirror the same pattern
+// already used by `home_page.dart` for the `AppTheme.textPrimary`/
+// `textSecondary` literals. `_titleText` applies the identical pattern to
+// the one spot that used the plain `Colors.black87` literal instead of
+// `AppTheme.textPrimary` for a title color.
+Color _surface(BuildContext context) => DesignTokens.of(context).colors.surface;
+
+Color _appTextPrimary(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? AppTheme.textPrimaryDark
+        : AppTheme.textPrimary;
+
+Color _appTextSecondary(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? AppTheme.textSecondaryDark
+        : AppTheme.textSecondary;
+
+Color _titleText(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? AppTheme.textPrimaryDark
+        : Colors.black87;
 
 ImageProvider _imgProvider(String url) {
   if (url.startsWith('http://') || url.startsWith('https://')) {
@@ -96,19 +129,19 @@ class _AllSongsPageState extends State<AllSongsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.cream,
+      backgroundColor: DesignTokens.of(context).colors.background,
       appBar: AppBar(
-        backgroundColor: AppTheme.cream,
+        backgroundColor: DesignTokens.of(context).colors.background,
         elevation: 0,
-        surfaceTintColor: Colors.white,
+        surfaceTintColor: _surface(context),
         leading: null,
         automaticallyImplyLeading: false,
         title: Column(
           children: [
             Text(
               context.tr('all_songs'),
-              style: const TextStyle(
-                color: AppTheme.textPrimary,
+              style: TextStyle(
+                color: _appTextPrimary(context),
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
               ),
@@ -150,7 +183,7 @@ class _AllSongsPageState extends State<AllSongsPage> {
                       children: [
                         // ── Play All / Shuffle buttons ─────────────────
                         Container(
-                          color: Colors.white,
+                          color: _surface(context),
                           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                           child: Row(
                             children: [
@@ -210,7 +243,11 @@ class _AllSongsPageState extends State<AllSongsPage> {
                             ],
                           ),
                         ),
-                        const Divider(height: 1, color: Color(0xFFF0F0F0)),
+                        // Color intentionally omitted — inherits
+                        // `ThemeManager`'s `dividerTheme.color`
+                        // (`AppColorTokens.divider`), replacing the
+                        // hardcoded literal previously here.
+                        const Divider(height: 1),
 
                         // ── Song list ──────────────────────────────────
                         Expanded(
@@ -271,7 +308,11 @@ class _SongTile extends StatelessWidget {
     final isCur = _isCurrent;
     final isPlay = _isPlaying;
 
-    return GestureDetector(
+    return Semantics(
+      label: isCur ? 'Open now playing: ${song.title}' : 'Play ${song.title}',
+      button: true,
+      selected: isCur,
+      child: GestureDetector(
       onTap: () {
         if (isCur) {
           // Already the active song — open the player immediately
@@ -286,8 +327,9 @@ class _SongTile extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color:
-              isCur ? AppTheme.saffron.withValues(alpha: 0.08) : Colors.white,
+          color: isCur
+              ? AppTheme.saffron.withValues(alpha: 0.08)
+              : _surface(context),
           borderRadius: BorderRadius.circular(16),
           border: isCur
               ? Border.all(
@@ -312,7 +354,7 @@ class _SongTile extends StatelessWidget {
                   : Text(
                       '${index + 1}',
                       style: TextStyle(
-                        color: AppTheme.textSecondary,
+                        color: _appTextSecondary(context),
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
                       ),
@@ -365,7 +407,7 @@ class _SongTile extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: isCur ? AppTheme.saffron : Colors.black87,
+                      color: isCur ? AppTheme.saffron : _titleText(context),
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -374,7 +416,7 @@ class _SongTile extends StatelessWidget {
                   Text(
                     song.artist ?? song.description ?? 'Divine Chants',
                     style: TextStyle(
-                        fontSize: 12, color: AppTheme.textSecondary),
+                        fontSize: 12, color: _appTextSecondary(context)),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -387,7 +429,7 @@ class _SongTile extends StatelessWidget {
             // Duration
             Text(
               _dur(song.durationSeconds),
-              style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+              style: TextStyle(fontSize: 12, color: _appTextSecondary(context)),
             ),
             const SizedBox(width: 4),
 
@@ -399,6 +441,7 @@ class _SongTile extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

@@ -1,7 +1,6 @@
 import 'package:just_audio/just_audio.dart' as just_audio;
 import 'package:just_audio/just_audio.dart';
 import 'package:flutter/material.dart';
-import 'package:audio_service/audio_service.dart';
 import 'dart:developer' as developer;
 import 'audio_handler.dart';
 
@@ -39,7 +38,7 @@ class AudioPlayerService extends ChangeNotifier {
     if (_isInitialized) return;
     
     try {
-      if (AudioService.running) {
+      if (MyAudioHandler.isServiceRunning) {
         _audioHandler = MyAudioHandler();
         _audioPlayer = _audioHandler!.player;
       } else {

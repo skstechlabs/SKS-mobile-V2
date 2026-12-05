@@ -7,6 +7,17 @@ class MyAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   factory MyAudioHandler() => _instance;
   MyAudioHandler._internal();
 
+  /// Tracks whether `AudioService.init` has successfully registered this
+  /// handler with the background audio service.
+  ///
+  /// Replaces the deprecated `AudioService.running` static getter (which
+  /// `flutter analyze` flags as `deprecated_member_use`) with an explicit
+  /// flag the app owns, since the package's suggested replacement
+  /// (`PlaybackState.processingState` off an existing `AudioHandler`
+  /// instance) doesn't apply to this one-time "has init already run"
+  /// check performed before any handler/player exists.
+  static bool isServiceRunning = false;
+
   final AudioPlayer _player = AudioPlayer();
   
   @override

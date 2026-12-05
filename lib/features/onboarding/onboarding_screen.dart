@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/services/sks_cache_manager.dart';
 import '../../core/constants/cdn_images.dart';
+import '../../core/services/image_preloader_service.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PATCH: inject new onboarding quote keys so they work even before a rebuild.
@@ -13,26 +14,34 @@ import '../../core/constants/cdn_images.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 void _patchOnboardingStrings() {
   LocalizationService().patchStrings({
-    'onb_slide1_quote': 'Liberation is not reserved for the few. It is the birthright of every human being.',
-    'onb_slide2_quote': 'I am not here to prove that I am God. I am here to prove that you are God.',
-    'onb_slide3_quote': 'Kundalini is not a metaphor. It is a living force within you, waiting to be awakened.',
-    'onb_slide7_quote': 'I am not here to prove that I am God. I am here to prove that you are God.\n— Sri Jeeveswara Yogi Gurudev',
+    'onb_slide1_quote':
+        'Liberation is not reserved for the few. It is the birthright of every human being.',
+    'onb_slide2_quote':
+        'I am not here to prove that I am God. I am here to prove that you are God.',
+    'onb_slide3_quote':
+        'Kundalini is not a metaphor. It is a living force within you, waiting to be awakened.',
+    'onb_slide7_quote':
+        'I am not here to prove that I am God. I am here to prove that you are God.\n— Sri Jeeveswara Yogi Gurudev',
     // Updated bodies (in case old bundled JSON is still active)
-    'onb_slide1_body': 'A non-profit spiritual organisation founded by Parama Pujya Sri Jeeveswara Yogi Gurudev — dedicated to guiding every soul on the path to Moksha.\n\nSalvation is the birthright of every human being. Freely given, open to all, with no barriers or prerequisites.',
-    'onb_slide2_body': 'Born with an awakened Kundalini, Gurudev entered Samadhi at age 8. At 13, he set out alone to Srisailam — where Lord Shiva himself appeared as his Guru and bestowed Mantra Deeksha.\n\nAfter 24+ years of unbroken Sadhana and attaining Enlightenment, he left a flourishing career to devote his entire life to humanity.',
-    'onb_slide3_body': 'Kundalini is the primordial cosmic energy lying coiled at the base of the spine — the very source of creation, resting within every human being.\n\nWhen awakened through Sadhana, it rises through the seven chakras, dissolving all blocks, and leads the seeker to Samadhi — union with the Divine.',
+    'onb_slide1_body':
+        'A non-profit spiritual organisation founded by Parama Pujya Sri Jeeveswara Yogi Gurudev — dedicated to guiding every soul on the path to Moksha.\n\nSalvation is the birthright of every human being. Freely given, open to all, with no barriers or prerequisites.',
+    'onb_slide2_body':
+        'Born with an awakened Kundalini, Gurudev entered Samadhi at age 8. At 13, he set out alone to Srisailam — where Lord Shiva himself appeared as his Guru and bestowed Mantra Deeksha.\n\nAfter 24+ years of unbroken Sadhana and attaining Enlightenment, he left a flourishing career to devote his entire life to humanity.',
+    'onb_slide3_body':
+        'Kundalini is the primordial cosmic energy lying coiled at the base of the spine — the very source of creation, resting within every human being.\n\nWhen awakened through Sadhana, it rises through the seven chakras, dissolving all blocks, and leads the seeker to Samadhi — union with the Divine.',
     'onb_slide7_title': 'Your Journey Begins Now',
-    'onb_slide7_body': 'You are not alone on this path. A global family of seekers walks alongside you, held in Gurudev\'s boundless grace.\n\nEvery step in Sadhana brings you closer to the light that has always lived within you.\n\n🙏 Jai Gurudev 🙏',
+    'onb_slide7_body':
+        'You are not alone on this path. A global family of seekers walks alongside you, held in Gurudev\'s boundless grace.\n\nEvery step in Sadhana brings you closer to the light that has always lived within you.\n\n🙏 Jai Gurudev 🙏',
   });
 }
 
 // ── Colors ────────────────────────────────────────────────────────────────────
-const _kGold       = Color(0xFFD4A017);
-const _kGoldLight  = Color(0xFFEDBB35);
-const _kSaffron    = Color(0xFFC4622D);
-const _kTextDark   = Color(0xFF2C1810);
-const _kTextMid    = Color(0xFF6D4C2A);
-const _kCardBg     = Color(0xFFFFFBF5); // warm cream, fully opaque
+const _kGold = Color(0xFFD4A017);
+const _kGoldLight = Color(0xFFEDBB35);
+const _kSaffron = Color(0xFFC4622D);
+const _kTextDark = Color(0xFF2C1810);
+const _kTextMid = Color(0xFF6D4C2A);
+const _kCardBg = Color(0xFFFFFBF5); // warm cream, fully opaque
 
 const String _kOnboardingDoneKey = 'onboarding_completed_v1';
 
@@ -49,15 +58,15 @@ Future<void> markOnboardingDone() async {
 // ── Slide model ───────────────────────────────────────────────────────────────
 
 class _SlideData {
-  final String imageUrl;     // CDN or asset path
-  final String accentEmoji;  // small decorative emoji
+  final String imageUrl; // CDN or asset path
+  final String accentEmoji; // small decorative emoji
   final String tagKey;
   final String titleKey;
   final String bodyKey;
   final String guruQuoteKey; // optional inline gurudev quote
   final List<_Bullet> bullets;
-  final Color overlayColor;  // tint for the gradient overlay
-  final bool imageOnBottom;  // image anchors to bottom (portrait shots)
+  final Color overlayColor; // tint for the gradient overlay
+  final bool imageOnBottom; // image anchors to bottom (portrait shots)
 
   const _SlideData({
     required this.imageUrl,
@@ -207,12 +216,12 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   // Per-page entrance animation
   late AnimationController _entryCtrl;
-  late Animation<double>   _entryFade;
-  late Animation<Offset>   _entrySlide;
+  late Animation<double> _entryFade;
+  late Animation<Offset> _entrySlide;
 
   // Glow pulse for CTA
   late AnimationController _glowCtrl;
-  late Animation<double>   _glowAnim;
+  late Animation<double> _glowAnim;
 
   @override
   void initState() {
@@ -221,6 +230,26 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     // Inject new translation keys immediately (before first build)
     _patchOnboardingStrings();
 
+    // Preload all 7 slide images up front (direct feature request:
+    // previously each slide's `CachedNetworkImage` only started
+    // downloading when `PageView.builder` actually built that page —
+    // i.e. the first time the user swiped to it — so slides beyond the
+    // first visibly showed their emoji placeholder until the network
+    // fetch finished. Precaching them all now, before the first slide
+    // even renders, means every slide's image is already in
+    // `SksCacheManager`'s cache (the same cache `CachedNetworkImage`
+    // reads from in `_SlideImage`) by the time the user swipes to it.
+    // Fire-and-forget: this must never block or delay showing the first
+    // slide, and a failed image here still falls back to the same emoji
+    // placeholder `_SlideImage` already handles.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ImagePreloaderService().preloadImages(context, [
+          for (final slide in _slides) slide.imageUrl,
+        ]);
+      }
+    });
+
     SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       statusBarIconBrightness: Brightness.light,
@@ -228,10 +257,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
     _entryCtrl = AnimationController(
         vsync: this, duration: const Duration(milliseconds: 600));
-    _entryFade  = CurvedAnimation(parent: _entryCtrl, curve: Curves.easeOut);
-    _entrySlide = Tween<Offset>(
-            begin: const Offset(0, 0.08), end: Offset.zero)
-        .animate(CurvedAnimation(parent: _entryCtrl, curve: Curves.easeOutCubic));
+    _entryFade = CurvedAnimation(parent: _entryCtrl, curve: Curves.easeOut);
+    _entrySlide = Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero)
+        .animate(
+            CurvedAnimation(parent: _entryCtrl, curve: Curves.easeOutCubic));
     _entryCtrl.forward();
 
     _glowCtrl = AnimationController(
@@ -284,7 +313,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   @override
   Widget build(BuildContext context) {
     final isLast = _page == _slides.length - 1;
-    final size   = MediaQuery.of(context).size;
+    final size = MediaQuery.of(context).size;
     // Image zone = top 44% of screen; card zone = remaining below the wave
     final imageHeight = size.height * 0.44;
 
@@ -306,13 +335,16 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
           // ── Safe-area top bar (over image) ──────────────────────────
           Positioned(
-            top: 0, left: 0, right: 0,
+            top: 0,
+            left: 0,
+            right: 0,
             child: SafeArea(child: _buildTopBar(context)),
           ),
 
           // ── BOTTOM: cream card panel with wave top edge ─────────────
           Positioned(
-            top: imageHeight - 24, // slightly overlaps image to create wave join
+            top:
+                imageHeight - 24, // slightly overlaps image to create wave join
             left: 0, right: 0, bottom: 0,
             child: _WavePanel(
               child: Column(
@@ -366,23 +398,28 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             ),
           ),
           const Spacer(),
-          GestureDetector(
-            onTap: _finish,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.28),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.25), width: 1),
-              ),
-              child: Text(
-                context.tr('skip'),
-                style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.3),
+          Semantics(
+            label: context.tr('skip'),
+            button: true,
+            child: GestureDetector(
+              onTap: _finish,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.28),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.25), width: 1),
+                ),
+                child: Text(
+                  context.tr('skip'),
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.3),
+                ),
               ),
             ),
           ),
@@ -425,19 +462,24 @@ class _OnboardingScreenState extends State<OnboardingScreen>
               AnimatedOpacity(
                 opacity: _page > 0 ? 1.0 : 0.0,
                 duration: const Duration(milliseconds: 200),
-                child: GestureDetector(
-                  onTap: _page > 0 ? _back : null,
-                  child: Container(
-                    width: 50,
-                    height: 50,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: _kGold.withValues(alpha: 0.10),
-                      border: Border.all(
-                          color: _kGold.withValues(alpha: 0.35), width: 1.5),
+                child: Semantics(
+                  label: 'Back',
+                  button: true,
+                  enabled: _page > 0,
+                  child: GestureDetector(
+                    onTap: _page > 0 ? _back : null,
+                    child: Container(
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: _kGold.withValues(alpha: 0.10),
+                        border: Border.all(
+                            color: _kGold.withValues(alpha: 0.35), width: 1.5),
+                      ),
+                      child: Icon(Icons.arrow_back_ios_rounded,
+                          color: _kSaffron, size: 18),
                     ),
-                    child: Icon(Icons.arrow_back_ios_rounded,
-                        color: _kSaffron, size: 18),
                   ),
                 ),
               ),
@@ -447,53 +489,58 @@ class _OnboardingScreenState extends State<OnboardingScreen>
               Expanded(
                 child: AnimatedBuilder(
                   animation: _glowAnim,
-                  builder: (_, __) => GestureDetector(
-                    onTap: _next,
-                    child: Container(
-                      height: 52,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        gradient: LinearGradient(
-                          colors: isLast
-                              ? [_kSaffron, const Color(0xFFE07840)]
-                              : [_kGold, _kGoldLight],
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: (isLast ? _kSaffron : _kGold).withValues(
-                                alpha: isLast
-                                    ? _glowAnim.value * 0.50
-                                    : 0.32),
-                            blurRadius: isLast ? 26 : 14,
-                            spreadRadius: isLast ? 2 : 0,
-                            offset: const Offset(0, 4),
+                  builder: (_, __) => Semantics(
+                    label: isLast
+                        ? context.tr('onb_get_started')
+                        : context.tr('next'),
+                    button: true,
+                    child: GestureDetector(
+                      onTap: _next,
+                      child: Container(
+                        height: 52,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          gradient: LinearGradient(
+                            colors: isLast
+                                ? [_kSaffron, const Color(0xFFE07840)]
+                                : [_kGold, _kGoldLight],
                           ),
-                        ],
-                      ),
-                      child: Center(
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              isLast
-                                  ? context.tr('onb_get_started')
-                                  : context.tr('next'),
-                              style: TextStyle(
-                                color: isLast ? Colors.white : _kTextDark,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.4,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Icon(
-                              isLast
-                                  ? Icons.auto_awesome_rounded
-                                  : Icons.arrow_forward_rounded,
-                              color: isLast ? Colors.white : _kTextDark,
-                              size: 18,
+                          boxShadow: [
+                            BoxShadow(
+                              color: (isLast ? _kSaffron : _kGold).withValues(
+                                  alpha:
+                                      isLast ? _glowAnim.value * 0.50 : 0.32),
+                              blurRadius: isLast ? 26 : 14,
+                              spreadRadius: isLast ? 2 : 0,
+                              offset: const Offset(0, 4),
                             ),
                           ],
+                        ),
+                        child: Center(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                isLast
+                                    ? context.tr('onb_get_started')
+                                    : context.tr('next'),
+                                style: TextStyle(
+                                  color: isLast ? Colors.white : _kTextDark,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.4,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Icon(
+                                isLast
+                                    ? Icons.auto_awesome_rounded
+                                    : Icons.arrow_forward_rounded,
+                                color: isLast ? Colors.white : _kTextDark,
+                                size: 18,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -535,9 +582,12 @@ class _WaveClipper extends CustomClipper<Path> {
     path.moveTo(0, 32);
     // Cubic bezier curve for smooth wave at top
     path.cubicTo(
-      size.width * 0.25, 0,
-      size.width * 0.75, 0,
-      size.width, 32,
+      size.width * 0.25,
+      0,
+      size.width * 0.75,
+      0,
+      size.width,
+      32,
     );
     path.lineTo(size.width, size.height);
     path.lineTo(0, size.height);
@@ -568,23 +618,24 @@ class _SlideImage extends StatelessWidget {
           imageUrl: slide.imageUrl,
           fit: BoxFit.cover,
           cacheManager: SksCacheManager(),
-          alignment: slide.imageOnBottom
-              ? Alignment.bottomCenter
-              : Alignment.center,
+          alignment:
+              slide.imageOnBottom ? Alignment.bottomCenter : Alignment.center,
           fadeInDuration: const Duration(milliseconds: 400),
           placeholder: (_, __) => Center(
-            child: Text(slide.accentEmoji,
-                style: const TextStyle(fontSize: 72)),
+            child:
+                Text(slide.accentEmoji, style: const TextStyle(fontSize: 72)),
           ),
           errorWidget: (_, __, ___) => Center(
-            child: Text(slide.accentEmoji,
-                style: const TextStyle(fontSize: 72)),
+            child:
+                Text(slide.accentEmoji, style: const TextStyle(fontSize: 72)),
           ),
         ),
 
         // Thin bottom gradient so image blends into the cream card smoothly
         Positioned(
-          bottom: 0, left: 0, right: 0,
+          bottom: 0,
+          left: 0,
+          right: 0,
           height: 80,
           child: DecoratedBox(
             decoration: BoxDecoration(
@@ -602,10 +653,13 @@ class _SlideImage extends StatelessWidget {
 
         // Subtle radial gold glow at top-center (brand accent)
         Positioned(
-          top: -30, left: 0, right: 0,
+          top: -30,
+          left: 0,
+          right: 0,
           child: Center(
             child: Container(
-              width: 220, height: 220,
+              width: 220,
+              height: 220,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(colors: [
@@ -636,11 +690,11 @@ class _SlideContent extends StatefulWidget {
 class _SlideContentState extends State<_SlideContent> {
   // Each logical group enters with a small stagger offset
   late Animation<double> _tagFade;
-  late Animation<Offset>  _tagSlide;
+  late Animation<Offset> _tagSlide;
   late Animation<double> _titleFade;
-  late Animation<Offset>  _titleSlide;
+  late Animation<Offset> _titleSlide;
   late Animation<double> _bodyFade;
-  late Animation<Offset>  _bodySlide;
+  late Animation<Offset> _bodySlide;
   late Animation<double> _bulletFade;
   late Animation<double> _quoteFade;
 
@@ -649,32 +703,34 @@ class _SlideContentState extends State<_SlideContent> {
     super.initState();
     final c = widget.animCtrl;
 
-    _tagFade   = _fadeIn(c, 0.00, 0.45);
-    _tagSlide  = _slideIn(c, 0.00, 0.45);
+    _tagFade = _fadeIn(c, 0.00, 0.45);
+    _tagSlide = _slideIn(c, 0.00, 0.45);
     _titleFade = _fadeIn(c, 0.12, 0.55);
-    _titleSlide= _slideIn(c, 0.12, 0.55);
-    _bodyFade  = _fadeIn(c, 0.25, 0.70);
+    _titleSlide = _slideIn(c, 0.12, 0.55);
+    _bodyFade = _fadeIn(c, 0.25, 0.70);
     _bodySlide = _slideIn(c, 0.25, 0.70);
-    _bulletFade= _fadeIn(c, 0.40, 0.85);
+    _bulletFade = _fadeIn(c, 0.40, 0.85);
     _quoteFade = _fadeIn(c, 0.55, 1.00);
   }
 
   Animation<double> _fadeIn(AnimationController c, double begin, double end) =>
-      Tween<double>(begin: 0, end: 1).animate(
-          CurvedAnimation(parent: c, curve: Interval(begin, end, curve: Curves.easeOut)));
+      Tween<double>(begin: 0, end: 1).animate(CurvedAnimation(
+          parent: c, curve: Interval(begin, end, curve: Curves.easeOut)));
 
   Animation<Offset> _slideIn(AnimationController c, double begin, double end) =>
       Tween<Offset>(begin: const Offset(0, 0.12), end: Offset.zero).animate(
-          CurvedAnimation(parent: c, curve: Interval(begin, end, curve: Curves.easeOutCubic)));
+          CurvedAnimation(
+              parent: c,
+              curve: Interval(begin, end, curve: Curves.easeOutCubic)));
 
   @override
   Widget build(BuildContext context) {
-    final slide     = widget.slide;
-    final title     = context.tr(slide.titleKey);
-    final body      = context.tr(slide.bodyKey);
-    final hasQuote  = slide.guruQuoteKey.isNotEmpty;
-    final quote     = hasQuote ? context.tr(slide.guruQuoteKey) : '';
-    final hasBullets= slide.bullets.isNotEmpty;
+    final slide = widget.slide;
+    final title = context.tr(slide.titleKey);
+    final body = context.tr(slide.bodyKey);
+    final hasQuote = slide.guruQuoteKey.isNotEmpty;
+    final quote = hasQuote ? context.tr(slide.guruQuoteKey) : '';
+    final hasBullets = slide.bullets.isNotEmpty;
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
@@ -682,14 +738,14 @@ class _SlideContentState extends State<_SlideContent> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-
           // ── Tag pill ──────────────────────────────────────────────
           FadeTransition(
             opacity: _tagFade,
             child: SlideTransition(
               position: _tagSlide,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                 decoration: BoxDecoration(
                   color: _kGold.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(20),
@@ -699,7 +755,8 @@ class _SlideContentState extends State<_SlideContent> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(slide.accentEmoji, style: const TextStyle(fontSize: 13)),
+                    Text(slide.accentEmoji,
+                        style: const TextStyle(fontSize: 13)),
                     const SizedBox(width: 6),
                     Text(
                       context.tr(slide.tagKey).toUpperCase(),
@@ -742,8 +799,8 @@ class _SlideContentState extends State<_SlideContent> {
                     width: 44,
                     height: 2.5,
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                          colors: [_kGold, _kGoldLight]),
+                      gradient:
+                          const LinearGradient(colors: [_kGold, _kGoldLight]),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -873,12 +930,11 @@ class _BulletRow extends StatelessWidget {
                 ],
               ),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                  color: _kGold.withValues(alpha: 0.25), width: 1),
+              border:
+                  Border.all(color: _kGold.withValues(alpha: 0.25), width: 1),
             ),
             child: Center(
-              child: Text(bullet.emoji,
-                  style: const TextStyle(fontSize: 18)),
+              child: Text(bullet.emoji, style: const TextStyle(fontSize: 18)),
             ),
           ),
           const SizedBox(width: 12),

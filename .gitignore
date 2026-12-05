@@ -5,10 +5,14 @@
 *.swp
 .DS_Store
 .atom/
+.build/
 .buildlog/
 .history
 .svn/
+.swiftpm/
 migrate_working_dir/
+# Git worktrees created for agent workflow runs — local tooling only
+.worktrees/
 
 # Environment — never commit real credentials
 .env

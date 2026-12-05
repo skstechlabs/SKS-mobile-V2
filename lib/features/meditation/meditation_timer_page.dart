@@ -9,6 +9,25 @@ import '../../core/services/localization_service.dart';
 import '../../core/services/enhanced_audio_player_service.dart';
 import '../auth/auth_state.dart';
 
+/// Theming exception — documented per the UI Modernization & Production
+/// Readiness initiative (Requirement 14.7, Checkpoint 32 follow-up).
+///
+/// Unlike its sibling meditation screens (`meditation_sessions_page.dart`,
+/// `meditation_journey_page.dart`, `meditation_history_page.dart`), this
+/// page is NOT migrated to `DesignTokens.of(context)`/light-dark-aware
+/// colors. It is a fixed-palette-by-design immersive view: both the idle
+/// and running states are a full-bleed `Image.asset('Guruji_Meditation
+/// .PNG')` background (see `_buildHomeView`/`_buildTimerView`) with a
+/// translucent white control pill (`Colors.white.withValues(alpha: 0.70)`)
+/// and white timer text deliberately overlaid on top of the photo — not a
+/// `Scaffold`/card background or body text that should track the app's
+/// light/dark theme. The `AppTheme.cream` `Scaffold.backgroundColor` is
+/// never actually visible (the image fills the screen behind a
+/// transparent `AppBar` via `extendBodyBehindAppBar`); the saffron icon
+/// color and white pill/text are chosen for contrast against the
+/// photograph in both app theme modes, not against a themable surface.
+/// Forcing these into `DesignTokens` would change the always-on-image
+/// visual design this screen intentionally keeps constant.
 class MeditationTimerPage extends StatefulWidget {
   const MeditationTimerPage({Key? key}) : super(key: key);
 
@@ -99,11 +118,15 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
     _beginTimerTick();
 
     if (_startSoundState != 'ready') {
-      debugPrint('⚠️ Start sound not ready (state: $_startSoundState), skipping audio');
+      debugPrint(
+          '⚠️ Start sound not ready (state: $_startSoundState), skipping audio');
       return;
     }
     // Fire and forget — no await so the timer is never delayed by audio.
-    _startPlayer.seek(Duration.zero).then((_) => _startPlayer.play()).catchError((e) {
+    _startPlayer
+        .seek(Duration.zero)
+        .then((_) => _startPlayer.play())
+        .catchError((e) {
       debugPrint('⚠️ Start sound play error: $e');
     });
     debugPrint('✅ Start sound triggered');
@@ -143,9 +166,11 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
       // Wait for completion so the dialog shows after the sound finishes.
       // Use a safe timeout — if it never completes (e.g. audio focus lost),
       // continue after the timeout rather than hanging forever.
-      await _endPlayer.playerStateStream.firstWhere(
+      await _endPlayer.playerStateStream
+          .firstWhere(
         (s) => s.processingState == ProcessingState.completed,
-      ).timeout(
+      )
+          .timeout(
         const Duration(seconds: 15),
         onTimeout: () {
           debugPrint('⚠️ End sound timeout — continuing');
@@ -165,7 +190,8 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
     // Stop end sound if it's still playing from a previous session
     if (_endPlayer.playing) {
       await _endPlayer.stop();
-      await _endPlayer.setAsset('assets/audio/Meditation_end.mp3'); // re-buffer for next use
+      await _endPlayer.setAsset(
+          'assets/audio/Meditation_end.mp3'); // re-buffer for next use
       _endSoundState = 'ready';
     }
 
@@ -180,7 +206,8 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
     // Pause the global bhajan player in the background — don't block the timer.
     final globalPlayer = EnhancedAudioPlayerService();
     if (globalPlayer.isPlaying) {
-      globalPlayer.pause().catchError((e) => debugPrint('⚠️ Could not pause global player: $e'));
+      globalPlayer.pause().catchError(
+          (e) => debugPrint('⚠️ Could not pause global player: $e'));
       debugPrint('⏸️ Pausing global audio player for meditation');
     }
 
@@ -223,13 +250,14 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
     if (!mounted) return;
 
     // Same save flow as _stopTimer
-    await _handleSessionEnd(startTime, endTime, actualDuration, completed: true);
+    await _handleSessionEnd(startTime, endTime, actualDuration,
+        completed: true);
   }
 
   void _resetTimer() {
     // Cancel timer
     _timer?.cancel();
-    
+
     // Reset all state
     setState(() {
       _seconds = 0;
@@ -259,7 +287,8 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
 
     if (!mounted) return;
 
-    await _handleSessionEnd(startTime, endTime, actualDuration, completed: false);
+    await _handleSessionEnd(startTime, endTime, actualDuration,
+        completed: false);
   }
 
   /// Shared post-session flow: ask to save (logged-in) or prompt login (guest).
@@ -378,7 +407,8 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
           builder: (context) {
             final controller = TextEditingController();
             return AlertDialog(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20)),
               title: Row(
                 children: [
                   Icon(Icons.edit_note, color: AppTheme.saffron),
@@ -409,7 +439,8 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: AppTheme.saffron, width: 2),
+                        borderSide:
+                            BorderSide(color: AppTheme.saffron, width: 2),
                       ),
                     ),
                     autofocus: true,
@@ -422,7 +453,8 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                   child: const Text('Skip'),
                 ),
                 ElevatedButton(
-                  onPressed: () => Navigator.pop(context, controller.text.trim()),
+                  onPressed: () =>
+                      Navigator.pop(context, controller.text.trim()),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.saffron,
                     foregroundColor: Colors.white,
@@ -434,16 +466,16 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
           },
         );
       }
-      
+
       if (!mounted) return;
-      
+
       final response = await _apiService.recordMeditationSession(
         startTime: startTime.toIso8601String(),
         endTime: endTime.toIso8601String(),
         durationSeconds: durationSeconds,
         notes: journalEntry?.isNotEmpty == true ? journalEntry : null,
       );
-      
+
       if (response['success'] == true && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -467,7 +499,8 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Could not save session: ${e.toString().length > 50 ? 'Network error' : e.toString()}'),
+            content: Text(
+                'Could not save session: ${e.toString().length > 50 ? 'Network error' : e.toString()}'),
             backgroundColor: Colors.orange,
             duration: const Duration(seconds: 4),
           ),
@@ -480,7 +513,7 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
     final hours = seconds ~/ 3600;
     final minutes = (seconds % 3600) ~/ 60;
     final secs = seconds % 60;
-    
+
     if (hours > 0) {
       return '${hours.toString().padLeft(2, '0')}:${minutes.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
     }
@@ -490,19 +523,20 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
   Future<void> _showDurationPicker() async {
     int selectedHours = _targetSeconds ~/ 3600;
     int selectedMinutes = (_targetSeconds % 3600) ~/ 60;
-    
+
     // Ensure at least 1 minute is selected by default
     if (selectedHours == 0 && selectedMinutes == 0) {
       selectedMinutes = 5;
     }
-    
+
     final result = await showDialog<Map<String, int>>(
       context: context,
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20)),
               title: const Text('Set Meditation Duration'),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -512,13 +546,20 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      _buildPresetChip('5 min', 0, 5, selectedHours, selectedMinutes, setDialogState, context),
-                      _buildPresetChip('10 min', 0, 10, selectedHours, selectedMinutes, setDialogState, context),
-                      _buildPresetChip('15 min', 0, 15, selectedHours, selectedMinutes, setDialogState, context),
-                      _buildPresetChip('20 min', 0, 20, selectedHours, selectedMinutes, setDialogState, context),
-                      _buildPresetChip('30 min', 0, 30, selectedHours, selectedMinutes, setDialogState, context),
-                      _buildPresetChip('45 min', 0, 45, selectedHours, selectedMinutes, setDialogState, context),
-                      _buildPresetChip('1 hour', 1, 0, selectedHours, selectedMinutes, setDialogState, context),
+                      _buildPresetChip('5 min', 0, 5, selectedHours,
+                          selectedMinutes, setDialogState, context),
+                      _buildPresetChip('10 min', 0, 10, selectedHours,
+                          selectedMinutes, setDialogState, context),
+                      _buildPresetChip('15 min', 0, 15, selectedHours,
+                          selectedMinutes, setDialogState, context),
+                      _buildPresetChip('20 min', 0, 20, selectedHours,
+                          selectedMinutes, setDialogState, context),
+                      _buildPresetChip('30 min', 0, 30, selectedHours,
+                          selectedMinutes, setDialogState, context),
+                      _buildPresetChip('45 min', 0, 45, selectedHours,
+                          selectedMinutes, setDialogState, context),
+                      _buildPresetChip('1 hour', 1, 0, selectedHours,
+                          selectedMinutes, setDialogState, context),
                     ],
                   ),
                   const SizedBox(height: 24),
@@ -527,8 +568,8 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                   Text(
                     context.tr('custom_duration'),
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                          fontWeight: FontWeight.bold,
+                        ),
                   ),
                   const SizedBox(height: 16),
                   // Custom time picker
@@ -540,6 +581,7 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                         children: [
                           IconButton(
                             icon: const Icon(Icons.arrow_drop_up),
+                            tooltip: 'Increase hours',
                             onPressed: () {
                               setDialogState(() {
                                 selectedHours = (selectedHours + 1) % 24;
@@ -552,7 +594,9 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                             decoration: BoxDecoration(
                               color: AppTheme.saffron.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppTheme.saffron.withValues(alpha: 0.3)),
+                              border: Border.all(
+                                  color:
+                                      AppTheme.saffron.withValues(alpha: 0.3)),
                             ),
                             child: Text(
                               selectedHours.toString().padLeft(2, '0'),
@@ -566,9 +610,11 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                           ),
                           IconButton(
                             icon: const Icon(Icons.arrow_drop_down),
+                            tooltip: 'Decrease hours',
                             onPressed: () {
                               setDialogState(() {
-                                selectedHours = selectedHours > 0 ? selectedHours - 1 : 23;
+                                selectedHours =
+                                    selectedHours > 0 ? selectedHours - 1 : 23;
                               });
                             },
                           ),
@@ -576,13 +622,16 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                         ],
                       ),
                       const SizedBox(width: 16),
-                      const Text(':', style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
+                      const Text(':',
+                          style: TextStyle(
+                              fontSize: 32, fontWeight: FontWeight.bold)),
                       const SizedBox(width: 16),
                       // Minutes
                       Column(
                         children: [
                           IconButton(
                             icon: const Icon(Icons.arrow_drop_up),
+                            tooltip: 'Increase minutes',
                             onPressed: () {
                               setDialogState(() {
                                 selectedMinutes = (selectedMinutes + 1) % 60;
@@ -595,7 +644,9 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                             decoration: BoxDecoration(
                               color: AppTheme.saffron.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppTheme.saffron.withValues(alpha: 0.3)),
+                              border: Border.all(
+                                  color:
+                                      AppTheme.saffron.withValues(alpha: 0.3)),
                             ),
                             child: Text(
                               selectedMinutes.toString().padLeft(2, '0'),
@@ -609,9 +660,12 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                           ),
                           IconButton(
                             icon: const Icon(Icons.arrow_drop_down),
+                            tooltip: 'Decrease minutes',
                             onPressed: () {
                               setDialogState(() {
-                                selectedMinutes = selectedMinutes > 0 ? selectedMinutes - 1 : 59;
+                                selectedMinutes = selectedMinutes > 0
+                                    ? selectedMinutes - 1
+                                    : 59;
                               });
                             },
                           ),
@@ -664,17 +718,23 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
     }
   }
 
-  Widget _buildPresetChip(String label, int hours, int minutes, int currentHours, int currentMinutes, StateSetter setDialogState, BuildContext dialogContext) {
+  Widget _buildPresetChip(
+      String label,
+      int hours,
+      int minutes,
+      int currentHours,
+      int currentMinutes,
+      StateSetter setDialogState,
+      BuildContext dialogContext) {
     final isSelected = currentHours == hours && currentMinutes == minutes;
     return ActionChip(
       label: Text(label),
-      backgroundColor: isSelected 
+      backgroundColor: isSelected
           ? AppTheme.saffron.withValues(alpha: 0.2)
           : Colors.grey.withValues(alpha: 0.1),
       side: BorderSide(
-        color: isSelected 
-            ? AppTheme.saffron 
-            : Colors.grey.withValues(alpha: 0.3),
+        color:
+            isSelected ? AppTheme.saffron : Colors.grey.withValues(alpha: 0.3),
         width: isSelected ? 2 : 1,
       ),
       labelStyle: TextStyle(
@@ -688,7 +748,6 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
     );
   }
 
-
   // ── Preset session options shown on idle state ─────────────────────────
   static const _presets = [
     _PresetSession('Morning Meditation', '☀️', 15 * 60),
@@ -700,7 +759,8 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
   Widget build(BuildContext context) {
     final isSmall = MediaQuery.of(context).size.height < 700;
     // Show timer screen when a session is running, started, or a duration is set
-    final showTimer = _hasStarted || _isRunning || _seconds > 0 || _targetSeconds > 0;
+    final showTimer =
+        _hasStarted || _isRunning || _seconds > 0 || _targetSeconds > 0;
 
     return Scaffold(
       backgroundColor: AppTheme.cream,
@@ -718,6 +778,7 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
             ),
             child: IconButton(
               icon: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
+              tooltip: 'Back',
               onPressed: () => context.go('/'),
             ),
           ),
@@ -742,7 +803,9 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
 
         // Footer pinned to bottom
         Positioned(
-          left: 0, right: 0, bottom: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
           child: _buildFooterPanel(isSmall, isTimerView: false),
         ),
       ],
@@ -845,13 +908,16 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                     ? Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          if (_isRunning || _seconds > 0 || _targetSeconds > 0) ...[
+                          if (_isRunning ||
+                              _seconds > 0 ||
+                              _targetSeconds > 0) ...[
                             _buildRoundBtn(
                               Icons.stop_rounded,
                               _isRunning ? _stopTimer : _resetTimer,
                               bg: Colors.white,
                               iconColor: AppTheme.saffron,
                               size: small,
+                              label: _isRunning ? 'Stop' : 'Reset',
                             ),
                             SizedBox(width: screenW * 0.04),
                           ],
@@ -865,6 +931,7 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                             bg: Colors.white,
                             iconColor: AppTheme.saffron,
                             size: large,
+                            label: _isRunning ? 'Pause' : 'Start meditation',
                           ),
                           if (!_isRunning && _seconds == 0) ...[
                             SizedBox(width: screenW * 0.04),
@@ -874,6 +941,7 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                               bg: Colors.white,
                               iconColor: AppTheme.saffron,
                               size: small,
+                              label: 'Set duration',
                             ),
                           ],
                         ],
@@ -887,6 +955,7 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                             bg: Colors.white,
                             iconColor: AppTheme.saffron,
                             size: small,
+                            label: 'Set duration',
                           ),
                           SizedBox(width: screenW * 0.06),
                           _buildRoundBtn(
@@ -895,6 +964,7 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                             bg: Colors.white,
                             iconColor: AppTheme.saffron,
                             size: large,
+                            label: 'Start meditation',
                           ),
                           SizedBox(width: screenW * 0.06),
                           _buildRoundBtn(
@@ -903,6 +973,7 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                             bg: Colors.white,
                             iconColor: AppTheme.saffron,
                             size: small,
+                            label: 'Meditation history',
                           ),
                         ],
                       );
@@ -923,8 +994,10 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
               if (_soundsLoading) ...[
                 const SizedBox(height: 6),
                 const SizedBox(
-                  width: 18, height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: Colors.white),
                 ),
               ],
             ],
@@ -942,44 +1015,68 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
   /// thin saffron-tinted border is kept to give the circle a visible edge
   /// instead of relying on the shadow alone.
   Widget _buildRoundBtn(IconData icon, VoidCallback onTap,
-      {required Color bg, required Color iconColor, double size = 52}) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: size, height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: bg,
-          border: Border.all(
-            color: AppTheme.saffron.withValues(alpha: 0.35),
-            width: (size * 0.025).clamp(1.2, 2.0),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.28),
-              blurRadius: size * 0.22,
-              offset: Offset(0, size * 0.08),
+      {required Color bg,
+      required Color iconColor,
+      double size = 52,
+      required String label}) {
+    return Semantics(
+      label: label,
+      button: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: bg,
+            border: Border.all(
+              color: AppTheme.saffron.withValues(alpha: 0.35),
+              width: (size * 0.025).clamp(1.2, 2.0),
             ),
-          ],
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.28),
+                blurRadius: size * 0.22,
+                offset: Offset(0, size * 0.08),
+              ),
+            ],
+          ),
+          child: Icon(icon, size: size * 0.5, color: iconColor),
         ),
-        child: Icon(icon, size: size * 0.5, color: iconColor),
       ),
     );
   }
 
   // Legacy helpers kept so _showDurationPicker / dialogs still compile ──────
-  Widget _buildGlassButton({required IconData icon, required VoidCallback onPressed,
-      required Color color, required Color iconColor, double size = 60}) =>
-      _buildRoundBtn(icon, onPressed, bg: color, iconColor: iconColor);
+  Widget _buildGlassButton(
+          {required IconData icon,
+          required VoidCallback onPressed,
+          required Color color,
+          required Color iconColor,
+          double size = 60,
+          required String label}) =>
+      _buildRoundBtn(icon, onPressed,
+          bg: color, iconColor: iconColor, label: label);
 
-  Widget _buildControlButton({required IconData icon, required VoidCallback onPressed,
-      required Color color, required Color iconColor, double size = 60}) =>
-      _buildRoundBtn(icon, onPressed, bg: color, iconColor: iconColor);
+  Widget _buildControlButton(
+          {required IconData icon,
+          required VoidCallback onPressed,
+          required Color color,
+          required Color iconColor,
+          double size = 60,
+          required String label}) =>
+      _buildRoundBtn(icon, onPressed,
+          bg: color, iconColor: iconColor, label: label);
 
-  Widget _buildInfoCard({required IconData icon, required String message,
-      required Color color, bool isSmall = false}) =>
+  Widget _buildInfoCard(
+          {required IconData icon,
+          required String message,
+          required Color color,
+          bool isSmall = false}) =>
       const SizedBox.shrink();
 }
+
 class _PresetSession {
   final String label;
   final String emoji;

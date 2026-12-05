@@ -11,35 +11,76 @@ import 'dart:developer' as developer;
 
 /// Service to preload critical images for better performance
 class ImagePreloaderService {
-  static final ImagePreloaderService _instance = ImagePreloaderService._internal();
+  static final ImagePreloaderService _instance =
+      ImagePreloaderService._internal();
   factory ImagePreloaderService() => _instance;
   ImagePreloaderService._internal();
 
   bool _isPreloaded = false;
   bool get isPreloaded => _isPreloaded;
 
+  // Tracks an in-flight preload so a second call made while the first is
+  // still running (e.g. HomePage's initState `addPostFrameCallback` and its
+  // didChangeDependencies() fallback both calling this within the same
+  // screen lifecycle) awaits the SAME operation instead of kicking off a
+  // second, redundant round of network/cache requests for the same images
+  // (Requirement 15.10/15.11). `_isPreloaded` alone only guards against
+  // calls made AFTER a previous call finished — it does not stop two calls
+  // that overlap in time, which is the gap this closes.
+  Future<void>? _preloadInProgress;
+
+  // Test-only seam: counts how many times an actual preload round
+  // (`_preloadCriticalImagesOnce`) has started, so a test can confirm that
+  // any number of overlapping `preloadCriticalImages` calls within one
+  // screen lifecycle consolidate onto exactly one round (Requirement
+  // 15.10/15.11) without needing to observe real network traffic.
+  // Production call sites never read this.
+  @visibleForTesting
+  int debugPreloadRoundsStarted = 0;
+
   /// Preload critical images that are shown on home screen.
   ///
   /// Safe to call multiple times — subsequent calls with a live context
-  /// will re-attempt if a previous call used an unmounted context.
-  Future<void> preloadCriticalImages(BuildContext context) async {
+  /// will re-attempt if a previous call used an unmounted context. Calls
+  /// made while a preload is already in progress consolidate onto that
+  /// same in-flight call rather than issuing duplicate requests.
+  Future<void> preloadCriticalImages(BuildContext context) {
     // If already preloaded successfully with a valid (mounted) context, skip.
     if (_isPreloaded) {
       developer.log('✅ Images already preloaded');
-      return;
+      return Future.value();
     }
 
+    // A preload triggered from another call site is already running for
+    // this same lifecycle — consolidate onto it instead of starting a
+    // duplicate request for the same images.
+    final inProgress = _preloadInProgress;
+    if (inProgress != null) {
+      developer.log('⏳ Image preload already in progress — awaiting it');
+      return inProgress;
+    }
+
+    debugPreloadRoundsStarted++;
+    final future = _preloadCriticalImagesOnce(context);
+    _preloadInProgress = future;
+    return future.whenComplete(() {
+      _preloadInProgress = null;
+    });
+  }
+
+  Future<void> _preloadCriticalImagesOnce(BuildContext context) async {
     try {
       developer.log('🖼️  Starting image preload...');
-      
+
       // List of critical images to preload (shown on home screen)
       final criticalImages = [
-        CdnImages.guruji25,      // Daily wisdom
-        CdnImages.guruji30,      // Daily wisdom
-        CdnImages.guruji32,      // Guru journey card
-        CdnImages.kundalini,     // Kundalini science card
-        CdnImages.meditation,    // Benefits card & meditation music
-        CdnImages.chakras,       // Chakras card
+        CdnImages.homeHeroImage, // Home screen hero/dashboard banner
+        CdnImages.guruji25, // Daily wisdom
+        CdnImages.guruji30, // Daily wisdom
+        CdnImages.guruji32, // Guru journey card
+        CdnImages.kundalini, // Kundalini science card
+        CdnImages.meditation, // Benefits card & meditation music
+        CdnImages.chakras, // Chakras card
       ];
 
       // Preload images in parallel (faster)
@@ -53,7 +94,8 @@ class ImagePreloaderService {
         _isPreloaded = true;
         developer.log('✅ Critical images preloaded successfully');
       } else {
-        developer.log('⚠️ Context unmounted after preload — will retry on next mounted context');
+        developer.log(
+            '⚠️ Context unmounted after preload — will retry on next mounted context');
         // Do NOT set _isPreloaded = true so we retry from the next live context
       }
     } catch (e) {
@@ -81,7 +123,7 @@ class ImagePreloaderService {
   Future<void> preloadAllImages(BuildContext context) async {
     try {
       developer.log('🖼️  Preloading all images...');
-      
+
       final allImages = [
         // Main images
         CdnImages.guruji,
@@ -93,7 +135,7 @@ class ImagePreloaderService {
         CdnImages.meditation,
         CdnImages.chakras,
         CdnImages.shivaratri,
-        
+
         // Chakra images
         CdnImages.muladhara,
         CdnImages.swadhisthana,
@@ -102,7 +144,7 @@ class ImagePreloaderService {
         CdnImages.vishuddha,
         CdnImages.ajna,
         CdnImages.sahasrara,
-        
+
         // Daily wisdom images
         CdnImages.guruji25,
         CdnImages.guruji26,
@@ -127,9 +169,27 @@ class ImagePreloaderService {
     }
   }
 
+  /// Preloads an arbitrary, caller-supplied list of CDN image URLs through
+  /// the same [SksCacheManager]-backed [_preloadImage] helper used by
+  /// [preloadCriticalImages]/[preloadAllImages], in parallel and
+  /// best-effort (a failed image never stops the others). Unlike
+  /// [preloadCriticalImages], this does not consult or set [_isPreloaded] —
+  /// it is meant for screen-scoped image lists (e.g. `OnboardingScreen`'s
+  /// 7 slide images) that are unrelated to the home screen's "critical
+  /// images" set and may be preloaded many times across the app's
+  /// lifetime (once per onboarding viewing), not just once ever.
+  Future<void> preloadImages(BuildContext context, List<String> imageUrls) {
+    return Future.wait(
+      imageUrls.map((imageUrl) => _preloadImage(context, imageUrl)),
+      eagerError: false,
+    );
+  }
+
   /// Clear preload status (for testing)
   void reset() {
     _isPreloaded = false;
+    _preloadInProgress = null;
+    debugPreloadRoundsStarted = 0;
   }
 
   /// Preload meditation sounds in the background so they're ready when the
@@ -140,7 +200,10 @@ class ImagePreloaderService {
     try {
       final languageCode = LocalizationService().currentLocale.languageCode;
       final languageMap = {
-        'en': 'english', 'hi': 'hindi', 'te': 'telugu', 'kn': 'kannada',
+        'en': 'english',
+        'hi': 'hindi',
+        'te': 'telugu',
+        'kn': 'kannada',
       };
       final lang = languageMap[languageCode] ?? 'english';
 

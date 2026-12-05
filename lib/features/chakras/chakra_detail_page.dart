@@ -35,73 +35,116 @@ class _ChakraDetailPageState extends State<ChakraDetailPage> {
     Color(0xFF4527A0),
     Color(0xFF6A1B9A),
   ];
-  static const List<String> _symbols = ['🔴', '🟠', '🟡', '🟢', '🔵', '🟣', '🔮'];
+  static const List<String> _symbols = [
+    '🔴',
+    '🟠',
+    '🟡',
+    '🟢',
+    '🔵',
+    '🟣',
+    '🔮'
+  ];
 
   List<Map<String, dynamic>> _getChakras(BuildContext context) => [
-    {
-      'name': context.tr('chakra_root'), 'sanskrit': context.tr('chakra_mooladhara'),
-      'image': AppConstants.rootChakraImageUrl,
-      'location': context.tr('chakra_root_location'), 'color': context.tr('chakra_root_color'),
-      'element': context.tr('chakra_root_element'), 'mantra': context.tr('chakra_root_mantra'),
-      'petals': context.tr('chakra_root_petals'), 'deity': context.tr('chakra_root_deity'),
-      'archetype': context.tr('chakra_root_archetype'), 'age': context.tr('chakra_root_age'),
-      'desc': context.tr('chakra_root_desc'),
-    },
-    {
-      'name': context.tr('chakra_sacral'), 'sanskrit': context.tr('chakra_swadhisthana'),
-      'image': AppConstants.sacralChakraImageUrl,
-      'location': context.tr('chakra_sacral_location'), 'color': context.tr('chakra_sacral_color'),
-      'element': context.tr('chakra_sacral_element'), 'mantra': context.tr('chakra_sacral_mantra'),
-      'petals': context.tr('chakra_sacral_petals'), 'deity': context.tr('chakra_sacral_deity'),
-      'archetype': context.tr('chakra_sacral_archetype'), 'age': context.tr('chakra_sacral_age'),
-      'desc': context.tr('chakra_sacral_desc'),
-    },
-    {
-      'name': context.tr('chakra_solar_plexus'), 'sanskrit': context.tr('chakra_manipura'),
-      'image': AppConstants.solarPlexusChakraImageUrl,
-      'location': context.tr('chakra_solar_plexus_location'), 'color': context.tr('chakra_solar_plexus_color'),
-      'element': context.tr('chakra_solar_plexus_element'), 'mantra': context.tr('chakra_solar_plexus_mantra'),
-      'petals': context.tr('chakra_solar_plexus_petals'), 'deity': context.tr('chakra_solar_plexus_deity'),
-      'archetype': context.tr('chakra_solar_plexus_archetype'), 'age': context.tr('chakra_solar_plexus_age'),
-      'desc': context.tr('chakra_solar_plexus_desc'),
-    },
-    {
-      'name': context.tr('chakra_heart'), 'sanskrit': context.tr('chakra_anahata'),
-      'image': AppConstants.heartChakraImageUrl,
-      'location': context.tr('chakra_heart_location'), 'color': context.tr('chakra_heart_color'),
-      'element': context.tr('chakra_heart_element'), 'mantra': context.tr('chakra_heart_mantra'),
-      'petals': context.tr('chakra_heart_petals'), 'deity': context.tr('chakra_heart_deity'),
-      'archetype': context.tr('chakra_heart_archetype'), 'age': context.tr('chakra_heart_age'),
-      'desc': context.tr('chakra_heart_desc'),
-    },
-    {
-      'name': context.tr('chakra_throat'), 'sanskrit': context.tr('chakra_vishuddha'),
-      'image': AppConstants.throatChakraImageUrl,
-      'location': context.tr('chakra_throat_location'), 'color': context.tr('chakra_throat_color'),
-      'element': context.tr('chakra_throat_element'), 'mantra': context.tr('chakra_throat_mantra'),
-      'petals': context.tr('chakra_throat_petals'), 'deity': context.tr('chakra_throat_deity'),
-      'archetype': context.tr('chakra_throat_archetype'), 'age': context.tr('chakra_throat_age'),
-      'desc': context.tr('chakra_throat_desc'),
-    },
-    {
-      'name': context.tr('chakra_third_eye'), 'sanskrit': context.tr('chakra_ajna'),
-      'image': AppConstants.thirdEyeChakraImageUrl,
-      'location': context.tr('chakra_third_eye_location'), 'color': context.tr('chakra_third_eye_color'),
-      'element': context.tr('chakra_third_eye_element'), 'mantra': context.tr('chakra_third_eye_mantra'),
-      'petals': context.tr('chakra_third_eye_petals'), 'deity': context.tr('chakra_third_eye_deity'),
-      'archetype': context.tr('chakra_third_eye_archetype'), 'age': context.tr('chakra_third_eye_age'),
-      'desc': context.tr('chakra_third_eye_desc'),
-    },
-    {
-      'name': context.tr('chakra_crown'), 'sanskrit': context.tr('chakra_sahasrara'),
-      'image': AppConstants.crownChakraImageUrl,
-      'location': context.tr('chakra_crown_location'), 'color': context.tr('chakra_crown_color'),
-      'element': context.tr('chakra_crown_element'), 'mantra': context.tr('chakra_crown_mantra'),
-      'petals': context.tr('chakra_crown_petals'), 'deity': context.tr('chakra_crown_deity'),
-      'archetype': context.tr('chakra_crown_archetype'), 'age': context.tr('chakra_crown_age'),
-      'desc': context.tr('chakra_crown_desc'),
-    },
-  ];
+        {
+          'name': context.tr('chakra_root'),
+          'sanskrit': context.tr('chakra_mooladhara'),
+          'image': AppConstants.rootChakraImageUrl,
+          'location': context.tr('chakra_root_location'),
+          'color': context.tr('chakra_root_color'),
+          'element': context.tr('chakra_root_element'),
+          'mantra': context.tr('chakra_root_mantra'),
+          'petals': context.tr('chakra_root_petals'),
+          'deity': context.tr('chakra_root_deity'),
+          'archetype': context.tr('chakra_root_archetype'),
+          'age': context.tr('chakra_root_age'),
+          'desc': context.tr('chakra_root_desc'),
+        },
+        {
+          'name': context.tr('chakra_sacral'),
+          'sanskrit': context.tr('chakra_swadhisthana'),
+          'image': AppConstants.sacralChakraImageUrl,
+          'location': context.tr('chakra_sacral_location'),
+          'color': context.tr('chakra_sacral_color'),
+          'element': context.tr('chakra_sacral_element'),
+          'mantra': context.tr('chakra_sacral_mantra'),
+          'petals': context.tr('chakra_sacral_petals'),
+          'deity': context.tr('chakra_sacral_deity'),
+          'archetype': context.tr('chakra_sacral_archetype'),
+          'age': context.tr('chakra_sacral_age'),
+          'desc': context.tr('chakra_sacral_desc'),
+        },
+        {
+          'name': context.tr('chakra_solar_plexus'),
+          'sanskrit': context.tr('chakra_manipura'),
+          'image': AppConstants.solarPlexusChakraImageUrl,
+          'location': context.tr('chakra_solar_plexus_location'),
+          'color': context.tr('chakra_solar_plexus_color'),
+          'element': context.tr('chakra_solar_plexus_element'),
+          'mantra': context.tr('chakra_solar_plexus_mantra'),
+          'petals': context.tr('chakra_solar_plexus_petals'),
+          'deity': context.tr('chakra_solar_plexus_deity'),
+          'archetype': context.tr('chakra_solar_plexus_archetype'),
+          'age': context.tr('chakra_solar_plexus_age'),
+          'desc': context.tr('chakra_solar_plexus_desc'),
+        },
+        {
+          'name': context.tr('chakra_heart'),
+          'sanskrit': context.tr('chakra_anahata'),
+          'image': AppConstants.heartChakraImageUrl,
+          'location': context.tr('chakra_heart_location'),
+          'color': context.tr('chakra_heart_color'),
+          'element': context.tr('chakra_heart_element'),
+          'mantra': context.tr('chakra_heart_mantra'),
+          'petals': context.tr('chakra_heart_petals'),
+          'deity': context.tr('chakra_heart_deity'),
+          'archetype': context.tr('chakra_heart_archetype'),
+          'age': context.tr('chakra_heart_age'),
+          'desc': context.tr('chakra_heart_desc'),
+        },
+        {
+          'name': context.tr('chakra_throat'),
+          'sanskrit': context.tr('chakra_vishuddha'),
+          'image': AppConstants.throatChakraImageUrl,
+          'location': context.tr('chakra_throat_location'),
+          'color': context.tr('chakra_throat_color'),
+          'element': context.tr('chakra_throat_element'),
+          'mantra': context.tr('chakra_throat_mantra'),
+          'petals': context.tr('chakra_throat_petals'),
+          'deity': context.tr('chakra_throat_deity'),
+          'archetype': context.tr('chakra_throat_archetype'),
+          'age': context.tr('chakra_throat_age'),
+          'desc': context.tr('chakra_throat_desc'),
+        },
+        {
+          'name': context.tr('chakra_third_eye'),
+          'sanskrit': context.tr('chakra_ajna'),
+          'image': AppConstants.thirdEyeChakraImageUrl,
+          'location': context.tr('chakra_third_eye_location'),
+          'color': context.tr('chakra_third_eye_color'),
+          'element': context.tr('chakra_third_eye_element'),
+          'mantra': context.tr('chakra_third_eye_mantra'),
+          'petals': context.tr('chakra_third_eye_petals'),
+          'deity': context.tr('chakra_third_eye_deity'),
+          'archetype': context.tr('chakra_third_eye_archetype'),
+          'age': context.tr('chakra_third_eye_age'),
+          'desc': context.tr('chakra_third_eye_desc'),
+        },
+        {
+          'name': context.tr('chakra_crown'),
+          'sanskrit': context.tr('chakra_sahasrara'),
+          'image': AppConstants.crownChakraImageUrl,
+          'location': context.tr('chakra_crown_location'),
+          'color': context.tr('chakra_crown_color'),
+          'element': context.tr('chakra_crown_element'),
+          'mantra': context.tr('chakra_crown_mantra'),
+          'petals': context.tr('chakra_crown_petals'),
+          'deity': context.tr('chakra_crown_deity'),
+          'archetype': context.tr('chakra_crown_archetype'),
+          'age': context.tr('chakra_crown_age'),
+          'desc': context.tr('chakra_crown_desc'),
+        },
+      ];
 
   @override
   void initState() {
@@ -132,14 +175,16 @@ class _ChakraDetailPageState extends State<ChakraDetailPage> {
     );
   }
 
-  Widget _buildPage(BuildContext context, Map<String, dynamic> chakra, int idx, int total) {
+  Widget _buildPage(
+      BuildContext context, Map<String, dynamic> chakra, int idx, int total) {
     final bg = _bgColors[idx];
     final accent = _accentColors[idx];
     final symbol = _symbols[idx];
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          begin: Alignment.topCenter, end: Alignment.bottomCenter,
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
           colors: [bg, bg.withValues(alpha: 0.85)],
         ),
       ),
@@ -173,12 +218,19 @@ class _ChakraDetailPageState extends State<ChakraDetailPage> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Row(
         children: [
-          GestureDetector(
-            onTap: () => Navigator.pop(context),
-            child: Container(
-              width: 40, height: 40,
-              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-              child: const Icon(Icons.arrow_back, color: Colors.black, size: 20),
+          Semantics(
+            label: 'Back',
+            button: true,
+            child: GestureDetector(
+              onTap: () => Navigator.pop(context),
+              child: Container(
+                width: 40,
+                height: 40,
+                decoration: const BoxDecoration(
+                    color: Colors.white, shape: BoxShape.circle),
+                child:
+                    const Icon(Icons.arrow_back, color: Colors.black, size: 20),
+              ),
             ),
           ),
           const Spacer(),
@@ -186,7 +238,9 @@ class _ChakraDetailPageState extends State<ChakraDetailPage> {
             context.tr('seven_chakras'),
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.85),
-              fontSize: 14, fontWeight: FontWeight.w500, letterSpacing: 1,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 1,
             ),
           ),
           const Spacer(),
@@ -198,7 +252,8 @@ class _ChakraDetailPageState extends State<ChakraDetailPage> {
 
   // ── Hero: image + name ─────────────────────────────────────────────────────
 
-  Widget _buildChakraHero(BuildContext context, Map<String, dynamic> chakra, Color accent, String symbol) {
+  Widget _buildChakraHero(BuildContext context, Map<String, dynamic> chakra,
+      Color accent, String symbol) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
       child: Column(
@@ -208,21 +263,31 @@ class _ChakraDetailPageState extends State<ChakraDetailPage> {
             height: 260,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 20, offset: const Offset(0, 8))],
+              boxShadow: [
+                BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.3),
+                    blurRadius: 20,
+                    offset: const Offset(0, 8))
+              ],
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(24),
               child: CachedNetworkImage(
                 cacheManager: SksCacheManager(),
                 imageUrl: chakra['image'],
-                fit: BoxFit.contain, width: double.infinity,
+                fit: BoxFit.contain,
+                width: double.infinity,
                 placeholder: (_, __) => Container(
                   color: Colors.white.withValues(alpha: 0.15),
-                  child: Center(child: Text(symbol, style: const TextStyle(fontSize: 80))),
+                  child: Center(
+                      child:
+                          Text(symbol, style: const TextStyle(fontSize: 80))),
                 ),
                 errorWidget: (_, __, ___) => Container(
                   color: Colors.white.withValues(alpha: 0.15),
-                  child: Center(child: Text(symbol, style: const TextStyle(fontSize: 80))),
+                  child: Center(
+                      child:
+                          Text(symbol, style: const TextStyle(fontSize: 80))),
                 ),
               ),
             ),
@@ -231,15 +296,21 @@ class _ChakraDetailPageState extends State<ChakraDetailPage> {
           // Name
           Text(
             chakra['name'],
-            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white, letterSpacing: 0.5),
+            style: const TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+                letterSpacing: 0.5),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 6),
           Text(
             chakra['sanskrit'],
             style: TextStyle(
-              fontSize: 17, color: Colors.white.withValues(alpha: 0.8),
-              fontStyle: FontStyle.italic, letterSpacing: 1,
+              fontSize: 17,
+              color: Colors.white.withValues(alpha: 0.8),
+              fontStyle: FontStyle.italic,
+              letterSpacing: 1,
             ),
           ),
           const SizedBox(height: 8),
@@ -253,7 +324,11 @@ class _ChakraDetailPageState extends State<ChakraDetailPage> {
             ),
             child: Text(
               '${context.tr('chakra_mantra')}: ${chakra['mantra']}',
-              style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold, letterSpacing: 2),
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 2),
             ),
           ),
         ],
@@ -263,7 +338,8 @@ class _ChakraDetailPageState extends State<ChakraDetailPage> {
 
   // ── 2×3 meta grid ─────────────────────────────────────────────────────────
 
-  Widget _buildMetaGrid(BuildContext context, Map<String, dynamic> chakra, Color accent) {
+  Widget _buildMetaGrid(
+      BuildContext context, Map<String, dynamic> chakra, Color accent) {
     final items = [
       [context.tr('chakra_location'), chakra['location'], '📍'],
       [context.tr('chakra_element'), chakra['element'], '🌿'],
@@ -279,9 +355,13 @@ class _ChakraDetailPageState extends State<ChakraDetailPage> {
           for (int r = 0; r < 3; r++) ...[
             Row(
               children: [
-                Expanded(child: _metaCard(items[r * 2][0], items[r * 2][1], items[r * 2][2])),
+                Expanded(
+                    child: _metaCard(
+                        items[r * 2][0], items[r * 2][1], items[r * 2][2])),
                 const SizedBox(width: 12),
-                Expanded(child: _metaCard(items[r * 2 + 1][0], items[r * 2 + 1][1], items[r * 2 + 1][2])),
+                Expanded(
+                    child: _metaCard(items[r * 2 + 1][0], items[r * 2 + 1][1],
+                        items[r * 2 + 1][2])),
               ],
             ),
             if (r < 2) const SizedBox(height: 12),
@@ -307,11 +387,20 @@ class _ChakraDetailPageState extends State<ChakraDetailPage> {
           Text(icon, style: const TextStyle(fontSize: 18)),
           const SizedBox(height: 4),
           Text(label.toUpperCase(),
-              style: TextStyle(fontSize: 9, color: Colors.grey[600], fontWeight: FontWeight.w700, letterSpacing: 1)),
+              style: TextStyle(
+                  fontSize: 9,
+                  color: Colors.grey[600],
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1)),
           const SizedBox(height: 4),
           Text(value,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.black87),
-              textAlign: TextAlign.center, maxLines: 2),
+              style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis),
         ],
       ),
     );
@@ -332,7 +421,10 @@ class _ChakraDetailPageState extends State<ChakraDetailPage> {
           const SizedBox(width: 10),
           Flexible(
             child: Text(value,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.black87),
+                style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.black87),
                 textAlign: TextAlign.center),
           ),
         ],
@@ -342,7 +434,8 @@ class _ChakraDetailPageState extends State<ChakraDetailPage> {
 
   // ── Description section ────────────────────────────────────────────────────
 
-  Widget _buildDescSection(BuildContext context, Map<String, dynamic> chakra, Color accent) {
+  Widget _buildDescSection(
+      BuildContext context, Map<String, dynamic> chakra, Color accent) {
     final paragraphs = (chakra['desc'] as String)
         .split('\n\n')
         .where((p) => p.trim().isNotEmpty)
@@ -352,7 +445,12 @@ class _ChakraDetailPageState extends State<ChakraDetailPage> {
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.95),
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 12, offset: const Offset(0, 4))],
+        boxShadow: [
+          BoxShadow(
+              color: Colors.black.withValues(alpha: 0.1),
+              blurRadius: 12,
+              offset: const Offset(0, 4))
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -362,24 +460,32 @@ class _ChakraDetailPageState extends State<ChakraDetailPage> {
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
             decoration: BoxDecoration(
               color: accent.withValues(alpha: 0.1),
-              borderRadius: const BorderRadius.only(topLeft: Radius.circular(20), topRight: Radius.circular(20)),
-              border: Border(bottom: BorderSide(color: accent.withValues(alpha: 0.2))),
+              borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(20), topRight: Radius.circular(20)),
+              border: Border(
+                  bottom: BorderSide(color: accent.withValues(alpha: 0.2))),
             ),
             child: Row(
               children: [
                 Container(
-                  width: 36, height: 36,
+                  width: 36,
+                  height: 36,
                   decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.12), shape: BoxShape.circle,
+                    color: accent.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
                     border: Border.all(color: accent.withValues(alpha: 0.35)),
                   ),
-                  child: Icon(Icons.auto_stories_outlined, color: accent, size: 18),
+                  child: Icon(Icons.auto_stories_outlined,
+                      color: accent, size: 18),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     '${context.tr('chakra_about')} ${chakra['name']}',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: accent),
+                    style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: accent),
                   ),
                 ),
               ],
@@ -394,26 +500,43 @@ class _ChakraDetailPageState extends State<ChakraDetailPage> {
                   if (i > 0) ...[
                     const SizedBox(height: 8),
                     Row(children: [
-                      Container(width: 20, height: 1, color: accent.withValues(alpha: 0.25)),
+                      Container(
+                          width: 20,
+                          height: 1,
+                          color: accent.withValues(alpha: 0.25)),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 5),
-                        child: Container(width: 4, height: 4,
-                            decoration: BoxDecoration(color: accent.withValues(alpha: 0.4), shape: BoxShape.circle)),
+                        child: Container(
+                            width: 4,
+                            height: 4,
+                            decoration: BoxDecoration(
+                                color: accent.withValues(alpha: 0.4),
+                                shape: BoxShape.circle)),
                       ),
-                      Expanded(child: Container(height: 1, color: accent.withValues(alpha: 0.1))),
+                      Expanded(
+                          child: Container(
+                              height: 1, color: accent.withValues(alpha: 0.1))),
                     ]),
                     const SizedBox(height: 10),
                   ],
                   Text(
                     paragraphs[i].trim(),
-                    style: const TextStyle(fontSize: 14.5, height: 1.85, color: Color(0xFF3A2A2A), letterSpacing: 0.1),
+                    style: const TextStyle(
+                        fontSize: 14.5,
+                        height: 1.85,
+                        color: Color(0xFF3A2A2A),
+                        letterSpacing: 0.1),
                     textAlign: TextAlign.justify,
                   ),
                 ],
                 const SizedBox(height: 14),
-                Container(height: 2,
+                Container(
+                  height: 2,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: [accent.withValues(alpha: 0.4), Colors.transparent]),
+                    gradient: LinearGradient(colors: [
+                      accent.withValues(alpha: 0.4),
+                      Colors.transparent
+                    ]),
                     borderRadius: BorderRadius.circular(1),
                   ),
                 ),
@@ -434,15 +557,29 @@ class _ChakraDetailPageState extends State<ChakraDetailPage> {
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.95),
         borderRadius: BorderRadius.circular(30),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 10, offset: const Offset(0, 4))],
+        boxShadow: [
+          BoxShadow(
+              color: Colors.black.withValues(alpha: 0.1),
+              blurRadius: 10,
+              offset: const Offset(0, 4))
+        ],
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           if (_currentIndex > 0)
-            GestureDetector(
-              onTap: () => _pageController.previousPage(duration: const Duration(milliseconds: 300), curve: Curves.easeInOut),
-              child: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.arrow_back_ios, color: Colors.black54, size: 18)),
+            Semantics(
+              label: 'Previous chakra',
+              button: true,
+              child: GestureDetector(
+                onTap: () => _pageController.previousPage(
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeInOut),
+                child: const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Icon(Icons.arrow_back_ios,
+                        color: Colors.black54, size: 18)),
+              ),
             )
           else
             const SizedBox(width: 34),
@@ -468,15 +605,22 @@ class _ChakraDetailPageState extends State<ChakraDetailPage> {
           ),
           const SizedBox(width: 4),
           if (_currentIndex < total - 1)
-            GestureDetector(
-              onTap: () => _pageController.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeInOut),
-              child: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: _accentColors[_currentIndex],
-                  shape: BoxShape.circle,
+            Semantics(
+              label: 'Next chakra',
+              button: true,
+              child: GestureDetector(
+                onTap: () => _pageController.nextPage(
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeInOut),
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: _accentColors[_currentIndex],
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.arrow_forward_ios,
+                      color: Colors.white, size: 16),
                 ),
-                child: const Icon(Icons.arrow_forward_ios, color: Colors.white, size: 16),
               ),
             )
           else

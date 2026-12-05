@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/content_screens_theme_helpers.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/localization_service.dart';
 
@@ -42,15 +43,16 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
 
     try {
       debugPrint('📚 Loading days for class ${widget.classId}');
-      
+
       // Auto-enroll in Level 1 if not yet enrolled — Level 1 is always free
       if (widget.classId == 1) {
-        await _apiService.post('/api/classes/1/enroll', {}).catchError((_) => <String, dynamic>{});
+        await _apiService.post(
+            '/api/classes/1/enroll', {}).catchError((_) => <String, dynamic>{});
       }
-      
+
       final currentLanguage = LocalizationService().currentLocale.languageCode;
       debugPrint('🌐 Using language: $currentLanguage');
-      
+
       final response = await _apiService.get(
         '/api/classes-v2/${widget.classId}/days',
         queryParameters: {'language': currentLanguage},
@@ -67,10 +69,11 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
           });
           return;
         }
-        
+
         setState(() {
           _days = List<Map<String, dynamic>>.from(daysData);
-          _isEnrolled = _days.isNotEmpty && _days.any((d) => d['isUnlocked'] == true);
+          _isEnrolled =
+              _days.isNotEmpty && _days.any((d) => d['isUnlocked'] == true);
           _isLoading = false;
         });
         debugPrint('✅ Loaded ${_days.length} days, enrolled: $_isEnrolled');
@@ -80,10 +83,11 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
           _isLoading = false;
           _error = null;
         });
-        
+
         if (mounted) {
           _showUserBlockedDialog(
-            reason: response['blockInfo']?['reason'] ?? 'Your account has been blocked',
+            reason: response['blockInfo']?['reason'] ??
+                'Your account has been blocked',
             blockType: response['blockInfo']?['type'] ?? 'permanent',
             expiresAt: response['blockInfo']?['expiresAt'],
           );
@@ -94,11 +98,13 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
           _isLoading = false;
           _error = null;
         });
-        
+
         if (mounted) {
           _showClassRestrictedDialog(
-            reason: response['restrictionInfo']?['reason'] ?? 'You are restricted from accessing this class',
-            restrictionType: response['restrictionInfo']?['type'] ?? 'specific_class',
+            reason: response['restrictionInfo']?['reason'] ??
+                'You are restricted from accessing this class',
+            restrictionType:
+                response['restrictionInfo']?['type'] ?? 'specific_class',
             expiresAt: response['restrictionInfo']?['expiresAt'],
           );
         }
@@ -107,12 +113,12 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
         final minutesUntilUnlock = response['minutesUntilUnlock'] ?? 0;
         final hoursUntilUnlock = response['hoursUntilUnlock'] ?? 0;
         final levelUnlockMinutes = response['levelUnlockMinutes'] ?? 1440;
-        
+
         setState(() {
           _isLoading = false;
           _error = null;
         });
-        
+
         // Show level locked dialog
         if (mounted) {
           _showLevelLockedDialog(
@@ -189,7 +195,8 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                     const SizedBox(height: 12),
                     const Text(
                       'Block Type:',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      style:
+                          TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -200,16 +207,19 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                     const SizedBox(height: 12),
                     const Text(
                       'Block Type: Permanent',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.red),
+                      style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          color: Colors.red),
                     ),
                   ],
                 ],
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'If you believe this is a mistake, please contact support.',
-              style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+              style: TextStyle(fontSize: 12, color: contentTextSecondary(context)),
             ),
           ],
         ),
@@ -282,16 +292,17 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                     const SizedBox(height: 12),
                     const Text(
                       'This is a permanent restriction.',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                      style:
+                          TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                     ),
                   ],
                 ],
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Please contact support for more information.',
-              style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+              style: TextStyle(fontSize: 12, color: contentTextSecondary(context)),
             ),
           ],
         ),
@@ -376,9 +387,9 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'This waiting period is designed to give you time to integrate the teachings from the previous level.',
-              style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+              style: TextStyle(fontSize: 12, color: contentTextSecondary(context)),
             ),
           ],
         ),
@@ -439,7 +450,7 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Error: $e'),
@@ -459,6 +470,7 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
+          tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
         title: Column(
@@ -474,10 +486,10 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
             ),
             Text(
               widget.classTitle,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.normal,
-                  color: AppTheme.textSecondary),
+                  color: contentTextSecondary(context)),
             ),
           ],
         ),
@@ -518,20 +530,21 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.video_library_outlined,
                               size: 64,
-                              color: AppTheme.textSecondary,
+                              color: contentTextSecondary(context),
                             ),
                             const SizedBox(height: 16),
                             const Text(
                               'No days available yet',
-                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                  fontSize: 18, fontWeight: FontWeight.bold),
                             ),
                             const SizedBox(height: 8),
-                            const Text(
+                            Text(
                               'Videos will be added soon',
-                              style: TextStyle(color: AppTheme.textSecondary),
+                              style: TextStyle(color: contentTextSecondary(context)),
                             ),
                           ],
                         ),
@@ -547,8 +560,8 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 colors: [
-                                  AppTheme.saffron.withOpacity(0.1),
-                                  AppTheme.gold.withOpacity(0.1),
+                                  AppTheme.saffron.withValues(alpha: 0.1),
+                                  AppTheme.gold.withValues(alpha: 0.1),
                                 ],
                               ),
                             ),
@@ -570,11 +583,13 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                                 const SizedBox(height: 8),
                                 const Text(
                                   'Get access to all video lessons',
-                                  style: TextStyle(color: AppTheme.textSecondary),
+                                  style:
+                                      TextStyle(color: AppTheme.textSecondary),
                                 ),
                                 const SizedBox(height: 16),
                                 ElevatedButton(
-                                  onPressed: _isEnrolling ? null : _enrollInClass,
+                                  onPressed:
+                                      _isEnrolling ? null : _enrollInClass,
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: AppTheme.saffron,
                                     padding: const EdgeInsets.symmetric(
@@ -624,18 +639,19 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
     final isUnlocked = day['isUnlocked'] == true;
     final isCompleted = day['isCompleted'] == true;
     final dayNumber = day['dayNumber'] as int? ?? 1;
-    
+
     // Safe parsing of hoursUntilUnlock - handle both int and string
     int? hoursUntilUnlock;
     if (day['minutesUntilUnlock'] != null) {
-      final minutes = day['minutesUntilUnlock'] is int 
+      final minutes = day['minutesUntilUnlock'] is int
           ? day['minutesUntilUnlock'] as int
           : int.tryParse(day['minutesUntilUnlock'].toString()) ?? 0;
       hoursUntilUnlock = (minutes / 60).ceil();
     }
-    
+
     // Safe parsing of stats
-    final completionPercentage = (day['completionPercentage'] as num?)?.toDouble() ?? 0.0;
+    final completionPercentage =
+        (day['completionPercentage'] as num?)?.toDouble() ?? 0.0;
     final watchTimeSeconds = (day['watchTimeSeconds'] as num?)?.toInt() ?? 0;
     final completedAt = day['completedAt'] as String?;
     final startedAt = day['startedAt'] as String?;
@@ -643,17 +659,17 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: contentSurface(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isCompleted
-              ? AppTheme.saffron.withOpacity(0.3)
-              : AppTheme.softGray,
+              ? AppTheme.saffron.withValues(alpha: 0.3)
+              : contentDivider(context),
           width: 2,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -669,7 +685,7 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                   final dayNumber = day['dayNumber']?.toString() ?? '1';
                   final title = day['title']?.toString() ?? 'Video';
                   final classIdStr = widget.classId.toString();
-                  
+
                   context.push(
                     '/classes/days/$dayId/video?title=${Uri.encodeComponent(title)}&dayNumber=$dayNumber&classId=$classIdStr&level=${Uri.encodeComponent(widget.level)}',
                   );
@@ -689,10 +705,10 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                   height: 56,
                   decoration: BoxDecoration(
                     color: isCompleted
-                        ? AppTheme.saffron.withOpacity(0.1)
+                        ? AppTheme.saffron.withValues(alpha: 0.1)
                         : isUnlocked
-                            ? AppTheme.gold.withOpacity(0.1)
-                            : AppTheme.softGray.withOpacity(0.3),
+                            ? AppTheme.gold.withValues(alpha: 0.1)
+                            : contentDivider(context).withValues(alpha: 0.3),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
@@ -705,7 +721,7 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                         ? AppTheme.saffron
                         : isUnlocked
                             ? AppTheme.gold
-                            : AppTheme.textSecondary,
+                            : contentTextSecondary(context),
                     size: 32,
                   ),
                 ),
@@ -721,7 +737,9 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: isUnlocked ? AppTheme.darkBrown : AppTheme.textSecondary,
+                          color: isUnlocked
+                              ? contentTextPrimary(context)
+                              : contentTextSecondary(context),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -730,7 +748,10 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                           day['description'],
                           style: TextStyle(
                             fontSize: 13,
-                            color: isUnlocked ? AppTheme.textSecondary : AppTheme.textSecondary.withOpacity(0.6),
+                            color: isUnlocked
+                                ? contentTextSecondary(context)
+                                : contentTextSecondary(context)
+                                    .withValues(alpha: 0.6),
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -751,9 +772,9 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                               const SizedBox(height: 6),
                               Text(
                                 'Completed: ${_formatDate(completedAt)}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
-                                  color: AppTheme.textSecondary,
+                                  color: contentTextSecondary(context),
                                 ),
                               ),
                             ],
@@ -761,9 +782,9 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                               const SizedBox(height: 4),
                               Text(
                                 'Watch time: ${_formatWatchTime(watchTimeSeconds)}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
-                                  color: AppTheme.textSecondary,
+                                  color: contentTextSecondary(context),
                                 ),
                               ),
                             ],
@@ -785,13 +806,14 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                                 AppTheme.gold,
                                 Icons.play_circle_outline,
                               ),
-                            if (startedAt != null && completionPercentage > 0) ...[
+                            if (startedAt != null &&
+                                completionPercentage > 0) ...[
                               const SizedBox(height: 6),
                               Text(
                                 'Started: ${_formatDate(startedAt)}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
-                                  color: AppTheme.textSecondary,
+                                  color: contentTextSecondary(context),
                                 ),
                               ),
                             ],
@@ -799,9 +821,9 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                               const SizedBox(height: 4),
                               Text(
                                 'Watch time: ${_formatWatchTime(watchTimeSeconds)}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
-                                  color: AppTheme.textSecondary,
+                                  color: contentTextSecondary(context),
                                 ),
                               ),
                             ],
@@ -811,22 +833,23 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (hoursUntilUnlock != null && hoursUntilUnlock > 0)
+                            if (hoursUntilUnlock != null &&
+                                hoursUntilUnlock > 0)
                               _buildStatusBadge(
                                 'Unlocks in ${_formatUnlockTime(hoursUntilUnlock * 60)}',
-                                AppTheme.textSecondary,
+                                contentTextSecondary(context),
                                 Icons.lock_clock,
                               )
                             else if (dayNumber == 1)
                               _buildStatusBadge(
                                 'Enroll to unlock',
-                                AppTheme.textSecondary,
+                                contentTextSecondary(context),
                                 Icons.lock_outline,
                               )
                             else
                               _buildStatusBadge(
                                 'Complete previous day',
-                                AppTheme.textSecondary,
+                                contentTextSecondary(context),
                                 Icons.lock_outline,
                               ),
                             // 🆕 Add notification hint
@@ -837,7 +860,8 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                                   Icon(
                                     Icons.notifications_outlined,
                                     size: 12,
-                                    color: AppTheme.textSecondary.withOpacity(0.7),
+                                    color: contentTextSecondary(context)
+                                        .withValues(alpha: 0.7),
                                   ),
                                   const SizedBox(width: 4),
                                   Expanded(
@@ -845,7 +869,8 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                                       'You\'ll be notified when unlocked',
                                       style: TextStyle(
                                         fontSize: 10,
-                                        color: AppTheme.textSecondary.withOpacity(0.7),
+                                        color: contentTextSecondary(context)
+                                            .withValues(alpha: 0.7),
                                         fontStyle: FontStyle.italic,
                                       ),
                                     ),
@@ -863,7 +888,7 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                 Icon(
                   isUnlocked ? Icons.arrow_forward_ios : Icons.info_outline,
                   size: 16,
-                  color: AppTheme.textSecondary,
+                  color: contentTextSecondary(context),
                 ),
               ],
             ),
@@ -877,7 +902,7 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
   void _showLockedDayDialog(Map<String, dynamic> day, int? hoursUntilUnlock) {
     final dayNumber = day['dayNumber'] as int? ?? 1;
     final title = day['title'] as String? ?? 'Day $dayNumber';
-    
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -905,15 +930,15 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            
+
             // Lock reason
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppTheme.beige.withOpacity(0.3),
+                color: AppTheme.beige.withValues(alpha: 0.3),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: AppTheme.gold.withOpacity(0.3),
+                  color: AppTheme.gold.withValues(alpha: 0.3),
                 ),
               ),
               child: Column(
@@ -921,7 +946,8 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.info_outline, size: 18, color: AppTheme.gold),
+                      const Icon(Icons.info_outline,
+                          size: 18, color: AppTheme.gold),
                       const SizedBox(width: 8),
                       const Expanded(
                         child: Text(
@@ -953,9 +979,9 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                 ],
               ),
             ),
-            
+
             const SizedBox(height: 16),
-            
+
             // Notification info
             Container(
               padding: const EdgeInsets.all(12),
@@ -966,7 +992,8 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.notifications_active, size: 20, color: Colors.blue.shade700),
+                  Icon(Icons.notifications_active,
+                      size: 20, color: Colors.blue.shade700),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -981,20 +1008,21 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                 ],
               ),
             ),
-            
+
             if (hoursUntilUnlock != null && hoursUntilUnlock > 0) ...[
               const SizedBox(height: 16),
               Row(
                 children: [
-                  const Icon(Icons.access_time, size: 18, color: AppTheme.textSecondary),
+                  Icon(Icons.access_time,
+                      size: 18, color: contentTextSecondary(context)),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Unlocks in: ${_formatUnlockTime(hoursUntilUnlock * 60)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.darkBrown,
+                        color: contentTextPrimary(context),
                       ),
                     ),
                   ),
@@ -1017,7 +1045,7 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -1037,14 +1065,14 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
       ),
     );
   }
-  
+
   String _formatDate(String? dateStr) {
     if (dateStr == null) return '';
     try {
       final date = DateTime.parse(dateStr);
       final now = DateTime.now();
       final diff = now.difference(date);
-      
+
       if (diff.inDays == 0) {
         return 'Today';
       } else if (diff.inDays == 1) {
@@ -1058,7 +1086,7 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
       return '';
     }
   }
-  
+
   String _formatWatchTime(int seconds) {
     if (seconds < 60) {
       return '${seconds}s';

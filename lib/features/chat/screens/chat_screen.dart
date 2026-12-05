@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cometchat_chat_uikit/cometchat_chat_uikit.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/design_tokens.dart';
+import '../theme/chat_theme.dart';
 
 /// 1:1 or group chat screen — exactly one of [user]/[group] must be set.
 /// Composed from stock UI Kit widgets (header + message list + composer),
@@ -31,7 +33,8 @@ class ChatScreen extends StatelessWidget {
         if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Could not block ${target.name}: ${e.message ?? e.code}'),
+            content:
+                Text('Could not block ${target.name}: ${e.message ?? e.code}'),
             backgroundColor: Colors.red,
             behavior: SnackBarBehavior.floating,
           ),
@@ -42,8 +45,10 @@ class ChatScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final backgroundColor = DesignTokens.of(context).colors.background;
+    final textColor = chatScreenTextPrimary(context);
     return Scaffold(
-      backgroundColor: AppTheme.cream,
+      backgroundColor: backgroundColor,
       appBar: CometChatMessageHeader(
         user: user,
         group: group,
@@ -51,19 +56,22 @@ class ChatScreen extends StatelessWidget {
         trailingView: (headerUser, headerGroup, ctx) => [
           if (headerGroup != null)
             IconButton(
-              icon: const Icon(Icons.info_outline, color: AppTheme.textPrimary),
-              onPressed: () => ctx.push('/chat/group-info', extra: {'group': headerGroup}),
+              icon: Icon(Icons.info_outline, color: textColor),
+              tooltip: 'Group info',
+              onPressed: () =>
+                  ctx.push('/chat/group-info', extra: {'group': headerGroup}),
             ),
           if (headerUser != null)
             PopupMenuButton<String>(
-              icon: const Icon(Icons.more_vert, color: AppTheme.textPrimary),
+              icon: Icon(Icons.more_vert, color: textColor),
               onSelected: (value) {
                 if (value == 'block') _blockUser(ctx, headerUser);
                 if (value == 'blocked_list') ctx.push('/chat/blocked');
               },
               itemBuilder: (menuCtx) => [
                 const PopupMenuItem(value: 'block', child: Text('Block user')),
-                const PopupMenuItem(value: 'blocked_list', child: Text('Blocked users')),
+                const PopupMenuItem(
+                    value: 'blocked_list', child: Text('Blocked users')),
               ],
             ),
         ],

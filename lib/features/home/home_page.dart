@@ -1,18 +1,56 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/constants/cdn_images.dart';
+import '../../core/theme/design_tokens.dart';
+import '../../core/icons/icon_system.dart';
 import '../../core/services/enhanced_audio_player_service.dart';
 import '../../core/providers/audio_provider.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/services/quotes_service.dart';
 import '../../core/services/image_preloader_service.dart';
-import '../../core/widgets/cached_image.dart';
+import '../../core/widgets/app_image.dart';
+import '../../core/widgets/press_scale.dart';
 import 'widgets/youtube_playlist_section.dart';
 import '../../core/utils/audio_navigation.dart';
+
+// ── Theme-aware color helpers (Checkpoint 32, Requirement 14.7) ───────────
+//
+// `HomePage` previously read the literal `AppTheme.textPrimary`/
+// `AppTheme.textSecondary` constants directly wherever a `Text`'s style
+// wasn't already derived from `Theme.of(context).textTheme` — those two
+// constants are tuned for the light palette only, so they stayed
+// light-colored (near-unreadable against a dark background/surface) when
+// the user switched to dark mode. These helpers resolve to the
+// already-defined, contrast-vetted dark counterparts
+// (`AppTheme.textPrimaryDark`/`textSecondaryDark` — see `app_theme.dart`'s
+// task-31.2 doc comments and `theme_manager.dart`'s `_buildThemeData`,
+// which already uses this exact ternary) whenever the active theme is
+// dark, and are otherwise byte-identical to the previous literal, so
+// light mode is unchanged.
+//
+// `_surface` similarly replaces a literal `AppTheme.cardSurface`/
+// `Colors.white` card background with `DesignTokens.of(context).colors
+// .surface` — in light mode `AppColorTokens.light.surface` is
+// `AppTheme.cardSurface` (`0xFFFFFFFF`), i.e. exactly `Colors.white`, so
+// this is also a no-op in light mode while resolving to the dark palette's
+// real card-surface color in dark mode.
+Color _appTextPrimary(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? AppTheme.textPrimaryDark
+        : AppTheme.textPrimary;
+
+Color _appTextSecondary(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? AppTheme.textSecondaryDark
+        : AppTheme.textSecondary;
+
+Color _surface(BuildContext context) => DesignTokens.of(context).colors.surface;
 
 class HomePage extends StatefulWidget {
   const HomePage({Key? key}) : super(key: key);
@@ -30,19 +68,19 @@ class _HomePageState extends State<HomePage>
   final AudioProvider _audioProvider = AudioProvider();
   final ApiService _apiService = ApiService();
   final QuotesService _quotesService = QuotesService();
-  
+
   List<Map<String, dynamic>> _upcomingEvents = [];
   bool _isLoadingEvents = true;
-  
+
   List<Map<String, dynamic>> _gatherings = [];
   bool _isLoadingGatherings = true;
-  
+
   // Quotes from database - now stores full quote objects
   List<Map<String, dynamic>> _quotes = [];
-  
+
   // Backend spiritual calendar events (admin-managed)
   List<Map<String, dynamic>> _backendCalendarEvents = [];
-  
+
   // Preset reminders state
   final Map<String, bool> _presetReminders = {
     'morning_meditation': false,
@@ -69,7 +107,7 @@ class _HomePageState extends State<HomePage>
     });
 
     // Quote rotation is now handled by _QuoteRotatorWidget — no timer here.
-    
+
     // Load events from database
     _loadEvents();
     _loadPresetReminders();
@@ -77,7 +115,7 @@ class _HomePageState extends State<HomePage>
     _loadQuotes();
     _loadAudios();
     _loadCalendarEvents();
-    
+
     // Listen for language changes to refresh quotes
     LocalizationService().addListener(_onLanguageChanged);
   }
@@ -93,7 +131,7 @@ class _HomePageState extends State<HomePage>
       ImagePreloaderService().preloadCriticalImages(context);
     }
   }
-  
+
   void _onLanguageChanged() {
     debugPrint('[HomePage] Language changed, refreshing quotes');
     // Clear stale quotes immediately so the card shows fallback in the new
@@ -111,7 +149,7 @@ class _HomePageState extends State<HomePage>
     // Removed aggressive reload on resume - cache handles data freshness
     // Only specific user actions (pull-to-refresh, explicit refresh button) will force refresh
   }
-  
+
   /// Extract YouTube video ID from various URL formats
   /// Supports:
   /// - https://www.youtube.com/watch?v=VIDEO_ID
@@ -121,17 +159,17 @@ class _HomePageState extends State<HomePage>
   String? _extractYouTubeVideoId(String url) {
     try {
       final uri = Uri.parse(url);
-      
+
       // Format: youtube.com/watch?v=VIDEO_ID
       if (uri.host.contains('youtube.com') && uri.path == '/watch') {
         return uri.queryParameters['v'];
       }
-      
+
       // Format: youtu.be/VIDEO_ID
       if (uri.host == 'youtu.be') {
         return uri.pathSegments.isNotEmpty ? uri.pathSegments[0] : null;
       }
-      
+
       // Format: youtube.com/shorts/VIDEO_ID
       if (uri.host.contains('youtube.com') && uri.pathSegments.isNotEmpty) {
         if (uri.pathSegments[0] == 'shorts' && uri.pathSegments.length > 1) {
@@ -142,19 +180,19 @@ class _HomePageState extends State<HomePage>
           return uri.pathSegments[1];
         }
       }
-      
+
       return null;
     } catch (e) {
       debugPrint('Error extracting YouTube video ID: $e');
       return null;
     }
   }
-  
+
   Future<void> _loadQuotes() async {
     try {
       debugPrint('[HomePage] Loading quotes from QuotesService');
       final quotes = await _quotesService.getQuotes();
-      
+
       if (mounted) {
         setState(() {
           // If API returned quotes use them, otherwise _quotes stays empty
@@ -162,12 +200,13 @@ class _HomePageState extends State<HomePage>
           _quotes = quotes;
         });
         debugPrint('[HomePage] ✅ Loaded ${quotes.length} quotes');
-        
+
         // If API returned nothing, trigger a rebuild so the fallback quotes
         // from translations are shown immediately
         if (quotes.isEmpty && mounted) {
           debugPrint('[HomePage] No API quotes — using translation fallbacks');
-          setState(() {}); // force rebuild so _buildDailyQuoteCard picks up fallbacks
+          setState(
+              () {}); // force rebuild so _buildDailyQuoteCard picks up fallbacks
         }
       }
     } catch (e) {
@@ -176,42 +215,45 @@ class _HomePageState extends State<HomePage>
       if (mounted) setState(() {});
     }
   }
-  
+
   Future<void> _loadPresetReminders() async {
     try {
       // Use cached data by default
       final response = await _apiService.getReminders();
       if (response['success'] == true && mounted) {
-        final reminders = List<Map<String, dynamic>>.from(response['reminders'] ?? []);
-        
+        final reminders =
+            List<Map<String, dynamic>>.from(response['reminders'] ?? []);
+
         setState(() {
           // Reset to false first
           _presetReminders['morning_meditation'] = false;
           _presetReminders['evening_meditation'] = false;
-          
+
           // Check which preset reminders exist and are active
           // Check for BOTH English and Telugu titles (case-insensitive)
           for (var reminder in reminders) {
             final title = (reminder['title'] as String).toLowerCase();
             final isActive = reminder['isActive'] as bool;
-            
+
             // Check for Morning Meditation (English or Telugu)
             if (title == 'morning meditation' || title == 'ఉదయం ధ్యానం') {
               // Only show as ON if active, ignore inactive ones
               if (isActive) {
                 _presetReminders['morning_meditation'] = true;
               }
-            } 
+            }
             // Check for Evening Meditation (English or Telugu)
-            else if (title == 'evening meditation' || title == 'సాయంత్రం ధ్యానం') {
+            else if (title == 'evening meditation' ||
+                title == 'సాయంత్రం ధ్యానం') {
               // Only show as ON if active, ignore inactive ones
               if (isActive) {
                 _presetReminders['evening_meditation'] = true;
               }
             }
           }
-          
-          debugPrint('📍 Preset reminders state: morning=${_presetReminders['morning_meditation']}, evening=${_presetReminders['evening_meditation']}');
+
+          debugPrint(
+              '📍 Preset reminders state: morning=${_presetReminders['morning_meditation']}, evening=${_presetReminders['evening_meditation']}');
         });
       }
     } catch (e) {
@@ -219,16 +261,17 @@ class _HomePageState extends State<HomePage>
       debugPrint('Error loading preset reminders: $e');
     }
   }
-  
+
   Future<void> _loadEvents() async {
     if (!mounted) return;
-    
+
     try {
       // Use cached data by default
       final response = await _apiService.getEvents();
-      
+
       if (response['success'] == true && mounted) {
-        final allEvents = List<Map<String, dynamic>>.from(response['events'] ?? []);
+        final allEvents =
+            List<Map<String, dynamic>>.from(response['events'] ?? []);
         setState(() {
           // Limit to 2-3 events for home page
           _upcomingEvents = allEvents.take(3).toList();
@@ -249,7 +292,7 @@ class _HomePageState extends State<HomePage>
       }
     }
   }
-  
+
   /// Sanitize a gathering image URL — replace known broken/dead R2 buckets
   /// with a local fallback asset so the card always shows something.
   String _sanitizeGatheringImage(String url) {
@@ -264,13 +307,14 @@ class _HomePageState extends State<HomePage>
 
   Future<void> _loadGatherings() async {
     if (!mounted) return;
-    
+
     try {
       // Use cached data by default
       final response = await _apiService.getGatherings();
-      
+
       if (response['success'] == true && mounted) {
-        final allGatherings = List<Map<String, dynamic>>.from(response['gatherings'] ?? []);
+        final allGatherings =
+            List<Map<String, dynamic>>.from(response['gatherings'] ?? []);
         setState(() {
           _gatherings = allGatherings;
           _isLoadingGatherings = false;
@@ -294,10 +338,12 @@ class _HomePageState extends State<HomePage>
   Future<void> _loadCalendarEvents() async {
     try {
       final lang = _isTelugu ? 'te' : 'en';
-      final response = await _apiService.getSpiritualCalendarEvents(lang: lang, days: 60);
+      final response =
+          await _apiService.getSpiritualCalendarEvents(lang: lang, days: 60);
       if (response['success'] == true && mounted) {
         setState(() {
-          _backendCalendarEvents = List<Map<String, dynamic>>.from(response['events'] ?? []);
+          _backendCalendarEvents =
+              List<Map<String, dynamic>>.from(response['events'] ?? []);
         });
       }
     } catch (e) {
@@ -347,20 +393,24 @@ class _HomePageState extends State<HomePage>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildGurujiHeaderSection(), // Guruji image + name (as before)
-          _buildQuickActions(),        // About Guruji, Kundalini, Chakras, Kalpataru
-          _buildDailyQuoteCard(),      // Today's Inspiration (image card)
-          _buildMeditationTimer(),     // Daily Sadhana card
-          _buildMeditationMusic(),     // Chanting / Meditation music
-          _buildSpiritualCalendar(),   // Telugu Spiritual Calendar
-          _buildRingtoneSettings(),    // Sivoham Ringtone
-          _buildWallpaperSettings(),   // Guruji Wallpapers
-          _buildDailyReminders(),      // Daily Reminders
+          _buildQuickActions(), // About Guruji, Kundalini, Chakras, Kalpataru
+          _buildDailyQuoteCard(), // Today's Inspiration (image card)
+          _buildMeditationTimer(), // Daily Sadhana card
+          _buildMeditationMusic(), // Chanting / Meditation music
+          _buildSpiritualCalendar(), // Telugu Spiritual Calendar
+          _buildRingtoneSettings(), // Sivoham Ringtone
+          _buildWallpaperSettings(), // Guruji Wallpapers
+          _buildDailyReminders(), // Daily Reminders
           const SizedBox(height: 20),
           _buildRecentGatherings(),
           _buildUpcomingPrograms(),
           _buildYouTubePlaylists(),
-          _buildVisionMission(),
-          _buildOurValues(),
+          // RepaintBoundary isolates these two purely-static, translation-only
+          // sections (no dependency on any _HomePageState field) from the
+          // quotes/events/gatherings/audio setState calls above, matching the
+          // quick-actions row's isolation (Requirement 15.3).
+          RepaintBoundary(child: _buildVisionMission()),
+          RepaintBoundary(child: _buildOurValues()),
           const SizedBox(height: 40),
         ],
       ),
@@ -378,8 +428,8 @@ class _HomePageState extends State<HomePage>
           child: Stack(
             fit: StackFit.expand,
             children: [
-              CachedImage(
-                imageUrl: 'https://pub-dd90b1233fb04abcb6ca3930721e7056.r2.dev/mobile/Guruji_dashboard.png',
+              const AppImage.network(
+                CdnImages.homeHeroImage,
                 fit: BoxFit.cover,
               ),
               Container(
@@ -409,7 +459,8 @@ class _HomePageState extends State<HomePage>
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Container(
-                    width: 30, height: 1.5,
+                    width: 30,
+                    height: 1.5,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(colors: [
                         Colors.transparent,
@@ -420,11 +471,11 @@ class _HomePageState extends State<HomePage>
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     child: Icon(Icons.auto_awesome,
-                        size: 13,
-                        color: AppTheme.gold.withValues(alpha: 0.7)),
+                        size: 13, color: AppTheme.gold.withValues(alpha: 0.7)),
                   ),
                   Container(
-                    width: 30, height: 1.5,
+                    width: 30,
+                    height: 1.5,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(colors: [
                         AppTheme.gold.withValues(alpha: 0.5),
@@ -447,16 +498,18 @@ class _HomePageState extends State<HomePage>
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 6),
-              // Guruji's name
+              // Guruji's name — uses the Design_Tokens typography scale's
+              // H3 role (`textTheme.headlineLarge`, 22/bold) as its base,
+              // via `Theme.of(context)` rather than a duplicated literal
+              // (Requirement 7.4); the color/letterSpacing/height overrides
+              // below reproduce the exact pre-existing appearance.
               Text(
                 context.tr('sri_jeeveswara_yogi'),
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.primary,
-                  letterSpacing: 0.5,
-                  height: 1.2,
-                ),
+                style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                      color: AppTheme.primary,
+                      letterSpacing: 0.5,
+                      height: 1.2,
+                    ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 10),
@@ -465,7 +518,8 @@ class _HomePageState extends State<HomePage>
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Container(
-                    width: 30, height: 1.5,
+                    width: 30,
+                    height: 1.5,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(colors: [
                         Colors.transparent,
@@ -476,11 +530,11 @@ class _HomePageState extends State<HomePage>
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     child: Icon(Icons.auto_awesome,
-                        size: 13,
-                        color: AppTheme.gold.withValues(alpha: 0.7)),
+                        size: 13, color: AppTheme.gold.withValues(alpha: 0.7)),
                   ),
                   Container(
-                    width: 30, height: 1.5,
+                    width: 30,
+                    height: 1.5,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(colors: [
                         AppTheme.gold.withValues(alpha: 0.5),
@@ -501,22 +555,22 @@ class _HomePageState extends State<HomePage>
   Widget _buildQuickActions() {
     final actions = [
       _QuickAction(
-        iconPath: 'assets/images/icons/guruji-icon.png',
+        iconId: 'home.guruji',
         label: context.tr('quick_about_guruji'),
         onTap: () => context.push('/guru-journey'),
       ),
       _QuickAction(
-        iconPath: 'assets/images/icons/kundalini-icon.png',
+        iconId: 'home.kundalini',
         label: context.tr('quick_kundalini'),
         onTap: () => context.push('/kundalini-science'),
       ),
       _QuickAction(
-        iconPath: 'assets/images/icons/chakras-icon.png',
+        iconId: 'home.chakras',
         label: context.tr('quick_chakras'),
         onTap: () => context.push('/chakras', extra: {'initialIndex': 0}),
       ),
       _QuickAction(
-        iconPath: 'assets/images/icons/kalpatharu-icon.png',
+        iconId: 'home.kalpatharu',
         label: context.tr('kalpataru'),
         onTap: () => context.go('/kalpataru'),
       ),
@@ -529,54 +583,100 @@ class _HomePageState extends State<HomePage>
       child: RepaintBoundary(
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: actions.map(_buildQuickActionItem).toList(),
+          children: [
+            for (var i = 0; i < actions.length; i++)
+              _buildQuickActionItem(actions[i], i),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildQuickActionItem(_QuickAction action) {
-    return GestureDetector(
-      onTap: action.onTap,
-      child: Column(
-        children: [
-          Container(
+  Widget _buildQuickActionItem(_QuickAction action, int index) {
+    return PressScale(
+      child: Semantics(
+        label: action.label,
+        button: true,
+        child: GestureDetector(
+          onTap: action.onTap,
+          child: SizedBox(
+            // Caps each item's width so the label wraps vertically instead of
+            // growing past its 80lp icon circle — at larger device text-scale
+            // factors the label text would otherwise widen each item beyond
+            // its share of the row, overflowing the enclosing
+            // `Row(mainAxisAlignment: spaceBetween)` horizontally
+            // (Requirement 7.5).
             width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-              color: AppTheme.tagBg,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppTheme.tagBorder, width: 1),
-              boxShadow: [
-                BoxShadow(
-                  color: AppTheme.primary.withValues(alpha: 0.07),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    color: AppTheme.tagBg,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppTheme.tagBorder, width: 1),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.primary.withValues(alpha: 0.07),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: ClipOval(
+                    child: Center(
+                      child: AppIcon(
+                        action.iconId,
+                        size: 80,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  action.label,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: _appTextPrimary(context),
+                  ),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
-            child: ClipOval(
-              child: Image.asset(
-                action.iconPath,
-                width: 80,
-                height: 80,
-                fit: BoxFit.cover,
-              ),
-            ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            action.label,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.textPrimary,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
+        ),
       ),
-    );
+    )
+        // Card-appearance entrance: fade + slide-in, staggered per item
+        // (Requirement 8.1 — card appearances; 8.2 — ≤600ms per animation).
+        //
+        // Task 29.6 (Requirement 8.7): non-essential, so while
+        // reduce-motion is enabled both the delay and duration collapse to
+        // zero — the item appears in its final state immediately instead
+        // of fading/sliding in.
+        .animate()
+        .fadeIn(
+            delay: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : (60 * index).ms,
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : 300.ms)
+        .slideY(
+            begin: 0.15,
+            end: 0,
+            delay: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : (60 * index).ms,
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : 300.ms,
+            curve: Curves.easeOut);
   }
 
   // ── Today's Inspiration — Guruji image with quotes overlay ──────────────
@@ -668,90 +768,128 @@ class _HomePageState extends State<HomePage>
       child: Column(
         children: [
           // ── Daily Sadhana card ────────────────────────────────────────
-          GestureDetector(
-            onTap: () => context.push('/meditation/timer'),
-            child: Container(
-              height: 160,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                  colors: [
-                    Color(0xFFF5EDE2),
-                    Color(0xFFF8F2EA),
-                    Color(0xFFF0EAE4),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [AppTheme.softShadow],
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // ── Left: Guruji image, face/head only ───────────
-                  ClipRRect(
-                    borderRadius: const BorderRadius.horizontal(
-                        left: Radius.circular(20)),
-                    child: Image.asset(
-                      'assets/images/icons/Guruji_Thratakam-icon.png',
-                      width: 155,
-                      height: 160,
-                      fit: BoxFit.cover,
-                      alignment: Alignment.topCenter,
-                    ),
-                  ),
-                  // ── Right: text + button ──────────────────────────
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 20, 20, 20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                context.tr('daily_sadhana_title'),
-                                style: const TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppTheme.textPrimary,
-                                  height: 1.2,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                context.tr('daily_sadhana_subtitle'),
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppTheme.textSecondary,
-                                  height: 1.4,
-                                ),
-                              ),
+          PressScale(
+            child: Semantics(
+              label: context.tr('daily_sadhana_title'),
+              button: true,
+              child: GestureDetector(
+                onTap: () => context.push('/meditation/timer'),
+                child: Container(
+                  // No fixed `height` here (previously 160): at larger device
+                  // text-scale factors the title/subtitle text below needs
+                  // more vertical room than a fixed 160lp allows, which
+                  // overflowed the card (Requirement 7.5). `IntrinsicHeight`
+                  // below sizes the Row — and this Container along with it —
+                  // to whichever side (image or text) needs more height, so
+                  // the card still renders at ~160lp at the default 1.0x text
+                  // scale (unchanged from before) and grows only when the
+                  // text actually needs it.
+                  decoration: BoxDecoration(
+                    // Checkpoint 32 (Requirement 14.7): this warm-cream
+                    // gradient is the Daily Sadhana card's light-palette
+                    // design — kept byte-identical when light. It has no
+                    // dark-palette equivalent gradient, so dark mode falls
+                    // back to the plain `colors.surface` card color
+                    // instead of floating a light cream card over a dark
+                    // background.
+                    gradient: Theme.of(context).brightness == Brightness.dark
+                        ? null
+                        : const LinearGradient(
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                            colors: [
+                              Color(0xFFF5EDE2),
+                              Color(0xFFF8F2EA),
+                              Color(0xFFF0EAE4),
                             ],
                           ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 11),
-                            decoration: BoxDecoration(
-                              gradient: AppTheme.primaryGradient,
-                              borderRadius: BorderRadius.circular(30),
-                            ),
-                            child: Text(
-                              context.tr('meditation_start'),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                              ),
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? _surface(context)
+                        : null,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [AppTheme.softShadow],
+                  ),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // ── Left: Guruji image, face/head only ───────────
+                        ClipRRect(
+                          borderRadius: const BorderRadius.horizontal(
+                              left: Radius.circular(20)),
+                          child: Image.asset(
+                            'assets/images/icons/Guruji_Thratakam-icon.png',
+                            width: 155,
+                            fit: BoxFit.cover,
+                            alignment: Alignment.topCenter,
+                          ),
+                        ),
+                        // ── Right: text + button ──────────────────────────
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 20, 20, 20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    // H4 role (`headlineMedium`, 20/w600) for
+                                    // the card heading, caption role
+                                    // (`bodySmall`, 12/normal) for its
+                                    // subtitle — sourced from the typography
+                                    // scale (Requirement 7.4) instead of
+                                    // duplicated literals.
+                                    Text(
+                                      context.tr('daily_sadhana_title'),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .headlineMedium
+                                          ?.copyWith(
+                                              fontWeight: FontWeight.bold,
+                                              height: 1.2),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      context.tr('daily_sadhana_subtitle'),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            color: _appTextSecondary(context),
+                                            height: 1.4,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 16, vertical: 11),
+                                  decoration: BoxDecoration(
+                                    gradient: AppTheme.primaryGradient,
+                                    borderRadius: BorderRadius.circular(30),
+                                  ),
+                                  child: Text(
+                                    context.tr('meditation_start'),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -759,32 +897,46 @@ class _HomePageState extends State<HomePage>
           const SizedBox(height: 10),
 
           // ── View Meditation Journey button ───────────────────────────
-          GestureDetector(
-            onTap: () => context.push('/meditation/history'),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 13),
-              decoration: BoxDecoration(
-                color: AppTheme.cardSurface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppTheme.tagBorder, width: 1.5),
-                boxShadow: [AppTheme.softShadow],
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.bar_chart_rounded,
-                      color: AppTheme.primary, size: 18),
-                  const SizedBox(width: 8),
-                  Text(
-                    context.tr('view_meditation_journey'),
-                    style: const TextStyle(
-                      color: AppTheme.primary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
+          PressScale(
+            child: Semantics(
+              label: context.tr('view_meditation_journey'),
+              button: true,
+              child: GestureDetector(
+                onTap: () => context.push('/meditation/history'),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  decoration: BoxDecoration(
+                    color: _surface(context),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppTheme.tagBorder, width: 1.5),
+                    boxShadow: [AppTheme.softShadow],
                   ),
-                ],
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.bar_chart_rounded,
+                          color: AppTheme.primary, size: 18),
+                      const SizedBox(width: 8),
+                      // Task 30.1 (Requirement 12.1): wrapped in Flexible with a
+                      // visible ellipsis — at narrow phone widths (360–390lp)
+                      // this label previously overflowed the button's Row
+                      // without any truncation indicator.
+                      Flexible(
+                        child: Text(
+                          context.tr('view_meditation_journey'),
+                          style: const TextStyle(
+                            color: AppTheme.primary,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -798,19 +950,41 @@ class _HomePageState extends State<HomePage>
     final events = _getSpiritualEvents(now);
     final todayEvents = events.where((e) => _isSameDay(e.date, now)).toList();
     final upcomingEvents = events
-        .where((e) => e.date.isAfter(now) && e.date.isBefore(now.add(const Duration(days: 30))))
+        .where((e) =>
+            e.date.isAfter(now) &&
+            e.date.isBefore(now.add(const Duration(days: 30))))
         .toList()
       ..sort((a, b) => a.date.compareTo(b.date));
 
-    final teluguMonths = _isTelugu ? [
-      'చైత్రం', 'వైశాఖం', 'జ్యేష్ఠం', 'ఆషాఢం',
-      'శ్రావణం', 'భాద్రపదం', 'ఆశ్వయుజం', 'కార్తీకం',
-      'మార్గశిరం', 'పుష్యం', 'మాఘం', 'ఫాల్గుణం',
-    ] : [
-      'Chaitra', 'Vaishakha', 'Jyeshtha', 'Ashadha',
-      'Shravana', 'Bhadrapada', 'Ashwayuja', 'Karthika',
-      'Margasira', 'Pushya', 'Magha', 'Phalguna',
-    ];
+    final teluguMonths = _isTelugu
+        ? [
+            'చైత్రం',
+            'వైశాఖం',
+            'జ్యేష్ఠం',
+            'ఆషాఢం',
+            'శ్రావణం',
+            'భాద్రపదం',
+            'ఆశ్వయుజం',
+            'కార్తీకం',
+            'మార్గశిరం',
+            'పుష్యం',
+            'మాఘం',
+            'ఫాల్గుణం',
+          ]
+        : [
+            'Chaitra',
+            'Vaishakha',
+            'Jyeshtha',
+            'Ashadha',
+            'Shravana',
+            'Bhadrapada',
+            'Ashwayuja',
+            'Karthika',
+            'Margasira',
+            'Pushya',
+            'Magha',
+            'Phalguna',
+          ];
     // Approximate Telugu month (offset ~2 months from Gregorian)
     final teluguMonthIdx = (now.month + 10) % 12;
     final teluguMonth = teluguMonths[teluguMonthIdx];
@@ -825,7 +999,8 @@ class _HomePageState extends State<HomePage>
           Row(
             children: [
               Container(
-                width: 4, height: 22,
+                width: 4,
+                height: 22,
                 decoration: BoxDecoration(
                   color: AppTheme.gold,
                   borderRadius: BorderRadius.circular(2),
@@ -837,7 +1012,7 @@ class _HomePageState extends State<HomePage>
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
+                  color: _appTextPrimary(context),
                 ),
               ),
             ],
@@ -848,13 +1023,22 @@ class _HomePageState extends State<HomePage>
           Container(
             width: double.infinity,
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFFFFF8EE), Color(0xFFFFF3DC)],
-              ),
+              // Checkpoint 32 (Requirement 14.7): same light-only
+              // gradient / dark-surface-fallback pattern as the Daily
+              // Sadhana card above — see its comment for rationale.
+              gradient: Theme.of(context).brightness == Brightness.dark
+                  ? null
+                  : const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFFFFF8EE), Color(0xFFFFF3DC)],
+                    ),
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? _surface(context)
+                  : null,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppTheme.gold.withValues(alpha: 0.40), width: 1.5),
+              border: Border.all(
+                  color: AppTheme.gold.withValues(alpha: 0.40), width: 1.5),
               boxShadow: [AppTheme.softShadow],
             ),
             child: Column(
@@ -862,31 +1046,47 @@ class _HomePageState extends State<HomePage>
                 // Gold header bar
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                   decoration: BoxDecoration(
                     gradient: AppTheme.goldGradient,
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+                    borderRadius:
+                        const BorderRadius.vertical(top: Radius.circular(18)),
                   ),
                   child: Row(
                     children: [
-                      Text(
-                        '${_t('నేడు', 'Today')} · ${_formatDate(now)}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
+                      // Task 30.1 (Requirement 12.1): wrapped in Flexible
+                      // with a visible ellipsis — at narrow phone widths
+                      // (360–390lp) this date label previously overflowed
+                      // the gold header bar (pushed out by the Spacer and
+                      // the teluguMonth badge) without any truncation
+                      // indicator.
+                      Flexible(
+                        child: Text(
+                          '${_t('నేడు', 'Today')} · ${_formatDate(now)}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       const Spacer(),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.25),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
                           teluguMonth,
-                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600),
                         ),
                       ),
                     ],
@@ -901,9 +1101,11 @@ class _HomePageState extends State<HomePage>
                         children: [
                           _panchaangItem('🌙', _t('తిథి', 'Tithi'), tithi.name),
                           const SizedBox(width: 8),
-                          _panchaangItem('☀️', _t('పక్షం', 'Paksha'), tithi.paksha),
+                          _panchaangItem(
+                              '☀️', _t('పక్షం', 'Paksha'), tithi.paksha),
                           const SizedBox(width: 8),
-                          _panchaangItem('🌸', _t('మాసం', 'Month'), teluguMonth),
+                          _panchaangItem(
+                              '🌸', _t('మాసం', 'Month'), teluguMonth),
                         ],
                       ),
                       if (todayEvents.isNotEmpty) ...[
@@ -914,7 +1116,9 @@ class _HomePageState extends State<HomePage>
                           decoration: BoxDecoration(
                             color: AppTheme.primary.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppTheme.primary.withValues(alpha: 0.20)),
+                            border: Border.all(
+                                color:
+                                    AppTheme.primary.withValues(alpha: 0.20)),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -929,24 +1133,26 @@ class _HomePageState extends State<HomePage>
                               ),
                               const SizedBox(height: 6),
                               ...todayEvents.map((e) => Padding(
-                                padding: const EdgeInsets.only(top: 2),
-                                child: Row(
-                                  children: [
-                                    Text(e.emoji, style: const TextStyle(fontSize: 14)),
-                                    const SizedBox(width: 6),
-                                    Expanded(
-                                      child: Text(
-                                        e.titleTe,
-                                        style: const TextStyle(
-                                          fontSize: 13,
-                                          color: AppTheme.textPrimary,
-                                          fontWeight: FontWeight.w500,
+                                    padding: const EdgeInsets.only(top: 2),
+                                    child: Row(
+                                      children: [
+                                        Text(e.emoji,
+                                            style:
+                                                const TextStyle(fontSize: 14)),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            e.titleTe,
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              color: _appTextPrimary(context),
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
                                         ),
-                                      ),
+                                      ],
                                     ),
-                                  ],
-                                ),
-                              )),
+                                  )),
                             ],
                           ),
                         ),
@@ -963,7 +1169,7 @@ class _HomePageState extends State<HomePage>
           // ── Upcoming events list ─────────────────────────────────────
           Container(
             decoration: BoxDecoration(
-              color: AppTheme.cardSurface,
+              color: _surface(context),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: AppTheme.tagBorder),
               boxShadow: [AppTheme.softShadow],
@@ -975,35 +1181,53 @@ class _HomePageState extends State<HomePage>
                   padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
                   child: Row(
                     children: [
-                      Image.asset('assets/images/icons/events-icon.png',
-                          width: 32, height: 32, fit: BoxFit.contain),
-                      const SizedBox(width: 8),
-                      Text(
-                        _t('రాబోయే విశేష తిథులు', 'Upcoming Sacred Days'),
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.textPrimary,
+                      const SizedBox(
+                        width: 32,
+                        height: 32,
+                        child: Center(
+                          child: AppIcon('nav.events', size: 32),
                         ),
                       ),
-                      const Spacer(),
+                      const SizedBox(width: 8),
+                      // `Expanded` + `maxLines`/`overflow` lets this title
+                      // shrink-to-ellipsis instead of pushing the "30
+                      // days" label past the Row's width at larger device
+                      // text-scale factors (Requirement 7.5).
+                      Expanded(
+                        child: Text(
+                          _t('రాబోయే విశేష తిథులు', 'Upcoming Sacred Days'),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: _appTextPrimary(context),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
                       Text(
                         _t('30 రోజులు', '30 days'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: AppTheme.textSecondary,
+                          color: _appTextSecondary(context),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Divider(height: 1, color: Color(0xFFEDD5BC)),
+                // Intentionally the accent tag-border color (not the
+                // generic divider token) to match this card's saffron-tag
+                // styling — named via AppTheme.tagBorder instead of a raw
+                // hex literal.
+                const Divider(height: 1, color: AppTheme.tagBorder),
                 if (upcomingEvents.isEmpty)
                   Padding(
                     padding: const EdgeInsets.all(16),
                     child: Text(
                       _t('రాబోయే ఈవెంట్లు లేవు', 'No upcoming events'),
-                      style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+                      style: TextStyle(
+                          color: _appTextSecondary(context), fontSize: 13),
                     ),
                   )
                 else
@@ -1022,7 +1246,11 @@ class _HomePageState extends State<HomePage>
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.70),
+          // Checkpoint 32 (Requirement 14.7): `colors.surface` is exactly
+          // `Colors.white` in the light palette (see `AppColorTokens
+          // .light`), so this is unchanged in light mode and resolves to
+          // the dark palette's real surface color in dark mode.
+          color: _surface(context).withValues(alpha: 0.70),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: AppTheme.gold.withValues(alpha: 0.20)),
         ),
@@ -1031,13 +1259,14 @@ class _HomePageState extends State<HomePage>
             Text(emoji, style: const TextStyle(fontSize: 18)),
             const SizedBox(height: 4),
             Text(label,
-                style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary)),
+                style: TextStyle(
+                    fontSize: 10, color: _appTextSecondary(context))),
             const SizedBox(height: 2),
             Text(value,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
+                  color: _appTextPrimary(context),
                 ),
                 textAlign: TextAlign.center,
                 maxLines: 2,
@@ -1054,7 +1283,9 @@ class _HomePageState extends State<HomePage>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: const Color(0xFFEDD5BC).withValues(alpha: 0.50))),
+        border: Border(
+            bottom: BorderSide(
+                color: const Color(0xFFEDD5BC).withValues(alpha: 0.50))),
       ),
       child: Row(
         children: [
@@ -1066,12 +1297,14 @@ class _HomePageState extends State<HomePage>
                   height: 52,
                   fit: BoxFit.contain,
                   errorBuilder: (_, __, ___) => Container(
-                    width: 52, height: 52,
+                    width: 52,
+                    height: 52,
                     decoration: BoxDecoration(
                       color: event.color.withValues(alpha: 0.12),
                       shape: BoxShape.circle,
                     ),
-                    child: const Center(child: Text('🕉️', style: TextStyle(fontSize: 26))),
+                    child: const Center(
+                        child: Text('🕉️', style: TextStyle(fontSize: 26))),
                   ),
                 )
               : Container(
@@ -1080,9 +1313,12 @@ class _HomePageState extends State<HomePage>
                   decoration: BoxDecoration(
                     color: event.color.withValues(alpha: 0.12),
                     shape: BoxShape.circle,
-                    border: Border.all(color: event.color.withValues(alpha: 0.30)),
+                    border:
+                        Border.all(color: event.color.withValues(alpha: 0.30)),
                   ),
-                  child: Center(child: Text(event.emoji, style: const TextStyle(fontSize: 26))),
+                  child: Center(
+                      child: Text(event.emoji,
+                          style: const TextStyle(fontSize: 26))),
                 ),
           const SizedBox(width: 12),
           Expanded(
@@ -1090,15 +1326,16 @@ class _HomePageState extends State<HomePage>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(event.titleTe,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: AppTheme.textPrimary,
+                      color: _appTextPrimary(context),
                     )),
                 const SizedBox(height: 2),
                 Text(
                   _formatDate(event.date),
-                  style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                  style: TextStyle(
+                      fontSize: 11, color: _appTextSecondary(context)),
                 ),
               ],
             ),
@@ -1117,11 +1354,13 @@ class _HomePageState extends State<HomePage>
               ),
             ),
             child: Text(
-              daysLeft == 0 ? _t('నేడు', 'Today') : '$daysLeft ${_t('రోజులు', 'days')}',
+              daysLeft == 0
+                  ? _t('నేడు', 'Today')
+                  : '$daysLeft ${_t('రోజులు', 'days')}',
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
-                color: isVeryClose ? AppTheme.primary : AppTheme.textSecondary,
+                color: isVeryClose ? AppTheme.primary : _appTextSecondary(context),
               ),
             ),
           ),
@@ -1132,7 +1371,8 @@ class _HomePageState extends State<HomePage>
 
   // ── Helpers ─────────────────────────────────────────────────────────────
 
-  bool get _isTelugu => LocalizationService().currentLocale.languageCode == 'te';
+  bool get _isTelugu =>
+      LocalizationService().currentLocale.languageCode == 'te';
   String _t(String te, String en) => _isTelugu ? te : en;
 
   bool _isSameDay(DateTime a, DateTime b) =>
@@ -1140,8 +1380,34 @@ class _HomePageState extends State<HomePage>
 
   String _formatDate(DateTime d) {
     final months = _isTelugu
-        ? ['జన', 'ఫిబ్ర', 'మార్చి', 'ఏప్రి', 'మే', 'జూన్', 'జులై', 'ఆగ', 'సెప్ట', 'అక్టో', 'నవం', 'డిసెం']
-        : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        ? [
+            'జన',
+            'ఫిబ్ర',
+            'మార్చి',
+            'ఏప్రి',
+            'మే',
+            'జూన్',
+            'జులై',
+            'ఆగ',
+            'సెప్ట',
+            'అక్టో',
+            'నవం',
+            'డిసెం'
+          ]
+        : [
+            'Jan',
+            'Feb',
+            'Mar',
+            'Apr',
+            'May',
+            'Jun',
+            'Jul',
+            'Aug',
+            'Sep',
+            'Oct',
+            'Nov',
+            'Dec'
+          ];
     return '${d.day} ${months[d.month - 1]} ${d.year}';
   }
 
@@ -1154,23 +1420,75 @@ class _HomePageState extends State<HomePage>
     final moonAge = daysSince % synodicMonth;
     final tithi = (moonAge / synodicMonth * 30).floor() + 1;
 
-    final tithiNames = _isTelugu ? [
-      'ప్రతిపద', 'ద్వితీయ', 'తృతీయ', 'చతుర్థి', 'పంచమి',
-      'షష్ఠి', 'సప్తమి', 'అష్టమి', 'నవమి', 'దశమి',
-      'ఏకాదశి', 'ద్వాదశి', 'త్రయోదశి', 'చతుర్దశి', 'పూర్ణిమ',
-      'ప్రతిపద', 'ద్వితీయ', 'తృతీయ', 'చతుర్థి', 'పంచమి',
-      'షష్ఠి', 'సప్తమి', 'అష్టమి', 'నవమి', 'దశమి',
-      'ఏకాదశి', 'ద్వాదశి', 'త్రయోదశి', 'చతుర్దశి', 'అమావాస్య',
-    ] : [
-      'Pratipada', 'Dwitiya', 'Tritiya', 'Chaturthi', 'Panchami',
-      'Shashti', 'Saptami', 'Ashtami', 'Navami', 'Dashami',
-      'Ekadashi', 'Dwadashi', 'Trayodashi', 'Chaturdashi', 'Purnima',
-      'Pratipada', 'Dwitiya', 'Tritiya', 'Chaturthi', 'Panchami',
-      'Shashti', 'Saptami', 'Ashtami', 'Navami', 'Dashami',
-      'Ekadashi', 'Dwadashi', 'Trayodashi', 'Chaturdashi', 'Amavasya',
-    ];
+    final tithiNames = _isTelugu
+        ? [
+            'ప్రతిపద',
+            'ద్వితీయ',
+            'తృతీయ',
+            'చతుర్థి',
+            'పంచమి',
+            'షష్ఠి',
+            'సప్తమి',
+            'అష్టమి',
+            'నవమి',
+            'దశమి',
+            'ఏకాదశి',
+            'ద్వాదశి',
+            'త్రయోదశి',
+            'చతుర్దశి',
+            'పూర్ణిమ',
+            'ప్రతిపద',
+            'ద్వితీయ',
+            'తృతీయ',
+            'చతుర్థి',
+            'పంచమి',
+            'షష్ఠి',
+            'సప్తమి',
+            'అష్టమి',
+            'నవమి',
+            'దశమి',
+            'ఏకాదశి',
+            'ద్వాదశి',
+            'త్రయోదశి',
+            'చతుర్దశి',
+            'అమావాస్య',
+          ]
+        : [
+            'Pratipada',
+            'Dwitiya',
+            'Tritiya',
+            'Chaturthi',
+            'Panchami',
+            'Shashti',
+            'Saptami',
+            'Ashtami',
+            'Navami',
+            'Dashami',
+            'Ekadashi',
+            'Dwadashi',
+            'Trayodashi',
+            'Chaturdashi',
+            'Purnima',
+            'Pratipada',
+            'Dwitiya',
+            'Tritiya',
+            'Chaturthi',
+            'Panchami',
+            'Shashti',
+            'Saptami',
+            'Ashtami',
+            'Navami',
+            'Dashami',
+            'Ekadashi',
+            'Dwadashi',
+            'Trayodashi',
+            'Chaturdashi',
+            'Amavasya',
+          ];
     final idx = (tithi - 1).clamp(0, 29);
-    final paksha = idx < 15 ? _t('శుక్ల పక్షం', 'Shukla Paksha') : _t('కృష్ణ పక్షం', 'Krishna Paksha');
+    final paksha = idx < 15
+        ? _t('శుక్ల పక్షం', 'Shukla Paksha')
+        : _t('కృష్ణ పక్షం', 'Krishna Paksha');
     return _TithiInfo(name: tithiNames[idx], paksha: paksha);
   }
 
@@ -1181,7 +1499,13 @@ class _HomePageState extends State<HomePage>
     final a = (14 - m) ~/ 12;
     final yr = y + 4800 - a;
     final mo = m + 12 * a - 3;
-    return d + (153 * mo + 2) ~/ 5 + 365 * yr + yr ~/ 4 - yr ~/ 100 + yr ~/ 400 - 32045;
+    return d +
+        (153 * mo + 2) ~/ 5 +
+        365 * yr +
+        yr ~/ 4 -
+        yr ~/ 100 +
+        yr ~/ 400 -
+        32045;
   }
 
   List<_SpiritualEvent> _getSpiritualEvents(DateTime now) {
@@ -1190,12 +1514,13 @@ class _HomePageState extends State<HomePage>
 
     // ── Full moons, new moons, Maha Shivaratri & Ekadashi ───────────────────
     // Maha Shivaratri = day before Amavasya (Krishna Chaturdashi, 14th tithi)
-    final double synodicMonth = 29.53058867;
-    final double knownNewMoon = 2459215.5;
+    const double synodicMonth = 29.53058867;
+    const double knownNewMoon = 2459215.5;
     for (int i = -2; i < 15; i++) {
-      final nmJD  = knownNewMoon + i * synodicMonth;          // New moon (Amavasya)
-      final fmJD  = knownNewMoon + (i + 0.5) * synodicMonth; // Full moon (Pournami)
-      final msJD  = nmJD - 1;                                  // Day before Amavasya = Maha Shivaratri
+      final nmJD = knownNewMoon + i * synodicMonth; // New moon (Amavasya)
+      final fmJD =
+          knownNewMoon + (i + 0.5) * synodicMonth; // Full moon (Pournami)
+      final msJD = nmJD - 1; // Day before Amavasya = Maha Shivaratri
 
       final nmDate = _fromJulianDay(nmJD);
       final fmDate = _fromJulianDay(fmJD);
@@ -1203,23 +1528,29 @@ class _HomePageState extends State<HomePage>
 
       if (fmDate.year == year || fmDate.year == year + 1) {
         events.add(_SpiritualEvent(
-          date: fmDate, emoji: '🌕',
+          date: fmDate,
+          emoji: '🌕',
           titleTe: _t('పూర్ణిమ', 'Pournami'),
-          color: AppTheme.gold, type: 'lunar',
+          color: AppTheme.gold,
+          type: 'lunar',
         ));
       }
       if (msDate.year == year || msDate.year == year + 1) {
         events.add(_SpiritualEvent(
-          date: msDate, emoji: '🕉️',
+          date: msDate,
+          emoji: '🕉️',
           titleTe: _t('మాస శివరాత్రి', 'Masa Shivaratri'),
-          color: const Color(0xFF5C35B0), type: 'shivaratri',
+          color: const Color(0xFF5C35B0),
+          type: 'shivaratri',
         ));
       }
       if (nmDate.year == year || nmDate.year == year + 1) {
         events.add(_SpiritualEvent(
-          date: nmDate, emoji: '🌑',
+          date: nmDate,
+          emoji: '🌑',
           titleTe: _t('అమావాస్య', 'Amavasya'),
-          color: const Color(0xFF37474F), type: 'lunar',
+          color: const Color(0xFF37474F),
+          type: 'lunar',
         ));
       }
     }
@@ -1232,9 +1563,11 @@ class _HomePageState extends State<HomePage>
         final d = _fromJulianDay(jd);
         if (d.year == year) {
           events.add(_SpiritualEvent(
-            date: d, emoji: '🌿',
+            date: d,
+            emoji: '🌿',
             titleTe: _t('ఏకాదశి', 'Ekadashi'),
-            color: const Color(0xFF2E7D32), type: 'ekadashi',
+            color: const Color(0xFF2E7D32),
+            type: 'ekadashi',
           ));
         }
       }
@@ -1251,7 +1584,7 @@ class _HomePageState extends State<HomePage>
           emoji: e['emoji']?.toString() ?? '🕉️',
           titleTe: e['title']?.toString() ?? '',
           color: _parseColor(e['colorHex']?.toString()),
-          type:  e['type']?.toString() ?? 'festival',
+          type: e['type']?.toString() ?? 'festival',
         ));
       } catch (_) {}
     }
@@ -1259,11 +1592,36 @@ class _HomePageState extends State<HomePage>
     // ── Fallback static festivals (used when backend is unreachable) ─────────
     if (_backendCalendarEvents.isEmpty) {
       final festivals = [
-        _SpiritualEvent(date: DateTime(year, 1, 14), emoji: '🌾', titleTe: _t('మకర సంక్రాంతి', 'Makar Sankranti'), color: const Color(0xFF2E7D32), type: 'festival'),
-        _SpiritualEvent(date: DateTime(year, 3, 30), emoji: '🌸', titleTe: _t('ఉగాది', 'Ugadi'), color: const Color(0xFF1565C0), type: 'festival'),
-        _SpiritualEvent(date: DateTime(year, 7, 22), emoji: '🙏', titleTe: _t('గురుదేవ్ జయంతి', "Gurujdev's Birthday"), color: AppTheme.primary, type: 'gurudev'),
-        _SpiritualEvent(date: DateTime(year, 8, 26), emoji: '🐘', titleTe: _t('వినాయక చవితి', 'Vinayaka Chavithi'), color: const Color(0xFF2E7D32), type: 'festival'),
-        _SpiritualEvent(date: DateTime(year, 10, 20), emoji: '🪔', titleTe: _t('దీపావళి', 'Diwali'), color: AppTheme.gold, type: 'festival'),
+        _SpiritualEvent(
+            date: DateTime(year, 1, 14),
+            emoji: '🌾',
+            titleTe: _t('మకర సంక్రాంతి', 'Makar Sankranti'),
+            color: const Color(0xFF2E7D32),
+            type: 'festival'),
+        _SpiritualEvent(
+            date: DateTime(year, 3, 30),
+            emoji: '🌸',
+            titleTe: _t('ఉగాది', 'Ugadi'),
+            color: const Color(0xFF1565C0),
+            type: 'festival'),
+        _SpiritualEvent(
+            date: DateTime(year, 7, 22),
+            emoji: '🙏',
+            titleTe: _t('గురుదేవ్ జయంతి', "Gurujdev's Birthday"),
+            color: AppTheme.primary,
+            type: 'gurudev'),
+        _SpiritualEvent(
+            date: DateTime(year, 8, 26),
+            emoji: '🐘',
+            titleTe: _t('వినాయక చవితి', 'Vinayaka Chavithi'),
+            color: const Color(0xFF2E7D32),
+            type: 'festival'),
+        _SpiritualEvent(
+            date: DateTime(year, 10, 20),
+            emoji: '🪔',
+            titleTe: _t('దీపావళి', 'Diwali'),
+            color: AppTheme.gold,
+            type: 'festival'),
       ];
       events.addAll(festivals);
     }
@@ -1298,88 +1656,109 @@ class _HomePageState extends State<HomePage>
   Widget _buildRingtoneSettings() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-      child: GestureDetector(
-        onTap: () => context.push('/settings/ringtone'),
-        child: Container(
-          // No fixed height — let content determine size
-          constraints: const BoxConstraints(minHeight: 88),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFF8F0),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppTheme.tagBorder),
-            boxShadow: [AppTheme.softShadow],
-          ),
-          child: Stack(
-            clipBehavior: Clip.hardEdge,
-            children: [
-              Positioned(
-                right: -20, top: -20,
-                child: Container(
-                  width: 120, height: 120,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppTheme.primary.withValues(alpha: 0.07),
+      child: Semantics(
+        label: context.tr('sivoham_ringtone'),
+        button: true,
+        child: GestureDetector(
+          onTap: () => context.push('/settings/ringtone'),
+          child: Container(
+            // No fixed height — let content determine size
+            constraints: const BoxConstraints(minHeight: 88),
+            decoration: BoxDecoration(
+              // Checkpoint 32 (Requirement 14.7): light-only pastel
+              // tint — see the Daily Sadhana card's comment above for
+              // the dark-fallback rationale.
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? _surface(context)
+                  : const Color(0xFFFFF8F0),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppTheme.tagBorder),
+              boxShadow: [AppTheme.softShadow],
+            ),
+            child: Stack(
+              clipBehavior: Clip.hardEdge,
+              children: [
+                Positioned(
+                  right: -20,
+                  top: -20,
+                  child: Container(
+                    width: 120,
+                    height: 120,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppTheme.primary.withValues(alpha: 0.07),
+                    ),
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Image.asset(
-                      'assets/images/icons/ringtone-icon.png',
-                      width: 64,
-                      height: 64,
-                      fit: BoxFit.contain,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            context.tr('sivoham_ringtone'),
-                            style: const TextStyle(
-                              fontSize: 15, fontWeight: FontWeight.bold,
-                              color: AppTheme.textPrimary, height: 1.3,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            context.tr('set_as_ringtone'),
-                            style: const TextStyle(
-                              fontSize: 13, color: AppTheme.textSecondary, height: 1.3,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                      decoration: BoxDecoration(
-                        gradient: AppTheme.primaryGradient,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        context.tr('set_now'),
-                        style: const TextStyle(
-                          color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700,
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      const SizedBox(
+                        width: 64,
+                        height: 64,
+                        child: Center(
+                          child: AppIcon('home.ringtone', size: 64),
                         ),
-                        maxLines: 2,
-                        textAlign: TextAlign.center,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              context.tr('sivoham_ringtone'),
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                color: _appTextPrimary(context),
+                                height: 1.3,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              context.tr('set_as_ringtone'),
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: _appTextSecondary(context),
+                                height: 1.3,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 7),
+                        decoration: BoxDecoration(
+                          gradient: AppTheme.primaryGradient,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          context.tr('set_now'),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1389,88 +1768,109 @@ class _HomePageState extends State<HomePage>
   Widget _buildWallpaperSettings() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-      child: GestureDetector(
-        onTap: () => context.push('/settings/wallpaper'),
-        child: Container(
-          // No fixed height — let content determine size
-          constraints: const BoxConstraints(minHeight: 88),
-          decoration: BoxDecoration(
-            color: AppTheme.tagBg,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppTheme.tagBorder),
-            boxShadow: [AppTheme.softShadow],
-          ),
-          child: Stack(
-            clipBehavior: Clip.hardEdge,
-            children: [
-              Positioned(
-                right: -20, top: -20,
-                child: Container(
-                  width: 120, height: 120,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppTheme.gold.withValues(alpha: 0.10),
+      child: Semantics(
+        label: context.tr('wisdom_wallpaper'),
+        button: true,
+        child: GestureDetector(
+          onTap: () => context.push('/settings/wallpaper'),
+          child: Container(
+            // No fixed height — let content determine size
+            constraints: const BoxConstraints(minHeight: 88),
+            decoration: BoxDecoration(
+              // Checkpoint 32 (Requirement 14.7): light-only pastel
+              // tint — see the Daily Sadhana card's comment above for
+              // the dark-fallback rationale.
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? _surface(context)
+                  : AppTheme.tagBg,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppTheme.tagBorder),
+              boxShadow: [AppTheme.softShadow],
+            ),
+            child: Stack(
+              clipBehavior: Clip.hardEdge,
+              children: [
+                Positioned(
+                  right: -20,
+                  top: -20,
+                  child: Container(
+                    width: 120,
+                    height: 120,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppTheme.gold.withValues(alpha: 0.10),
+                    ),
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Image.asset(
-                      'assets/images/icons/wallpaper-icon.png',
-                      width: 64,
-                      height: 64,
-                      fit: BoxFit.contain,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            context.tr('wisdom_wallpaper'),
-                            style: const TextStyle(
-                              fontSize: 15, fontWeight: FontWeight.bold,
-                              color: AppTheme.textPrimary, height: 1.3,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            context.tr('set_daily_wallpaper'),
-                            style: const TextStyle(
-                              fontSize: 13, color: AppTheme.textSecondary, height: 1.3,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                      decoration: BoxDecoration(
-                        gradient: AppTheme.goldGradient,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        context.tr('set_now'),
-                        style: const TextStyle(
-                          color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700,
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      const SizedBox(
+                        width: 64,
+                        height: 64,
+                        child: Center(
+                          child: AppIcon('home.wallpaper', size: 64),
                         ),
-                        maxLines: 2,
-                        textAlign: TextAlign.center,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              context.tr('wisdom_wallpaper'),
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                color: _appTextPrimary(context),
+                                height: 1.3,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              context.tr('set_daily_wallpaper'),
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: _appTextSecondary(context),
+                                height: 1.3,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 7),
+                        decoration: BoxDecoration(
+                          gradient: AppTheme.goldGradient,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          context.tr('set_now'),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1480,87 +1880,108 @@ class _HomePageState extends State<HomePage>
   Widget _buildDailyReminders() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-      child: GestureDetector(
-        onTap: () => context.push('/reminders'),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 88),
-          decoration: BoxDecoration(
-            color: AppTheme.tagBg,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppTheme.tagBorder),
-            boxShadow: [AppTheme.softShadow],
-          ),
-          child: Stack(
-            clipBehavior: Clip.hardEdge,
-            children: [
-              Positioned(
-                right: -20, top: -20,
-                child: Container(
-                  width: 120, height: 120,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppTheme.primary.withValues(alpha: 0.07),
+      child: Semantics(
+        label: context.tr('daily_reminders'),
+        button: true,
+        child: GestureDetector(
+          onTap: () => context.push('/reminders'),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 88),
+            decoration: BoxDecoration(
+              // Checkpoint 32 (Requirement 14.7): light-only pastel
+              // tint — see the Daily Sadhana card's comment above for
+              // the dark-fallback rationale.
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? _surface(context)
+                  : AppTheme.tagBg,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppTheme.tagBorder),
+              boxShadow: [AppTheme.softShadow],
+            ),
+            child: Stack(
+              clipBehavior: Clip.hardEdge,
+              children: [
+                Positioned(
+                  right: -20,
+                  top: -20,
+                  child: Container(
+                    width: 120,
+                    height: 120,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppTheme.primary.withValues(alpha: 0.07),
+                    ),
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Image.asset(
-                      'assets/images/icons/remainders-icon.png',
-                      width: 64,
-                      height: 64,
-                      fit: BoxFit.contain,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            context.tr('daily_reminders'),
-                            style: const TextStyle(
-                              fontSize: 15, fontWeight: FontWeight.bold,
-                              color: AppTheme.textPrimary, height: 1.3,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            context.tr('enable_reminders_subtitle'),
-                            style: const TextStyle(
-                              fontSize: 13, color: AppTheme.textSecondary, height: 1.3,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                      decoration: BoxDecoration(
-                        gradient: AppTheme.primaryGradient,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        context.tr('manage'),
-                        style: const TextStyle(
-                          color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700,
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      const SizedBox(
+                        width: 64,
+                        height: 64,
+                        child: Center(
+                          child: AppIcon('home.reminders', size: 64),
                         ),
-                        maxLines: 2,
-                        textAlign: TextAlign.center,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              context.tr('daily_reminders'),
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                color: _appTextPrimary(context),
+                                height: 1.3,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              context.tr('enable_reminders_subtitle'),
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: _appTextSecondary(context),
+                                height: 1.3,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 7),
+                        decoration: BoxDecoration(
+                          gradient: AppTheme.primaryGradient,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          context.tr('manage'),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1568,12 +1989,12 @@ class _HomePageState extends State<HomePage>
   }
 
   Widget _buildYouTubePlaylists() {
-    return Column(
+    return const Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 24),
+        SizedBox(height: 24),
         YouTubePlaylistSection(
-          config: const PlaylistConfig(
+          config: PlaylistConfig(
             title: 'Energy and Aura',
             subtitle: 'Pictures of Pujya Gurudev',
             playlistId: 'PL5n5gvsTFZLyL154q7-4Bp51EnACr2Kcr',
@@ -1581,9 +2002,9 @@ class _HomePageState extends State<HomePage>
             bgColor: Color(0xFFFFF3EE),
           ),
         ),
-        const SizedBox(height: 28),
+        SizedBox(height: 28),
         YouTubePlaylistSection(
-          config: const PlaylistConfig(
+          config: PlaylistConfig(
             title: 'Journeys of Transformation',
             subtitle: 'Stories of spiritual awakening',
             playlistId: 'PL5n5gvsTFZLxNeqKLWpTPYfdWBU84zKzE',
@@ -1591,7 +2012,7 @@ class _HomePageState extends State<HomePage>
             bgColor: Color(0xFFFAF4FF),
           ),
         ),
-        const SizedBox(height: 24),
+        SizedBox(height: 24),
       ],
     );
   }
@@ -1602,13 +2023,13 @@ class _HomePageState extends State<HomePage>
       child: Column(
         children: [
           _buildInfoCard(
-            iconAsset: 'assets/images/icons/our-vision.png',
+            iconId: 'home.our-vision',
             title: context.tr('our_vision'),
             body: context.tr('vision_text'),
           ),
           const SizedBox(height: 16),
           _buildInfoCard(
-            iconAsset: 'assets/images/icons/our-mission.png',
+            iconId: 'home.our-mission',
             title: context.tr('our_mission'),
             body: context.tr('mission_text'),
           ),
@@ -1619,13 +2040,13 @@ class _HomePageState extends State<HomePage>
 
   /// Shared warm-themed card for Vision / Mission
   Widget _buildInfoCard({
-    required String iconAsset,
+    required AppIconId iconId,
     required String title,
     required String body,
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: AppTheme.cardSurface,
+        color: _surface(context),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppTheme.tagBorder, width: 1),
         boxShadow: [AppTheme.softShadow],
@@ -1637,14 +2058,15 @@ class _HomePageState extends State<HomePage>
           Row(
             children: [
               Container(
-                width: 72, height: 72,
+                width: 72,
+                height: 72,
                 decoration: BoxDecoration(
                   color: AppTheme.primary.withValues(alpha: 0.05),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(6),
-                  child: Image.asset(iconAsset, fit: BoxFit.contain),
+                  child: Center(child: AppIcon(iconId, size: 60)),
                 ),
               ),
               const SizedBox(width: 12),
@@ -1652,15 +2074,19 @@ class _HomePageState extends State<HomePage>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // H3 role (`headlineSmall`, 18/w600) for the card
+                    // heading — sourced from the typography scale
+                    // (Requirement 7.4) instead of a duplicated literal.
                     Text(title,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.primary,
-                        )),
+                        style:
+                            Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.primary,
+                                )),
                     const SizedBox(height: 3),
                     Container(
-                      height: 2, width: 48,
+                      height: 2,
+                      width: 48,
                       decoration: BoxDecoration(
                         gradient: AppTheme.goldGradient,
                         borderRadius: BorderRadius.circular(1),
@@ -1680,12 +2106,13 @@ class _HomePageState extends State<HomePage>
             ),
             child: Text(
               body,
-              style: const TextStyle(
-                fontSize: 14,
-                height: 1.7,
-                color: AppTheme.textSecondary,
-                letterSpacing: 0.2,
-              ),
+              // Body role (`bodyMedium`, 14/normal) — sourced from the
+              // typography scale (Requirement 7.4) instead of a
+              // duplicated literal.
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    height: 1.7,
+                    letterSpacing: 0.2,
+                  ),
               textAlign: TextAlign.justify,
             ),
           ),
@@ -1698,7 +2125,7 @@ class _HomePageState extends State<HomePage>
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
-        color: AppTheme.cardSurface,
+        color: _surface(context),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppTheme.tagBorder, width: 1),
         boxShadow: [AppTheme.softShadow],
@@ -1711,14 +2138,15 @@ class _HomePageState extends State<HomePage>
           Row(
             children: [
               Container(
-                width: 72, height: 72,
+                width: 72,
+                height: 72,
                 decoration: BoxDecoration(
                   color: AppTheme.gold.withValues(alpha: 0.06),
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: Image.asset('assets/images/icons/our-values.png', fit: BoxFit.contain),
+                child: const Padding(
+                  padding: EdgeInsets.all(6),
+                  child: Center(child: AppIcon('home.our-values', size: 60)),
                 ),
               ),
               const SizedBox(width: 12),
@@ -1726,15 +2154,19 @@ class _HomePageState extends State<HomePage>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // H3 role (`headlineSmall`, 18/w600) — sourced from
+                    // the typography scale (Requirement 7.4), matching
+                    // `_buildInfoCard`'s title style above.
                     Text(context.tr('our_values'),
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.primary,
-                        )),
+                        style:
+                            Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.primary,
+                                )),
                     const SizedBox(height: 3),
                     Container(
-                      height: 2, width: 48,
+                      height: 2,
+                      width: 48,
                       decoration: BoxDecoration(
                         gradient: AppTheme.goldGradient,
                         borderRadius: BorderRadius.circular(1),
@@ -1756,15 +2188,19 @@ class _HomePageState extends State<HomePage>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildValueItem(context.tr('value_surrenderance'), Icons.favorite_border),
+                _buildValueItem(
+                    context.tr('value_surrenderance'), Icons.favorite_border),
                 const SizedBox(height: 12),
-                _buildValueItem(context.tr('value_practice'), Icons.self_improvement),
+                _buildValueItem(
+                    context.tr('value_practice'), Icons.self_improvement),
                 const SizedBox(height: 12),
-                _buildValueItem(context.tr('value_service'), Icons.volunteer_activism),
+                _buildValueItem(
+                    context.tr('value_service'), Icons.volunteer_activism),
                 const SizedBox(height: 12),
                 _buildValueItem(context.tr('value_gratitude'), Icons.spa),
                 const SizedBox(height: 12),
-                _buildValueItem(context.tr('value_acceptance_forgiveness'), Icons.healing),
+                _buildValueItem(
+                    context.tr('value_acceptance_forgiveness'), Icons.healing),
               ],
             ),
           ),
@@ -1777,7 +2213,8 @@ class _HomePageState extends State<HomePage>
     return Row(
       children: [
         Container(
-          width: 36, height: 36,
+          width: 36,
+          height: 36,
           decoration: BoxDecoration(
             gradient: AppTheme.primaryGradient,
             borderRadius: BorderRadius.circular(10),
@@ -1788,10 +2225,10 @@ class _HomePageState extends State<HomePage>
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w600,
-              color: AppTheme.textPrimary,
+              color: _appTextPrimary(context),
             ),
           ),
         ),
@@ -1802,13 +2239,13 @@ class _HomePageState extends State<HomePage>
   Widget _buildMeditationMusic() {
     final meditations = _audioProvider.meditations;
     final firstMeditation = meditations.isNotEmpty ? meditations[0] : null;
-    
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Title with padding
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(20, 20, 20, 16),
           // child: Text(
           //   context.tr('daily_meditation'),
           //   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
@@ -1818,102 +2255,140 @@ class _HomePageState extends State<HomePage>
           // ),
         ),
         // Full width image
-        GestureDetector(
-          onTap: () async {
-            if (firstMeditation != null) {
-              final currentSong = _audioService.currentSong;
-              final bool isCurrentlyPlaying;
-              if (currentSong == null) {
-                isCurrentlyPlaying = false;
-              } else {
-                isCurrentlyPlaying = currentSong.id == firstMeditation.id && _audioService.isPlaying;
-              }
+        Semantics(
+          label: (firstMeditation != null &&
+                  _audioService.currentSong != null &&
+                  _audioService.currentSong!.id == firstMeditation.id &&
+                  _audioService.isPlaying)
+              ? 'Pause ${context.tr('guided_meditation')}'
+              : 'Play ${context.tr('guided_meditation')}',
+          button: true,
+          child: GestureDetector(
+            onTap: () async {
+              if (firstMeditation != null) {
+                final currentSong = _audioService.currentSong;
+                final bool isCurrentlyPlaying;
+                if (currentSong == null) {
+                  isCurrentlyPlaying = false;
+                } else {
+                  isCurrentlyPlaying = currentSong.id == firstMeditation.id &&
+                      _audioService.isPlaying;
+                }
 
-              if (!isCurrentlyPlaying) {
-                await _audioService.playSong(meditations, 0);
+                if (!isCurrentlyPlaying) {
+                  await _audioService.playSong(meditations, 0);
+                }
+                if (mounted) openNowPlaying(context);
               }
-              if (mounted) openNowPlaying(context);
-            }
-          },
-          child: Stack(
-            children: [
-              // Full image — no cropping, card height adapts to image
-              Image.asset(
-                'assets/images/sivoham chanting.png',
-                width: double.infinity,
-                fit: BoxFit.fitWidth,
-              ),
-              // Overlay: play button + title
-              Positioned.fill(
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.transparent,
-                        Colors.black.withOpacity(0.65),
-                      ],
-                      stops: const [0.5, 1.0],
+            },
+            child: Stack(
+              children: [
+                // Full image — no cropping, card height adapts to image
+                Image.asset(
+                  'assets/images/sivoham chanting.png',
+                  width: double.infinity,
+                  fit: BoxFit.fitWidth,
+                ),
+                // Overlay: play button + title
+                Positioned.fill(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.transparent,
+                          Colors.black.withValues(alpha: 0.65),
+                        ],
+                        stops: const [0.5, 1.0],
+                      ),
+                      border: () {
+                        if (firstMeditation == null ||
+                            _audioService.currentSong == null) return null;
+                        final currentSong = _audioService.currentSong!;
+                        final isPlaying =
+                            currentSong.id == firstMeditation.id &&
+                                _audioService.isPlaying;
+                        return isPlaying
+                            ? Border.all(color: AppTheme.primary, width: 3)
+                            : null;
+                      }(),
                     ),
-                    border: () {
-                      if (firstMeditation == null || _audioService.currentSong == null) return null;
-                      final currentSong = _audioService.currentSong!;
-                      final isPlaying = currentSong.id == firstMeditation.id && _audioService.isPlaying;
-                      return isPlaying ? Border.all(color: AppTheme.primary, width: 3) : null;
-                    }(),
-                  ),
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Container(
-                          width: 56,
-                          height: 56,
-                          decoration: BoxDecoration(
-                            color: AppTheme.primary,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            () {
-                              if (firstMeditation == null || _audioService.currentSong == null) return Icons.play_arrow;
-                              final currentSong = _audioService.currentSong!;
-                              final isPlaying = currentSong.id == firstMeditation.id && _audioService.isPlaying;
-                              return isPlaying ? Icons.pause : Icons.play_arrow;
-                            }(),
-                            color: Colors.white,
-                            size: 32,
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Container(
+                            width: 56,
+                            height: 56,
+                            decoration: const BoxDecoration(
+                              color: AppTheme.primary,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              () {
+                                if (firstMeditation == null ||
+                                    _audioService.currentSong == null)
+                                  return Icons.play_arrow;
+                                final currentSong = _audioService.currentSong!;
+                                final isPlaying =
+                                    currentSong.id == firstMeditation.id &&
+                                        _audioService.isPlaying;
+                                return isPlaying
+                                    ? Icons.pause
+                                    : Icons.play_arrow;
+                              }(),
+                              color: Colors.white,
+                              size: 32,
+                            ),
                           ),
                         ),
-                      ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            context.tr('guided_meditation'),
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 20,
-                            ),
-                          ),
-                          if (firstMeditation != null)
-                            Text(
-                              '${firstMeditation.durationSeconds ~/ 60}:${(firstMeditation.durationSeconds % 60).toString().padLeft(2, '0')}',
-                              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w500,
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            // Task 30.1 (Requirement 12.1): wrapped in
+                            // Flexible with a visible ellipsis — once the
+                            // meditation duration badge below is present
+                            // (`firstMeditation != null`), this title
+                            // previously overflowed the Row at narrow phone
+                            // widths (360–390lp) without any truncation
+                            // indicator.
+                            Flexible(
+                              child: Text(
+                                context.tr('guided_meditation'),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleLarge
+                                    ?.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 20,
+                                    ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                        ],
-                      ),
-                    ],
+                            if (firstMeditation != null)
+                              Text(
+                                '${firstMeditation.durationSeconds ~/ 60}:${(firstMeditation.durationSeconds % 60).toString().padLeft(2, '0')}',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyLarge
+                                    ?.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ],
@@ -1923,17 +2398,17 @@ class _HomePageState extends State<HomePage>
   Widget _buildRecentGatherings() {
     // Show loading state
     if (_isLoadingGatherings) {
-      return Padding(
-        padding: const EdgeInsets.all(20),
+      return const Padding(
+        padding: EdgeInsets.all(20),
         child: Center(
           child: CircularProgressIndicator(color: AppTheme.saffron),
         ),
       );
     }
-    
+
     // Don't show section if no gatherings
     if (_gatherings.isEmpty) {
-      return SizedBox.shrink();
+      return const SizedBox.shrink();
     }
 
     return Column(
@@ -1949,12 +2424,12 @@ class _HomePageState extends State<HomePage>
                 ),
           ),
         ),
-        SizedBox(height: 16),
+        const SizedBox(height: 16),
         SizedBox(
           height: 340,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             itemCount: _gatherings.length,
             itemBuilder: (context, index) {
               final gathering = _gatherings[index];
@@ -1965,14 +2440,14 @@ class _HomePageState extends State<HomePage>
                   gathering['imageUrl'] as String? ?? '');
               final videoUrl = gathering['videoUrl'] as String? ?? '';
               final participants = gathering['participants'] as String?;
-              
+
               return InkWell(
                 onTap: () async {
                   if (videoUrl.isNotEmpty) {
                     try {
                       // Extract YouTube video ID from URL
                       String? videoId = _extractYouTubeVideoId(videoUrl);
-                      
+
                       if (videoId != null) {
                         // Play YouTube video in-app via go_router
                         context.push(
@@ -1993,15 +2468,18 @@ class _HomePageState extends State<HomePage>
                 borderRadius: BorderRadius.circular(20),
                 child: Container(
                   width: 300,
-                  margin: EdgeInsets.only(right: 16),
+                  margin: const EdgeInsets.only(right: 16),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    // Checkpoint 32 (Requirement 14.7): `colors.surface`
+                    // is exactly `Colors.white` in the light palette —
+                    // see the panchang mini-tile's comment above.
+                    color: _surface(context),
                     borderRadius: BorderRadius.circular(20),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.08),
+                        color: Colors.black.withValues(alpha: 0.08),
                         blurRadius: 10,
-                        offset: Offset(0, 4),
+                        offset: const Offset(0, 4),
                       ),
                     ],
                   ),
@@ -2026,7 +2504,8 @@ class _HomePageState extends State<HomePage>
                                         begin: Alignment.topLeft,
                                         end: Alignment.bottomRight,
                                         colors: [
-                                          AppTheme.saffron.withValues(alpha: 0.85),
+                                          AppTheme.saffron
+                                              .withValues(alpha: 0.85),
                                           AppTheme.gold.withValues(alpha: 0.6),
                                         ],
                                       ),
@@ -2038,10 +2517,13 @@ class _HomePageState extends State<HomePage>
                                       imageUrl,
                                       fit: BoxFit.cover,
                                       loadingBuilder: (_, child, prog) =>
-                                          prog == null ? child : const SizedBox.shrink(),
+                                          prog == null
+                                              ? child
+                                              : const SizedBox.shrink(),
                                       errorBuilder: (_, __, ___) {
                                         // Try YouTube thumbnail as secondary fallback
-                                        final ytId = _extractYouTubeVideoId(videoUrl);
+                                        final ytId =
+                                            _extractYouTubeVideoId(videoUrl);
                                         if (ytId != null) {
                                           return Image.network(
                                             'https://i.ytimg.com/vi/$ytId/hqdefault.jpg',
@@ -2056,8 +2538,10 @@ class _HomePageState extends State<HomePage>
                                   else if (videoUrl.isNotEmpty) ...[
                                     // No imageUrl — use YouTube thumbnail directly
                                     Builder(builder: (ctx) {
-                                      final ytId = _extractYouTubeVideoId(videoUrl);
-                                      if (ytId == null) return const SizedBox.shrink();
+                                      final ytId =
+                                          _extractYouTubeVideoId(videoUrl);
+                                      if (ytId == null)
+                                        return const SizedBox.shrink();
                                       return Image.network(
                                         'https://i.ytimg.com/vi/$ytId/hqdefault.jpg',
                                         fit: BoxFit.cover,
@@ -2091,7 +2575,8 @@ class _HomePageState extends State<HomePage>
                                     child: Container(
                                       padding: const EdgeInsets.all(12),
                                       decoration: BoxDecoration(
-                                        color: AppTheme.saffron.withValues(alpha: 0.9),
+                                        color: AppTheme.saffron
+                                            .withValues(alpha: 0.9),
                                         shape: BoxShape.circle,
                                       ),
                                       child: const Icon(
@@ -2124,15 +2609,15 @@ class _HomePageState extends State<HomePage>
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                               ),
-                              SizedBox(height: 8),
+                              const SizedBox(height: 8),
                               Row(
                                 children: [
-                                  Icon(
+                                  const Icon(
                                     Icons.calendar_today,
                                     size: 14,
                                     color: AppTheme.primary,
                                   ),
-                                  SizedBox(width: 6),
+                                  const SizedBox(width: 6),
                                   Expanded(
                                     child: Text(
                                       date,
@@ -2148,16 +2633,17 @@ class _HomePageState extends State<HomePage>
                                   ),
                                 ],
                               ),
-                              if (participants != null && participants.isNotEmpty) ...[
-                                SizedBox(height: 6),
+                              if (participants != null &&
+                                  participants.isNotEmpty) ...[
+                                const SizedBox(height: 6),
                                 Row(
                                   children: [
                                     Icon(
                                       Icons.people,
                                       size: 14,
-                                      color: AppTheme.textSecondary,
+                                      color: _appTextSecondary(context),
                                     ),
-                                    SizedBox(width: 6),
+                                    const SizedBox(width: 6),
                                     Expanded(
                                       child: Text(
                                         participants,
@@ -2165,7 +2651,7 @@ class _HomePageState extends State<HomePage>
                                             .textTheme
                                             .bodyMedium
                                             ?.copyWith(
-                                              color: AppTheme.textSecondary,
+                                              color: _appTextSecondary(context),
                                               fontSize: 12,
                                             ),
                                       ),
@@ -2173,7 +2659,7 @@ class _HomePageState extends State<HomePage>
                                   ],
                                 ),
                               ],
-                              SizedBox(height: 6),
+                              const SizedBox(height: 6),
                               Expanded(
                                 child: Text(
                                   description,
@@ -2181,7 +2667,7 @@ class _HomePageState extends State<HomePage>
                                       .textTheme
                                       .bodyMedium
                                       ?.copyWith(
-                                        color: AppTheme.textSecondary,
+                                        color: _appTextSecondary(context),
                                         fontSize: 12,
                                         height: 1.3,
                                       ),
@@ -2200,7 +2686,7 @@ class _HomePageState extends State<HomePage>
             },
           ),
         ),
-        SizedBox(height: 20),
+        const SizedBox(height: 20),
       ],
     );
   }
@@ -2219,11 +2705,13 @@ class _HomePageState extends State<HomePage>
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
             child: Text(
               context.tr('upcoming_programs'),
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.textPrimary,
-              ),
+              // H4 role (`headlineMedium`, 20/w600) — sourced from the
+              // typography scale (Requirement 7.4) instead of a
+              // duplicated literal.
+              style: Theme.of(context)
+                  .textTheme
+                  .headlineMedium
+                  ?.copyWith(fontWeight: FontWeight.bold),
             ),
           ),
           ..._upcomingEvents.map((event) => _buildEventCard(event)).toList(),
@@ -2233,114 +2721,118 @@ class _HomePageState extends State<HomePage>
   }
 
   Widget _buildEventCard(Map<String, dynamic> event) {
-    final title    = event['title']    as String? ?? 'Untitled Event';
-    final rawDate  = event['eventDate'] as String? ?? '';
+    final title = event['title'] as String? ?? 'Untitled Event';
+    final rawDate = event['eventDate'] as String? ?? '';
     final location = event['location'] as String? ?? '';
     final imageUrl = event['imageUrl'] as String?;
 
     // Format ISO date to readable string
     final displayDate = _formatEventDate(rawDate);
 
-    return GestureDetector(
-      onTap: () => context.go('/events'),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 16),
-        decoration: BoxDecoration(
-          color: AppTheme.cardSurface,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [AppTheme.cardShadow],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Image or placeholder
-            ClipRRect(
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(16)),
-              child: SizedBox(
-                width: double.infinity,
-                height: 160,
-                child: imageUrl != null && imageUrl.isNotEmpty
-                    ? CachedImage(
-                        imageUrl: imageUrl,
-                        width: double.infinity,
-                        height: 160,
-                        fit: BoxFit.cover,
-                      )
-                    : Container(
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [AppTheme.primary, AppTheme.lightSaffron],
+    return Semantics(
+      label: 'View $title event details',
+      button: true,
+      child: GestureDetector(
+        onTap: () => context.go('/events'),
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 16),
+          decoration: BoxDecoration(
+            color: _surface(context),
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [AppTheme.cardShadow],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Image or placeholder
+              ClipRRect(
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(16)),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 160,
+                  child: imageUrl != null && imageUrl.isNotEmpty
+                      ? AppImage.network(
+                          imageUrl,
+                          width: double.infinity,
+                          height: 160,
+                          fit: BoxFit.cover,
+                        )
+                      : Container(
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [AppTheme.primary, AppTheme.lightSaffron],
+                            ),
+                          ),
+                          child: const Center(
+                            child: Icon(Icons.event_rounded,
+                                size: 56, color: Colors.white),
                           ),
                         ),
-                        child: const Center(
-                          child: Icon(Icons.event_rounded,
-                              size: 56, color: Colors.white),
-                        ),
-                      ),
+                ),
               ),
-            ),
-            // Details
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.textPrimary,
+              // Details
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: _appTextPrimary(context),
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (displayDate.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        const Icon(Icons.calendar_today_rounded,
-                            size: 14, color: AppTheme.primary),
-                        const SizedBox(width: 6),
-                        Text(
-                          displayDate,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: AppTheme.primary,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                  if (location.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        const Icon(Icons.location_on_rounded,
-                            size: 14, color: AppTheme.textSecondary),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            location,
+                    if (displayDate.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          const Icon(Icons.calendar_today_rounded,
+                              size: 14, color: AppTheme.primary),
+                          const SizedBox(width: 6),
+                          Text(
+                            displayDate,
                             style: const TextStyle(
                               fontSize: 13,
-                              color: AppTheme.textSecondary,
+                              color: AppTheme.primary,
+                              fontWeight: FontWeight.w500,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+                    ],
+                    if (location.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Icon(Icons.location_on_rounded,
+                              size: 14, color: _appTextSecondary(context)),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              location,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: _appTextSecondary(context),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -2352,8 +2844,18 @@ class _HomePageState extends State<HomePage>
     try {
       final dt = DateTime.parse(raw).toLocal();
       const months = [
-        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec'
       ];
       return '${dt.day} ${months[dt.month - 1]} ${dt.year}';
     } catch (_) {
@@ -2365,10 +2867,11 @@ class _HomePageState extends State<HomePage>
 
 /// Simple data holder for quick-action grid items.
 class _QuickAction {
-  final String iconPath;
+  final AppIconId iconId;
   final String label;
   final VoidCallback onTap;
-  const _QuickAction({required this.iconPath, required this.label, required this.onTap});
+  const _QuickAction(
+      {required this.iconId, required this.label, required this.onTap});
 }
 
 /// Self-contained widget that rotates through quotes every 3 seconds.
@@ -2424,17 +2927,20 @@ class _QuoteRotatorWidgetState extends State<_QuoteRotatorWidget> {
   @override
   Widget build(BuildContext context) {
     if (widget.quotes.isEmpty) return const SizedBox.shrink();
-    final quote = widget.quotes[_index % widget.quotes.length]['quote_text'] as String? ?? '';
+    final quote =
+        widget.quotes[_index % widget.quotes.length]['quote_text'] as String? ??
+            '';
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 600),
-      transitionBuilder: (child, anim) => FadeTransition(opacity: anim, child: child),
+      transitionBuilder: (child, anim) =>
+          FadeTransition(opacity: anim, child: child),
       child: Text(
         key: ValueKey(_index),
         quote,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 13,
           height: 1.6,
-          color: AppTheme.textPrimary,
+          color: _appTextPrimary(context),
           fontWeight: FontWeight.w500,
           letterSpacing: 0.2,
           fontStyle: FontStyle.italic,

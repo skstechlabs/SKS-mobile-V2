@@ -117,11 +117,67 @@ dependencies:
   cometchat_sdk: 5.0.1
   cometchat_chat_uikit: 6.0.1
 
+  # UI Modernization — Icon_System (Phase 2/3, Requirement 5.5)
+  lucide_icons_flutter: ^4.0.5
+  phosphor_flutter: ^2.1.0
+  font_awesome_flutter: ^11.0.0
+
+  # UI Modernization — Design_Tokens / Theme_Manager (Phase 3/4, Requirement 5.5)
+  # flex_color_scheme pinned below its latest published version (9.0.0) because
+  # 9.0.0 requires Dart >=3.13.0 and this environment runs Dart 3.10.4; 8.4.0 is
+  # the newest published version whose SDK lower bound (>=3.6.0) is satisfied by
+  # the installed SDK. See dependency-report.md ("Resolution Result").
+  flex_color_scheme: ^8.4.0
+  gap: ^3.1.0
+
+  # UI Modernization — animations & micro-interactions (Phase 3/5, Requirement 5.5)
+  flutter_animate: ^4.5.2
+  # lottie pinned below its latest published version (3.8.2, requires Dart
+  # >=3.13.0); 3.3.3 is the newest published version compatible with the
+  # installed Dart 3.10.4 (SDK lower bound >=3.9.0). See dependency-report.md.
+  lottie: ^3.3.3
+  rive: ^0.14.11
+
+  # UI Modernization — Form_Component family (Phase 3/5, Requirement 5.5)
+  # flutter_form_builder, formz, dropdown_button2, and pinput are all pinned
+  # below their latest published versions because those latest versions
+  # require a Dart SDK newer than the 3.10.4 installed in this environment.
+  # Each pin below is the newest published version whose declared SDK lower
+  # bound is satisfied by Dart 3.10.4. See dependency-report.md ("Resolution
+  # Result") for the full version history considered for each package.
+  flutter_form_builder: ^10.3.0+2
+  formz: ^0.8.0
+  dropdown_button2: ^3.1.0
+  pinput: ^6.0.2
+  easy_debounce: ^2.0.3
+
+  # OTP SMS autofill (direct feature request, outside the UI Modernization
+  # initiative) — Android SMS User Consent API via pinput's `smsRetriever`
+  # hook (see lib/core/services/otp_sms_retriever.dart). Pinned to 3.2.0
+  # rather than the latest published version (4.x) because 4.x requires
+  # Flutter >=3.44/Dart >=3.12, newer than the 3.10.4 installed in this
+  # environment; 3.2.0 is the newest version whose declared SDK lower bound
+  # (Dart 2.16) is satisfied. Android-only capability — a no-op on iOS,
+  # which already gets native OTP-suggestion autofill for free via
+  # pinput's own default `autofillHints: [AutofillHints.oneTimeCode]`.
+  smart_auth: ^3.2.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^3.0.0
   flutter_launcher_icons: ^0.14.4
+
+  # UI Modernization — property-based testing library (Phase 3, Requirement 5.5)
+  glados: ^1.1.7
+
+  # Image_Component (Phase 5, task 25.1) widget tests: `AppImage.network`
+  # reuses SksCacheManager/`flutter_cache_manager`, which persists cache
+  # metadata via `sqflite` — there is no real platform plugin in a widget
+  # test, so tests point `sqflite` at this pure-Dart/FFI implementation.
+  # Already resolved transitively (pubspec.lock); declared directly here to
+  # satisfy `depend_on_referenced_packages`.
+  sqflite_common_ffi: ^2.3.0
 
 flutter:
   uses-material-design: true
@@ -141,6 +197,14 @@ flutter:
     - assets/images/recentGatherings/
     # Translations
     - assets/translations/
+    # UI Modernization — bundled "Inter" typeface (Phase 4, task 21.1,
+    # Requirement 7.2). Listed under `assets` rather than `flutter.fonts`
+    # because `google_fonts` matches these files by its own Google-Fonts-API
+    # filename convention (e.g. `Inter-Regular.ttf`) directly from the asset
+    # bundle — see `google_fonts`'s README "Bundling fonts when releasing"
+    # section. `assets/fonts/google_fonts/OFL.txt` is Inter's SIL Open Font
+    # License, registered via `LicenseRegistry` in `main.dart`.
+    - assets/fonts/google_fonts/
     # HLS player JS
     - assets/hls.min.js
     # Audio: short cue sounds for meditation timer (must be instant / offline)

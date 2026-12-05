@@ -5,6 +5,7 @@ import '../../core/services/api_service.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/widgets/auth_guard.dart';
 import '../auth/auth_service.dart';
+import 'profile_theme_helpers.dart';
 
 class ProfileEditScreen extends StatefulWidget {
   const ProfileEditScreen({super.key});
@@ -154,19 +155,20 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   Widget build(BuildContext context) {
     return AuthGuard(
       child: Scaffold(
-        backgroundColor: Colors.grey.shade50,
+        backgroundColor: profileMutedSurface(context),
         appBar: AppBar(
           elevation: 0,
-          backgroundColor: AppTheme.cream,
+          backgroundColor: profileBackground(context),
           title: Text(
             context.tr('edit_profile'),
-            style: const TextStyle(
-              color: AppTheme.darkBrown,
+            style: TextStyle(
+              color: profileTextPrimary(context),
               fontWeight: FontWeight.w600,
             ),
           ),
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: AppTheme.darkBrown),
+            icon: Icon(Icons.arrow_back, color: profileTextPrimary(context)),
+            tooltip: 'Back',
             onPressed: () => context.pop(),
           ),
           actions: [
@@ -202,7 +204,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                     Container(
                       width: double.infinity,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: profileSurface(context),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(alpha: 0.05),
@@ -253,10 +255,10 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                             _nameController.text.isNotEmpty 
                                 ? _nameController.text 
                                 : context.tr('full_name'),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.bold,
-                              color: AppTheme.darkBrown,
+                              color: profileTextPrimary(context),
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -265,7 +267,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                               _userEmail,
                               style: TextStyle(
                                 fontSize: 14,
-                                color: AppTheme.textSecondary,
+                                color: profileTextSecondary(context),
                               ),
                             ),
                         ],
@@ -349,19 +351,19 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                   labelText: context.tr('phone_number'),
                                   prefixIcon: Icon(
                                     Icons.phone_outlined,
-                                    color: AppTheme.textSecondary.withValues(alpha: 0.7),
+                                    color: profileTextSecondary(context).withValues(alpha: 0.7),
                                   ),
                                   suffixIcon: Container(
                                     margin: const EdgeInsets.all(12),
                                     padding: const EdgeInsets.all(8),
                                     decoration: BoxDecoration(
-                                      color: AppTheme.textSecondary.withValues(alpha: 0.1),
+                                      color: profileTextSecondary(context).withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
-                                    child: const Icon(
+                                    child: Icon(
                                       Icons.lock_outline,
                                       size: 16,
-                                      color: AppTheme.textSecondary,
+                                      color: profileTextSecondary(context),
                                     ),
                                   ),
                                   border: InputBorder.none,
@@ -376,7 +378,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                 enabled: false,
                                 style: TextStyle(
                                   fontSize: 16,
-                                  color: AppTheme.textSecondary,
+                                  color: profileTextSecondary(context),
                                 ),
                               ),
                             ),
@@ -389,7 +391,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                   Icon(
                                     Icons.info_outline,
                                     size: 14,
-                                    color: AppTheme.textSecondary.withValues(alpha: 0.7),
+                                    color: profileTextSecondary(context).withValues(alpha: 0.7),
                                   ),
                                   const SizedBox(width: 6),
                                   Expanded(
@@ -397,7 +399,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                       context.tr('mobile_cannot_change'),
                                       style: TextStyle(
                                         fontSize: 12,
-                                        color: AppTheme.textSecondary.withValues(alpha: 0.8),
+                                        color: profileTextSecondary(context).withValues(alpha: 0.8),
                                       ),
                                     ),
                                   ),
@@ -417,13 +419,13 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                     labelText: context.tr('email_address'),
                                     prefixIcon: Icon(
                                       Icons.email_outlined,
-                                      color: AppTheme.textSecondary.withValues(alpha: 0.7),
+                                      color: profileTextSecondary(context).withValues(alpha: 0.7),
                                     ),
                                     suffixIcon: Container(
                                       margin: const EdgeInsets.all(12),
                                       padding: const EdgeInsets.all(8),
                                       decoration: BoxDecoration(
-                                        color: AppTheme.textSecondary.withValues(alpha: 0.1),
+                                        color: profileTextSecondary(context).withValues(alpha: 0.1),
                                         borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: const Icon(
@@ -444,7 +446,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                   enabled: false,
                                   style: TextStyle(
                                     fontSize: 16,
-                                    color: AppTheme.textSecondary,
+                                    color: profileTextSecondary(context),
                                   ),
                                 ),
                               ),
@@ -556,10 +558,10 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         const SizedBox(width: 12),
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.bold,
-            color: AppTheme.darkBrown,
+            color: profileTextPrimary(context),
             letterSpacing: 0.3,
           ),
         ),
@@ -573,12 +575,12 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: isReadOnly ? Colors.grey.shade50 : Colors.white,
+        color: isReadOnly ? profileMutedSurface(context) : profileSurface(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isReadOnly 
-              ? Colors.grey.shade200 
-              : AppTheme.darkBrown.withValues(alpha: 0.1),
+              ? profileMutedBorder(context) 
+              : profileTextPrimary(context).withValues(alpha: 0.1),
           width: 1.5,
         ),
         boxShadow: isReadOnly

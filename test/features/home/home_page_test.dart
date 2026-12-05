@@ -1,0 +1,361 @@
+// Widget tests for task 13.3 ("Migrate remaining approved call sites"):
+// confirm `HomePage` renders its migrated icon call sites through the
+// Icon_System (`AppIcon`) with the correct `AppIconId`, instead of a raw
+// `Image.asset` raster icon.
+//
+// _Requirements: 4.1, 4.5_
+//
+// Also covers task 13.6 ("Leave unmatched approved entries unchanged",
+// Requirement 4.2): `Guruji_Thratakam-icon.png` has no `assignedId` in the
+// approved Icon_Mapping_Report (see
+// `docs/modernization/phase-2-icons/unmatched-entries-report.md`), so it
+// must keep rendering via a raw `Image.asset` call rather than `AppIcon`.
+//
+// Also covers task 13.5 ("Implement per-screen migration verification and
+// revert"): for the quick-action row, assert (a) its outer circular tap
+// target keeps its exact pre-migration 80x80 dimension, and (b) tapping it
+// still triggers the same pre-migration navigation. See
+// `docs/modernization/phase-2-icons/migration-verification-pattern.md` for
+// the full checklist this follows.
+// _Requirements: 4.3, 4.4, 19.6, 19.8_
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:spiritual_app/core/icons/app_icon_registry_init.dart';
+import 'package:spiritual_app/core/icons/icon_system.dart';
+import 'package:spiritual_app/features/home/home_page.dart';
+
+void main() {
+  /// Builds a minimal real `GoRouter` because every quick-action /
+  /// settings-card tap target navigates via `context.push`/`context.go`.
+  /// Destinations the migration-verification tests below actually tap
+  /// into are given a real (if blank) placeholder screen keyed by their
+  /// own path, so navigating there can be confirmed by presence of that
+  /// key; every other route the other tests don't tap keeps the original
+  /// `SizedBox.shrink()` stand-in with no key.
+  Widget buildApp() {
+    Widget destination(String path) => SizedBox.shrink(key: ValueKey(path));
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, state) => const HomePage(),
+        ),
+        GoRoute(
+          path: '/guru-journey',
+          builder: (context, state) => destination('/guru-journey'),
+        ),
+        GoRoute(
+          path: '/kundalini-science',
+          builder: (context, state) => destination('/kundalini-science'),
+        ),
+        GoRoute(
+          path: '/chakras',
+          builder: (context, state) => destination('/chakras'),
+        ),
+        GoRoute(
+          path: '/kalpataru',
+          builder: (context, state) => destination('/kalpataru'),
+        ),
+      ],
+    );
+    return MaterialApp.router(routerConfig: router);
+  }
+
+  /// `HomePage` drives a repeating (`repeat(reverse: true)`) glow
+  /// `AnimationController` and a quote-rotation `Timer.periodic`, so
+  /// `pumpAndSettle` would never settle. A small fixed number of frame
+  /// pumps is enough for the widget tree (including async-loaded state
+  /// that resolves to its initial/failure branch synchronously within a
+  /// microtask) to build.
+  Future<void> pumpHomePage(WidgetTester tester) async {
+    await tester.pumpWidget(buildApp());
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
+  /// Unmounts the widget tree so `HomePage`'s `dispose()` (and therefore
+  /// its `AnimationController`/`Timer` cleanup) runs before the test ends,
+  /// regardless of which test built it.
+  Future<void> unmount(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox.shrink());
+  }
+
+  AppIcon findAppIcon(WidgetTester tester, String id) => tester.widget<AppIcon>(
+        find.byWidgetPredicate((widget) => widget is AppIcon && widget.id == id),
+      );
+
+  group('HomePage migrated icon call sites (Requirements 4.1, 4.5)', () {
+    testWidgets('renders the quick-action icons as AppIcon with their '
+        'approved AppIconIds', (tester) async {
+      await pumpHomePage(tester);
+
+      const quickActionIds = <String>[
+        'home.guruji',
+        'home.kundalini',
+        'home.chakras',
+        'home.kalpatharu',
+      ];
+      for (final id in quickActionIds) {
+        expect(
+          find.byWidgetPredicate((widget) => widget is AppIcon && widget.id == id),
+          findsOneWidget,
+          reason: 'expected exactly one AppIcon("$id")',
+        );
+      }
+
+      await unmount(tester);
+    });
+
+    testWidgets('renders the upcoming-events card icon reusing the '
+        'existing nav.events AppIconId', (tester) async {
+      await pumpHomePage(tester);
+
+      expect(findAppIcon(tester, 'nav.events').id, 'nav.events');
+
+      await unmount(tester);
+    });
+
+    testWidgets('renders the ringtone/wallpaper/reminders settings-card '
+        'icons as AppIcon with their approved AppIconIds', (tester) async {
+      await pumpHomePage(tester);
+
+      const settingsCardIds = <String>[
+        'home.ringtone',
+        'home.wallpaper',
+        'home.reminders',
+      ];
+      for (final id in settingsCardIds) {
+        expect(
+          find.byWidgetPredicate((widget) => widget is AppIcon && widget.id == id),
+          findsOneWidget,
+          reason: 'expected exactly one AppIcon("$id")',
+        );
+      }
+
+      await unmount(tester);
+    });
+
+    testWidgets('renders the Vision/Mission/Values info-card icons as '
+        'AppIcon with their approved AppIconIds', (tester) async {
+      await pumpHomePage(tester);
+
+      const infoCardIds = <String>[
+        'home.our-vision',
+        'home.our-mission',
+        'home.our-values',
+      ];
+      for (final id in infoCardIds) {
+        expect(
+          find.byWidgetPredicate((widget) => widget is AppIcon && widget.id == id),
+          findsOneWidget,
+          reason: 'expected exactly one AppIcon("$id")',
+        );
+      }
+
+      await unmount(tester);
+    });
+  });
+
+  group(
+      'HomePage migration verification: quick-action layout & navigation '
+      'preserved (Requirements 4.3, 4.4, 19.6, 19.8)', () {
+    testWidgets(
+        'each quick-action icon keeps its pre-migration 80x80 circular tap '
+        'target', (tester) async {
+      await pumpHomePage(tester);
+
+      for (final id in [
+        'home.guruji',
+        'home.kundalini',
+        'home.chakras',
+        'home.kalpatharu',
+      ]) {
+        final circle = tester.widget<Container>(
+          find
+              .ancestor(
+                of: find.byWidgetPredicate((widget) => widget is AppIcon && widget.id == id),
+                matching: find.byType(Container),
+              )
+              .first,
+        );
+        expect(circle.constraints, const BoxConstraints.tightFor(width: 80, height: 80),
+            reason: '$id quick-action box dimensions changed');
+        final decoration = circle.decoration as BoxDecoration;
+        expect(decoration.shape, BoxShape.circle);
+      }
+
+      await unmount(tester);
+    });
+
+    testWidgets(
+        'tapping each migrated quick-action AppIcon still navigates to its '
+        'pre-migration route', (tester) async {
+      const navigationByIconId = <String, String>{
+        'home.guruji': '/guru-journey',
+        'home.kundalini': '/kundalini-science',
+        'home.chakras': '/chakras',
+        'home.kalpatharu': '/kalpataru',
+      };
+
+      for (final entry in navigationByIconId.entries) {
+        // Rebuilt fresh on every iteration: navigating away unmounts
+        // HomePage (the destination routes above don't re-wrap it).
+        await pumpHomePage(tester);
+
+        // Invoke the enclosing `GestureDetector.onTap` callback directly
+        // rather than simulating a tap gesture at a screen offset: the
+        // `GestureDetector` is the actual pre-migration tap target whose
+        // wiring this check cares about, unchanged from before the
+        // `AppIcon` migration.
+        final gestureDetector = tester.widget<GestureDetector>(
+          find
+              .ancestor(
+                of: find.byWidgetPredicate(
+                    (widget) => widget is AppIcon && widget.id == entry.key),
+                matching: find.byType(GestureDetector),
+              )
+              .first,
+        );
+        gestureDetector.onTap!();
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(ValueKey(entry.value)),
+          findsOneWidget,
+          reason: 'expected tapping AppIcon("${entry.key}") to navigate to "${entry.value}"',
+        );
+
+        await unmount(tester);
+      }
+    });
+  });
+
+  group('Unmatched approved entry left unchanged (Requirement 4.2)', () {
+    const unmatchedAssetPath = 'assets/images/icons/Guruji_Thratakam-icon.png';
+
+    test('appIconRegistryEntries defines no AppIconId for this concept', () {
+      // The approved Icon_Mapping_Report flags this entry with no
+      // `assignedId` (no plausible vector equivalent), so task 13.1/13.3
+      // must not have registered an id for it.
+      for (final mapping in appIconRegistryEntries.values) {
+        final names = <String?>[
+          mapping.lucideName,
+          mapping.phosphorName,
+          mapping.fontAwesomeName,
+          mapping.materialSymbolName,
+        ].whereType<String>().join(' ').toLowerCase();
+        expect(
+          mapping.id.toLowerCase().contains('thratakam'),
+          isFalse,
+          reason: 'no AppIconId should resolve the "guruji thratakam" concept',
+        );
+        expect(
+          names.contains('thratakam'),
+          isFalse,
+          reason: 'no registered icon name should resolve the "guruji '
+              'thratakam" concept',
+        );
+      }
+    });
+
+    test('home_page.dart source still references the raster asset literal',
+        () {
+      final source =
+          File('lib/features/home/home_page.dart').readAsStringSync();
+      expect(
+        source.contains("'$unmatchedAssetPath'"),
+        isTrue,
+        reason: 'the original raster reference must remain unchanged '
+            'because this entry has no Icon_System match',
+      );
+    });
+
+    testWidgets(
+        'renders the unmatched entry via raw Image.asset, not AppIcon',
+        (tester) async {
+      await pumpHomePage(tester);
+
+      // Still a raw raster image at its approved-but-unmatched asset path.
+      expect(
+        find.byWidgetPredicate((widget) =>
+            widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName == unmatchedAssetPath),
+        findsOneWidget,
+        reason: 'the unmatched entry must still render via Image.asset',
+      );
+
+      // Never resolved through the Icon_System for this concept.
+      expect(
+        find.byWidgetPredicate((widget) =>
+            widget is AppIcon && widget.id.toLowerCase().contains('thratakam')),
+        findsNothing,
+        reason: 'no AppIcon should exist for the "guruji thratakam" concept',
+      );
+
+      await unmount(tester);
+    });
+  });
+
+  group(
+      'HomePage text scaling: no overflow across the supported range '
+      '(Requirements 7.3, 7.5, 13.4)', () {
+    // Covers task 21.4: at every supported device text-scale factor (0.85x
+    // to 2.0x), HomePage's many card sections must re-layout without a
+    // `RenderFlex` overflow/clip error. Uses `pumpHomePage`'s bounded-pump
+    // helper rather than `pumpAndSettle` for the same reason as every
+    // other test in this file: HomePage's glow `AnimationController` and
+    // quote-rotation `Timer.periodic` never settle.
+    for (final scale in <double>[0.85, 1.0, 1.5, 2.0]) {
+      testWidgets('renders with no overflow at ${scale}x text scale',
+          (tester) async {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+            child: buildApp(),
+          ),
+        );
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+
+        expect(tester.takeException(), isNull,
+            reason: 'HomePage overflowed at ${scale}x text scale');
+
+        await unmount(tester);
+      });
+    }
+  });
+
+  group(
+      'HomePage responsive layout: no overflow across the supported width '
+      'ranges (Requirement 12.1)', () {
+    // Task 30.1: 360/390/480lp cover the supported phone range, 600/900/
+    // 1280lp cover the supported tablet range. The viewport's logical
+    // width is set via `tester.view.physicalSize`/`devicePixelRatio`
+    // (see `main_scaffold_test.dart` for why this is used instead of a
+    // wrapping ancestor `MediaQuery`). Uses `pumpHomePage`'s bounded-pump
+    // helper rather than `pumpAndSettle` for the same reason as every
+    // other test in this file.
+    for (final width in <double>[360, 390, 480, 600, 900, 1280]) {
+      testWidgets('renders with no overflow at ${width}lp width',
+          (tester) async {
+        tester.view.physicalSize = Size(width, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await pumpHomePage(tester);
+
+        expect(tester.takeException(), isNull,
+            reason: 'HomePage overflowed at ${width}lp width');
+
+        await unmount(tester);
+      });
+    }
+  });
+}

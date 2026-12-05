@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cometchat_chat_uikit/cometchat_chat_uikit.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/design_tokens.dart';
+import '../theme/chat_theme.dart';
 import '../widgets/chat_error_view.dart';
 
 /// Self-service block/unblock list (Requirement 8's "any authorized actor
@@ -72,7 +74,8 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Could not unblock ${user.name}: ${e.message ?? e.code}'),
+            content:
+                Text('Could not unblock ${user.name}: ${e.message ?? e.code}'),
             backgroundColor: Colors.red,
             behavior: SnackBarBehavior.floating,
           ),
@@ -83,20 +86,24 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final backgroundColor = DesignTokens.of(context).colors.background;
+    final textColor = chatScreenTextPrimary(context);
     return Scaffold(
-      backgroundColor: AppTheme.cream,
+      backgroundColor: backgroundColor,
       appBar: AppBar(
-        backgroundColor: AppTheme.cream,
+        backgroundColor: backgroundColor,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppTheme.textPrimary),
+          icon: Icon(Icons.arrow_back, color: textColor),
+          tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
-        title: const Text('Blocked Users',
-            style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.bold)),
+        title: Text('Blocked Users',
+            style: TextStyle(color: textColor, fontWeight: FontWeight.bold)),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: AppTheme.primary))
+          ? const Center(
+              child: CircularProgressIndicator(color: AppTheme.primary))
           : _errorMessage != null
               ? ChatErrorView(message: _errorMessage!, onRetry: _load)
               : _blockedUsers.isEmpty

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/content_screens_theme_helpers.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/widgets/auth_guard.dart';
 import '../../core/widgets/offline_banner.dart';
 import '../../core/services/api_service.dart';
@@ -205,7 +207,7 @@ class _LearningsPageState extends State<LearningsPage> {
               Text(
                 context.tr('unable_to_load_classes_desc'),
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppTheme.textSecondary,
+                  color: contentTextSecondary(context),
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -246,7 +248,7 @@ class _LearningsPageState extends State<LearningsPage> {
             Text(
               context.tr('learnings_subtitle'),
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: AppTheme.textSecondary,
+                color: contentTextSecondary(context),
               ),
             ),
             const SizedBox(height: 24),
@@ -303,9 +305,9 @@ class _LearningsPageState extends State<LearningsPage> {
             const SizedBox(height: 8),
             Text(
               context.tr('residential_courses_desc'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
-                color: AppTheme.textSecondary,
+                color: contentTextSecondary(context),
                 fontStyle: FontStyle.italic,
               ),
             ),
@@ -342,10 +344,10 @@ class _LearningsPageState extends State<LearningsPage> {
         const SizedBox(width: 12),
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.bold,
-            color: AppTheme.darkBrown,
+            color: contentTextPrimary(context),
           ),
         ),
       ],
@@ -368,17 +370,32 @@ class _LearningsPageState extends State<LearningsPage> {
     final minutesUntilNextLevelUnlock = _getMinutesUntilNextLevelUnlock(levelNumber);
     // levelUnlockMinutes is fetched for future use (e.g. progress bar display)
 
+    // Checkpoint 32 (Requirement 14.7): the plain `Colors.white` card
+    // background becomes the active palette's `DesignTokens` surface
+    // color. The `Colors.grey.shade100/200/300/400/500/600` literals
+    // below are the card's "locked" treatment — none of them were ever
+    // `AppTheme.softGray`/`textSecondary`, so each is migrated via
+    // `contentMutedSurface`/`contentMutedIcon`/`contentMutedText`
+    // (byte-identical to the previous literal in light mode; resolved to
+    // the active palette's own divider/unselected-icon/secondary-text
+    // tone in dark mode), following the same mapping
+    // `guruji_connect_page.dart`/`notification_detail_screen.dart` already
+    // use for an identical grey-locked-state treatment.
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: isUnlocked ? Colors.white : Colors.grey.shade100,
+        color: isUnlocked
+            ? contentSurface(context)
+            : contentMutedSurface(
+                context, Colors.grey.shade100, DesignTokens.of(context).colors.divider),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isCompleted
               ? AppTheme.saffron.withValues(alpha: 0.5)
               : isUnlocked
                   ? color.withValues(alpha: 0.3)
-                  : Colors.grey.shade300,
+                  : contentMutedSurface(
+                      context, Colors.grey.shade300, DesignTokens.of(context).colors.divider),
           width: 2,
         ),
         boxShadow: [
@@ -415,7 +432,8 @@ class _LearningsPageState extends State<LearningsPage> {
                         ? AppTheme.saffron.withValues(alpha: 0.2)
                         : isUnlocked
                             ? color.withValues(alpha: 0.1)
-                            : Colors.grey.shade200,
+                            : contentMutedSurface(context, Colors.grey.shade200,
+                                DesignTokens.of(context).colors.divider),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
@@ -428,7 +446,7 @@ class _LearningsPageState extends State<LearningsPage> {
                         ? AppTheme.saffron
                         : isUnlocked
                             ? color
-                            : Colors.grey.shade400,
+                            : contentMutedIcon(context, Colors.grey.shade400),
                     size: 32,
                   ),
                 ),
@@ -442,7 +460,9 @@ class _LearningsPageState extends State<LearningsPage> {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: isUnlocked ? color : Colors.grey.shade600,
+                          color: isUnlocked
+                              ? color
+                              : contentMutedText(context, Colors.grey.shade600),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -451,8 +471,8 @@ class _LearningsPageState extends State<LearningsPage> {
                         style: TextStyle(
                           fontSize: 14,
                           color: isUnlocked
-                              ? AppTheme.textPrimary
-                              : Colors.grey.shade500,
+                              ? contentTextPrimary(context)
+                              : contentMutedText(context, Colors.grey.shade500),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -500,17 +520,17 @@ class _LearningsPageState extends State<LearningsPage> {
                       else
                         _buildStatusBadge(
                           _getLockReason(levelNumber, context),
-                          Colors.grey.shade600,
+                          contentMutedText(context, Colors.grey.shade600),
                           Icons.lock_outline,
                         ),
                     ],
                   ),
                 ),
                 if (isUnlocked)
-                  const Icon(
+                  Icon(
                     Icons.arrow_forward_ios,
                     size: 16,
-                    color: AppTheme.textSecondary,
+                    color: contentTextSecondary(context),
                   ),
               ],
             ),

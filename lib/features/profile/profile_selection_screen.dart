@@ -6,6 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/onesignal_service.dart';
 import 'profile_model.dart';
+import 'profile_theme_helpers.dart';
 
 class ProfileSelectionScreen extends StatefulWidget {
   const ProfileSelectionScreen({super.key});
@@ -234,14 +235,7 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              AppTheme.white,
-              AppTheme.beige.withValues(alpha: 0.2),
-            ],
-          ),
+          gradient: profileBackgroundGradient(context),
         ),
         child: SafeArea(
           child: _isLoading
@@ -266,7 +260,7 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
                     Text(
                       'Select your profile to continue',
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                            color: AppTheme.textSecondary,
+                            color: profileTextSecondary(context),
                           ),
                       textAlign: TextAlign.center,
                     ),
@@ -305,16 +299,19 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
   }
 
   Widget _buildProfileCard(ProfileModel profile) {
-    return GestureDetector(
+    return Semantics(
+      label: 'Select profile ${profile.profileName}',
+      button: true,
+      child: GestureDetector(
       onTap: () => _selectProfile(profile),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: profileSurface(context),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: profile.isPrimary 
                 ? AppTheme.saffron 
-                : AppTheme.softGray,
+                : profileDivider(context),
             width: profile.isPrimary ? 2 : 1,
           ),
           boxShadow: [
@@ -399,15 +396,19 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
           ],
         ),
       ),
+      ),
     );
   }
 
   Widget _buildAddProfileCard() {
-    return GestureDetector(
+    return Semantics(
+      label: 'Add new profile',
+      button: true,
+      child: GestureDetector(
       onTap: _showAddProfileDialog,
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: profileSurface(context),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: AppTheme.saffron,
@@ -455,6 +456,7 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

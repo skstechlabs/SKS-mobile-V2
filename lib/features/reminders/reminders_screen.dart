@@ -3,7 +3,48 @@ import 'package:go_router/go_router.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/reminder_notification_service.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/content_screens_theme_helpers.dart';
 import '../../core/widgets/auth_guard.dart';
+
+/// The leading status icon for a reminder row (task 31.5, Requirement
+/// 13.6: "communicate every status conveyed by color ... using an
+/// additional text label or icon cue, not color alone").
+///
+/// Before this fix, an active/inactive reminder row was distinguished only
+/// by color (an orange-vs-grey icon tint and a black-vs-grey title) — the
+/// icon shape (`Icons.alarm`) never changed, so a user who cannot
+/// distinguish the two colors had no way to tell an enabled reminder from
+/// a disabled one from the icon alone. Returning a different icon *shape*
+/// per status gives a non-color cue; the existing color tint is kept as a
+/// reinforcing cue alongside it, not removed.
+///
+/// Exposed as a top-level function (rather than inlined in `build`) so it
+/// can be unit-tested directly without depending on this screen's
+/// network-backed reminder loading.
+IconData reminderStatusIcon(bool isActive) =>
+    isActive ? Icons.alarm : Icons.alarm_off;
+
+/// Resolves a reminder row's title/time text color (Checkpoint 32
+/// follow-up, Requirement 14.7).
+///
+/// Before this fix, the title used a literal `Colors.black`/`Colors.grey`
+/// and the time/days line used a literal `Colors.black87`/`Colors.grey` —
+/// both tuned for a light background only, so an active reminder's text
+/// rendered as near-invisible black-on-dark once the user switched to
+/// dark mode. In light mode this returns [lightActive]/[lightInactive]
+/// unchanged; in dark mode it resolves to the active palette's primary
+/// (active) or secondary (inactive) text color instead.
+Color reminderRowTextColor(
+  BuildContext context,
+  bool isActive, {
+  required Color lightActive,
+  required Color lightInactive,
+}) {
+  if (Theme.of(context).brightness != Brightness.dark) {
+    return isActive ? lightActive : lightInactive;
+  }
+  return isActive ? AppTheme.textPrimaryDark : AppTheme.textSecondaryDark;
+}
 
 class RemindersScreen extends StatefulWidget {
   const RemindersScreen({super.key});
@@ -176,6 +217,13 @@ class _RemindersScreenState extends State<RemindersScreen> {
         }
         
         if (mounted) {
+          // Requirement 13.10: no custom `SemanticsService.sendAnnouncement`
+          // call is added here — Flutter's `SnackBar` already wraps its
+          // content in `Semantics(liveRegion: true)` (see
+          // `package:flutter/src/material/snack_bar.dart`), which causes
+          // assistive technology to announce this message the moment it
+          // becomes visible, satisfying 13.10 without a duplicate manual
+          // announcement (task 31.5 audit finding).
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Reminder ${newStatus ? 'enabled' : 'disabled'}'),
@@ -342,12 +390,14 @@ class _RemindersScreenState extends State<RemindersScreen> {
         appBar: AppBar(
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
+            tooltip: 'Back',
             onPressed: () => context.pop(),
           ),
           title: const Text('Reminders'),
           actions: [
             IconButton(
               icon: const Icon(Icons.add),
+              tooltip: 'Add reminder',
               onPressed: () async {
                 await context.push('/reminders/add');
                 _loadReminders();
@@ -362,16 +412,19 @@ class _RemindersScreenState extends State<RemindersScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.alarm_off, size: 64, color: Colors.grey[400]),
+                        Icon(Icons.alarm_off,
+                            size: 64,
+                            color: contentMutedIcon(context, Colors.grey[400]!)),
                         const SizedBox(height: 16),
                         Text(
                           'No custom reminders yet',
-                          style: TextStyle(fontSize: 18, color: AppTheme.textSecondary),
+                          style: TextStyle(
+                              fontSize: 18, color: contentTextSecondary(context)),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           'Tap + to create a custom reminder',
-                          style: TextStyle(color: AppTheme.textSecondary),
+                          style: TextStyle(color: contentTextSecondary(context)),
                         ),
                         const SizedBox(height: 16),
                         Container(
@@ -414,14 +467,19 @@ class _RemindersScreenState extends State<RemindersScreen> {
                           margin: const EdgeInsets.only(bottom: 12),
                           child: ListTile(
                             leading: Icon(
-                              Icons.alarm,
+                              reminderStatusIcon(isActive),
                               color: isActive ? Colors.orange : Colors.grey,
                             ),
                             title: Text(
                               reminder['title'] as String,
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                color: isActive ? Colors.black : Colors.grey,
+                                color: reminderRowTextColor(
+                                  context,
+                                  isActive,
+                                  lightActive: Colors.black,
+                                  lightInactive: Colors.grey,
+                                ),
                               ),
                             ),
                             subtitle: Column(
@@ -431,7 +489,12 @@ class _RemindersScreenState extends State<RemindersScreen> {
                                 Text(
                                   '${_formatTime(reminder['reminderTime'] as String?)} • ${_formatDays(reminder['daysOfWeek'])}',
                                   style: TextStyle(
-                                    color: isActive ? Colors.black87 : Colors.grey,
+                                    color: reminderRowTextColor(
+                                      context,
+                                      isActive,
+                                      lightActive: Colors.black87,
+                                      lightInactive: Colors.grey,
+                                    ),
                                   ),
                                 ),
                                 if (reminder['message'] != null && (reminder['message'] as String).isNotEmpty)
@@ -441,7 +504,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
                                       reminder['message'] as String,
                                       style: TextStyle(
                                         fontSize: 12,
-                                        color: AppTheme.textSecondary,
+                                        color: contentTextSecondary(context),
                                       ),
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,

@@ -4,7 +4,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'dart:convert';
 
 /// HLS Video Player for multi-language video streaming
-/// 
+///
 /// Supports:
 /// - HLS adaptive bitrate streaming (1080p, 720p, 480p, 360p)
 /// - Automatic quality switching based on network speed
@@ -98,7 +98,8 @@ class _HLSVideoPlayerState extends State<HLSVideoPlayer> {
           },
           onPageFinished: (_) {
             if (mounted) {
-              setState(() => _isInitialLoading = false); // Hide loader permanently
+              setState(
+                  () => _isInitialLoading = false); // Hide loader permanently
               // Seek to last position will be handled by loadedmetadata event in HTML
               // This ensures the video is ready before seeking
             }
@@ -109,24 +110,28 @@ class _HLSVideoPlayerState extends State<HLSVideoPlayer> {
             debugPrint('   Error Code: ${error.errorCode}');
             debugPrint('   Is For Main Frame: ${error.isForMainFrame}');
             debugPrint('   Failed URL: ${error.url}');
-            
+
             // Ignore SSL errors for trusted domains
             // Error code -202 = ERR_CERT_AUTHORITY_INVALID
-            if (error.url != null && 
-                (error.url!.contains('sivakundalini.org') || error.url!.contains('r2.dev')) &&
-                (error.errorType.toString().contains('SSL') || 
-                 error.errorType.toString().contains('CERTIFICATE') ||
-                 error.errorCode == -202 ||
-                 error.errorCode == -200)) { // Also ignore ERR_CERT_COMMON_NAME_INVALID
-              debugPrint('⚠️ Ignoring SSL error for trusted domain: ${error.url}');
+            if (error.url != null &&
+                (error.url!.contains('sivakundalini.org') ||
+                    error.url!.contains('r2.dev')) &&
+                (error.errorType.toString().contains('SSL') ||
+                    error.errorType.toString().contains('CERTIFICATE') ||
+                    error.errorCode == -202 ||
+                    error.errorCode == -200)) {
+              // Also ignore ERR_CERT_COMMON_NAME_INVALID
+              debugPrint(
+                  '⚠️ Ignoring SSL error for trusted domain: ${error.url}');
               return;
             }
-            
+
             if (error.isForMainFrame == true) {
               if (mounted) {
                 setState(() {
                   _hasError = true;
-                  _errorMessage = 'Failed to load video: ${error.description}. Tap retry.';
+                  _errorMessage =
+                      'Failed to load video: ${error.description}. Tap retry.';
                   _isInitialLoading = false;
                 });
               }
@@ -139,7 +144,7 @@ class _HLSVideoPlayerState extends State<HLSVideoPlayer> {
             _handleEvent(msg.message);
           },
         );
-        
+
       // Load the HTML content
       _controller!.loadHtmlString(_buildHtml());
     } catch (e) {
@@ -185,9 +190,9 @@ class _HLSVideoPlayerState extends State<HLSVideoPlayer> {
     debugPrint('   Thumbnail URL: ${widget.thumbnailUrl}');
     debugPrint('   Last Position: ${widget.lastPositionSeconds}s');
     debugPrint('   Allow Skip: ${widget.allowSkip}');
-    
+
     final hlsUrl = widget.hlsUrl;
-    
+
     final skipJs = widget.allowSkip
         ? ''
         : r'''
@@ -204,9 +209,8 @@ class _HLSVideoPlayerState extends State<HLSVideoPlayer> {
       });
     ''';
 
-    final thumbnailHtml = widget.thumbnailUrl != null
-        ? 'poster="${widget.thumbnailUrl}"'
-        : '';
+    final thumbnailHtml =
+        widget.thumbnailUrl != null ? 'poster="${widget.thumbnailUrl}"' : '';
 
     return '''
 <!DOCTYPE html>
@@ -1355,8 +1359,7 @@ class _HLSVideoPlayerState extends State<HLSVideoPlayer> {
               DeviceOrientation.portraitUp,
               DeviceOrientation.portraitDown,
             ]);
-            await SystemChrome.setEnabledSystemUIMode(
-                SystemUiMode.edgeToEdge);
+            await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
           }
           return;
         case 'start':
@@ -1378,7 +1381,8 @@ class _HLSVideoPlayerState extends State<HLSVideoPlayer> {
       }
 
       // Milestone tracking
-      if (duration > 0 && !_isCompleted &&
+      if (duration > 0 &&
+          !_isCompleted &&
           (type == 'progress' || type == 'complete')) {
         final pct = (position / duration) * 100;
         for (final m in _milestones) {
@@ -1451,44 +1455,50 @@ class _HLSVideoPlayerState extends State<HLSVideoPlayer> {
       return SizedBox.expand(
         child: Stack(
           children: [
-            Positioned.fill(child: Container(color: Colors.black, child: webViewWidget)),
+            Positioned.fill(
+                child: Container(color: Colors.black, child: webViewWidget)),
             // Back / exit-fullscreen button overlay (top-left)
             Positioned(
               top: 16,
               left: 16,
               child: SafeArea(
-                child: GestureDetector(
-                  onTap: () async {
-                    _isFlutterFullscreen = false;
-                    if (mounted) setState(() {});
-                    // Tell JS the fullscreen state changed so its button icon updates
-                    _controller?.runJavaScript('''
+                child: Semantics(
+                  label: 'Exit fullscreen',
+                  button: true,
+                  child: GestureDetector(
+                    onTap: () async {
+                      _isFlutterFullscreen = false;
+                      if (mounted) setState(() {});
+                      // Tell JS the fullscreen state changed so its button icon updates
+                      _controller?.runJavaScript('''
                       isFullscreen = false;
                       document.getElementById('fullscreen-icon').style.display = 'block';
                       document.getElementById('fullscreen-exit-icon').style.display = 'none';
                     ''');
-                    await SystemChrome.setPreferredOrientations([
-                      DeviceOrientation.portraitUp,
-                      DeviceOrientation.portraitDown,
-                    ]);
-                    await SystemChrome.setEnabledSystemUIMode(
-                        SystemUiMode.edgeToEdge);
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.55),
-                      borderRadius: BorderRadius.circular(8),
+                      await SystemChrome.setPreferredOrientations([
+                        DeviceOrientation.portraitUp,
+                        DeviceOrientation.portraitDown,
+                      ]);
+                      await SystemChrome.setEnabledSystemUIMode(
+                          SystemUiMode.edgeToEdge);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(Icons.fullscreen_exit_rounded,
+                          color: Colors.white, size: 26),
                     ),
-                    child: const Icon(Icons.fullscreen_exit_rounded,
-                        color: Colors.white, size: 26),
                   ),
                 ),
               ),
             ),
             if (_isInitialLoading)
               const Positioned.fill(
-                child: Center(child: CircularProgressIndicator(color: Colors.white)),
+                child: Center(
+                    child: CircularProgressIndicator(color: Colors.white)),
               ),
           ],
         ),

@@ -1,0 +1,76 @@
+# cometchat_calls_sdk requires iOS 15.1+ (see its podspec's s.platform); the
+# Flutter default of 13.0 is not sufficient, so this must stay >= 15.1 and
+# match Runner.xcodeproj's IPHONEOS_DEPLOYMENT_TARGET.
+platform :ios, '15.1'
+
+# CocoaPods analytics sends network stats synchronously affecting flutter build latency.
+ENV['COCOAPODS_DISABLE_STATS'] = 'true'
+
+project 'Runner', {
+  'Debug' => :debug,
+  'Profile' => :release,
+  'Release' => :release,
+}
+
+def flutter_root
+  generated_xcode_build_settings_path = File.expand_path(File.join('..', 'Flutter', 'Generated.xcconfig'), __FILE__)
+  unless File.exist?(generated_xcode_build_settings_path)
+    raise "#{generated_xcode_build_settings_path} must exist. If you're running pod install manually, make sure flutter pub get is executed first"
+  end
+
+  File.foreach(generated_xcode_build_settings_path) do |line|
+    matches = line.match(/FLUTTER_ROOT\=(.*)/)
+    return matches[1].strip if matches
+  end
+  raise "FLUTTER_ROOT not found in #{generated_xcode_build_settings_path}. Try deleting Generated.xcconfig, then run flutter pub get"
+end
+
+require File.expand_path(File.join('packages', 'flutter_tools', 'bin', 'podhelper'), flutter_root)
+
+flutter_ios_podfile_setup
+
+target 'Runner' do
+  use_frameworks!
+
+  flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
+  target 'RunnerTests' do
+    inherit! :search_paths
+  end
+end
+
+post_install do |installer|
+  installer.pods_project.targets.each do |target|
+    flutter_additional_ios_build_settings(target)
+  end
+
+  # Several vendored-binary pods (e.g. CometChatWebRTC) declare
+  # EXCLUDED_ARCHS[sdk=iphonesimulator*] = arm64 in their podspecs, a
+  # leftover from when their prebuilt binaries lacked an arm64 simulator
+  # slice. The bundled Vendors/WebRTC.xcframework's
+  # ios-arm64_x86_64-simulator slice actually contains a working arm64
+  # binary (verified via `file`), and this restriction propagates to the
+  # Pods-Runner umbrella target, which Flutter then mirrors app-wide via
+  # pluginsSupportArmSimulator(). Since Xcode 26's iOS simulator runtimes
+  # are arm64-only, that makes the app un-runnable on any simulator on an
+  # Apple Silicon Mac.
+  #
+  # Overriding this via installer.pods_project's in-memory build settings
+  # (the usual post_install pattern) does not take effect here, because
+  # CocoaPods writes EXCLUDED_ARCHS[sdk=iphonesimulator*] directly into each
+  # target's own Target Support Files/*.xcconfig file (included as the
+  # target's base configuration), and that conditionalized key wins over a
+  # same-named key set on the pbxproj build configuration directly. So fix
+  # the generated xcconfig files themselves, after CocoaPods has written
+  # them, by removing just the 'arm64' token (preserving any other excluded
+  # arch, e.g. i386) from that one line.
+  xcconfig_dir = File.join(__dir__, 'Pods', 'Target Support Files')
+  Dir.glob(File.join(xcconfig_dir, '**', '*.xcconfig')).each do |xcconfig_path|
+    text = File.read(xcconfig_path)
+    patched = text.gsub(/^(EXCLUDED_ARCHS\[sdk=iphonesimulator\*\]\s*=\s*)(.*arm64.*)$/) do
+      prefix = $1
+      remaining = $2.split(' ').reject { |a| a == 'arm64' }.join(' ')
+      "#{prefix}#{remaining}"
+    end
+    File.write(xcconfig_path, patched) if patched != text
+  end
+end

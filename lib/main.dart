@@ -190,6 +190,15 @@ Future<void> _runInitialization() async {
       statusBarIconBrightness: Brightness.dark,
       systemNavigationBarColor: AppTheme.white,
       systemNavigationBarIconBrightness: Brightness.dark,
+      // Android 15+ (targetSdk 36) ignores systemNavigationBarColor and
+      // forces edge-to-edge, which otherwise makes the OS paint its own
+      // translucent contrast scrim over the real nav-bar inset — showing
+      // as a cream Scaffold-background-colored strip below our white
+      // footer under 3-button navigation. This is the one Flutter-level
+      // switch (per flutter/engine PlatformPlugin's own edge-to-edge
+      // comment) that actually turns that scrim off on every Android
+      // version/nav mode, unlike the native WindowCompat call alone.
+      systemNavigationBarContrastEnforced: false,
     ));
     await SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,

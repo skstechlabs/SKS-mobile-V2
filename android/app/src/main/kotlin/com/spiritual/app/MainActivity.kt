@@ -43,20 +43,20 @@ class MainActivity : FlutterActivity() {
     // ── Lifecycle ──────────────────────────────────────────────────────────────
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Explicitly request edge-to-edge natively instead of relying solely
-        // on Flutter's implicit SystemUiMode.edgeToEdge default (auto-enabled
-        // because targetSdk=36) — that implicit path leaves an unpainted,
-        // wrong-sized strip under 3-button navigation. Must be called before
-        // super.onCreate() so the window is configured before the decor view
-        // is attached.
+        // Explicitly request edge-to-edge natively for consistency across
+        // Android versions. Note: this alone does NOT stop the OS from
+        // painting its translucent 3-button-nav contrast scrim — on
+        // targetSdk 36, Window.navigationBarColor/isNavigationBarContrastEnforced
+        // set here are unreliable because the embedding re-syncs window
+        // insets/attributes from Flutter's *Dart-side* SystemUiOverlayStyle
+        // on every resume/config change, which otherwise leaves this native
+        // value in place but never actually disables the scrim that Android
+        // draws once edge-to-edge is active. The actual fix is
+        // `systemNavigationBarContrastEnforced: false` in the Dart
+        // SystemUiOverlayStyle (see lib/main.dart) — that's the channel
+        // Flutter's own embedding documents as the supported way to turn
+        // this scrim off, and it is re-applied on every overlay-style sync.
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            // Once edge-to-edge is explicit and reliable, stop the system
-            // from drawing its own contrast scrim over the 3-button nav
-            // icons — the app's own surface-colored bar already provides
-            // sufficient contrast.
-            window.isNavigationBarContrastEnforced = false
-        }
         super.onCreate(savedInstanceState)
         createSksNotificationChannel()
     }

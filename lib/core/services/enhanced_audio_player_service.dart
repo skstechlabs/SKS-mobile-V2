@@ -169,7 +169,11 @@ class EnhancedAudioPlayerService extends ChangeNotifier {
     }
   }
 
-  Future<void> playSong(List<AudioModel> songs, int index) async {
+  Future<void> playSong(List<AudioModel> songs, int index,
+      {bool resetLoopMode = true}) async {
+    if (resetLoopMode && _loopMode != LoopMode.off) {
+      await setLoopMode(LoopMode.off);
+    }
     await setPlaylist(songs, startIndex: index);
     await play();
   }
@@ -378,7 +382,7 @@ class EnhancedAudioPlayerService extends ChangeNotifier {
   Future<void> playWithLoop(List<AudioModel> songs, int index,
       {LoopMode loopMode = LoopMode.all}) async {
     await setLoopMode(loopMode);
-    await playSong(songs, index);
+    await playSong(songs, index, resetLoopMode: false);
   }
 
   @override

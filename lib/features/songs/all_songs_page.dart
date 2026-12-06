@@ -109,8 +109,7 @@ class _AllSongsPageState extends State<AllSongsPage> {
   Future<void> _playAll() async {
     if (_songs.isEmpty) return;
     if (mounted) _openPlayer();
-    await _service.setLoopMode(LoopMode.all);
-    await _service.playSong(_songs, 0);
+    await _service.playWithLoop(_songs, 0);
   }
 
   /// Shuffle all songs and open the full player immediately.
@@ -118,8 +117,7 @@ class _AllSongsPageState extends State<AllSongsPage> {
     if (_songs.isEmpty) return;
     final shuffled = List<AudioModel>.from(_songs)..shuffle();
     if (mounted) _openPlayer();
-    await _service.setLoopMode(LoopMode.all);
-    await _service.playSong(shuffled, 0);
+    await _service.playWithLoop(shuffled, 0);
   }
 
   void _openPlayer() {

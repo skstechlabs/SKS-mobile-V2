@@ -372,23 +372,31 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      // Loop toggle
+                      // Loop toggle — disabled for single-track sessions
+                      // (e.g. the Sivoham chanting card), where toggling
+                      // away from LoopMode.one would turn off the native
+                      // repeat and has no other mode to usefully switch to.
                       IconButton(
                         icon: Icon(
                           _service.loopMode == LoopMode.one
                               ? Icons.repeat_one
                               : Icons.repeat,
-                          color: _service.loopMode != LoopMode.off
+                          color: _service.loopMode != LoopMode.off &&
+                                  _service.playlist.length > 1
                               ? AppTheme.saffron
                               : Colors.white54,
                           size: 24,
                         ),
-                        tooltip: _service.loopMode == LoopMode.one
-                            ? 'Repeat one song'
-                            : _service.loopMode == LoopMode.all
-                                ? 'Repeat all songs'
-                                : 'Repeat off',
-                        onPressed: () => _service.toggleLoopMode(),
+                        tooltip: _service.playlist.length <= 1
+                            ? 'Repeat (unavailable for single track)'
+                            : _service.loopMode == LoopMode.one
+                                ? 'Repeat one song'
+                                : _service.loopMode == LoopMode.all
+                                    ? 'Repeat all songs'
+                                    : 'Repeat off',
+                        onPressed: _service.playlist.length > 1
+                            ? () => _service.toggleLoopMode()
+                            : null,
                       ),
 
                       // Previous

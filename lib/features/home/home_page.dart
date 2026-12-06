@@ -9,6 +9,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/constants/cdn_images.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../core/icons/icon_system.dart';
+import '../../core/models/audio_model.dart';
 import '../../core/services/enhanced_audio_player_service.dart';
 import '../../core/providers/audio_provider.dart';
 import '../../core/services/api_service.dart';
@@ -69,6 +70,19 @@ class _HomePageState extends State<HomePage>
   final AudioProvider _audioProvider = AudioProvider();
   final ApiService _apiService = ApiService();
   final QuotesService _quotesService = QuotesService();
+  // Tracks whether the Sivoham chanting card's own track is currently
+  // playing, kept in sync by `_onAudioStateChanged` so the card's icon
+  // reflects real playback state instead of a stale value from the last
+  // unrelated rebuild (see design.md §3).
+  bool _isSivohamCardPlaying = false;
+
+  // The Sivoham chanting card always plays the first item of the live
+  // `meditation` category list — shared by the tap handler and the audio
+  // state listener so both use one definition of "the Sivoham track".
+  AudioModel? get _firstMeditation =>
+      _audioProvider.meditations.isNotEmpty
+          ? _audioProvider.meditations.first
+          : null;
 
   List<Map<String, dynamic>> _upcomingEvents = [];
   bool _isLoadingEvents = true;
@@ -366,9 +380,24 @@ class _HomePageState extends State<HomePage>
   }
 
   void _onAudioStateChanged() {
-    // Do NOT rebuild the entire home page on audio state changes.
+    // Do NOT rebuild the entire home page on every audio state change.
     // MiniAudioPlayer is its own widget that listens independently.
-    // HomePage only needs to rebuild if audio affects a visible home element.
+    // HomePage only needs to rebuild if audio affects a visible home
+    // element — the Sivoham chanting card's play/pause icon does, so we
+    // recompute whether its track is playing and only setState when that
+    // actually changes (mirrors MainScaffold._onAudioStateChanged's
+    // _hadAudio guard, main_scaffold.dart:60-67).
+    if (!mounted) return;
+    final firstMeditation = _firstMeditation;
+    final currentSong = _audioService.currentSong;
+    final isPlayingNow = firstMeditation != null &&
+        currentSong != null &&
+        currentSong.id == firstMeditation.id &&
+        _audioService.isPlaying;
+    if (isPlayingNow != _isSivohamCardPlaying) {
+      _isSivohamCardPlaying = isPlayingNow;
+      setState(() {});
+    }
   }
 
   void _onAudioProviderChanged() {
@@ -2287,8 +2316,7 @@ class _HomePageState extends State<HomePage>
   }
 
   Widget _buildMeditationMusic() {
-    final meditations = _audioProvider.meditations;
-    final firstMeditation = meditations.isNotEmpty ? meditations[0] : null;
+    final firstMeditation = _firstMeditation;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2326,7 +2354,17 @@ class _HomePageState extends State<HomePage>
                 }
 
                 if (!isCurrentlyPlaying) {
-                  await _audioService.playSong(meditations, 0);
+                  // Single-item playlist + native LoopMode.one: the
+                  // expanded player's queue strip only renders for
+                  // playlist.length > 1 (now_playing_screen.dart), and the
+                  // native player (ExoPlayer/AVPlayer) loops this one track
+                  // directly rather than auto-advancing through the full
+                  // meditation list (see design.md §2.8/§4.1).
+                  await _audioService.playWithLoop(
+                    [firstMeditation],
+                    0,
+                    loopMode: LoopMode.one,
+                  );
                 }
                 if (mounted) openNowPlaying(context);
               }

@@ -1,0 +1,29 @@
+{
+  "id": "FEAT-004",
+  "type": "fix",
+  "description": "Make the iOS app identity match Android (requirements.md Item 5): app name must read 'SKS' (currently 'Divine Path'/'spiritual_app' in Info.plist), and the iOS launcher icon must be generated from the same source artwork Android's adaptive icon already uses (currently flutter_launcher_icons has ios: false, so no iOS icon is generated from this pipeline at all). Also strips the source image's alpha channel for the iOS target only, since App Store icon validation rejects an alpha-containing 1024x1024 icon (Android's adaptive icon is unaffected by this, so android stays untouched). Independent of FEAT-001/002/003/005 — touches only ios/Runner/Info.plist, pubspec.yaml, and generated files under ios/Runner/Assets.xcassets/AppIcon.appiconset/. No Dart source is touched.",
+  "status": "completed",
+  "steps": [
+    "In ios/Runner/Info.plist, change CFBundleDisplayName from 'Divine Path' to 'SKS', and CFBundleName from 'spiritual_app' to 'SKS'. Do not touch any other key. Confirm android:label is already 'SKS' in android/app/src/main/AndroidManifest.xml (read-only check, no Android change needed).",
+    "In pubspec.yaml's flutter_launcher_icons: block, change `ios: false` to `ios: true`, and add two new keys: `remove_alpha_ios: true` and `background_color_ios: \"#FFFBF5\"` (same hex as the existing adaptive_icon_background key, so the alpha-blended fill matches Android's launcher background). Leave image_path and the adaptive_icon_* keys exactly as they are.",
+    "From the repo root of this worktree, run `dart run flutter_launcher_icons`.",
+    "Verify the generated output meets the exact, source-confirmed shape (do NOT 'correct' these numbers toward a naive 1:1 file-to-entry count — the duplication below is expected, standard flutter_launcher_icons legacy-format output for an ios:true/no-dark/no-tinted config): (a) exactly 21 .png files exist in ios/Runner/Assets.xcassets/AppIcon.appiconset/; (b) Contents.json's 'images' array has exactly 25 entries (iphone/ipad idioms legitimately share filenames at several sizes); (c) the set of UNIQUE filenames referenced across those 25 entries has exactly 21 members, matching the 21 files on disk with zero gaps and zero dangling references; (d) Icon-App-1024x1024@1x.png reports pixel dimensions 1024x1024 and an RGB (not RGBA) color type, confirming the alpha channel was stripped.",
+    "Confirm Info.plist's own diff from this feature is CFBundleDisplayName/CFBundleName only — the generator should not have rewritten any unrelated Info.plist key; if it did, revert that unrelated change."
+  ],
+  "acceptance_criteria": [
+    "ios/Runner/Info.plist's CFBundleDisplayName and CFBundleName both read 'SKS'",
+    "pubspec.yaml's flutter_launcher_icons block has ios: true, remove_alpha_ios: true, background_color_ios: '#FFFBF5'",
+    "ios/Runner/Assets.xcassets/AppIcon.appiconset/ has exactly 21 .png files",
+    "Contents.json has exactly 25 image entries referencing exactly 21 unique filenames (set-equal to the files on disk)",
+    "Icon-App-1024x1024@1x.png is 1024x1024 and has no alpha channel (RGB, not RGBA)",
+    "flutter analyze and flutter test are unaffected (no Dart source touched) — no new errors/failures beyond the documented baseline"
+  ],
+  "verification": [
+    "cd '/Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/login-footer-offline-fixes' && grep -A1 'CFBundleDisplayName\\|CFBundleName' ios/Runner/Info.plist",
+    "cd '/Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/login-footer-offline-fixes' && dart run flutter_launcher_icons",
+    "cd '/Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/login-footer-offline-fixes/ios/Runner/Assets.xcassets/AppIcon.appiconset' && ls *.png | wc -l && python3 -c \"import json; d=json.load(open('Contents.json')); print(len(d['images']), len({i['filename'] for i in d['images']}))\" && file Icon-App-1024x1024@1x.png",
+    "cd '/Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/login-footer-offline-fixes' && flutter analyze && flutter test"
+  ],
+  "blocked_reason": null,
+  "findings": "Verified exactly as design.md predicted: 21 .png files in AppIcon.appiconset, Contents.json has 25 image entries referencing 21 unique filenames, Icon-App-1024x1024@1x.png is 1024x1024 8-bit RGB (alpha stripped). Info.plist diff is limited to CFBundleDisplayName and CFBundleName (both now 'SKS'); no other key touched. android:label was already 'SKS' in AndroidManifest.xml, confirmed unchanged. flutter analyze: 1 error (same pre-existing isAudioCached baseline error, no new errors). flutter test: 2 failures (same pre-existing baseline: protected_asset_preservation_test.dart missing-file load error + stale widget_test.dart counter test), no new failures."
+}

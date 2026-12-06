@@ -225,7 +225,9 @@ flutter:
 
 flutter_launcher_icons:
   android: true
-  ios: false
+  ios: true
+  remove_alpha_ios: true
+  background_color_ios: "#FFFBF5"
   image_path: "assets/images/Guruji_logo.JPG"
   adaptive_icon_background: "#FFFBF5"
   adaptive_icon_foreground: "assets/images/Guruji_logo.JPG"

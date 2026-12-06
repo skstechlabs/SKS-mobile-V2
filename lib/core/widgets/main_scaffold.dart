@@ -14,6 +14,13 @@ import 'mini_audio_player.dart';
 import 'offline_banner.dart';
 import 'press_scale.dart';
 
+/// Darkens [color] toward black by [amount] (0.0-1.0) for the meditation
+/// nav badge — a plain Color.lerp rather than a new Design_Tokens field,
+/// since this is a one-off visual treatment specific to this single badge,
+/// not a reusable color role.
+Color _darkenForBadge(Color color, [double amount = 0.22]) =>
+    Color.lerp(color, Colors.black, amount) ?? color;
+
 class MainScaffold extends StatefulWidget {
   final Widget child;
   final int currentIndex;
@@ -172,7 +179,9 @@ class _MainScaffoldState extends State<MainScaffold> {
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
-    final titleFontSize = (screenWidth / 20).clamp(16.0, 22.0);
+    final textScaleFactor = MediaQuery.textScalerOf(context).scale(1.0);
+    final titleFontSize =
+        (screenWidth / 20).clamp(16.0, 22.0) / textScaleFactor.clamp(1.0, 2.0);
     // Show a back-to-home button on non-home tabs, but NOT for full-screen
     // slide pages (kalpataru, kundalini, guru-journey, chakras) which have
     // their own AppBar with a back button overlaid on the slides.
@@ -341,9 +350,15 @@ class _MainScaffoldState extends State<MainScaffold> {
     // How far the icon rises above the bar top
     final double riseAbove = (medIconSize - barHeight) / 2 + 4;
     final colors = DesignTokens.of(context).colors;
+    // Derived from the radius token scale ([8, 12, 16]) rather than a bare
+    // literal — deliberately larger than the scale's own max so the
+    // 82lp-tall bar reads as clearly rounded in a visual check.
+    final double barCornerRadius = DesignTokens.of(context).radius.last + 4;
 
     return Container(
-      color: colors.background,
+      // Matches the bar's own surface color so the SafeArea(top: false)
+      // bottom-inset strip doesn't show a seam against it.
+      color: colors.surface,
       child: SafeArea(
         top: false,
         child: SizedBox(
@@ -356,6 +371,10 @@ class _MainScaffoldState extends State<MainScaffold> {
                 child: Container(
                   decoration: BoxDecoration(
                     color: colors.surface,
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(barCornerRadius),
+                      topRight: Radius.circular(barCornerRadius),
+                    ),
                     border: Border(
                       top: BorderSide(
                         // Acts as the bottom-nav's top divider/separator —
@@ -441,10 +460,27 @@ class _MainScaffoldState extends State<MainScaffold> {
                           width: medIconSize,
                           height: medIconSize,
                           child: Center(
-                            child: AppIcon(
-                              'nav.meditation',
-                              selected: widget.currentIndex == 2,
-                              size: medIconSize,
+                            child: Container(
+                              width: medIconSize * 0.78,
+                              height: medIconSize * 0.78,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: _darkenForBadge(colors.primary),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppTheme.textPrimary
+                                        .withValues(alpha: 0.18),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
+                              ),
+                              child: Center(
+                                child: AppIcon(
+                                  'nav.meditation',
+                                  selected: widget.currentIndex == 2,
+                                ),
+                              ),
                             ),
                           ),
                         ),

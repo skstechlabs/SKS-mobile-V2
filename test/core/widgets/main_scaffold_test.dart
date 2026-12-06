@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:spiritual_app/core/icons/icon_system.dart';
+import 'package:spiritual_app/core/theme/design_tokens.dart';
 import 'package:spiritual_app/core/widgets/main_scaffold.dart';
 import 'package:spiritual_app/core/widgets/offline_banner.dart';
 
@@ -698,5 +699,152 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
+  });
+
+  group(
+      'MainScaffold bottom-nav footer: modern rounded surface + meditation '
+      'medallion badge (Items 4)', () {
+    testWidgets(
+        "the bar-background Container's BoxDecoration rounds only the top "
+        'corners, leaving the bottom corners square', (tester) async {
+      await tester.pumpWidget(buildApp(currentIndex: 0));
+      await tester.pumpAndSettle();
+
+      // The bar-background Container is the one whose BoxDecoration
+      // carries the top divider border — distinguishes it from the many
+      // other plain Containers in this tree (nav-item icon boxes, badge
+      // circles, etc.), none of which have a `border`.
+      final barBackground = tester.widgetList<Container>(find.byType(Container)).firstWhere(
+            (c) =>
+                c.decoration is BoxDecoration &&
+                (c.decoration as BoxDecoration).border != null,
+          );
+      final decoration = barBackground.decoration as BoxDecoration;
+      final borderRadius = decoration.borderRadius as BorderRadius;
+
+      expect(borderRadius.topLeft.x, greaterThan(0));
+      expect(borderRadius.topRight.x, greaterThan(0));
+      expect(borderRadius.bottomLeft, Radius.zero);
+      expect(borderRadius.bottomRight, Radius.zero);
+    });
+
+    testWidgets(
+        'a circular medallion badge exists behind the meditation icon, '
+        'filled with a color visibly darker than colors.primary',
+        (tester) async {
+      await tester.pumpWidget(buildApp(currentIndex: 0));
+      await tester.pumpAndSettle();
+
+      final expectedBadgeColor = Color.lerp(
+        DesignTokens.light.colors.primary,
+        Colors.black,
+        0.22,
+      );
+
+      final circleContainers = tester.widgetList<Container>(find.byType(Container)).where(
+        (c) {
+          final decoration = c.decoration;
+          return decoration is BoxDecoration && decoration.shape == BoxShape.circle;
+        },
+      );
+
+      expect(
+        circleContainers.any(
+          (c) => (c.decoration as BoxDecoration).color == expectedBadgeColor,
+        ),
+        isTrue,
+        reason: 'expected a BoxShape.circle Container colored '
+            '_darkenForBadge(colors.primary) ($expectedBadgeColor)',
+      );
+    });
+  });
+
+  group(
+      'MainScaffold header title: legible at 2.0x text scale on narrow '
+      'widths (Item 6)', () {
+    // Non-home currentIndex so `showBackButton` is true and both app-bar
+    // action icons are present — the narrowest real layout case, matching
+    // design.md's worked example.
+    for (final width in <double>[320, 360]) {
+      testWidgets(
+          'the app-bar title renders as a single line with no exception '
+          'at 2.0x text scale on a ${width}lp-wide viewport', (tester) async {
+        tester.view.physicalSize = Size(width, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
+            child: buildApp(currentIndex: 1),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Confirms no `Incorrect use of ParentDataWidget`-style crash (the
+        // exact regression a `Flexible`-wrapped title would have caused —
+        // design.md explains why `title` must stay a plain `Text`).
+        expect(tester.takeException(), isNull);
+
+        final titleFinder = find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byType(Text),
+        );
+        expect(titleFinder, findsOneWidget);
+
+        final titleWidget = tester.widget<Text>(titleFinder);
+        final renderedSize = tester.getSize(titleFinder);
+
+        final element = tester.element(titleFinder);
+        final textScaler = MediaQuery.textScalerOf(element);
+        final style = DefaultTextStyle.of(element).style.merge(titleWidget.style);
+
+        // The rendered box must still be exactly one line tall — proof
+        // `maxLines: 1` held and the title never wrapped to a second line.
+        final singleLinePainter = TextPainter(
+          text: TextSpan(text: titleWidget.data, style: style),
+          textDirection: TextDirection.ltr,
+          textScaler: textScaler,
+          maxLines: 1,
+        )..layout();
+        expect(renderedSize.height, closeTo(singleLinePainter.height, 1.0));
+
+        // Minimum-glyph-count check (design.md's "≈18.4 vs ≈20.4 legible
+        // characters" worked example): the fix must leave a meaningfully
+        // readable prefix of the real app title visible before the
+        // ellipsis, not the "Si…" 2-3 character fragment the pre-fix
+        // formula produced at this same 2.0x scale. `leadingWidth` (48,
+        // the back-button IconButton's default hit box),
+        // `trailingWidth`/gaps (44 + 6 + 44, the two 44x44 action badges
+        // plus their spacer) and the 16lp right padding mirror
+        // design.md's own worked slot-width approximation exactly.
+        const realTitle = 'Siva Kundalini Sadhana';
+        final renderedFontSize = textScaler.scale(style.fontSize!);
+        final measureStyle = style.copyWith(fontSize: renderedFontSize);
+        final availableWidth = width - 48 - 44 - 6 - 44 - 16;
+
+        int fitCharCount = 0;
+        for (int i = 1; i <= realTitle.length; i++) {
+          final painter = TextPainter(
+            text: TextSpan(text: realTitle.substring(0, i), style: measureStyle),
+            textDirection: TextDirection.ltr,
+          )..layout();
+          if (painter.width <= availableWidth) {
+            fitCharCount = i;
+          } else {
+            break;
+          }
+        }
+
+        expect(
+          fitCharCount,
+          greaterThanOrEqualTo(10),
+          reason: 'only $fitCharCount of ${realTitle.length} title '
+              'characters fit within ${availableWidth}lp at ${width}lp '
+              'width, 2.0x text scale — title is being clipped to an '
+              'unreadable fragment',
+        );
+      });
+    }
   });
 }

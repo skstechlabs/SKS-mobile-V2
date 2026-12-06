@@ -58,6 +58,15 @@ const Map<AppIconId, IconMapping> appIconRegistryEntries =
     // approved report's rationale), so per the fixed fallback order this
     // falls through to phosphor_flutter.
     phosphorName: 'flower-lotus',
+    sizeException: IconSizeException(
+      48.0,
+      reason: 'Centered glyph inside the bottom-nav circular medallion '
+          'badge — the badge itself is sized responsively from '
+          'medIconSize (70.2-93.6lp across the 90-120lp medIconSize '
+          'range), and a fixed 48lp glyph leaves a visible margin at '
+          'every width in that range, unlike the default 20-24lp clamp '
+          'which would leave the glyph looking lost inside the badge.',
+    ),
   ),
   'action.notification-bell': IconMapping(
     id: 'action.notification-bell',

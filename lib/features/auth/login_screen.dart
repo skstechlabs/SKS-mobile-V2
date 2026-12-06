@@ -7,6 +7,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/onesignal_service.dart';
 import '../../core/services/localization_service.dart';
+import '../../core/widgets/form/app_form_field.dart';
 import '../../core/widgets/form/app_otp_field.dart';
 import '../../core/services/otp_sms_retriever.dart';
 import '../../core/widgets/press_scale.dart';
@@ -461,29 +462,44 @@ class _LoginScreenState extends State<LoginScreen>
                                   : _buildOtpInputStep(),
                             ),
 
-                            const SizedBox(height: 20),
-
-                            // ── Divider ───────────────────────────────────────
-                            Row(
-                              children: [
-                                const Expanded(child: Divider()),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 12),
-                                  child: Text(
-                                    'or',
-                                    style: TextStyle(
-                                        color: authTextSecondary(context)),
-                                  ),
-                                ),
-                                const Expanded(child: Divider()),
-                              ],
+                            // ── Divider + Google Sign-In ──────────────────────
+                            // Gated on `_otpStep` so exactly one auth method
+                            // is active/visible at a time: while an OTP is
+                            // being entered, the alternate Google method is
+                            // removed from the tree entirely (not merely
+                            // hidden), and it reappears once the user
+                            // returns to the phone step.
+                            AnimatedSize(
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeOut,
+                              alignment: Alignment.topCenter,
+                              child: _otpStep == _OtpStep.idle
+                                  ? Column(
+                                      children: [
+                                        const SizedBox(height: 20),
+                                        Row(
+                                          children: [
+                                            const Expanded(child: Divider()),
+                                            Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 12),
+                                              child: Text(
+                                                'or',
+                                                style: TextStyle(
+                                                    color: authTextSecondary(
+                                                        context)),
+                                              ),
+                                            ),
+                                            const Expanded(child: Divider()),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 20),
+                                        _buildGoogleButton(),
+                                      ],
+                                    )
+                                  : const SizedBox.shrink(),
                             ),
-
-                            const SizedBox(height: 20),
-
-                            // ── Google Sign-In ────────────────────────────────
-                            _buildGoogleButton(),
 
                             const SizedBox(height: 16),
                           ],
@@ -531,76 +547,34 @@ class _LoginScreenState extends State<LoginScreen>
         ),
         const SizedBox(height: 10),
 
-        // Phone input with +91 prefix
-        Row(
-          children: [
-            Container(
-              height: 54,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                border: Border.all(color: authDivider(context)),
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(12),
-                  bottomLeft: Radius.circular(12),
-                ),
-                // Preserves the light-mode literal
-                // `AppTheme.beige.withValues(alpha: 0.3)` exactly; in dark
-                // mode a light-beige tint at 30% alpha would render as a
-                // washed-out patch over the dark background, so this
-                // resolves to the dark palette's own input-fill color
-                // instead.
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? authInputFill(context)
-                    : AppTheme.beige.withValues(alpha: 0.3),
-              ),
-              alignment: Alignment.center,
-              child: const Text(
-                '+91',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-              ),
-            ),
-            Expanded(
-              child: TextFormField(
-                controller: _phoneController,
-                focusNode: _phoneFocus,
-                keyboardType: TextInputType.phone,
-                textInputAction: TextInputAction.done,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(10),
-                ],
-                decoration: InputDecoration(
-                  hintText: '9876543210',
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-                  border: OutlineInputBorder(
-                    borderRadius: const BorderRadius.only(
-                      topRight: Radius.circular(12),
-                      bottomRight: Radius.circular(12),
-                    ),
-                    borderSide: BorderSide(color: authDivider(context)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: const BorderRadius.only(
-                      topRight: Radius.circular(12),
-                      bottomRight: Radius.circular(12),
-                    ),
-                    borderSide: BorderSide(color: authDivider(context)),
-                  ),
-                  focusedBorder: const OutlineInputBorder(
-                    borderRadius: BorderRadius.only(
-                      topRight: Radius.circular(12),
-                      bottomRight: Radius.circular(12),
-                    ),
-                    borderSide: BorderSide(color: AppTheme.primary, width: 1.5),
-                  ),
-                ),
-                onFieldSubmitted: (_) {
-                  if (!_isLoading) _sendOtp();
-                },
-              ),
-            ),
+        // Phone input — migrated onto the shared `AppFormField` (Form_
+        // Component family), replacing the previous hand-built two-
+        // `Container` ('+91' prefix + raw `TextFormField`) layout.
+        // `initialValue` re-seeds the field from `_phoneController` since
+        // `AppFormField` has no `controller` param and only seeds its
+        // displayed text from `initialValue` once, at State creation —
+        // needed so a previously-typed number survives a phone -> OTP ->
+        // back-to-phone round trip (the phone step is fully disposed/
+        // recreated via its `ValueKey`). `inputFormatters`/`onSubmitted`
+        // carry over today's digit-only/10-digit-max/Done-submits-OTP
+        // behavior verbatim.
+        AppFormField(
+          name: 'mobile',
+          label: 'Mobile Number',
+          prefixText: '+91  ',
+          hintText: '9876543210',
+          initialValue: _phoneController.text,
+          keyboardType: TextInputType.phone,
+          textInputAction: TextInputAction.done,
+          focusNode: _phoneFocus,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(10),
           ],
+          onChanged: (v) => _phoneController.text = v ?? '',
+          onSubmitted: (_) {
+            if (!_isLoading) _sendOtp();
+          },
         ),
 
         const SizedBox(height: 12),

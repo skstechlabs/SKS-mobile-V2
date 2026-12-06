@@ -33,6 +33,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 
 import '../../theme/design_tokens.dart';
@@ -69,6 +70,9 @@ class AppFormField extends StatelessWidget {
     this.autovalidateMode = AutovalidateMode.onUserInteraction,
     this.onChanged,
     this.focusNode,
+    this.prefixText,
+    this.inputFormatters,
+    this.onSubmitted,
   });
 
   /// The field name this value is registered under in the surrounding
@@ -112,6 +116,23 @@ class AppFormField extends StatelessWidget {
   final ValueChanged<String?>? onChanged;
   final FocusNode? focusNode;
 
+  /// Optional text shown inline before the field's editable text (e.g. a
+  /// country-code prefix like `'+91  '`). Forwarded as-is to the underlying
+  /// `InputDecoration.prefixText`. Defaults to `null` (no prefix), so every
+  /// existing call site is unaffected.
+  final String? prefixText;
+
+  /// Optional input formatters applied to the field, forwarded as-is to
+  /// the underlying `FormBuilderTextField.inputFormatters`. Defaults to
+  /// `null`, so every existing call site is unaffected.
+  final List<TextInputFormatter>? inputFormatters;
+
+  /// Optional callback fired when the keyboard's submit action (e.g.
+  /// "Done") is pressed, forwarded as-is to the underlying
+  /// `FormBuilderTextField.onSubmitted`. Defaults to `null`, so every
+  /// existing call site is unaffected.
+  final ValueChanged<String?>? onSubmitted;
+
   @override
   Widget build(BuildContext context) {
     return _AnnouncingFormField(
@@ -131,6 +152,9 @@ class AppFormField extends StatelessWidget {
       autovalidateMode: autovalidateMode,
       onChanged: onChanged,
       focusNode: focusNode,
+      prefixText: prefixText,
+      inputFormatters: inputFormatters,
+      onSubmitted: onSubmitted,
     );
   }
 }
@@ -157,6 +181,9 @@ class _AnnouncingFormField extends StatefulWidget {
     required this.autovalidateMode,
     required this.onChanged,
     required this.focusNode,
+    required this.prefixText,
+    required this.inputFormatters,
+    required this.onSubmitted,
   });
 
   final String name;
@@ -175,6 +202,9 @@ class _AnnouncingFormField extends StatefulWidget {
   final AutovalidateMode autovalidateMode;
   final ValueChanged<String?>? onChanged;
   final FocusNode? focusNode;
+  final String? prefixText;
+  final List<TextInputFormatter>? inputFormatters;
+  final ValueChanged<String?>? onSubmitted;
 
   @override
   State<_AnnouncingFormField> createState() => _AnnouncingFormFieldState();
@@ -306,8 +336,11 @@ class _AnnouncingFormFieldState extends State<_AnnouncingFormField> {
           autofocus: widget.autofocus,
           autovalidateMode: widget.autovalidateMode,
           onChanged: widget.onChanged,
+          inputFormatters: widget.inputFormatters,
+          onSubmitted: widget.onSubmitted,
           decoration: InputDecoration(
             hintText: widget.hintText,
+            prefixText: widget.prefixText,
           ),
         ),
       ],

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart'
     show kIsWeb, kDebugMode, LicenseRegistry, LicenseEntryWithLineBreaks;
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -41,7 +42,16 @@ Future<void> _safe(String label, Future<void> Function() fn) async {
 
 void main() async {
   // Always guaranteed first — required before any Flutter plugin call.
-  WidgetsFlutterBinding.ensureInitialized();
+  final WidgetsBinding widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
+
+  // Keeps the native (Android/iOS) branded splash screen — configured via
+  // flutter_native_splash.yaml, showing Guruji_logo.JPG — on screen past
+  // Flutter's first frame, instead of Flutter painting a blank white frame
+  // the instant it takes over from the native splash. Removed in
+  // splash_screen.dart once that screen (the app's own branded splash,
+  // which carries its own loading indicator) has rendered its first frame,
+  // so there is no gap between the native and Flutter splashes.
+  FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
 
   // UI Modernization task 21.1 (Requirement 7.2): the App's typeface loads
   // only from the bundled `assets/fonts/google_fonts/` files — never via a

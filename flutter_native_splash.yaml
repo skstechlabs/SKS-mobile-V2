@@ -1,0 +1,44 @@
+# flutter_native_splash config — generates the native (pre-Flutter-engine)
+# launch screen for Android and iOS so the very first frame the user sees
+# is the branded Guruji_logo.JPG splash, not a blank/generic screen.
+#
+# Colors are sourced from the app's own splash screen
+# (lib/features/splash/splash_screen.dart's background gradient, which is
+# predominantly AppTheme.white = #FFFFFFFF with only a subtle beige tint in
+# the middle) and from the dark-mode background token
+# (lib/core/theme/design_tokens.dart's AppColorTokens.dark.background =
+# #FF1A1512), so the native splash hands off to the Flutter splash with no
+# visible color jump.
+#
+# `assets/images/Guruji_logo.JPG` is actually PNG-encoded bytes under a
+# `.JPG` extension (confirmed via `file`); flutter_native_splash's image
+# generation expects a `.png` file, so a byte-identical `.png` copy lives
+# at assets/images/splash/guruji_logo_splash.png purely as generator input
+# — the original `Guruji_logo.JPG` asset is untouched and still used by
+# splash_screen.dart/sks_loader.dart/flutter_launcher_icons.
+#
+# Run `dart run flutter_native_splash:create` after editing this file to
+# regenerate the native Android/iOS assets.
+flutter_native_splash:
+  color: "#FFFFFF"
+  color_dark: "#1A1512"
+  image: assets/images/splash/guruji_logo_splash.png
+  image_dark: assets/images/splash/guruji_logo_splash.png
+
+  android: true
+  ios: true
+  web: false
+
+  # Android 12+'s native splash API uses its own icon/background spec
+  # (icon rendered inside a fixed-size circular mask) — configured
+  # separately so the branded logo also replaces the generic default on
+  # Android 12+ devices instead of only on the legacy `drawable`-based path.
+  android_12:
+    color: "#FFFFFF"
+    color_dark: "#1A1512"
+    image: assets/images/splash/guruji_logo_splash.png
+    image_dark: assets/images/splash/guruji_logo_splash.png
+
+  # fullscreen: false (default) — keep the status/nav bars visible, matching
+  # the rest of the app's chrome instead of taking them over just for the
+  # splash frame.

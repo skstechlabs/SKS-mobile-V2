@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:go_router/go_router.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
@@ -154,6 +155,13 @@ class _SplashScreenState extends State<SplashScreen>
       await WidgetsBinding.instance.endOfFrame;
       if (!mounted) return;
       developer.log('✅ First frame rendered');
+
+      // Hand off from the native (Android/iOS) branded splash to this
+      // screen now that it has actually painted — removing it any earlier
+      // (e.g. in main.dart right after runApp()) risks a blank frame if
+      // this screen hasn't rendered yet; any later risks the native splash
+      // visibly outliving this screen's own loading indicator.
+      FlutterNativeSplash.remove();
 
       // Wait for localization with timeout
       developer.log('📍 Step 2: Checking localization...');

@@ -162,6 +162,20 @@ dependencies:
   # pinput's own default `autofillHints: [AutofillHints.oneTimeCode]`.
   smart_auth: ^3.2.0
 
+  # Native (pre-Flutter-engine) splash screen — both the `flutter_native_
+  # splash:create` CLI (config lives in flutter_native_splash.yaml) and the
+  # `FlutterNativeSplash.preserve`/`.remove()` runtime API imported by
+  # main.dart/splash_screen.dart to hand off cleanly to the app's own splash
+  # screen. Declared as a regular dependency, not a dev_dependency, because
+  # its API is imported by app code that ships in the release build —
+  # `depend_on_referenced_packages` flags a dev_dependency import from lib/.
+  # Pinned to 2.4.7 rather than the latest published version (2.4.8): 2.4.8
+  # raises its `meta` dependency to ^1.18.0, but `flutter_test` (from the
+  # Flutter SDK, pinned here to 3.38.5) depends on `meta` 1.17.0 — an
+  # unresolvable conflict. 2.4.7 is the newest version compatible with the
+  # SDK-pinned `meta` 1.17.0.
+  flutter_native_splash: ^2.4.7
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

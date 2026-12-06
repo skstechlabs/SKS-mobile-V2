@@ -558,21 +558,25 @@ class _HomePageState extends State<HomePage>
         iconId: 'home.guruji',
         label: context.tr('quick_about_guruji'),
         onTap: () => context.push('/guru-journey'),
+        imageAssetPath: 'assets/images/icons/guruji-icon.png',
       ),
       _QuickAction(
         iconId: 'home.kundalini',
         label: context.tr('quick_kundalini'),
         onTap: () => context.push('/kundalini-science'),
+        imageAssetPath: 'assets/images/icons/kundalini-icon.png',
       ),
       _QuickAction(
         iconId: 'home.chakras',
         label: context.tr('quick_chakras'),
         onTap: () => context.push('/chakras', extra: {'initialIndex': 0}),
+        imageAssetPath: 'assets/images/icons/chakras-icon.png',
       ),
       _QuickAction(
         iconId: 'home.kalpatharu',
         label: context.tr('kalpataru'),
         onTap: () => context.go('/kalpataru'),
+        imageAssetPath: 'assets/images/icons/kalpatharu-icon.png',
       ),
     ];
 
@@ -636,10 +640,25 @@ class _HomePageState extends State<HomePage>
                   ),
                   child: ClipOval(
                     child: Center(
-                      child: AppIcon(
-                        action.iconId,
-                        size: 80,
-                      ),
+                      // The guruji/kundalini/chakras/kalpataru PNGs replace
+                      // the vector `AppIcon` glyph in this same circle
+                      // (treatment/sizing/padding unchanged). `BoxFit.contain`
+                      // inside an 80x80 box keeps every PNG's rendered
+                      // footprint capped to the same bounding size regardless
+                      // of its own source aspect ratio (e.g. the narrower
+                      // kundalini-icon.png vs the square others), so none
+                      // renders larger/smaller than its neighbors.
+                      child: action.imageAssetPath != null
+                          ? Image.asset(
+                              action.imageAssetPath!,
+                              width: 80,
+                              height: 80,
+                              fit: BoxFit.contain,
+                            )
+                          : AppIcon(
+                              action.iconId,
+                              size: 80,
+                            ),
                     ),
                   ),
                 ),
@@ -2899,8 +2918,17 @@ class _QuickAction {
   final AppIconId iconId;
   final String label;
   final VoidCallback onTap;
+  // Optional raster replacement for the vector `iconId` glyph (task:
+  // guruji/kundalini/chakras/kalpataru PNGs). When set, `_buildQuickActionItem`
+  // renders this PNG via `Image.asset` inside the same circle in place of
+  // `AppIcon`; `iconId`/the IconMapping registry entry are kept (not
+  // deleted) as the documented fallback identity for this slot.
+  final String? imageAssetPath;
   const _QuickAction(
-      {required this.iconId, required this.label, required this.onTap});
+      {required this.iconId,
+      required this.label,
+      required this.onTap,
+      this.imageAssetPath});
 }
 
 /// Self-contained widget that rotates through quotes every 3 seconds.

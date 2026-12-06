@@ -18,6 +18,15 @@
 // `docs/modernization/phase-2-icons/migration-verification-pattern.md` for
 // the full checklist this follows.
 // _Requirements: 4.3, 4.4, 19.6, 19.8_
+//
+// Splash/icons follow-up task: the "About Gurudev"/Kundalini/Chakras/
+// Kalpataru quick-action circles now render the `guruji-icon.png`/
+// `kundalini-icon.png`/`chakras-icon.png`/`kalpatharu-icon.png` raster
+// assets (via `_QuickAction.imageAssetPath`) in place of their `AppIcon`
+// vector glyph — their `iconId`/`IconMapping` registry entries are kept
+// (not deleted) as documented fallback identities for the slot, but are no
+// longer what's on screen for these 4 ids, so the quick-action-specific
+// tests below locate the raster `Image.asset` instead of an `AppIcon`.
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -89,22 +98,43 @@ void main() {
         find.byWidgetPredicate((widget) => widget is AppIcon && widget.id == id),
       );
 
+  // Quick-action `iconId` -> the PNG asset path it now renders via
+  // `Image.asset` (see the file-level comment above). Locating by this
+  // asset path is the quick-action equivalent of `findAppIcon`/the
+  // `AppIcon`-id predicate the still-vector call sites below use.
+  const quickActionImagePaths = <String, String>{
+    'home.guruji': 'assets/images/icons/guruji-icon.png',
+    'home.kundalini': 'assets/images/icons/kundalini-icon.png',
+    'home.chakras': 'assets/images/icons/chakras-icon.png',
+    'home.kalpatharu': 'assets/images/icons/kalpatharu-icon.png',
+  };
+
+  Finder findQuickActionIcon(String imagePath) => find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName == imagePath,
+      );
+
   group('HomePage migrated icon call sites (Requirements 4.1, 4.5)', () {
-    testWidgets('renders the quick-action icons as AppIcon with their '
-        'approved AppIconIds', (tester) async {
+    testWidgets('renders the quick-action icons via their replacement PNG '
+        'assets, not AppIcon', (tester) async {
       await pumpHomePage(tester);
 
-      const quickActionIds = <String>[
-        'home.guruji',
-        'home.kundalini',
-        'home.chakras',
-        'home.kalpatharu',
-      ];
-      for (final id in quickActionIds) {
+      for (final entry in quickActionImagePaths.entries) {
         expect(
-          find.byWidgetPredicate((widget) => widget is AppIcon && widget.id == id),
+          findQuickActionIcon(entry.value),
           findsOneWidget,
-          reason: 'expected exactly one AppIcon("$id")',
+          reason: 'expected exactly one Image.asset("${entry.value}") for '
+              '"${entry.key}"',
+        );
+        expect(
+          find.byWidgetPredicate(
+              (widget) => widget is AppIcon && widget.id == entry.key),
+          findsNothing,
+          reason:
+              '"${entry.key}" should no longer render via AppIcon now that '
+              'its PNG replacement is in place',
         );
       }
 
@@ -169,22 +199,17 @@ void main() {
         'target', (tester) async {
       await pumpHomePage(tester);
 
-      for (final id in [
-        'home.guruji',
-        'home.kundalini',
-        'home.chakras',
-        'home.kalpatharu',
-      ]) {
+      for (final entry in quickActionImagePaths.entries) {
         final circle = tester.widget<Container>(
           find
               .ancestor(
-                of: find.byWidgetPredicate((widget) => widget is AppIcon && widget.id == id),
+                of: findQuickActionIcon(entry.value),
                 matching: find.byType(Container),
               )
               .first,
         );
         expect(circle.constraints, const BoxConstraints.tightFor(width: 80, height: 80),
-            reason: '$id quick-action box dimensions changed');
+            reason: '${entry.key} quick-action box dimensions changed');
         final decoration = circle.decoration as BoxDecoration;
         expect(decoration.shape, BoxShape.circle);
       }
@@ -193,7 +218,7 @@ void main() {
     });
 
     testWidgets(
-        'tapping each migrated quick-action AppIcon still navigates to its '
+        'tapping each migrated quick-action icon still navigates to its '
         'pre-migration route', (tester) async {
       const navigationByIconId = <String, String>{
         'home.guruji': '/guru-journey',
@@ -210,13 +235,12 @@ void main() {
         // Invoke the enclosing `GestureDetector.onTap` callback directly
         // rather than simulating a tap gesture at a screen offset: the
         // `GestureDetector` is the actual pre-migration tap target whose
-        // wiring this check cares about, unchanged from before the
-        // `AppIcon` migration.
+        // wiring this check cares about, unchanged from before the PNG
+        // swap.
         final gestureDetector = tester.widget<GestureDetector>(
           find
               .ancestor(
-                of: find.byWidgetPredicate(
-                    (widget) => widget is AppIcon && widget.id == entry.key),
+                of: findQuickActionIcon(quickActionImagePaths[entry.key]!),
                 matching: find.byType(GestureDetector),
               )
               .first,
@@ -227,7 +251,8 @@ void main() {
         expect(
           find.byKey(ValueKey(entry.value)),
           findsOneWidget,
-          reason: 'expected tapping AppIcon("${entry.key}") to navigate to "${entry.value}"',
+          reason: 'expected tapping "${entry.key}"\'s icon to navigate to '
+              '"${entry.value}"',
         );
 
         await unmount(tester);
@@ -342,31 +367,24 @@ void main() {
     // all 4 Columns (and therefore all 4 circles) stay the same height
     // and the enclosing Row's `CrossAxisAlignment.center` never shifts
     // one relative to the others.
-    const quickActionIds = <String>[
-      'home.guruji',
-      'home.kundalini',
-      'home.chakras',
-      'home.kalpatharu',
-    ];
-
     Future<void> expectCirclesAligned(WidgetTester tester) async {
       final tops = <String, double>{};
-      for (final id in quickActionIds) {
+      for (final entry in quickActionImagePaths.entries) {
         final circleFinder = find
             .ancestor(
-              of: find.byWidgetPredicate(
-                  (widget) => widget is AppIcon && widget.id == id),
+              of: findQuickActionIcon(entry.value),
               matching: find.byType(Container),
             )
             .first;
-        tops[id] = tester.getTopLeft(circleFinder).dy;
+        tops[entry.key] = tester.getTopLeft(circleFinder).dy;
       }
-      final firstTop = tops[quickActionIds.first]!;
+      final firstId = quickActionImagePaths.keys.first;
+      final firstTop = tops[firstId]!;
       for (final entry in tops.entries) {
         expect(entry.value, closeTo(firstTop, 0.5),
             reason:
                 '${entry.key} circle top Y (${entry.value}) is misaligned '
-                'with ${quickActionIds.first} circle top Y ($firstTop)');
+                'with $firstId circle top Y ($firstTop)');
       }
     }
 

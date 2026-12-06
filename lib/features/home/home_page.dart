@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/constants/app_constants.dart';
 import '../../core/constants/cdn_images.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../core/icons/icon_system.dart';
@@ -730,14 +731,15 @@ class _HomePageState extends State<HomePage>
   // ── Today's Inspiration — Guruji image with quotes overlay ──────────────
   Widget _buildDailyQuoteCard() {
     // Fallback quotes — shown only when API is unavailable AND no cache exists.
-    // These keys exist in both en.json and te.json so they display in the
-    // correct language automatically when context.tr() is called.
+    // The full English/Telugu quote lists from AppConstants are used directly
+    // (bypassing context.tr()) and selected by the current locale, the same
+    // way QuotesService picks its language.
+    final languageCode = LocalizationService().currentLocale.languageCode;
+    final fallbackQuoteList = languageCode == 'te'
+        ? AppConstants.dailyQuotesTelugu
+        : AppConstants.dailyQuotesEnglish;
     final fallbackQuotes = [
-      {'quote_text': context.tr('daily_quote_1')},
-      {'quote_text': context.tr('daily_quote_2')},
-      {'quote_text': context.tr('daily_quote_3')},
-      {'quote_text': context.tr('daily_quote_4')},
-      {'quote_text': context.tr('daily_quote_5')},
+      for (final quote in fallbackQuoteList) {'quote_text': quote},
     ];
 
     // Prefer API quotes (already language-filtered by QuotesService).

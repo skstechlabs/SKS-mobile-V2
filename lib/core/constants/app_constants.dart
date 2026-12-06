@@ -94,7 +94,7 @@ Through deep meditation and spiritual practices, our Guru guides disciples on th
     CdnImages.guruji30, // Quote 2
   ];
   
-  static const List<String> dailyQuotes = [
+  static const List<String> dailyQuotesEnglish = [
     'Meditation is the most natural state of mind.',
     'Meditation is not a necessity, it is an emergency.',
     "I'm not here to prove that I'm God, I'm here to prove that you are God.",
@@ -104,7 +104,37 @@ Through deep meditation and spiritual practices, our Guru guides disciples on th
     'Spirituality is Practicality!',
     'The divine light within you is waiting to be awakened.',
     'In silence, you will find your true self.',
-    'Kundalini is the key to unlock your infinite potential.'
+    'Kundalini is the key to unlock your infinite potential.',
+    'Moksha is the birthright of every human being.',
+    'Practice means Accuracy, Speed and Consistency.',
+    'There are infinite ways to reach Infinity.',
+    'In spirituality, you will understand only when you experience it, not just by knowing it.',
+    'If there is a reason for happiness, it is not real happiness.',
+    'There is only one problem in your life - Your Mind.',
+    'Success is Practice, Patience, Persistence.',
+    'Enlightenment is like a Shock and Sadhana is nothing but preparing our body and mind for that Shock.',
+    'Anything and Everything is possible in SKS.',
+    'Problems are not Problems, Problems are Thrills of Life.',
+    'Kundalini is the most ancient and powerful technology for self-realization.',
+    'Transformation beings when you are ready for it.',
+    'To realize SHIVA through SHIVA as SHIVA.',
+    'LIFE - Living Intelligently For Enlightenment.',
+    'Experience of the Self(Soul) is itself The Scripture.',
+    'Learning anything from a Master/Guru is as important as learning itself.',
+  ];
+
+  static const List<String> dailyQuotesTelugu = [
+    'ధ్యానం మనసు యొక్క అత్యంత సహజమైన స్థితి.',
+    'ధ్యానం ఒక అవసరం కాదు, ఇది ఒక అత్యవసరం.',
+    'మీరు ఇప్పటికే జ్ఞానోదయం పొందారు, కేవలం గుర్తించండి.',
+    'ఆత్మ అనుభవాన్ని మించిన జ్ఞానం లేదు.',
+    'మీకు ఏది ఎక్కడ ఎప్పుడు ఎలా జరగాలో, అది అప్పుడు అక్కడ అలా జరుగుతుంది.',
+    'ఏం జరిగినా మన మంచికే.',
+    'మోక్షానికి మించిన మార్గం లేదు',
+    'సమాధిని మించిన ధ్యానం లేదు',
+    'శరణాగతిని మించిన సాధన లేదు',
+    'దేహమనే భూమిలో గురువు  నాటే విత్తనమే "గురుమంత్రం"',
+    'అది జ్ఞాన మహా వృక్షం అవ్వడానికి నీ సాధనే "నీరు" గురు కృపయే "సూర్యరశ్మి"',
   ];
   
   // TODO: These will be replaced with dynamic loading from AudioRepository

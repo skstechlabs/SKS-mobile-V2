@@ -16,6 +16,7 @@ import android.os.Bundle
 import android.provider.MediaStore
 import android.provider.Settings
 import android.view.WindowManager
+import androidx.core.view.WindowCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -42,6 +43,20 @@ class MainActivity : FlutterActivity() {
     // ── Lifecycle ──────────────────────────────────────────────────────────────
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Explicitly request edge-to-edge natively instead of relying solely
+        // on Flutter's implicit SystemUiMode.edgeToEdge default (auto-enabled
+        // because targetSdk=36) — that implicit path leaves an unpainted,
+        // wrong-sized strip under 3-button navigation. Must be called before
+        // super.onCreate() so the window is configured before the decor view
+        // is attached.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            // Once edge-to-edge is explicit and reliable, stop the system
+            // from drawing its own contrast scrim over the 3-button nav
+            // icons — the app's own surface-colored bar already provides
+            // sufficient contrast.
+            window.isNavigationBarContrastEnforced = false
+        }
         super.onCreate(savedInstanceState)
         createSksNotificationChannel()
     }

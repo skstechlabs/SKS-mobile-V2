@@ -183,16 +183,20 @@ const Map<AppIconId, _TemporaryNavPlaceholderVariant> _temporaryNavPlaceholders 
   'nav.home': _TemporaryNavPlaceholderVariant(Icons.home, Icons.home_outlined),
   'nav.classes':
       _TemporaryNavPlaceholderVariant(Icons.school, Icons.school_outlined),
-  'nav.songs':
-      _TemporaryNavPlaceholderVariant(Icons.album, Icons.album_outlined),
+  // Swapped from the album-disc glyph to Material's music-note icon — a
+  // clearer, more literal "music" glyph for this nav item — per direct
+  // feature request. Both filled and outlined variants ship in Material
+  // Icons.
+  'nav.songs': _TemporaryNavPlaceholderVariant(
+      Icons.music_note, Icons.music_note_outlined),
   'nav.events': _TemporaryNavPlaceholderVariant(
       Icons.calendar_month, Icons.calendar_month_outlined),
-  // The approved mapping's phosphor_flutter 'flower-lotus' glyph has no
-  // direct Material Icons equivalent; 'spa' (a stemmed flower glyph) is the
-  // closest lotus-adjacent stand-in already shipping both filled and
-  // outlined variants.
-  'nav.meditation':
-      _TemporaryNavPlaceholderVariant(Icons.spa, Icons.spa_outlined),
+  // Swapped from the flower/spa glyph to Material's seated-figure
+  // "self_improvement" icon — a clearer, more literal meditation glyph for
+  // this nav item — per direct feature request. Both filled and outlined
+  // variants ship in Material Icons.
+  'nav.meditation': _TemporaryNavPlaceholderVariant(
+      Icons.self_improvement, Icons.self_improvement_outlined),
 };
 
 /// Holds the `AppIconId` -> [IconMapping] registry and turns a resolved
@@ -273,6 +277,7 @@ class IconRegistry {
     bool? selected,
     double? size,
     String? semanticLabel,
+    Color? color,
   }) {
     final mapping = _entries[id];
     if (mapping == null) {
@@ -284,8 +289,10 @@ class IconRegistry {
     // above. Color resolution, by contrast, is fully wired (task 20.1).
     final iconData = _placeholderIcon(id, selected, selection);
     final resolvedSize = resolveIconSize(size, mapping?.sizeException);
+    // An explicit `color` (e.g. AppIcon's badge-override use case) always
+    // wins over the normal selected/unselected token resolution.
     final resolvedColor =
-        resolveIconColor(Theme.of(context).brightness, selected);
+        color ?? resolveIconColor(Theme.of(context).brightness, selected);
 
     return Semantics(
       label: semanticLabel ?? mapping?.defaultSemanticLabel,

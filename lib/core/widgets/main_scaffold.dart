@@ -479,6 +479,12 @@ class _MainScaffoldState extends State<MainScaffold> {
                                 child: AppIcon(
                                   'nav.meditation',
                                   selected: widget.currentIndex == 2,
+                                  // Always white: this icon sits on the
+                                  // fixed dark-primary badge circle above,
+                                  // not the bar background, so the normal
+                                  // grey unselected token color has no
+                                  // contrast against it.
+                                  color: Colors.white,
                                 ),
                               ),
                             ),

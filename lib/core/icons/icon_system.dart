@@ -31,6 +31,7 @@ class AppIcon extends StatelessWidget {
     this.selected,
     this.size,
     this.semanticLabel,
+    this.color,
   });
 
   /// Stable identifier from the Icon_Mapping_Report, e.g. `"nav.home"`.
@@ -50,6 +51,13 @@ class AppIcon extends StatelessWidget {
   /// (Requirement 3.8).
   final String? semanticLabel;
 
+  /// Explicit color override, bypassing the normal Design_Tokens
+  /// selected/unselected color resolution. Only for a one-off case where an
+  /// icon sits on a fixed-color surface (e.g. a solid badge) and must stay
+  /// legible regardless of selection state — most call sites should leave
+  /// this `null` and let the token-based color apply.
+  final Color? color;
+
   @override
   Widget build(BuildContext context) => IconRegistry.instance.resolve(
         id,
@@ -57,5 +65,6 @@ class AppIcon extends StatelessWidget {
         selected: selected,
         size: size,
         semanticLabel: semanticLabel,
+        color: color,
       );
 }

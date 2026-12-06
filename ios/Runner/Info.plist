@@ -58,6 +58,7 @@
 		<key>UIBackgroundModes</key>
 		<array>
 			<string>remote-notification</string>
+			<string>audio</string>
 		</array>
 		<key>io.flutter.embedded_views_preview</key>
 		<true/>

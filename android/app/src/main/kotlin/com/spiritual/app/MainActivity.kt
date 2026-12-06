@@ -17,13 +17,13 @@ import android.provider.MediaStore
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.core.view.WindowCompat
-import io.flutter.embedding.android.FlutterActivity
+import com.ryanheise.audioservice.AudioServiceFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.FileInputStream
 
-class MainActivity : FlutterActivity() {
+class MainActivity : AudioServiceFragmentActivity() {
 
     private val SECURITY_CHANNEL = "com.spiritual.app/security"
     private val RINGTONE_CHANNEL  = "com.spiritual.app/ringtone"

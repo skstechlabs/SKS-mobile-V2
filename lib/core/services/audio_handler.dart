@@ -5,7 +5,40 @@ import 'package:flutter/foundation.dart';
 class MyAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   static final MyAudioHandler _instance = MyAudioHandler._internal();
   factory MyAudioHandler() => _instance;
-  MyAudioHandler._internal();
+  MyAudioHandler._internal() {
+    _player.playbackEventStream.listen(_broadcastState,
+        onError: (Object e, StackTrace st) {
+      if (kDebugMode) print('playbackEventStream error: $e');
+    });
+  }
+
+  /// Broadcasts the current player state as a [PlaybackState] so the OS
+  /// lock-screen/notification media control reflects real play/pause/stop
+  /// state and exposes working controls, instead of the never-updated
+  /// default `PlaybackState()` (`controls: []`, `playing: false`) that
+  /// `BaseAudioHandler` starts with.
+  void _broadcastState(PlaybackEvent event) {
+    final playing = _player.playing;
+    playbackState.add(playbackState.value.copyWith(
+      controls: [
+        playing ? MediaControl.pause : MediaControl.play,
+        MediaControl.stop,
+      ],
+      systemActions: const {MediaAction.seek},
+      androidCompactActionIndices: const [0, 1],
+      processingState: const {
+        ProcessingState.idle: AudioProcessingState.idle,
+        ProcessingState.loading: AudioProcessingState.loading,
+        ProcessingState.buffering: AudioProcessingState.buffering,
+        ProcessingState.ready: AudioProcessingState.ready,
+        ProcessingState.completed: AudioProcessingState.completed,
+      }[_player.processingState]!,
+      playing: playing,
+      updatePosition: _player.position,
+      bufferedPosition: _player.bufferedPosition,
+      speed: _player.speed,
+    ));
+  }
 
   /// Tracks whether `AudioService.init` has successfully registered this
   /// handler with the background audio service.
@@ -27,7 +60,13 @@ class MyAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   Future<void> pause() => _player.pause();
 
   @override
-  Future<void> stop() => _player.stop();
+  Future<void> stop() async {
+    await _player.stop();
+    playbackState.add(playbackState.value.copyWith(
+      processingState: AudioProcessingState.idle,
+      playing: false,
+    ));
+  }
 
   @override
   Future<void> seek(Duration position) => _player.seek(position);

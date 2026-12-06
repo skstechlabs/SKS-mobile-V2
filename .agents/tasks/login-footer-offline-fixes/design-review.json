@@ -1,0 +1,42 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    {
+      "severity": "NIT",
+      "location": "design.md — Item 7, AssetSyncService class skeleton",
+      "finding": "`Future<SyncStatus> get lastStatus async { ... }` references a `SyncStatus` type that is never defined anywhere in the document and never used again (Acceptance Criteria 10/12 are verified elsewhere via `debugSyncRoundsStarted`/`debugAssetsSkippedAsCached`).",
+      "fix": "Remove `lastStatus`/`SyncStatus` from the skeleton, or define a concrete `SyncStatus` class mirroring the manifest's fields (`lastSyncedAt`, `syncedImageCount`, `syncedAudioCount`)."
+    },
+    {
+      "severity": "NIT",
+      "location": "design.md — Item 7, manifest JSON schema + AssetSyncService class skeleton",
+      "finding": "`manifestVersion`/`_manifestVersion` is written to the persisted manifest on every sync but is never read back or compared anywhere in the described 5-step sync algorithm — only `imageUrlHash` drives re-check decisions.",
+      "fix": "Either add a step that treats a `manifestVersion` mismatch as 'no manifest' (full re-check), or drop the field until it has a real consumer."
+    },
+    {
+      "severity": "NIT",
+      "location": "design.md — \"Responses to design-review.md findings (round 2)\" Finding 3 vs. Item 5's \"Slot verification\" subsection",
+      "finding": "The round-2 retrospective says the resolution to the orphan-PNG finding was 'deciding to delete them before running the generator,' but the current 'Slot verification' subsection explicitly drops that deletion step as unnecessary (confirmed correct against the installed flutter_launcher_icons source — overwriteDefaultIcons recreates/overwrites every file regardless). The two sections disagree on the final plan, even though the practical outcome is identical either way.",
+      "fix": "Update the round-2 retrospective's Finding-3 text to match the final decision (no deletion needed) so the sections don't contradict each other."
+    },
+    {
+      "severity": "NIT",
+      "location": "design.md — Item 7, _syncImages() and \"Manifest format\" steps 2/3",
+      "finding": "The explicit `SksCacheManager().getFileFromCache(url)` pre-check before calling `getSingleFile(url)` is redundant: `getSingleFile` (confirmed in the installed flutter_cache_manager-3.4.1 source) already performs the identical cache lookup internally and only downloads when there is no valid cached entry.",
+      "fix": "Simplify to `await SksCacheManager().getSingleFile(url);` alone, and reword the surrounding prose so it attributes the 'no network call when already cached' property to `getSingleFile` itself rather than to the (unnecessary) explicit pre-check."
+    },
+    {
+      "severity": "NIT",
+      "location": "design.md — Item 7, \"Manifest format\" step 4 vs. the _syncAudio() code sample",
+      "finding": "Step 4's prose says the audio sync decision compares against the persisted `syncedAudioUrls` manifest field, but the actual `_syncAudio()` code never reads `syncedAudioUrls` — it decides solely via `AudioCacheService().isCached(url)`. The field ends up write-only.",
+      "fix": "Reword step 4 to state that `syncedAudioUrls` is recorded for inspection/debugging only, and that the real skip-or-download decision is driven entirely by `AudioCacheService().isCached()`, matching the code as written."
+    },
+    {
+      "severity": "NIT",
+      "location": "design.md — Item 1 & 2, \"Testability\"",
+      "finding": "The claim \"construct ApiService with ConnectivityService forced offline\" names a seam that doesn't exist: `ApiService`/`ConnectivityService`/`SecureStorageService` are all bare `factory X() => _instance` singletons with no constructor injection or `@visibleForTesting` state setter, confirmed in each file. The design's own next sentence already defers real verification to the integration-level Acceptance Criteria, so nothing depends solely on this claim, but it overstates what a `flutter test` unit test can exercise today.",
+      "fix": "Either add a concrete seam (e.g., a `@visibleForTesting` setter on `ConnectivityService`, mirroring the `debugPreloadRoundsStarted` pattern already used elsewhere in this design), or reword the note to state that only the missing-JWT path (via the real `SecureStorageService().clearAll()`) is exercisable without a new seam, deferring the offline path to the integration-level Acceptance Criteria."
+    }
+  ],
+  "reviewDoc": "/Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/login-footer-offline-fixes/.agents/tasks/login-footer-offline-fixes/design-review.md"
+}

@@ -128,4 +128,31 @@ class CdnImages {
   static bool isCdnImage(String path) {
     return path.startsWith('http://') || path.startsWith('https://');
   }
+
+  /// All URLs that are safe to bulk-sync via `AssetSyncService` — excludes
+  /// the 5 known-placeholder constants below (each already commented
+  /// '// TODO: Add actual ID') and the same-URL aliases (guruJourneySlide1
+  /// == guruji, chakraSlide1 == chakras, kalpataruSlide2 == kalpataruSlide1)
+  /// to avoid a double-fetch of an identical URL. Any new real CdnImages
+  /// field must be added here to be picked up by the background sync.
+  static const List<String> syncableImageUrls = [
+    homeHeroImage, guruji, gurujiLogo, gurujiMeditation, gurujiSmile,
+    kallaBairava, kundalini, meditation, chakras, shivaratri,
+    muladhara, swadhisthana, manipura, anahatha, vishuddha, ajna, sahasrara,
+    guruji25, guruji26, guruji30, guruji32,
+    chakraSlide2, chakraSlide3, chakraSlide4, chakraSlide5, chakraSlide6,
+    kundaliniSlide1, kundaliniSlide2, kundaliniSlide3, kundaliniSlide4,
+    kundaliniSlide5, kundaliniSlide6,
+    guruJourneySlide2, guruJourneySlide3, guruJourneySlide4,
+    guruJourneySlide5, guruJourneySlide6, guruJourneyYouTubeSlide,
+    onboardingImage1, onboardingImage2, onboardingImage3, onboardingImage4,
+    onboardingImage5, onboardingImage6, onboardingImage7,
+    kalpataruSlide1, kalpataruSlide3, kalpataruSlide4, kalpataruSlide5,
+    kalpataruSlide6, kalpataruSlide7, kalpataruSlide8, kalpataruSlide9,
+    // Deliberately excluded: blissCenter, guruPoornima2025, mahaSivaratri2025,
+    // sks8thAnniversary, vastraDaanam — known-invalid placeholder URLs.
+    // guruJourneySlide1/chakraSlide1/kalpataruSlide2 are aliases of
+    // guruji/chakras/kalpataruSlide1 already listed above — not duplicated
+    // to avoid a double-fetch of the identical URL.
+  ];
 }

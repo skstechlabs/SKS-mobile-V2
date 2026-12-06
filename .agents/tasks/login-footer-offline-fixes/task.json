@@ -1,0 +1,7 @@
+{
+  "task_id": "task-login-footer-offline-fixes",
+  "task_description": "Fix the single-session/false-logout bug in ApiService (My Journey false login prompt + session surviving restart/offline), redesign the login screen to show one active auth method at a time, redesign the bottom nav footer (rounded top corners, flush bottom, darker circular meditation badge) and fix the header title clipping at large text scale, make iOS app identity/icon match Android (name 'SKS'), and add an offline-first asset-sync orchestration layer on top of the existing image/audio/data caches. Flutter app (Android + iOS), worktree login-footer-offline-fixes, baseline main@e9da8be.",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005"],
+  "blocked_reason": null
+}

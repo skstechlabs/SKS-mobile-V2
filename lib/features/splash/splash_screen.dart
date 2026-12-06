@@ -14,6 +14,7 @@ import '../auth/auth_state.dart';
 import '../auth/user_model.dart';
 import '../../core/services/image_preloader_service.dart';
 import '../../core/services/asset_cache_service.dart';
+import '../../core/services/asset_sync_service.dart';
 import '../chat/services/chat_service.dart';
 import 'dart:developer' as developer;
 
@@ -461,6 +462,12 @@ class _SplashScreenState extends State<SplashScreen>
           .preloadCriticalImages(context)
           .timeout(const Duration(seconds: 3));
     } catch (_) {}
+    // 3. Schedule the full bulk sync (all images + all audio) — does not
+    //    block splash navigation, matches the two calls above's existing
+    //    non-blocking pattern. Not awaited, not inside the 3s timeout, and
+    //    not part of _performInitialization's/_navigate's navigation-
+    //    deciding await chain.
+    AssetSyncService().syncInBackground();
   }
 
   /// Check if notification permission is granted (without prompting).

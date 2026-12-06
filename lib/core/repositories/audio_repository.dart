@@ -5,6 +5,7 @@ import 'package:dio/io.dart';
 import '../models/audio_model.dart';
 import '../constants/app_env.dart';
 import '../services/data_cache_service.dart';
+import '../services/persistent_cache_service.dart';
 
 class AudioRepository {
   late final Dio _dio;
@@ -101,7 +102,20 @@ class AudioRepository {
           
           // Cache the successful response
           DataCacheService().set(CacheKeys.audios, audios, ttl: const Duration(minutes: 5));
-          
+
+          // Also persist to disk so the catalog metadata survives a genuinely
+          // offline relaunch (DataCacheService's in-memory L1 is lost on
+          // restart, and its disk fallback only persists Map payloads — a
+          // List<AudioModel> never qualifies). Map `audios` through its own
+          // toJson() explicitly — not `audioList` (raw pre-parse JSON, wrong
+          // shape for the disk-fallback read below) and not `audios` directly
+          // (bare jsonEncode cannot serialize AudioModel).
+          await PersistentCacheService().set(
+            CacheKeys.audios,
+            {'items': audios.map((a) => a.toJson()).toList()},
+            ttl: const Duration(days: 365),
+          );
+
           return audios;
         }
       }
@@ -109,7 +123,15 @@ class AudioRepository {
       debugPrint('[AudioRepository] No audios found or invalid response');
       return [];
     } catch (e) {
-      debugPrint('[AudioRepository] Error fetching audios: $e');
+      debugPrint('[AudioRepository] Error fetching audios: $e — trying disk fallback');
+      final disk = await PersistentCacheService().get(CacheKeys.audios);
+      if (disk != null && disk['items'] is List) {
+        final items = (disk['items'] as List)
+            .map((j) => AudioModel.fromJson(j as Map<String, dynamic>))
+            .toList();
+        debugPrint('[AudioRepository] Disk fallback: ${items.length} audios');
+        return items;
+      }
       return [];
     }
   }

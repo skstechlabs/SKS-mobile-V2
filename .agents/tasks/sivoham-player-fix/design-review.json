@@ -1,0 +1,41 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "severity": "HIGH",
+      "title": "resetLoopMode default in playSong() breaks 'Play All'/'Shuffle' repeat state in All Songs",
+      "location": "lib/features/songs/all_songs_page.dart:109-123 (_playAll, _shuffle) vs design §4.1 (enhanced_audio_player_service.dart playSong)",
+      "description": "_playAll()/_shuffle() call setLoopMode(LoopMode.all) immediately before the plain playSong() call so the repeat-all icon state persists. Design §4.1's new playSong(..., {resetLoopMode = true}) resets _loopMode to LoopMode.off before setPlaylist() runs on every call that doesn't pass resetLoopMode: false, and these two call sites are never updated to pass it. Result: tapping Play All/Shuffle now leaves _loopMode == off instead of all, so NowPlayingScreen's repeat icon (now_playing_screen.dart:378-388) shows the wrong state right after the user chose Play All/Shuffle. This directly contradicts design §6's regression-table claim that these call sites 'already experienced' a LoopMode.off reset -- verified false by reading the file.",
+      "fix": "Add lib/features/songs/all_songs_page.dart to the change set: pass resetLoopMode: false after setLoopMode(LoopMode.all) in both _playAll() and _shuffle(), or route both through the existing playWithLoop() helper (which already does this internally)."
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "Repeat-toggle button in NowPlayingScreen is not addressed for the single-track Sivoham session",
+      "location": "lib/features/audio/now_playing_screen.dart:375-391 (loop toggle) vs design §4.1 playWithLoop([firstMeditation], 0, loopMode: LoopMode.one)",
+      "description": "The repeat-toggle button is not gated by playlist.length (unlike the UP NEXT strip and prev/next buttons), so it remains visible and tappable during the Sivoham single-track session. Tapping it calls toggleLoopMode(), cycling LoopMode.one -> LoopMode.off, which changes the completion handler from an instant seek-loop to a reload-based repeat (nextSong() wrapping a 1-item list via modulo). Playback never truly stops, but the seamless-loop mechanism and the icon's represented state silently diverge from what Acceptance Criterion 2 describes, and this is not discussed anywhere in the design's dependents/edge-cases/regression sections.",
+      "fix": "Explicitly decide and document the behavior: either disable/hide the repeat-toggle button when playlist.length == 1 (mirroring the existing prev/next disable pattern), or state explicitly that degrading to reload-based repetition when the user toggles it off is accepted."
+    },
+    {
+      "severity": "NIT",
+      "title": "audio_service version cited (0.18.19) does not match the resolved dependency (0.18.18)",
+      "location": "design.md §4.0, §4.3, §9",
+      "description": "pubspec.lock pins audio_service to 0.18.18, not 0.18.19 as repeatedly cited. Diffed AudioServiceFragmentActivity.java and the example AndroidManifest.xml between both cached versions: no differences, so conclusions are unaffected, but the citation is factually inaccurate.",
+      "fix": "Cite 0.18.18 (the version pubspec.lock actually resolves), or drop the specific patch version from the prose."
+    },
+    {
+      "severity": "NIT",
+      "title": "Residual line-citation drift for play()/pause()/stop() in enhanced_audio_player_service.dart",
+      "location": "design.md §4.2 citations :177-186/:188-197/:199-210 vs actual :177/:193/:208",
+      "description": "pause() and stop() are declared at :193 and :208 respectively, not :188 and :199 as cited -- leftover drift from the design's own §9 self-correction pass over this same file.",
+      "fix": "Re-point citations to approximately :177-192, :193-206, :208-219."
+    },
+    {
+      "severity": "NIT",
+      "title": "§4.0 doesn't call out removing the now-unused FlutterActivity import",
+      "location": "android/app/src/main/kotlin/com/spiritual/app/MainActivity.kt:20",
+      "description": "After switching the base class to AudioServiceFragmentActivity, the existing 'import io.flutter.embedding.android.FlutterActivity' becomes unused and will be lint-flagged. The design's snippet adds the new import but never mentions removing the old one.",
+      "fix": "State explicitly that the FlutterActivity import on line 20 is removed as part of this change."
+    }
+  ],
+  "reviewDoc": "/Users/srinath/SKS Techlabs/SKS-mobile-V2/.agents/tasks/sivoham-player-fix/design-review.md"
+}

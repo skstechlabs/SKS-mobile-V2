@@ -307,13 +307,12 @@ class ApiService {
         return jwt;
       }
 
-      // ── No JWT found in secure storage ──────────────────────────────────
-      // This happens when the app is reinstalled or secure storage is cleared
-      // (Android KeyStore reset). The user object may still be in SharedPrefs
-      // making isAuthenticated=true, but the token is gone.
-      // Force logout so the user is prompted to log in again cleanly.
-      debugPrint('⚠️ JWT missing from secure storage — forcing re-login');
-      _forceLogoutDueToMissingToken();
+      // No JWT found. This is expected and valid for: a Google session that
+      // never received a JWT pair, or any session (phone or Google) while
+      // offline/between token refreshes. Returning null fails *this one* API
+      // call — it must never touch AuthState/SharedPreferences/SecureStorageService.
+      // Session invalidation is only ever AuthState.logout()'s job.
+      debugPrint('ℹ️ JWT missing from secure storage — this call will return "Not authenticated"');
 
     } catch (e) {
       debugPrint('⚠️ JWT fallback token retrieval failed: $e');
@@ -321,23 +320,6 @@ class ApiService {
 
     debugPrint('❌ _getIdToken: no valid token available');
     return null;
-  }
-
-  /// Called when the JWT is gone but the user object still exists in cache.
-  /// Clears auth state so the user is prompted to sign in again.
-  void _forceLogoutDueToMissingToken() {
-    try {
-      // Run async but don't await — we can't make this method async
-      // since it's called from inside _getStoredJwt
-      Future.microtask(() async {
-        try {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.remove('cached_user_data');
-          await prefs.remove('cached_auth_token');
-          debugPrint('✅ Cleared stale user cache after missing JWT');
-        } catch (_) {}
-      });
-    } catch (_) {}
   }
 
   /// Refresh JWT access token using a stored refresh token.

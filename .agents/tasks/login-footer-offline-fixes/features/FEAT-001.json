@@ -1,0 +1,27 @@
+{
+  "id": "FEAT-001",
+  "type": "fix",
+  "description": "Fix the single-session/false-logout bug (requirements.md Items 1 & 2). ApiService._getIdToken() currently calls _forceLogoutDueToMissingToken() whenever no JWT is found in secure storage, which wipes cached_user_data/cached_auth_token from SharedPreferences for EVERY caller — including a Google-authenticated session that never received a JWT pair, and any session (phone or Google) while offline. This is the root cause of My Journey falsely showing a login prompt and of sessions not surviving restart/offline. Independent of FEAT-002..005 (touches only api_service.dart, plus a read-only verification of auth_state.dart).",
+  "status": "completed",
+  "steps": [
+    "In lib/core/services/api_service.dart, locate _getIdToken()'s 'No JWT found in secure storage' branch (the comment block right before `_forceLogoutDueToMissingToken();`). Delete that call.",
+    "Delete the _forceLogoutDueToMissingToken() method definition entirely (it has exactly one call site, the one just deleted) — grep the file first to confirm no other reference exists.",
+    "Replace the deleted call with a debugPrint explaining the branch is now a no-op fallthrough: a missing JWT is expected/valid for a Google session with no JWT pair, or any session while offline; the existing post-catch `return null;` already makes _getIdToken() return null for this case, and every caller of _getIdToken() already turns a null token into {'success': false, 'message': 'Not authenticated'} for that one call — no caller's return shape changes.",
+    "Grep api_service.dart for 'cached_user_data' and 'cached_auth_token' and confirm neither key appears anywhere in the file anymore (the deleted method was the only writer in this file).",
+    "Read-only check (no edit expected): open lib/features/auth/auth_state.dart and confirm AuthState.logout() still clears _user/SharedPreferences/SecureStorageService together, and AuthState.initialize()'s startup JWT-sanity-check (discards a stale PHONE user's cache only at startup, leaves Google users alone) is unchanged from what design.md describes. If either has drifted, stop and report via findings rather than editing it — that invariant is explicitly out of scope to change."
+  ],
+  "acceptance_criteria": [
+    "grep '_forceLogoutDueToMissingToken' across lib/ returns zero matches",
+    "grep 'cached_user_data\\|cached_auth_token' lib/core/services/api_service.dart returns zero matches",
+    "flutter analyze shows no new errors beyond the 1 pre-existing lib/test_audio_infrastructure.dart error",
+    "flutter test test/auth_test.dart passes with no new failures",
+    "Full flutter test run shows no new failures beyond the 2 documented pre-existing ones (test/audit/protected_asset_preservation_test.dart, test/widget_test.dart)"
+  ],
+  "verification": [
+    "cd '/Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/login-footer-offline-fixes' && flutter analyze",
+    "cd '/Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/login-footer-offline-fixes' && flutter test test/auth_test.dart",
+    "cd '/Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/login-footer-offline-fixes' && flutter test"
+  ],
+  "blocked_reason": null,
+  "findings": "Implemented exactly as design.md's Item 1 & 2 fix: deleted the _forceLogoutDueToMissingToken() call in ApiService._getStoredJwt()'s 'no JWT found' branch and deleted the method itself (its only call site). Replaced with a debugPrint-only no-op fallthrough to the existing `return null;`. No other code in api_service.dart changed; `SharedPreferences` import stays (still used by _refreshJwtToken and elsewhere in the file). Verified: grep for '_forceLogoutDueToMissingToken' across lib/ -> 0 matches; grep for 'cached_user_data|cached_auth_token' in api_service.dart -> 0 matches. Read-only check of lib/features/auth/auth_state.dart confirmed logout() (clears _user + SharedPreferences keys + SecureStorageService.clearAll()) and initialize()'s startup JWT-sanity-check (discards a stale PHONE user's cache only, leaves Google users alone) are unchanged from design.md's description -- no edit made there, as required. `flutter analyze`: only the 1 pre-existing documented error (test_audio_infrastructure.dart isAudioCached). `flutter test test/auth_test.dart`: all 3 tests pass. Full `flutter test`: 1118 passed, 1 skipped, 2 failed -- both are the documented pre-existing failures (test/audit/protected_asset_preservation_test.dart missing icon-mapping-report.json fixture; test/widget_test.dart stale Counter smoke test). No new failures, no regressions. FEAT-002..005 files untouched."
+}

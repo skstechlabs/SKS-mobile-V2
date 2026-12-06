@@ -592,6 +592,15 @@ class _HomePageState extends State<HomePage>
     );
   }
 
+  // Font size and line height for each quick-action label, pulled out so
+  // the fixed label-height reservation in `_buildQuickActionItem` (below)
+  // computes from the exact same values the `Text`'s own `style` uses —
+  // `height: 1.3` matches the line-height convention this file already
+  // uses for other bold/semibold labels (see e.g. the daily-quote and
+  // event-card title styles above).
+  static const double _quickActionLabelFontSize = 13;
+  static const double _quickActionLabelLineHeight = 1.3;
+
   Widget _buildQuickActionItem(_QuickAction action, int index) {
     return PressScale(
       child: Semantics(
@@ -635,16 +644,36 @@ class _HomePageState extends State<HomePage>
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  action.label,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: _appTextPrimary(context),
+                // Reserve a fixed height for the label area sized to fit 2
+                // lines at this style, scaled by the active text-scale
+                // factor. Without this, a longer label (e.g. "About
+                // Gurudev") that wraps to 2 lines makes its Column taller
+                // than the other 3 items' Columns, and the Row's default
+                // `CrossAxisAlignment.center` then centers the *shorter*
+                // columns within that extra height — shifting their
+                // circles down relative to the longer item's circle
+                // instead of keeping all 4 circles level. Reserving the
+                // same label height for every item regardless of how many
+                // lines its own text takes keeps all 4 Columns (and thus
+                // all 4 circles) the same height, so extra text only adds
+                // empty space below the row rather than misaligning it.
+                SizedBox(
+                  height: MediaQuery.textScalerOf(context)
+                          .scale(_quickActionLabelFontSize) *
+                      _quickActionLabelLineHeight *
+                      2,
+                  child: Text(
+                    action.label,
+                    style: TextStyle(
+                      fontSize: _quickActionLabelFontSize,
+                      fontWeight: FontWeight.w600,
+                      height: _quickActionLabelLineHeight,
+                      color: _appTextPrimary(context),
+                    ),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),

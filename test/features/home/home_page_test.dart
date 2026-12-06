@@ -333,6 +333,121 @@ void main() {
   });
 
   group(
+      'HomePage quick-action circle alignment: longer "About Gurudev" '
+      'label does not push its circle out of line (layout bug fix)', () {
+    // The "About Gurudev" label (`quick_about_guruji`) is longer than
+    // "Kundalini"/"Chakras"/"Kalpataru" and wraps to 2 lines where the
+    // others stay on 1. Each quick-action's label now reserves a fixed
+    // 2-line height regardless of how many lines its own text takes, so
+    // all 4 Columns (and therefore all 4 circles) stay the same height
+    // and the enclosing Row's `CrossAxisAlignment.center` never shifts
+    // one relative to the others.
+    const quickActionIds = <String>[
+      'home.guruji',
+      'home.kundalini',
+      'home.chakras',
+      'home.kalpatharu',
+    ];
+
+    Future<void> expectCirclesAligned(WidgetTester tester) async {
+      final tops = <String, double>{};
+      for (final id in quickActionIds) {
+        final circleFinder = find
+            .ancestor(
+              of: find.byWidgetPredicate(
+                  (widget) => widget is AppIcon && widget.id == id),
+              matching: find.byType(Container),
+            )
+            .first;
+        tops[id] = tester.getTopLeft(circleFinder).dy;
+      }
+      final firstTop = tops[quickActionIds.first]!;
+      for (final entry in tops.entries) {
+        expect(entry.value, closeTo(firstTop, 0.5),
+            reason:
+                '${entry.key} circle top Y (${entry.value}) is misaligned '
+                'with ${quickActionIds.first} circle top Y ($firstTop)');
+      }
+    }
+
+    // `disableAnimations: true` is used so the staggered per-item
+    // fadeIn/slideY entrance animation (60ms * index delay, see
+    // `_buildQuickActionItem` above) collapses to its already-settled end
+    // state immediately instead of leaving later items mid-slide — the
+    // same reduce-motion mechanism `press_scale_test.dart`/
+    // `main_scaffold_test.dart` use to make a widget's post-entrance
+    // position/state deterministic under a bounded `pump` (HomePage's
+    // other `AnimationController`/`Timer` mean `pumpAndSettle` never
+    // returns, so a handful of fixed pumps is this suite's convention).
+    testWidgets('all 4 circles share the same top Y offset at default '
+        'text scale', (tester) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: buildApp(),
+        ),
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      await expectCirclesAligned(tester);
+
+      await unmount(tester);
+    });
+
+    // Varied one dimension at a time (matching the existing "text
+    // scaling"/"responsive layout" groups above/below, which likewise
+    // vary text scale and width independently rather than crossed):
+    // the supported text-scale range at the default width, then the
+    // supported 360–480lp phone-width range at the default text scale.
+    for (final scale in <double>[0.85, 1.0, 1.5, 2.0]) {
+      testWidgets('all 4 circles stay aligned at ${scale}x text scale',
+          (tester) async {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(
+              textScaler: TextScaler.linear(scale),
+              disableAnimations: true,
+            ),
+            child: buildApp(),
+          ),
+        );
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+
+        await expectCirclesAligned(tester);
+
+        await unmount(tester);
+      });
+    }
+
+    for (final width in <double>[360, 390, 480]) {
+      testWidgets('all 4 circles stay aligned at ${width}lp width',
+          (tester) async {
+        tester.view.physicalSize = Size(width, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: buildApp(),
+          ),
+        );
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+
+        await expectCirclesAligned(tester);
+
+        await unmount(tester);
+      });
+    }
+  });
+
+  group(
       'HomePage responsive layout: no overflow across the supported width '
       'ranges (Requirement 12.1)', () {
     // Task 30.1: 360/390/480lp cover the supported phone range, 600/900/

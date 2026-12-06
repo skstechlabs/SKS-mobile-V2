@@ -190,4 +190,4 @@ white meditation icon, music-note songs icon).
 
 ## Commit
 
-See the commit immediately following this file in `git log` for the hash.
+`468478f` — "fix: disable Android edge-to-edge contrast scrim to close footer gap"

@@ -44,15 +44,29 @@ is a bug fix against existing audio infrastructure (`EnhancedAudioPlayerService`
 - The fix must not add per-frame/per-tick full-page rebuilds to `HomePage`
   (today's audio-position stream fires many times per second).
 - No change to the public shape of `EnhancedAudioPlayerService` that would
-  break its other three call sites (`AudioProvider`, `AllSongsPage`,
-  `PlaylistScreen`, `NowPlayingScreen`, `MiniAudioPlayer`).
+  break its other call sites (`AudioProvider`, `AllSongsPage`,
+  `PlaylistScreen`, `NowPlayingScreen`, `MiniAudioPlayer`, and others such
+  as `ProfileScreen` that only call `.stop()`).
 
 ### Acceptance Criteria
 1. Tapping the Sivoham card calls the player with a playlist containing
    exactly one `AudioModel` (the 10-min track) and `LoopMode.one`.
-2. After the track reaches the end of its duration, `just_audio`'s
-   processing-state listener restarts it from zero without calling
-   `nextSong()`.
+2. After the Sivoham track reaches the end of its duration, the native
+   player (ExoPlayer on Android, `AVPlayer` on iOS) loops it directly at
+   the native layer — reached via
+   `EnhancedAudioPlayerService.setLoopMode(LoopMode.one)` →
+   `player.setLoopMode(just_audio.LoopMode.one)`
+   (`enhanced_audio_player_service.dart:357-376`) → native
+   `setRepeatMode`/`onComplete` repeat handling (§2.8). The loaded item
+   never reaches `ProcessingState.completed` while this mode is active, so
+   the Dart-level `processingStateStream` listener's seek-to-zero/
+   `nextSong()` branches (`:99-108`) are **not** what execute this loop —
+   verify instead by confirming `_audioService.loopMode == LoopMode.one`
+   immediately after the tap handler's `playWithLoop` call, and by
+   on-device/emulator observation of gapless, uninterrupted playback across
+   the 10-minute boundary with no reload/buffering blip (the documented,
+   user-visible signature of the native loop path versus a reload-based
+   one — see §2.8's rejected Dart-only alternative).
 3. `NowPlayingScreen`'s "UP NEXT" strip does not render while this track is
    playing (`playlist.length == 1`, so its `playlist.length > 1` gate is
    false). The "`i / n`" index label is gated separately by
@@ -94,6 +108,22 @@ is a bug fix against existing audio infrastructure (`EnhancedAudioPlayerService`
     away from `LoopMode.one` (§4.1's "Effect on dependents").
 
 ### Out of Scope
+- Whether "Play All"/"Shuffle" in `AllSongsPage` actually auto-advance to
+  the next song when the current one reaches its *natural* end (as opposed
+  to a manual next/previous tap) while `_loopMode == LoopMode.all`. §2.8
+  shows this is doubtful — the native player's own repeat handling likely
+  intercepts `ProcessingState.completed` before the Dart listener's
+  `nextSong()` branch runs, for the same reason the Sivoham card's
+  `LoopMode.one` loop works at the native layer. This is a **pre-existing**
+  characteristic of how `setLoopMode()` already drives the native player
+  for every mode (both methods already call `setLoopMode(LoopMode.all)`
+  before this design touches them), present in production today and
+  unmodified by this fix either way. Confirming it on-device and deciding
+  whether "Play All"/"Shuffle" should instead stop forwarding `LoopMode.all`
+  to the native player (so the Dart listener's `nextSong()` reliably fires)
+  is a separate change to `AllSongsPage`'s semantics, not a dependency of
+  the Sivoham card fix — flagged explicitly per round-3 review rather than
+  left as the design's earlier, now-corrected claim that it already worked.
 - Reclassifying "meditation start"/"meditation end" audios on the backend
   (whether they belong in category `meditation` vs `meditation_sound` is a
   content/admin data question, not a client code defect — see §2.5).
@@ -143,7 +173,7 @@ onTap: () async {
 - The "`idx+1 / playlist.length`" index label (`:180-182`) is a separate element gated by `if (playlist.isNotEmpty)` — **not** `playlist.length > 1`. It shows a count (e.g. "`1 / 4`") rather than a tappable list, so it is not itself the "opens with other audios" symptom the user is describing, but it is worth noting precisely because §4.1's fix does **not** make it disappear — see the correction there.
 
 **2.4 — Why it auto-advances instead of looping**
-`EnhancedAudioPlayerService._loopMode` defaults to `LoopMode.off` and is only ever changed by `toggleLoopMode()`/`setLoopMode()`/`playWithLoop()` — none of which the home tile calls. The processing-state listener (`:98-107`):
+`EnhancedAudioPlayerService._loopMode` defaults to `LoopMode.off` and is only ever changed by `toggleLoopMode()`/`setLoopMode()`/`playWithLoop()` — none of which the home tile calls. The processing-state listener (`:99-108`):
 ```
 _audioPlayer!.processingStateStream.listen((state) {
   if (state == ProcessingState.completed) {
@@ -162,6 +192,34 @@ Only `enhanced_audio_player_service.dart` (`EnhancedAudioPlayerService`) is impo
 
 **2.7 — Mini player / handler mediaItem population**
 `MiniAudioPlayer` (`lib/core/widgets/mini_audio_player.dart`) and `NowPlayingScreen` both hold their own `EnhancedAudioPlayerService()` reference (same singleton) and read `currentSong`/`playlist`/`isPlaying` directly — no separate queue state to keep in sync. `MyAudioHandler.setMediaItem()` (`lib/core/services/audio_handler.dart:69-78`) is called from `EnhancedAudioPlayerService._loadCurrentSong()` (`:118-170`) with the **single current song's** title/artist — the OS-level `mediaItem` was already never a 4-item queue (the handler's `queue` stream, provided by the `QueueHandler` mixin, is never populated — no `queue.add(...)` call anywhere). So the notification's `mediaItem` was already showing the right single track; the “4 other audios” the user reports is specifically the in-app `NowPlayingScreen` queue strip (§2.3), not the lock-screen notification.
+
+**2.8 — Settling round-3's HIGH finding: does multi-track advance rely on a listener calling `nextSong()`, or a native queue? And does native loop pre-empt it?**
+This was re-derived from the code in this round rather than accepted from the review's assertion, per the task's instruction.
+
+*Is there a native queue?* No. `EnhancedAudioPlayerService._loadCurrentSong()` (`:118-170`) always loads exactly **one** file per call — `h.player.setFilePath(cached)`, `h.setUrl(url)`, or `player.setAudioSource(LockCachingAudioSource(Uri.parse(url)), preload: true)` — never `just_audio`'s `ConcatenatingAudioSource` (re-confirmed this round: zero matches for that class anywhere in `lib/`). Multi-track advance is driven entirely by one Dart-level listener, registered once in `initialize()` (`:99-108`):
+```
+_audioPlayer!.processingStateStream.listen((state) {
+  if (state == ProcessingState.completed) {
+    if (_loopMode == LoopMode.one) {
+      _audioPlayer!.seek(Duration.zero);
+      _audioPlayer!.play();
+    } else {
+      nextSong();                 // the only call site of nextSong() from natural completion
+    }
+  }
+});
+```
+So: **a `processingStateStream` listener calling `nextSong()`, not a native queue** — confirmed, not assumed.
+
+*Does native repeat pre-empt that listener?* Yes, on both platforms this app ships, verified by reading the installed `just_audio-0.9.46` package's native sources directly (not its public API docs). `EnhancedAudioPlayerService.setLoopMode()`/`toggleLoopMode()` (`:357-376`, `:338-355`) don't only set the Dart `_loopMode` field — every branch of both methods also calls `player.setLoopMode(just_audio.LoopMode.X)` on the same native `AudioPlayer`. Tracing that call:
+- **Android** (`android/src/main/java/com/ryanheise/just_audio/AudioPlayer.java`): `setLoopMode` (`:1016-1017`) is `player.setRepeatMode(mode)` — ExoPlayer's own native repeat. `processingState` only flips to `ProcessingState.completed` from the `Player.STATE_ENDED` branch (`:345-348`). With ExoPlayer's native repeat active and this app's always-single-item timeline (no `ConcatenatingAudioSource`, confirmed above), `REPEAT_MODE_ONE`/`REPEAT_MODE_ALL` are indistinguishable — ExoPlayer loops the one item internally and never reaches `STATE_ENDED` for its natural end.
+- **iOS** (`darwin/just_audio/Sources/just_audio/AudioPlayer.m`, re-verified this round rather than extrapolated from the Android-only finding, since this app ships iOS too — see `ios/Runner/Info.plist` in §4.4): `onComplete:` (`:738-758`) branches on `_loopMode`: `loopOne` seeks to zero (`:744-746`) and `loopAll` seeks to zero plus advances `_index` within the shuffle/play order (`:747-751`) — both return without calling `[self complete]`, the only method that sets `processingState = completed` (`:1058-1060`), reached only from the handler's final `else` (natural end, no active loop mode).
+
+**Conclusion: once `_loopMode != LoopMode.off`, `ProcessingState.completed` never fires for the currently-loaded track's natural end on either platform — native repeat intercepts it first.** The Dart listener's `nextSong()`/seek+play branches only execute when `_loopMode == LoopMode.off` (every ordinary, non-looping `playSong()` call site — `AllSongsPage._play()`, `PlaylistScreen`'s three play paths, `NowPlayingScreen`'s queue-item tap, all unaffected by this finding) or for manual next/previous taps, which call `_loadCurrentSong()` directly and never depend on natural completion at all, on either platform.
+
+**Chosen loop mechanism for the Sivoham track: native `LoopMode.one`, via the existing `playWithLoop()`/`setLoopMode()` path (§4.1) — not a Dart-only manual seek+play fallback.** Reasoning: (1) it's what the code already does for every loop mode today — `toggleLoopMode()`'s pre-existing user-facing repeat button already relies on this exact native call for `LoopMode.one`/`LoopMode.all`, so this isn't a new mechanism being introduced, just reusing the existing one; (2) it's documented gapless on Android/iOS/macOS (`just_audio.dart`'s own doc comment directly above `setLoopMode`), which a Dart-level `seek(zero)+play()` fallback (re-opening the decoder each cycle) would not match as closely; (3) the one safety property that actually matters here — that the Sivoham session's loop mode must never leak into a later session — is already structurally guaranteed independently of which layer (native or Dart) performs the looping: `playSong(..., resetLoopMode: true)` (the default, §4.1, used by every call site except the Sivoham card and `playWithLoop`) calls `setLoopMode(LoopMode.off)` (`:357-376`) **before** `setPlaylist()`/`_loadCurrentSong()` loads the next track — and that call sets the native player's repeat mode off too, on both platforms, before any new source is loaded. So the native repeat is explicitly turned off at its single source before the next track could ever reach its natural end, ruling out cross-session leakage regardless of which mechanism looped the previous session. A Dart-only alternative (never forward `LoopMode.one` to the native player; rely solely on the existing `seek`/`play` branch) was considered and rejected: it would require special-casing `setLoopMode()` to skip its native call only for `.one` while keeping it for `.all`/`.off`, inconsistent with how the method already behaves for the pre-existing repeat-toggle button, for no safety benefit `resetLoopMode` doesn't already provide.
+
+**Consequence for `_playAll()`/`_shuffle()` and Acceptance Criterion 2/§4.1 — corrected, see those sections.** The design's earlier claim that "Play All"/"Shuffle" would keep auto-advancing through the list regardless of `_loopMode` (making their `resetLoopMode` fix purely cosmetic for the icon) does not hold, for the same native-repeat-pre-emption reason: once `_loopMode == LoopMode.all` (which `_playAll()`/`_shuffle()` already set in production, before this fix), natural completion of the currently-loaded song likely does not reach `ProcessingState.completed` either, so `nextSong()` is not reliably called there by natural completion. This is a **pre-existing** characteristic of how `setLoopMode()` already drives the native player for every mode — present in production today, independent of and unmodified by this fix — not a new regression this design introduces. It's recorded as an explicit Out of Scope item below rather than left as the design's earlier incorrect claim. It does not change this design's approach to the Sivoham card itself, nor the need for the `_playAll()`/`_shuffle()` → `playWithLoop()` change (still needed, for the Dart-side repeat-icon state per Acceptance Criterion 10) or the `NowPlayingScreen` repeat-toggle disable (still needed and still correctly reasoned — re-verified: with the toggle disabled, `_loopMode` stays `LoopMode.one` and native repeat handles the loop as described above; if a user could toggle it off, `toggleLoopMode()` would also turn the native repeat off, genuinely reaching `ProcessingState.completed` on the next natural end and triggering the described reload-based repeat via `nextSong()`'s `(0+1) % 1 == 0` wrap — that specific chain of reasoning in §4.1 is independently correct and needed no change).
 
 ---
 
@@ -239,12 +297,16 @@ Widget _buildMeditationMusic() {
                 _audioService.isPlaying;
 
             if (!isCurrentlyPlaying) {
-              // Single-item playlist + explicit LoopMode.one: the
-              // expanded player's queue strip only renders for
-              // playlist.length > 1 (now_playing_screen.dart:468), and
-              // the just_audio completion listener only loops instead of
-              // auto-advancing when _loopMode == LoopMode.one
-              // (enhanced_audio_player_service.dart:98-107).
+              // Single-item playlist + native LoopMode.one: the expanded
+              // player's queue strip only renders for playlist.length > 1
+              // (now_playing_screen.dart:468). The loop itself happens at
+              // the native player layer (ExoPlayer/AVPlayer repeat, wired
+              // by setLoopMode -> player.setLoopMode(just_audio.LoopMode.one),
+              // enhanced_audio_player_service.dart:357-376) — the loaded
+              // item never reaches ProcessingState.completed while loop
+              // mode is non-off, so the Dart-level processingStateStream
+              // listener (:99-108) is not what executes this loop; see
+              // §2.8 for the full settlement of this question.
               await _audioService.playWithLoop(
                 [firstMeditation],
                 0,
@@ -267,7 +329,8 @@ audio through it (`AllSongsPage`, `PlaylistScreen`, `NowPlayingScreen`'s
 queue strip). `setLoopMode` persists until something else calls
 `setLoopMode`/`toggleLoopMode` again, and the ordinary `playSong()` path
 used by `AllSongsPage._play()` (`all_songs_page.dart:105`), all three of
-`PlaylistScreen`'s play paths (`playlist_screen.dart:103, 215, 224`), and
+`PlaylistScreen`'s play paths
+(`lib/features/audio/playlist_screen.dart:103, 215, 224`), and
 `NowPlayingScreen`'s queue-item tap (`now_playing_screen.dart:515`) never
 resets it. So after playing the Sivoham card, `_loopMode` stays
 `LoopMode.one`; the next individual bhajan tapped in All Songs or Playlist
@@ -298,8 +361,9 @@ Future<void> playWithLoop(List<AudioModel> songs, int index,
 `resetLoopMode` is a new optional named parameter defaulting to `true`. For
 the plain, no-loop-intended call sites this makes today's implicit
 behavior explicit and self-maintaining: `all_songs_page.dart`'s `_play()`
-(line 105), and `playlist_screen.dart`'s three play paths (lines 103, 215,
-224) all call `playSong(songs, index)` with no third argument and never
+(line 105), and `lib/features/audio/playlist_screen.dart`'s three play
+paths (lines 103, 215, 224) all call `playSong(songs, index)` with no
+third argument and never
 touch `_loopMode` themselves, so after this change they continue to reset
 to `LoopMode.off` on every call, regardless of what played before them —
 unchanged behavior, just now guaranteed. `now_playing_screen.dart`'s
@@ -320,9 +384,21 @@ specifically so `_loopMode` stays `LoopMode.all` for that session —
 would immediately undo their own preceding `setLoopMode(LoopMode.all)`
 call, leaving `_loopMode == off` right after the user explicitly chose
 "Play All"/"Shuffle" — a real regression in the repeat icon's displayed
-state (the audio itself would still cycle through the list either way,
+state. **Correction (round 3 review, settled in §2.8):** an earlier draft
+of this paragraph additionally claimed the regression was icon-only
+because "the audio itself would still cycle through the list either way,
 since `nextSong()` wraps unconditionally via modulo regardless of
-`_loopMode`; only the icon/tooltip state is wrong). Both methods are
+`_loopMode`." That claim does not hold — §2.8 traces `just_audio`'s native
+Android/iOS sources and shows that once `_loopMode != LoopMode.off`, the
+native player's own repeat handling intercepts the track's natural end
+before the Dart `nextSong()` branch is ever reached, so auto-advance on
+natural completion is not actually guaranteed for `LoopMode.all` either.
+That is a pre-existing characteristic of how `setLoopMode()` already
+drives the native player for every mode, present in production before
+this fix and independent of it (see Out of Scope) — it does not change
+what this paragraph is actually fixing here, which is the Dart-side
+`_loopMode` field (and therefore the repeat icon/tooltip) being correct
+after "Play All"/"Shuffle," per Acceptance Criterion 10. Both methods are
 fixed in place to route through `playWithLoop()` instead of duplicating
 the `setLoopMode`+`playSong` pair, which also removes the duplication:
 ```dart
@@ -706,7 +782,7 @@ repeat-toggle button gated off for single-track sessions (see §4.1's
 
 | Area | Risk | Mitigation / why it's safe |
 |---|---|---|
-| Bhajans / All Songs / Playlist screen | (a) Could break if they relied on the home tile ever pre-loading a multi-item playlist; (b) could break via the shared `_loopMode` field left at `LoopMode.one` after the Sivoham card plays; (c) could break "Play All"/"Shuffle"'s own repeat-all state via the new `resetLoopMode` default | (a) They each call their own `playSong(fullList, index)` with their *own* full list (`all_songs_page.dart`, `playlist_screen.dart`) — independent of the home tile's call, unaffected by §4.1's playlist change. (b) **Was a real, review-caught leak, not a hypothetical** — §4.1's `resetLoopMode` default on `playSong()` closes it: every one of these screens' existing calls resets `_loopMode` to `LoopMode.off` before loading its own playlist, so a bhajan played after the Sivoham track advances normally instead of looping on itself. (c) **Also review-caught, second pass** — `_playAll()`/`_shuffle()` deliberately call `setLoopMode(LoopMode.all)` immediately before `playSong()` so the repeat-all icon state persists; left as plain `playSong()` calls, the new default would have undone that one line later. Fixed by routing both through `playWithLoop()` (§4.1), which already passes `resetLoopMode: false` internally. |
+| Bhajans / All Songs / Playlist screen | (a) Could break if they relied on the home tile ever pre-loading a multi-item playlist; (b) could break via the shared `_loopMode` field left at `LoopMode.one` after the Sivoham card plays; (c) could break "Play All"/"Shuffle"'s own repeat-all state via the new `resetLoopMode` default | (a) They each call their own `playSong(fullList, index)` with their *own* full list (`all_songs_page.dart`, `lib/features/audio/playlist_screen.dart`) — independent of the home tile's call, unaffected by §4.1's playlist change. (b) **Was a real, review-caught leak, not a hypothetical** — §4.1's `resetLoopMode` default on `playSong()` closes it: every one of these screens' existing calls resets `_loopMode` to `LoopMode.off` before loading its own playlist, so a bhajan played after the Sivoham track advances normally instead of looping on itself. (c) **Also review-caught, second pass** — `_playAll()`/`_shuffle()` deliberately call `setLoopMode(LoopMode.all)` immediately before `playSong()` so the repeat-all icon state persists; left as plain `playSong()` calls, the new default would have undone that one line later. Fixed by routing both through `playWithLoop()` (§4.1), which already passes `resetLoopMode: false` internally. |
 | `NowPlayingScreen`'s repeat-toggle button during the Sivoham session | User could tap repeat-toggle to flip `_loopMode` away from `.one`, degrading the seamless loop to a reload-based repeat and desyncing the icon from Functional Requirement 3's "single track" intent | Disabled (`onPressed: null`) whenever `playlist.length <= 1` (§4.1), mirroring the existing prev/next disable pattern — the button is only reachable (and only has its original behavior) for genuine multi-track sessions (All Songs, Playlist screen), which is unaffected by this gate since those always have `playlist.length > 1`. |
 | Meditation timer start/end chimes | Could break if they shared `_loopMode`/`_playlist` | They use separate `AudioPlayer()` instances, never touch `EnhancedAudioPlayerService` state except reading `isPlaying` to pause it (§4.6) — unaffected. |
 | Ringtone preview | Could break if it routed through the shared handler | It's a fully standalone `AudioPlayer`, never references `EnhancedAudioPlayerService` or `MyAudioHandler` — unaffected. |
@@ -856,7 +932,8 @@ this working tree (not taken on the review's word) before being addressed.
 2. **[HIGH] Loop mode leaks across sessions — addressed.** Confirmed by
    reading `enhanced_audio_player_service.dart` that `playSong()` never
    resets `_loopMode` and `playWithLoop()` sets it with nothing to undo it,
-   and confirmed `all_songs_page.dart:105`, `playlist_screen.dart:103,215,224`,
+   and confirmed `all_songs_page.dart:105`,
+   `lib/features/audio/playlist_screen.dart:103,215,224`,
    and `now_playing_screen.dart:515` all call the plain `playSong()` path.
    Adopted the review's proposed fix essentially as written: added an
    optional `resetLoopMode` parameter (default `true`) to `playSong()`,
@@ -949,3 +1026,108 @@ addressed — none were taken on the review's word alone.
 
 No findings were backlogged or ignored — all five were verified reproducible
 or correct against the current code and fixed in place.
+
+## 12. Review response, round 3 (`design-review.json` / `design-review.md`, verdict `CHANGES_REQUESTED`)
+
+Base commit re-confirmed before addressing these findings: `git log` on this
+working tree shows `HEAD` at `64865fc`, two commits ahead of the pinned
+`73a57f9d1d0022fdf2d7bee524fbb1bde514c92d` in `base-sha.txt`. `git diff
+--stat 73a57f9..HEAD` against every file this design cites or modifies
+(`home_page.dart`, `enhanced_audio_player_service.dart`,
+`all_songs_page.dart`, `now_playing_screen.dart`, `audio_handler.dart`,
+`playlist_screen.dart`, `android/app/src/main/kotlin/**`) shows exactly one
+touched file: `MainActivity.kt` (13 insertions/13 deletions, net line count
+unchanged — commit `468478f`, the edge-to-edge contrast-scrim fix).
+Read the actual diff rather than trusting the line counts: the change is
+entirely inside `onCreate()`'s body (the `WindowCompat.setDecorFitsSystemWindows`/
+`isNavigationBarContrastEnforced` block and its comment), starting and
+ending within one unchanged-length hunk — it does not touch the `import`
+block or the `class MainActivity : FlutterActivity()` declaration §4.0
+cites. Re-read the file at current `HEAD` directly to confirm: line 20 is
+still `import io.flutter.embedding.android.FlutterActivity` and line 26 is
+still `class MainActivity : FlutterActivity() {`, matching §4.0's existing
+citations exactly. `base-sha.txt` is therefore left unchanged — the pin is
+still accurate for every citation this design makes, even though it is no
+longer byte-identical to `HEAD` on one file outside this design's scope.
+
+Each finding below was re-verified by directly reading the code and, where
+the finding required it, the installed plugin's native sources — not taken
+on the review's word.
+
+1. **[HIGH] The design's safety argument for "Play All"/"Shuffle," and
+   Acceptance Criterion 2's stated loop mechanism, were both based on a
+   claim about `nextSong()`/native repeat interaction that doesn't hold —
+   addressed.** Settled definitively in new §2.8, which independently
+   re-derives both of the task's two questions from the code rather than
+   accepting the review's assertion:
+   - *Does multi-track advance rely on a `processingStateStream` listener
+     calling `nextSong()`, or a native queue?* Confirmed: a listener, not a
+     queue. `_loadCurrentSong()` (`enhanced_audio_player_service.dart:118-170`)
+     always loads exactly one file (never `ConcatenatingAudioSource` — zero
+     matches in `lib/`, re-confirmed this round); `nextSong()`'s only
+     natural-completion call site is the `processingStateStream` listener
+     (`:99-108`).
+   - *Does native repeat pre-empt that listener?* Confirmed yes, on both
+     platforms, by reading the installed `just_audio-0.9.46` package's own
+     native sources (not its public docs): Android's
+     `AudioPlayer.java:1016-1017` (`setLoopMode` → `setRepeatMode`) and
+     `:345-348` (`STATE_ENDED` → `completed`), and — re-verified
+     independently this round rather than extrapolated from the
+     Android-only review finding, since this app ships iOS too — iOS's
+     `darwin/just_audio/Sources/just_audio/AudioPlayer.m`'s `onComplete:`
+     (`:738-758`), where the `loopOne`/`loopAll` branches both return
+     without ever calling `[self complete]` (`:1058-1060`, the only path to
+     `processingState = completed`). On a single-item timeline (this app's
+     only mode of loading), native repeat intercepts the natural-end event
+     before the Dart listener sees it, on both platforms.
+   - *Chosen mechanism:* native `LoopMode.one` via the existing
+     `playWithLoop()`/`setLoopMode()` path, **not** a Dart-only manual
+     seek+play fallback — justified in §2.8 (reuses the mechanism
+     `toggleLoopMode()`'s pre-existing repeat button already depends on,
+     is documented gapless, and the cross-session leak risk is already
+     closed by `resetLoopMode` independently of which layer loops).
+   - Acceptance Criterion 2 rewritten to describe the actual mechanism
+     (native repeat, not the Dart listener).
+   - §4.1's `_playAll()`/`_shuffle()` paragraph corrected: the "audio
+     itself would still cycle through the list either way" claim is
+     retracted with an inline correction, and the real reason the
+     `playWithLoop()` fix is still needed (Dart-side `_loopMode`/repeat-icon
+     correctness, Acceptance Criterion 10) is now the stated reason, not a
+     side effect of a false claim about audio behavior.
+   - Added a new Out of Scope item stating plainly that whether "Play
+     All"/"Shuffle" auto-advance on a song's natural end is a pre-existing,
+     unverified-on-device characteristic of the native-repeat interaction
+     described above — present in production before this fix, unmodified
+     by it, and not a blocking dependency of the Sivoham card fix.
+   - Re-checked both follow-on questions the task asked about explicitly:
+     the `all_songs_page.dart` `_playAll()`/`_shuffle()` →
+     `playWithLoop()` routing (round 2) is **still needed**, now for the
+     correct, narrower reason (icon/tooltip state, not audio
+     auto-advance). The `NowPlayingScreen` repeat-toggle disable (round 2)
+     is **still needed** and its original reasoning holds up unchanged
+     under re-verification in §2.8 (disabling it keeps `_loopMode ==
+     LoopMode.one` and native repeat active; enabling it would turn native
+     repeat off via `toggleLoopMode()`'s own native call and genuinely
+     reach the Dart `nextSong()` reload-wrap path, exactly as originally
+     described).
+
+2. **[NIT] Non-Functional Requirements' "other three call sites" undercounts
+   — addressed.** Dropped the number; the sentence now reads "other call
+   sites" and explicitly notes `ProfileScreen` (and other read-only
+   callers) among them, without implying an exhaustive, counted list.
+
+3. **[NIT] `playlist_screen.dart` cited by bare filename, inconsistent with
+   `all_songs_page.dart`/`now_playing_screen.dart`'s full-path citations —
+   addressed.** Every citation of this file in §4.1 and §10 now reads
+   `lib/features/audio/playlist_screen.dart` (confirmed as the file's only
+   location in `lib/` via `file_search`). Left unchanged in §2.6's
+   "which files import this service" sentence, where every filename in that
+   same list (including `main.dart`, `mini_audio_player.dart`,
+   `main_scaffold.dart`, etc.) is deliberately bare and unambiguous in
+   context — changing only `playlist_screen.dart` there would be
+   inconsistent in the opposite direction.
+
+No findings were backlogged or ignored — the one HIGH finding required a
+genuine correction to the design's stated mechanism and acceptance
+criterion (not just a citation fix), which is why it produced a new §2.8
+rather than a one-line edit; both NITs were applied directly.

@@ -1,40 +1,35 @@
 {
-  "verdict": "CHANGES_REQUESTED",
+  "verdict": "APPROVED",
   "findings": [
     {
-      "severity": "HIGH",
-      "title": "resetLoopMode default in playSong() breaks 'Play All'/'Shuffle' repeat state in All Songs",
-      "location": "lib/features/songs/all_songs_page.dart:109-123 (_playAll, _shuffle) vs design §4.1 (enhanced_audio_player_service.dart playSong)",
-      "description": "_playAll()/_shuffle() call setLoopMode(LoopMode.all) immediately before the plain playSong() call so the repeat-all icon state persists. Design §4.1's new playSong(..., {resetLoopMode = true}) resets _loopMode to LoopMode.off before setPlaylist() runs on every call that doesn't pass resetLoopMode: false, and these two call sites are never updated to pass it. Result: tapping Play All/Shuffle now leaves _loopMode == off instead of all, so NowPlayingScreen's repeat icon (now_playing_screen.dart:378-388) shows the wrong state right after the user chose Play All/Shuffle. This directly contradicts design §6's regression-table claim that these call sites 'already experienced' a LoopMode.off reset -- verified false by reading the file.",
-      "fix": "Add lib/features/songs/all_songs_page.dart to the change set: pass resetLoopMode: false after setLoopMode(LoopMode.all) in both _playAll() and _shuffle(), or route both through the existing playWithLoop() helper (which already does this internally)."
-    },
-    {
-      "severity": "MEDIUM",
-      "title": "Repeat-toggle button in NowPlayingScreen is not addressed for the single-track Sivoham session",
-      "location": "lib/features/audio/now_playing_screen.dart:375-391 (loop toggle) vs design §4.1 playWithLoop([firstMeditation], 0, loopMode: LoopMode.one)",
-      "description": "The repeat-toggle button is not gated by playlist.length (unlike the UP NEXT strip and prev/next buttons), so it remains visible and tappable during the Sivoham single-track session. Tapping it calls toggleLoopMode(), cycling LoopMode.one -> LoopMode.off, which changes the completion handler from an instant seek-loop to a reload-based repeat (nextSong() wrapping a 1-item list via modulo). Playback never truly stops, but the seamless-loop mechanism and the icon's represented state silently diverge from what Acceptance Criterion 2 describes, and this is not discussed anywhere in the design's dependents/edge-cases/regression sections.",
-      "fix": "Explicitly decide and document the behavior: either disable/hide the repeat-toggle button when playlist.length == 1 (mirroring the existing prev/next disable pattern), or state explicitly that degrading to reload-based repetition when the user toggles it off is accepted."
+      "severity": "NIT",
+      "location": "design.md §2.2/§4.1 — enhanced_audio_player_service.dart line citations",
+      "issue": "playSong is cited as :171-174 (actual :172-175) and playWithLoop as :377-380 (actual :378-382) — both off by one line.",
+      "fix": "Update both citations by one line to match the installed file exactly."
     },
     {
       "severity": "NIT",
-      "title": "audio_service version cited (0.18.19) does not match the resolved dependency (0.18.18)",
-      "location": "design.md §4.0, §4.3, §9",
-      "description": "pubspec.lock pins audio_service to 0.18.18, not 0.18.19 as repeatedly cited. Diffed AudioServiceFragmentActivity.java and the example AndroidManifest.xml between both cached versions: no differences, so conclusions are unaffected, but the citation is factually inaccurate.",
-      "fix": "Cite 0.18.18 (the version pubspec.lock actually resolves), or drop the specific patch version from the prose."
+      "location": "design.md §4.5 — MyAudioHandler.stop() root-cause narrative",
+      "issue": "Frames the stop() bug purely as 'playbackState.add is never called', but BaseAudioHandler.stop() (audio_service-0.18.18/lib/audio_service.dart:3113-3116) already has a documented default that sets processingState: idle and disables the notification; MyAudioHandler.stop() => _player.stop() silently discards that default instead of calling super.stop(). The proposed fix still works (confirmed against the plugin's own example handler, which uses the same playbackEventStream-broadcast pattern without calling super.stop() either), but the explanation is incomplete.",
+      "fix": "Add one sentence to §4.5 citing audio_service.dart:3113-3116 and noting stop() also discards that default today."
     },
     {
       "severity": "NIT",
-      "title": "Residual line-citation drift for play()/pause()/stop() in enhanced_audio_player_service.dart",
-      "location": "design.md §4.2 citations :177-186/:188-197/:199-210 vs actual :177/:193/:208",
-      "description": "pause() and stop() are declared at :193 and :208 respectively, not :188 and :199 as cited -- leftover drift from the design's own §9 self-correction pass over this same file.",
-      "fix": "Re-point citations to approximately :177-192, :193-206, :208-219."
+      "location": "design.md §5 — Edge cases",
+      "issue": "Doesn't cover AudioProvider.fetchAllAudios() reassigning _meditations (on its 6-hour refresh or a manual refresh) while the Sivoham track is actively looping, which could transiently desync _isSivohamCardPlaying/the home icon from real playback state.",
+      "fix": "Add one bullet acknowledging this narrow, self-correcting limitation."
     },
     {
       "severity": "NIT",
-      "title": "§4.0 doesn't call out removing the now-unused FlutterActivity import",
-      "location": "android/app/src/main/kotlin/com/spiritual/app/MainActivity.kt:20",
-      "description": "After switching the base class to AudioServiceFragmentActivity, the existing 'import io.flutter.embedding.android.FlutterActivity' becomes unused and will be lint-flagged. The design's snippet adds the new import but never mentions removing the old one.",
-      "fix": "State explicitly that the FlutterActivity import on line 20 is removed as part of this change."
+      "location": "design.md §4.5 — MyAudioHandler playbackState.controls list",
+      "issue": "The fixed controls list ([play/pause, stop]) has no skip-next/previous even for genuine multi-track sessions (Play All/Shuffle/Playlist), since audio_handler.dart is shared infrastructure.",
+      "fix": "Add a line in §4.5 or §6 noting lock-screen skip controls for multi-track sessions are intentionally out of scope for this fix."
+    },
+    {
+      "severity": "NIT",
+      "location": "design.md §4 overall structure",
+      "issue": "No single consolidated list of the 8 changed files; the final change set is correct but scattered across §4.0-§4.5 plus the corrected-history framing in §4.6.",
+      "fix": "Add a short bullet list of changed files at the top of §4 for implementer convenience."
     }
   ],
   "reviewDoc": "/Users/srinath/SKS Techlabs/SKS-mobile-V2/.agents/tasks/sivoham-player-fix/design-review.md"

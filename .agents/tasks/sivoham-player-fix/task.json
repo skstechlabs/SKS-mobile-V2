@@ -1,0 +1,7 @@
+{
+  "task_id": "task-sivoham-player-fix",
+  "task_description": "Fix the Sivoham Chanting player on the home screen: tapping the card must play only the 10-minute track in an infinite native loop (no 3-other-track queue, no auto-advance); the home card's play/pause icon must track real playback state instead of staying stuck on 'pause'; the OS lock-screen/notification media control must work and be dismissible from outside the app. Must not regress bhajans/All Songs/Playlist screen, the meditation timer chimes, or the ringtone preview player. Based on the approved design at .agents/tasks/sivoham-player-fix/design.md.",
+  "status": "completed",
+  "feature_order": ["FEAT-001", "FEAT-002"],
+  "blocked_reason": null
+}

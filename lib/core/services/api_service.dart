@@ -223,6 +223,30 @@ class ApiService {
            error.type == DioExceptionType.connectionError;
   }
 
+  /// Cleans a raw token value so it can safely go into an Authorization header.
+  /// Returns null when there is nothing usable to send.
+  @visibleForTesting
+  static String? sanitizeBearerToken(String? raw) {
+    if (raw == null) return null;
+    var token = raw.replaceAll('\r', '').replaceAll('\n', '').trim();
+    token = token
+        .replaceFirst(RegExp(r'^bearer(\s+|$)', caseSensitive: false), '')
+        .trim();
+    if (token.length >= 2 && token.startsWith('"') && token.endsWith('"')) {
+      token = token.substring(1, token.length - 1).trim();
+    }
+    if (token.isEmpty) return null;
+    return token;
+  }
+
+  /// Authorization header map for a raw token, or null when the token is unusable.
+  @visibleForTesting
+  static Map<String, String>? authHeaders(String? raw) {
+    final token = sanitizeBearerToken(raw);
+    if (token == null) return null;
+    return {'Authorization': 'Bearer $token'};
+  }
+
   Future<String?> _getIdToken() async {
     final isOnline = ConnectivityService().isOnline;
 
@@ -451,9 +475,13 @@ class ApiService {
         final sessionToken = data['sessionToken'] as String? ?? data['accessToken'] as String? ?? '';
         if (sessionToken.isNotEmpty) {
           storage.initialize();
+          // Only persist a refresh token when the backend sent a distinct one.
+          // Reusing the access token as its own refresh token makes
+          // _getStoredJwt() attempt a refresh with a non-refresh token.
+          final responseRefreshToken = data['refreshToken'] as String? ?? '';
           await storage.saveTokenPair(
             accessToken:  sessionToken,
-            refreshToken: sessionToken,
+            refreshToken: responseRefreshToken != sessionToken ? responseRefreshToken : '',
             expiresIn:    0,
           );
           final backendDeviceId = data['deviceId'] as String?;
@@ -502,9 +530,13 @@ class ApiService {
         final sessionToken = data['sessionToken'] as String? ?? data['accessToken'] as String? ?? '';
         if (sessionToken.isNotEmpty) {
           storage.initialize();
+          // Only persist a refresh token when the backend sent a distinct one.
+          // Reusing the access token as its own refresh token makes
+          // _getStoredJwt() attempt a refresh with a non-refresh token.
+          final responseRefreshToken = data['refreshToken'] as String? ?? '';
           await storage.saveTokenPair(
             accessToken:  sessionToken,
-            refreshToken: sessionToken,
+            refreshToken: responseRefreshToken != sessionToken ? responseRefreshToken : '',
             expiresIn:    0,
           );
           final backendDeviceId = data['deviceId'] as String?;
@@ -736,18 +768,14 @@ class ApiService {
     }
 
     try {
-      final idToken = await _getIdToken();
-      if (idToken == null) {
-        return {'success': false, 'message': 'Not authenticated'};
+      final headers = authHeaders(await _getIdToken());
+      if (headers == null) {
+        return {'success': false, 'message': 'Not authenticated', 'error_code': 'NO_TOKEN'};
       }
 
       final response = await _client.get(
         '/api/reminders',
-        options: Options(
-          headers: {
-            'Authorization': 'Bearer $idToken',
-          },
-        ),
+        options: Options(headers: headers),
       );
 
       final data = response.data as Map<String, dynamic>;
@@ -772,14 +800,14 @@ class ApiService {
     bool? isActive,
   }) async {
     try {
-      final idToken = await _getIdToken();
-      if (idToken == null) {
-        return {'success': false, 'message': 'Not authenticated'};
+      final headers = authHeaders(await _getIdToken());
+      if (headers == null) {
+        return {'success': false, 'message': 'Not authenticated', 'error_code': 'NO_TOKEN'};
       }
 
       final response = await _client.post(
         '/api/reminders',
-        options: Options(headers: {'Authorization': 'Bearer $idToken'}),
+        options: Options(headers: headers),
         data: {
           'title': title,
           if (message != null) 'message': message,
@@ -812,14 +840,14 @@ class ApiService {
     bool? isActive,
   }) async {
     try {
-      final idToken = await _getIdToken();
-      if (idToken == null) {
-        return {'success': false, 'message': 'Not authenticated'};
+      final headers = authHeaders(await _getIdToken());
+      if (headers == null) {
+        return {'success': false, 'message': 'Not authenticated', 'error_code': 'NO_TOKEN'};
       }
 
       final response = await _client.put(
         '/api/reminders/$id',
-        options: Options(headers: {'Authorization': 'Bearer $idToken'}),
+        options: Options(headers: headers),
         data: {
           if (title != null) 'title': title,
           if (message != null) 'message': message,
@@ -842,14 +870,14 @@ class ApiService {
   // ── 11. DELETE /api/reminders/:id ──────────────────────────────────────────
   Future<Map<String, dynamic>> deleteReminder(int id) async {
     try {
-      final idToken = await _getIdToken();
-      if (idToken == null) {
-        return {'success': false, 'message': 'Not authenticated'};
+      final headers = authHeaders(await _getIdToken());
+      if (headers == null) {
+        return {'success': false, 'message': 'Not authenticated', 'error_code': 'NO_TOKEN'};
       }
 
       final response = await _client.delete(
         '/api/reminders/$id',
-        options: Options(headers: {'Authorization': 'Bearer $idToken'}),
+        options: Options(headers: headers),
       );
 
       final data = response.data as Map<String, dynamic>;
@@ -865,14 +893,14 @@ class ApiService {
   // ── 12. PATCH /api/reminders/:id/toggle ────────────────────────────────────
   Future<Map<String, dynamic>> toggleReminder(int id) async {
     try {
-      final idToken = await _getIdToken();
-      if (idToken == null) {
-        return {'success': false, 'message': 'Not authenticated'};
+      final headers = authHeaders(await _getIdToken());
+      if (headers == null) {
+        return {'success': false, 'message': 'Not authenticated', 'error_code': 'NO_TOKEN'};
       }
 
       final response = await _client.patch(
         '/api/reminders/$id/toggle',
-        options: Options(headers: {'Authorization': 'Bearer $idToken'}),
+        options: Options(headers: headers),
       );
 
       final data = response.data as Map<String, dynamic>;

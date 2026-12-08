@@ -125,6 +125,17 @@ class ReminderRepository {
   /// cancelled. Never touches the network.
   Future<void> rescheduleAllFromStorage() async {
     final rows = await loadLocal();
+
+    // After the wall-clock migration the pending alarms were scheduled from
+    // the wrong hour, so drop them before re-applying rather than relying on
+    // same-id replacement.
+    if (_storage.migratedLegacyTimes) {
+      for (final row in rows) {
+        await _cancelSchedule(row['id'] as int);
+      }
+      debugPrint('🔄 Cancelled alarms scheduled from legacy reminder times');
+    }
+
     for (final row in rows) {
       await _applySchedule(row);
     }

@@ -23,6 +23,15 @@ class ReminderStorageService {
   static const String _storageKey = 'stored_reminders';
   static const String _idCounterKey = 'reminder_id_counter';
 
+  /// Schema version of the persisted rows.
+  ///
+  /// v2 stores `reminderTime` as a wall-clock "HH:mm". v1 (or absent) could
+  /// also hold a server ISO instant, which earlier builds read back through
+  /// `DateTime.toUtc()` and therefore displayed and scheduled offset by the
+  /// device's UTC offset — see [toWallClock] and [migratedLegacyTimes].
+  static const String _schemaVersionKey = 'stored_reminders_schema_version';
+  static const int _schemaVersion = 2;
+
   /// The two preset reminders, identified by a stored key rather than by
   /// their (localized, user-editable) title text.
   static const String presetMorningMeditation = 'morning_meditation';
@@ -43,6 +52,45 @@ class ReminderStorageService {
   List<Map<String, dynamic>> _reminders = [];
   int _nextId = 1;
   bool _initialized = false;
+  bool _migratedLegacyTimes = false;
+
+  /// True when [initialize] rewrote legacy ISO times into wall clock, so the
+  /// caller must cancel and re-apply every OS alarm once — the alarms still
+  /// pending were scheduled from the wrong hour.
+  bool get migratedLegacyTimes => _migratedLegacyTimes;
+
+  /// A wall-clock "HH:mm" for any value that may have been stored.
+  ///
+  /// The server converts the wall clock it is sent into a true UTC instant and
+  /// returns that instant (a 06:00 IST reminder comes back as
+  /// `1970-01-01T00:30:00.000Z`), so an ISO value has to be read through
+  /// [DateTime.toLocal] for the user to get back the time they set. Plain
+  /// "HH:mm"/"HH:mm:ss" values are already wall clock and are only padded.
+  static String toWallClock(String raw) {
+    final s = raw.trim();
+    if (s.isEmpty) return '06:00';
+
+    if (s.contains('T')) {
+      try {
+        final local = DateTime.parse(s).toLocal();
+        return _hhmm(local.hour, local.minute);
+      } catch (_) {
+        return '06:00';
+      }
+    }
+
+    final parts = s.split(':');
+    final hour = int.tryParse(parts[0].trim());
+    final minute = parts.length > 1 ? int.tryParse(parts[1].trim()) : 0;
+    if (hour == null || minute == null || hour < 0 || hour > 23 ||
+        minute < 0 || minute > 59) {
+      return '06:00';
+    }
+    return _hhmm(hour, minute);
+  }
+
+  static String _hhmm(int hour, int minute) =>
+      '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
 
   /// All stored reminders, presets included, in insertion order.
   List<Map<String, dynamic>> get reminders => List.unmodifiable(_reminders);
@@ -70,6 +118,20 @@ class ReminderStorageService {
 
       _nextId = prefs.getInt(_idCounterKey) ?? 1;
       if (_nextId < 1) _nextId = 1;
+
+      // _normalize has already rewritten any legacy ISO time into wall clock;
+      // persist that and tell the caller to re-apply the OS alarms, which are
+      // still pending at the old (offset) hour.
+      final storedVersion = prefs.getInt(_schemaVersionKey) ?? 1;
+      if (storedVersion < _schemaVersion) {
+        _migratedLegacyTimes = _reminders.isNotEmpty;
+        await prefs.setInt(_schemaVersionKey, _schemaVersion);
+        if (_reminders.isNotEmpty) {
+          await prefs.setString(_storageKey, jsonEncode(_reminders));
+          debugPrint('🔄 Migrated ${_reminders.length} reminder(s) to '
+              'wall-clock times (schema v$_schemaVersion)');
+        }
+      }
     } catch (e) {
       debugPrint('❌ Error loading reminders: $e');
       _reminders = [];
@@ -102,7 +164,7 @@ class ReminderStorageService {
       'id': row['id'] as int,
       'title': row['title'] as String? ?? '',
       'message': row['message'] as String?,
-      'reminderTime': row['reminderTime'] as String? ?? '06:00',
+      'reminderTime': toWallClock(row['reminderTime'] as String? ?? '06:00'),
       'daysOfWeek': List<int>.from(row['daysOfWeek'] as List? ?? const []),
       'isActive': row['isActive'] as bool? ?? false,
       'serverId': row['serverId'] as int?,
@@ -229,8 +291,8 @@ class ReminderStorageService {
         ...local,
         'title': server['title'] as String? ?? local['title'],
         'message': server['message'] as String?,
-        'reminderTime':
-            server['reminderTime'] as String? ?? local['reminderTime'],
+        'reminderTime': toWallClock(server['reminderTime'] as String? ??
+            local['reminderTime'] as String),
         'daysOfWeek': List<int>.from(
             server['daysOfWeek'] as List? ?? local['daysOfWeek'] as List),
         'isActive': server['isActive'] as bool? ?? local['isActive'],
@@ -245,7 +307,7 @@ class ReminderStorageService {
         'id': _takeNextId(),
         'title': server['title'] as String? ?? '',
         'message': server['message'] as String?,
-        'reminderTime': server['reminderTime'] as String? ?? '06:00',
+        'reminderTime': toWallClock(server['reminderTime'] as String? ?? '06:00'),
         'daysOfWeek': List<int>.from(server['daysOfWeek'] as List? ?? const []),
         'isActive': server['isActive'] as bool? ?? false,
         'serverId': entry.key,
@@ -310,6 +372,7 @@ class ReminderStorageService {
     _reminders = [];
     _nextId = 1;
     _initialized = false;
+    _migratedLegacyTimes = false;
     await _save();
   }
 
@@ -320,6 +383,7 @@ class ReminderStorageService {
     _reminders = [];
     _nextId = 1;
     _initialized = false;
+    _migratedLegacyTimes = false;
     await initialize();
   }
 }

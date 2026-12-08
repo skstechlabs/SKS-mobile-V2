@@ -143,13 +143,16 @@ class ReminderNotificationService {
     }
   }
 
-  /// Parse any time string the API might return into a `({int hour, int minute})`.
+  /// Parse a stored wall-clock time into a `({int hour, int minute})`.
   ///
   /// Handles:
-  ///   "06:00"                    → (hour: 6,  minute: 0)
-  ///   "06:00:00"                 → (hour: 6,  minute: 0)
-  ///   "1970-01-01T06:00:00.000Z" → (hour: 6,  minute: 0)
-  ///   "1970-01-01T06:00:00Z"     → (hour: 6,  minute: 0)
+  ///   "06:00"    → (hour: 6, minute: 0)
+  ///   "06:00:00" → (hour: 6, minute: 0)
+  ///
+  /// Reminder times are floating local wall clock, never an absolute instant:
+  /// "remind me at 06:00" means 06:00 wherever the device is. Any server ISO
+  /// instant is converted to wall clock by `ReminderStorageService.toWallClock`
+  /// before it reaches this service.
   @visibleForTesting
   ({int hour, int minute}) parseTimeString(String raw) => _parseTimeString(raw);
 
@@ -163,18 +166,7 @@ class ReminderNotificationService {
     final s = raw.trim();
     if (s.isEmpty) throw FormatException('Empty time string');
 
-    // ISO 8601 datetime: contains a 'T' separator between date and time
-    if (s.contains('T')) {
-      try {
-        final dt = DateTime.parse(s).toUtc();
-        debugPrint('✅ Parsed ISO 8601 time "$s" → ${dt.hour}:${dt.minute}');
-        return (hour: dt.hour, minute: dt.minute);
-      } catch (e) {
-        throw FormatException('Cannot parse ISO 8601 time "$s": $e');
-      }
-    }
-
-    // Plain time: "HH:MM" or "HH:MM:SS"
+    // Wall-clock time: "HH:MM" or "HH:MM:SS"
     final parts = s.split(':');
     if (parts.length < 2) {
       throw FormatException('Invalid time format "$s" — expected HH:MM');
@@ -197,7 +189,7 @@ class ReminderNotificationService {
     required int id,
     required String title,
     required String? message,
-    required String reminderTime, // "HH:MM", "HH:MM:SS", or ISO 8601
+    required String reminderTime, // wall clock: "HH:MM" or "HH:MM:SS"
     required List<int> daysOfWeek, // 0=Sunday, 6=Saturday
   }) async {
     // Web: Skip scheduling

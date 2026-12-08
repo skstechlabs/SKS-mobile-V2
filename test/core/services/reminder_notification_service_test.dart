@@ -11,11 +11,11 @@ void main() {
   final service = ReminderNotificationService();
 
   group('parseTimeString', () {
+    // Only wall-clock strings reach this service — ReminderStorageService
+    // converts any server ISO instant before storing.
     for (final raw in const [
       '06:00',
       '06:00:00',
-      '1970-01-01T06:00:00.000Z',
-      '1970-01-01T06:00:00Z',
     ]) {
       test('parses "$raw" as 06:00', () {
         final parsed = service.parseTimeString(raw);
@@ -37,10 +37,9 @@ void main() {
       '24:00',
       '06:60',
       '-1:00',
-      // DateTime.parse normalizes out-of-range ISO hours instead of throwing
-      // ('1970-01-01T99:00:00Z' becomes 03:00), so only a genuinely
-      // unparseable ISO string is a FormatException here.
-      '1970-01-01Tnot-a-time',
+      // An ISO instant is no longer accepted here: it is the wrong data type
+      // for a floating wall-clock reminder and is converted upstream.
+      '1970-01-01T06:00:00.000Z',
     ]) {
       test('throws FormatException on "$raw"', () {
         expect(() => service.parseTimeString(raw),

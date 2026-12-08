@@ -71,4 +71,20 @@ The local store is versioned (`stored_reminders_schema_version`, now `2`). On fi
 3. Visible effect: preset and synced reminders that read `12:30 AM` / `01:30 PM` go back to `06:00 AM` / `07:00 PM` and fire then. That restores the time the user originally set; it is not a new change of intent.
 4. **Not recoverable:** if a user opened the edit form on a corrupted row and saved it, the wrong time was baked in as a plain `HH:mm` and is indistinguishable from a deliberate choice. Those rows keep the time they were last saved with.
 
+### The migration was verified against the real corrupted device data
+
+The emulator still held the rows corrupted by the earlier build, so this was an end-to-end check rather than a synthetic one. On first launch of the fixed build the logs read `✅ Loaded 5 reminders from storage` → `🔄 Migrated 5 reminder(s) to wall-clock times (schema v2)` → `🔄 Cancelled alarms scheduled from legacy reminder times` → `✅ Scheduled reminder 10..16: Morning Meditation ... at 06:00` → `✅ Rescheduled 5 stored reminder(s)`. Re-reading `flutter.stored_reminders` from the device afterwards shows every row recovered and `stored_reminders_schema_version: 2`:
+
+| row | before | after |
+|---|---|---|
+| Morning Meditation (preset) | `1970-01-01T00:30:00.000Z` | `06:00` |
+| Evening Meditation (preset) | `1970-01-01T13:30:00.000Z` | `19:00` |
+| Morning Meditation Reminder | `1970-01-01T00:30:00.000Z` | `06:00` |
+| Evening Meditation (custom) | `1970-01-01T12:30:00.000Z` | `18:00` |
+| KiroVerify1130 | `1970-01-01T00:30:00.000Z` | `06:00` |
+
+`KiroVerify1130` is the reminder created by hand during the previous pass with the form showing `6:00`; it is back to the time that was actually typed, which is the round-trip identity holding on real data.
+
+No *post*-migration screenshot of the Reminders list was captured: once the app was logged in, the emulator session landed on a mandatory 3-step profile-setup gate, and driving blind taps around a form that writes to the user's account was not worth the risk. The log and stored-data evidence above is stronger than a screenshot for this particular claim.
+
 Regression coverage: `test/core/services/reminder_wall_clock_time_test.dart` (9 tests) asserts write-then-read is the identity with no instant in the path, that the scheduler receives the local wall clock, that the server-instant boundary round-trips `06:00` → `06:00`, and the migration/flag behaviour. Run and passing under both `TZ=Asia/Kolkata` (offset +05:30) and `TZ=UTC`, so it cannot pass trivially at offset 0; one test explicitly asserts the conversion does real work whenever the host offset is non-zero.

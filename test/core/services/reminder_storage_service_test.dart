@@ -152,6 +152,40 @@ void main() {
     });
   });
 
+  group('pending server deletes', () {
+    test('deleting a synced row leaves a tombstone that survives a restart',
+        () async {
+      final row = await addSample(title: 'Was synced');
+      await storage.update(row['id'] as int,
+          serverId: 77, pendingSync: false);
+
+      await storage.remove(row['id'] as int);
+      await storage.reloadFromStorage();
+
+      expect(storage.pendingServerDeletes, [77]);
+    });
+
+    test('deleting a row the server never saw leaves no tombstone', () async {
+      final row = await addSample(title: 'Local only');
+
+      await storage.remove(row['id'] as int);
+
+      expect(storage.pendingServerDeletes, isEmpty);
+    });
+
+    test('clearPendingServerDelete forgets an accepted delete', () async {
+      final row = await addSample(title: 'Was synced');
+      await storage.update(row['id'] as int,
+          serverId: 77, pendingSync: false);
+      await storage.remove(row['id'] as int);
+
+      await storage.clearPendingServerDelete(77);
+      await storage.reloadFromStorage();
+
+      expect(storage.pendingServerDeletes, isEmpty);
+    });
+  });
+
   group('setActive', () {
     test('flips only the targeted row', () async {
       final first = await addSample(title: 'One', isActive: true);
@@ -174,14 +208,39 @@ void main() {
       expect(storage.reminders.single['title'], 'Local only');
     });
 
-    test('drops a synced row the server no longer has', () async {
+    test('drops a synced row the server no longer has and reports its id',
+        () async {
       final row = await addSample(title: 'Was synced');
       await storage.update(row['id'] as int,
           serverId: 77, pendingSync: false);
 
-      await storage.replaceServerRows(const []);
+      final dropped = await storage.replaceServerRows(const []);
 
       expect(storage.reminders, isEmpty);
+      expect(dropped, [row['id']],
+          reason: 'the caller has to cancel the dropped row\'s OS alarm');
+    });
+
+    test('does not resurrect a row deleted here whose DELETE is pending',
+        () async {
+      final row = await addSample(title: 'Deleted on this device');
+      await storage.update(row['id'] as int,
+          serverId: 77, pendingSync: false);
+      await storage.remove(row['id'] as int);
+
+      await storage.replaceServerRows([
+        {
+          'id': 77,
+          'title': 'Deleted on this device',
+          'message': null,
+          'reminderTime': '19:30',
+          'daysOfWeek': [1, 3, 5],
+          'isActive': true,
+        },
+      ]);
+
+      expect(storage.reminders, isEmpty);
+      expect(storage.pendingServerDeletes, [77]);
     });
 
     test('updates a matched row and adds unknown server rows', () async {

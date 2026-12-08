@@ -23,6 +23,10 @@ class ReminderStorageService {
   static const String _storageKey = 'stored_reminders';
   static const String _idCounterKey = 'reminder_id_counter';
 
+  /// Server ids of reminders deleted on this device whose `DELETE` has not
+  /// been accepted yet — see [pendingServerDeletes].
+  static const String _pendingDeletesKey = 'reminder_pending_server_deletes';
+
   /// Schema version of the persisted rows.
   ///
   /// v2 stores `reminderTime` as a wall-clock "HH:mm". v1 (or absent) could
@@ -50,9 +54,18 @@ class ReminderStorageService {
   static const int maxReminderId = 214748364;
 
   List<Map<String, dynamic>> _reminders = [];
+  List<int> _pendingServerDeletes = [];
   int _nextId = 1;
   bool _initialized = false;
   bool _migratedLegacyTimes = false;
+
+  /// Server ids the user deleted on this device while the server could not be
+  /// reached (every `/api/reminders` call is currently rejected).
+  ///
+  /// Kept as tombstones so the `DELETE` can be retried on the next successful
+  /// sync and so [replaceServerRows] does not resurrect a row the user has
+  /// already deleted here.
+  List<int> get pendingServerDeletes => List.unmodifiable(_pendingServerDeletes);
 
   /// True when [initialize] rewrote legacy ISO times into wall clock, so the
   /// caller must cancel and re-apply every OS alarm once — the alarms still
@@ -119,6 +132,11 @@ class ReminderStorageService {
       _nextId = prefs.getInt(_idCounterKey) ?? 1;
       if (_nextId < 1) _nextId = 1;
 
+      _pendingServerDeletes = (prefs.getStringList(_pendingDeletesKey) ?? [])
+          .map(int.tryParse)
+          .whereType<int>()
+          .toList();
+
       // _normalize has already rewritten any legacy ISO time into wall clock;
       // persist that and tell the caller to re-apply the OS alarms, which are
       // still pending at the old (offset) hour.
@@ -144,6 +162,8 @@ class ReminderStorageService {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_storageKey, jsonEncode(_reminders));
       await prefs.setInt(_idCounterKey, _nextId);
+      await prefs.setStringList(_pendingDeletesKey,
+          _pendingServerDeletes.map((id) => id.toString()).toList());
       debugPrint('✅ Saved ${_reminders.length} reminders to storage');
     } catch (e) {
       debugPrint('❌ Error saving reminders: $e');
@@ -249,10 +269,28 @@ class ReminderStorageService {
   }
 
   /// Delete the reminder with [id].
+  ///
+  /// A row the server knows about leaves a tombstone in
+  /// [pendingServerDeletes] so the `DELETE` survives a failed push and is
+  /// retried on the next successful sync.
   Future<void> remove(int id) async {
-    _reminders.removeWhere((r) => r['id'] == id);
+    final index = _reminders.indexWhere((r) => r['id'] == id);
+    if (index != -1) {
+      final serverId = _reminders[index]['serverId'] as int?;
+      if (serverId != null && !_pendingServerDeletes.contains(serverId)) {
+        _pendingServerDeletes.add(serverId);
+      }
+      _reminders.removeAt(index);
+    }
     await _save();
     debugPrint('✅ Removed reminder $id');
+  }
+
+  /// Forget the tombstone for [serverId] — the server has accepted the delete.
+  Future<void> clearPendingServerDelete(int serverId) async {
+    if (!_pendingServerDeletes.remove(serverId)) return;
+    await _save();
+    debugPrint('✅ Server accepted delete of reminder $serverId');
   }
 
   /// Enable or disable the reminder with [id].
@@ -264,26 +302,43 @@ class ReminderStorageService {
   /// Server rows are matched to local rows on `serverId`. Local rows that have
   /// no `serverId` yet are kept (they still need pushing up); local rows whose
   /// `serverId` is absent from [serverRows] were deleted server-side and are
-  /// dropped. Never called unless the fetch actually succeeded.
-  Future<void> replaceServerRows(List<Map<String, dynamic>> serverRows) async {
+  /// dropped. Server rows with a tombstone in [pendingServerDeletes] are
+  /// ignored — the user deleted them here and the `DELETE` is still pending.
+  /// Never called unless the fetch actually succeeded.
+  ///
+  /// Local rows listed in [keepLocalIds] are left exactly as they are and are
+  /// never dropped — the caller has just pushed them up, so the fetched
+  /// snapshot is older than they are.
+  ///
+  /// Returns the local ids that are no longer stored, so the caller can cancel
+  /// their OS alarms (the schedule is not part of this merge).
+  Future<List<int>> replaceServerRows(
+    List<Map<String, dynamic>> serverRows, {
+    Set<int> keepLocalIds = const <int>{},
+  }) async {
     final byServerId = <int, Map<String, dynamic>>{};
     for (final row in serverRows) {
       final serverId = row['id'] as int?;
-      if (serverId != null) byServerId[serverId] = row;
+      if (serverId == null) continue;
+      if (_pendingServerDeletes.contains(serverId)) continue;
+      byServerId[serverId] = row;
     }
 
     final merged = <Map<String, dynamic>>[];
     final matched = <int>{};
+    final droppedIds = <int>[];
 
     for (final local in _reminders) {
       final serverId = local['serverId'] as int?;
-      if (serverId == null) {
+      if (serverId == null || keepLocalIds.contains(local['id'] as int)) {
+        if (serverId != null) matched.add(serverId);
         merged.add(local);
         continue;
       }
       final server = byServerId[serverId];
       if (server == null) {
         debugPrint('🗑️ Reminder ${local['id']} was deleted on the server');
+        droppedIds.add(local['id'] as int);
         continue;
       }
       matched.add(serverId);
@@ -320,6 +375,7 @@ class ReminderStorageService {
     await _save();
     debugPrint('✅ Merged ${serverRows.length} server reminders '
         '(${_reminders.length} stored)');
+    return droppedIds;
   }
 
   /// Create the Morning/Evening Meditation presets if they are not stored yet.
@@ -370,6 +426,7 @@ class ReminderStorageService {
   @visibleForTesting
   Future<void> clearAll() async {
     _reminders = [];
+    _pendingServerDeletes = [];
     _nextId = 1;
     _initialized = false;
     _migratedLegacyTimes = false;
@@ -381,6 +438,7 @@ class ReminderStorageService {
   @visibleForTesting
   Future<void> reloadFromStorage() async {
     _reminders = [];
+    _pendingServerDeletes = [];
     _nextId = 1;
     _initialized = false;
     _migratedLegacyTimes = false;

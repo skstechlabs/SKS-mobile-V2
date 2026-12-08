@@ -229,4 +229,85 @@ void main() {
       expect(pushedUp['pendingSync'], isFalse);
     });
   });
+
+  group('changes the server rejected are retried', () {
+    /// A row that reached the server once, then was edited or deleted while
+    /// the token was being rejected.
+    Future<Map<String, dynamic>> syncedRow() async {
+      final created = await repository.create(
+        title: 'Was synced',
+        message: null,
+        reminderTime: '07:00',
+        daysOfWeek: const [2],
+      );
+      final id = created.reminder!['id'] as int;
+      await storage.update(id, serverId: 5150, pendingSync: false);
+      return storage.byId(id)!;
+    }
+
+    test('a delete the server refused is pushed again on the next sync',
+        () async {
+      final row = await syncedRow();
+
+      final deleted = await repository.delete(row['id'] as int);
+      expect((await deleted.sync).status, SyncStatus.unauthenticated);
+      expect(storage.pendingServerDeletes, [5150]);
+
+      final deletedServerIds = <int>[];
+      repository.fetchRemindersOverride =
+          () async => {'success': true, 'reminders': const []};
+      repository.pushReminderOverride = (push) async {
+        pushes.add(push.kind);
+        if (push.kind == ReminderPushKind.delete) {
+          deletedServerIds.add(push.row['serverId'] as int);
+        }
+        return {'success': true};
+      };
+
+      await repository.syncFromServer();
+
+      expect(deletedServerIds, [5150]);
+      expect(storage.pendingServerDeletes, isEmpty,
+          reason: 'an accepted delete must not be retried forever');
+      expect(storage.byId(row['id'] as int), isNull,
+          reason: 'the server must not resurrect a locally deleted reminder');
+    });
+
+    test('an edit the server refused is pushed as an update, not a create',
+        () async {
+      final row = await syncedRow();
+      final id = row['id'] as int;
+
+      final edited = await repository.edit(id, title: 'Renamed offline');
+      expect((await edited.sync).status, SyncStatus.unauthenticated);
+      expect(storage.byId(id)!['pendingSync'], isTrue);
+
+      pushes.clear();
+      repository.fetchRemindersOverride = () async => {
+            'success': true,
+            'reminders': [
+              {
+                'id': 5150,
+                'title': 'Was synced',
+                'message': null,
+                'reminderTime': '07:00',
+                'daysOfWeek': [2],
+                'isActive': true,
+              },
+            ],
+          };
+      repository.pushReminderOverride = (push) async {
+        pushes.add(push.kind);
+        return {'success': true};
+      };
+
+      await repository.syncFromServer();
+
+      expect(pushes, [ReminderPushKind.update]);
+      expect(storage.reminders.where((r) => r['serverId'] == 5150),
+          hasLength(1),
+          reason: 'a pending update must never be uploaded as a second row');
+      expect(storage.byId(id)!['pendingSync'], isFalse);
+    });
+  });
 }

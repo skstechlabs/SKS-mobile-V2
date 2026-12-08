@@ -47,11 +47,16 @@ class ReminderNotificationService {
       // Android initialization
       const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
       
-      // iOS initialization
+      // iOS initialization — requests nothing. Initialization runs at app
+      // start (to re-apply stored alarms) and must not raise the system
+      // notification prompt there: the app has its own
+      // /notification-permission onboarding, OneSignal needs the same
+      // authorization, and a "Don't Allow" tapped out of context would kill
+      // push too. [requestPermissions] asks, from the Reminders screen.
       const iosSettings = DarwinInitializationSettings(
-        requestAlertPermission: true,
-        requestBadgePermission: true,
-        requestSoundPermission: true,
+        requestAlertPermission: false,
+        requestBadgePermission: false,
+        requestSoundPermission: false,
       );
 
       const initSettings = InitializationSettings(
@@ -164,7 +169,7 @@ class ReminderNotificationService {
 
   ({int hour, int minute}) _parseTimeString(String raw) {
     final s = raw.trim();
-    if (s.isEmpty) throw FormatException('Empty time string');
+    if (s.isEmpty) throw const FormatException('Empty time string');
 
     // Wall-clock time: "HH:MM" or "HH:MM:SS"
     final parts = s.split(':');

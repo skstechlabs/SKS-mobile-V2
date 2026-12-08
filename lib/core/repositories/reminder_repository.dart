@@ -160,8 +160,23 @@ class ReminderRepository {
     try {
       final serverRows = List<Map<String, dynamic>>.from(
           (response['reminders'] as List?) ?? const []);
-      await _storage.replaceServerRows(serverRows);
-      await _pushPendingRows();
+      // Retry the local changes first, and keep their rows out of the merge:
+      // the fetched snapshot predates the push, so applying it would undo the
+      // very edit that was just sent up.
+      final locallyOwned = await _pushPendingChanges();
+      final droppedIds = await _storage.replaceServerRows(
+        serverRows,
+        keepLocalIds: locallyOwned,
+      );
+      // The merge rewrites times, day sets and active flags and drops rows
+      // deleted server-side, none of which touches the OS alarms — so
+      // reconcile the schedule here or a stale alarm keeps firing.
+      for (final id in droppedIds) {
+        await _cancelSchedule(id);
+      }
+      for (final row in _storage.reminders) {
+        await _applySchedule(row);
+      }
     } catch (e) {
       debugPrint('⚠️ Error merging server reminders (local data kept): $e');
     }
@@ -246,12 +261,15 @@ class ReminderRepository {
       return ReminderMutation(reminder: null, sync: _noSyncNeeded());
     }
 
+    // Leaves a tombstone when the row had a serverId, so a failed DELETE is
+    // retried on the next successful sync instead of letting the server
+    // resurrect the row.
     await _storage.remove(id);
     await _cancelSchedule(id);
 
     return ReminderMutation(
       reminder: row,
-      sync: _pushAndRecord(ReminderPushKind.delete, row),
+      sync: _pushDelete(row),
     );
   }
 
@@ -333,10 +351,13 @@ class ReminderRepository {
   Future<Map<String, dynamic>> _pushToApi(ReminderPush push) {
     final row = push.row;
     final serverId = row['serverId'] as int?;
-    final title = row['title'] as String;
+    // A retried delete is described by a tombstone that carries nothing but
+    // its serverId, so every other field has to tolerate being absent.
+    final title = row['title'] as String? ?? '';
     final message = row['message'] as String?;
-    final reminderTime = row['reminderTime'] as String;
-    final daysOfWeek = List<int>.from(row['daysOfWeek'] as List);
+    final reminderTime = row['reminderTime'] as String? ?? '06:00';
+    final daysOfWeek =
+        List<int>.from(row['daysOfWeek'] as List? ?? const <int>[]);
     final isActive = row['isActive'] as bool? ?? false;
 
     switch (push.kind) {
@@ -376,16 +397,44 @@ class ReminderRepository {
     }
   }
 
-  /// Push the rows the server has never seen. Only rows a user action left
-  /// `pendingSync` are sent, so an untouched seeded preset is not uploaded.
-  Future<void> _pushPendingRows() async {
-    final pending = _storage.reminders
-        .where((r) => r['serverId'] == null && r['pendingSync'] == true)
-        .toList();
+  /// Delete [row] upstream and drop its tombstone once the server agrees.
+  Future<ReminderSync> _pushDelete(Map<String, dynamic> row) async {
+    final sync = await _pushAndRecord(ReminderPushKind.delete, row);
+    final serverId = row['serverId'] as int?;
+    if (sync.isOk && serverId != null) {
+      await _storage.clearPendingServerDelete(serverId);
+    }
+    return sync;
+  }
+
+  /// Retry every local change the server has not accepted yet: the deletes
+  /// first (so the create/update pass cannot re-upload a row the user has
+  /// already deleted here), then the rows a user action left `pendingSync` —
+  /// creates for rows the server has never seen, updates for the rest. An
+  /// untouched seeded preset is never uploaded.
+  ///
+  /// Returns the local ids of the rows it pushed, which the caller must keep
+  /// out of the merge for this pass.
+  Future<Set<int>> _pushPendingChanges() async {
+    for (final serverId in _storage.pendingServerDeletes) {
+      await _pushDelete(<String, dynamic>{'id': null, 'serverId': serverId});
+    }
+
+    final pending =
+        _storage.reminders.where((r) => r['pendingSync'] == true).toList();
+    final pushedIds = <int>{};
 
     for (final row in pending) {
-      await _pushAndRecord(ReminderPushKind.create, row);
+      await _pushAndRecord(
+        row['serverId'] == null
+            ? ReminderPushKind.create
+            : ReminderPushKind.update,
+        row,
+      );
+      pushedIds.add(row['id'] as int);
     }
+
+    return pushedIds;
   }
 
   int? _serverIdFrom(Map<String, dynamic> response) {

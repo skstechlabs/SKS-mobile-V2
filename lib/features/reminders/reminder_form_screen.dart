@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../core/repositories/reminder_repository.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/services/reminder_storage_service.dart';
-import '../../core/utils/api_error_message.dart';
 import '../../core/widgets/form/app_form_field.dart';
 import '../../core/widgets/form/app_submit_button.dart';
 import '../../core/widgets/press_scale.dart';
@@ -74,7 +73,7 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
       setState(() => _isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(apiErrorMessage(context, const <String, dynamic>{})),
+          content: Text(context.tr('error_unknown')),
           backgroundColor: Colors.red,
         ),
       );
@@ -178,7 +177,7 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
       if (mutation.reminder == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(apiErrorMessage(context, const <String, dynamic>{})),
+            content: Text(context.tr('error_unknown')),
             backgroundColor: Colors.red,
           ),
         );
@@ -199,7 +198,7 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
         setState(() => _isSaving = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(apiErrorMessage(context, const <String, dynamic>{})),
+            content: Text(context.tr('error_unknown')),
             backgroundColor: Colors.red,
           ),
         );

@@ -105,6 +105,17 @@ void main() async {
 
     await _safe('AudioProvider (deferred)', () => AudioProvider().initialize());
 
+    // Pending alarms do not survive an app upgrade, so re-apply the OS
+    // schedule from the locally stored reminders. Deferred on purpose: one
+    // zonedSchedule per reminder-day must never sit on the launch path, and
+    // the plugin's iOS init must not run before the app's own
+    // /notification-permission onboarding and OneSignal — see
+    // ReminderNotificationService.initialize(), which requests nothing.
+    await _safe('ReminderSchedules (deferred)', () async {
+      await ReminderNotificationService().initialize();
+      await ReminderRepository().rescheduleAllFromStorage();
+    });
+
     if (!kIsWeb) {
       await _safe('OneSignal post-runApp re-link', () async {
         final auth = AuthState();
@@ -154,13 +165,6 @@ Future<void> _runInitialization() async {
   await Future.wait([
     _safe('NotificationStorage', () => NotificationStorageService().initialize()),
     _safe('ConnectivityService', () => ConnectivityService().initialize()),
-    // Pending alarms do not survive an app upgrade, so re-apply the OS
-    // schedule from the locally stored reminders. No permission prompt here —
-    // those stay on the Reminders screen where the user has context.
-    _safe('ReminderSchedules', () async {
-      await ReminderNotificationService().initialize();
-      await ReminderRepository().rescheduleAllFromStorage();
-    }),
   ]);
 
   // ── 7. Localization — must complete before runApp so tr() works ───────────

@@ -149,13 +149,14 @@ class _RemindersScreenState extends State<RemindersScreen> {
   }
 
   /// Shown when a local mutation found nothing to change (for example the row
-  /// was removed from another screen). Localized via the error-code mapper so
-  /// no backend string can ever reach the user.
+  /// was removed from another screen). There is no server response behind
+  /// this, so it is the generic localized message — a failed cloud sync is
+  /// reported by [_reportSync] instead, and never as backend text.
   void _showLocalFailure() {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(apiErrorMessage(context, const <String, dynamic>{})),
+        content: Text(context.tr('error_unknown')),
         backgroundColor: Colors.red,
       ),
     );

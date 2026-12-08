@@ -1,0 +1,424 @@
+import 'package:flutter/foundation.dart';
+import '../services/api_service.dart';
+import '../services/reminder_notification_service.dart';
+import '../services/reminder_storage_service.dart';
+import '../utils/api_error_message.dart';
+
+/// How the last best-effort server call went.
+///
+/// Derived from the response's `error_code` through [apiErrorMessageKey], so
+/// the UI can show a localized notice and never the backend's own wording
+/// (the reminders service answers every token this app can produce with
+/// 401 `INVALID_TOKEN` / "Invalid token format").
+enum SyncStatus { ok, unauthenticated, offline, serverError }
+
+/// The kind of server write a local mutation wants mirrored upstream.
+enum ReminderPushKind { create, update, delete, toggle }
+
+/// A server write, described after the local mutation has been committed.
+class ReminderPush {
+  const ReminderPush({required this.kind, required this.row});
+
+  final ReminderPushKind kind;
+
+  /// The locally stored row the write is about.
+  final Map<String, dynamic> row;
+}
+
+/// Reads the reminder list from the server.
+typedef ReminderFetchCallback = Future<Map<String, dynamic>> Function();
+
+/// Mirrors one local mutation to the server.
+typedef ReminderPushCallback = Future<Map<String, dynamic>> Function(
+    ReminderPush push);
+
+/// Outcome of a best-effort server call. Never an error the UI must handle —
+/// local data is already saved either way.
+class ReminderSync {
+  const ReminderSync({required this.status, required this.response});
+
+  final SyncStatus status;
+
+  /// The raw ApiService response. Pass it to `apiErrorMessage(context, …)`;
+  /// never render `response['message']`.
+  final Map<String, dynamic> response;
+
+  bool get isOk => status == SyncStatus.ok;
+}
+
+/// Result of a local-first mutation: [reminder] is already stored and
+/// scheduled, [sync] resolves later with the server's (irrelevant) opinion.
+class ReminderMutation {
+  const ReminderMutation({required this.reminder, required this.sync});
+
+  /// The stored row after the mutation, or null when there was nothing to
+  /// mutate. For a delete this is the row as it was before removal.
+  final Map<String, dynamic>? reminder;
+
+  /// Resolves when the fire-and-forget server call finishes. Awaiting it is
+  /// optional — the UI must not block on it.
+  final Future<ReminderSync> sync;
+}
+
+/// Local-first data access for daily reminders.
+///
+/// Owns its data sources the way `audio_repository.dart` does: on-device storage
+/// ([ReminderStorageService]) is the source of truth, OS notifications are
+/// scheduled from it ([ReminderNotificationService]), and [ApiService] is
+/// best-effort sync that can never block or fail a mutation.
+class ReminderRepository {
+  ReminderRepository({
+    ReminderStorageService? storage,
+    ApiService? apiService,
+    ReminderNotificationService? notificationService,
+  })  : _storage = storage ?? ReminderStorageService(),
+        _apiService = apiService ?? ApiService(),
+        _notifications = notificationService ?? ReminderNotificationService();
+
+  final ReminderStorageService _storage;
+  final ApiService _apiService;
+  final ReminderNotificationService _notifications;
+
+  /// Test seam for the server read. Set it to inject a response (this project
+  /// has no mockito/mocktail — see test/core/repositories/
+  /// reminder_repository_test.dart).
+  @visibleForTesting
+  ReminderFetchCallback? fetchRemindersOverride;
+
+  /// Test seam for server writes. See [fetchRemindersOverride].
+  @visibleForTesting
+  ReminderPushCallback? pushReminderOverride;
+
+  /// Every stored reminder, presets included. Available with no network call.
+  List<Map<String, dynamic>> get reminders => _storage.reminders;
+
+  /// The preset rows (Morning/Evening Meditation), in [ReminderStorageService.presetKeys] order.
+  List<Map<String, dynamic>> get presets {
+    final rows = <Map<String, dynamic>>[];
+    for (final key in ReminderStorageService.presetKeys) {
+      final row = _storage.byPresetKey(key);
+      if (row != null) rows.add(row);
+    }
+    return rows;
+  }
+
+  /// The user's own reminders — everything that is not a preset.
+  List<Map<String, dynamic>> get customReminders =>
+      _storage.reminders.where((r) => r['presetKey'] == null).toList();
+
+  /// The stored reminder with [id], or null.
+  Map<String, dynamic>? byId(int id) => _storage.byId(id);
+
+  /// Local rows, immediately: initializes storage and seeds the two presets.
+  /// Cannot fail on auth, because it never touches the network.
+  Future<List<Map<String, dynamic>>> loadLocal() async {
+    await _storage.initialize();
+    await _storage.seedPresetsIfAbsent();
+    return _storage.reminders;
+  }
+
+  /// Best-effort refresh from the server.
+  ///
+  /// On success the server rows are merged into local storage and any local
+  /// row that still needs pushing up is sent. On any failure local data is
+  /// left completely untouched and the failure is only logged.
+  Future<ReminderSync> syncFromServer() async {
+    final response = await _fetch();
+
+    if (response['success'] != true) {
+      final status = _statusFor(response);
+      debugPrint('⚠️ Reminder sync skipped ($status) — '
+          'local reminders are unaffected');
+      return ReminderSync(status: status, response: response);
+    }
+
+    try {
+      final serverRows = List<Map<String, dynamic>>.from(
+          (response['reminders'] as List?) ?? const []);
+      await _storage.replaceServerRows(serverRows);
+      await _pushPendingRows();
+    } catch (e) {
+      debugPrint('⚠️ Error merging server reminders (local data kept): $e');
+    }
+
+    return ReminderSync(status: SyncStatus.ok, response: response);
+  }
+
+  /// [loadLocal] followed by [syncFromServer]. The local rows are readable
+  /// from [reminders] as soon as [loadLocal] completes, so callers that must
+  /// paint immediately should use the two halves separately.
+  Future<ReminderSync> load() async {
+    await loadLocal();
+    return syncFromServer();
+  }
+
+  /// Store a new reminder, schedule it, then tell the server about it.
+  Future<ReminderMutation> create({
+    required String title,
+    String? message,
+    required String reminderTime,
+    required List<int> daysOfWeek,
+    bool isActive = true,
+    String? presetKey,
+  }) async {
+    await _storage.initialize();
+
+    final row = await _storage.add(
+      title: title,
+      message: message,
+      reminderTime: reminderTime,
+      daysOfWeek: daysOfWeek,
+      isActive: isActive,
+      presetKey: presetKey,
+    );
+    await _applySchedule(row);
+
+    return ReminderMutation(
+      reminder: row,
+      sync: _pushAndRecord(ReminderPushKind.create, row),
+    );
+  }
+
+  /// Update a stored reminder, reschedule it, then tell the server.
+  Future<ReminderMutation> edit(
+    int id, {
+    String? title,
+    String? message,
+    bool clearMessage = false,
+    String? reminderTime,
+    List<int>? daysOfWeek,
+    bool? isActive,
+  }) async {
+    await _storage.initialize();
+
+    final row = await _storage.update(
+      id,
+      title: title,
+      message: message,
+      clearMessage: clearMessage,
+      reminderTime: reminderTime,
+      daysOfWeek: daysOfWeek,
+      isActive: isActive,
+      pendingSync: true,
+    );
+    if (row == null) {
+      return ReminderMutation(reminder: null, sync: _noSyncNeeded());
+    }
+    await _applySchedule(row);
+
+    return ReminderMutation(
+      reminder: row,
+      sync: _pushAndRecord(ReminderPushKind.update, row),
+    );
+  }
+
+  /// Delete a stored reminder, cancel its notifications, then tell the server.
+  Future<ReminderMutation> delete(int id) async {
+    await _storage.initialize();
+
+    final row = _storage.byId(id);
+    if (row == null) {
+      return ReminderMutation(reminder: null, sync: _noSyncNeeded());
+    }
+
+    await _storage.remove(id);
+    await _cancelSchedule(id);
+
+    return ReminderMutation(
+      reminder: row,
+      sync: _pushAndRecord(ReminderPushKind.delete, row),
+    );
+  }
+
+  /// Flip a stored reminder on or off, (re)schedule it, then tell the server.
+  Future<ReminderMutation> toggle(int id) async {
+    await _storage.initialize();
+
+    final current = _storage.byId(id);
+    if (current == null) {
+      return ReminderMutation(reminder: null, sync: _noSyncNeeded());
+    }
+
+    final row = await _storage.setActive(id, current['isActive'] != true);
+    if (row == null) {
+      return ReminderMutation(reminder: null, sync: _noSyncNeeded());
+    }
+    await _applySchedule(row);
+
+    return ReminderMutation(
+      reminder: row,
+      sync: _pushAndRecord(ReminderPushKind.toggle, row),
+    );
+  }
+
+  // ── server plumbing ────────────────────────────────────────────────────────
+
+  Future<Map<String, dynamic>> _fetch() async {
+    final fetch = fetchRemindersOverride ?? _fetchFromApi;
+    try {
+      return await fetch();
+    } catch (e) {
+      debugPrint('⚠️ Reminder fetch threw (local data kept): $e');
+      return {'success': false, 'error_code': 'NETWORK_ERROR'};
+    }
+  }
+
+  Future<Map<String, dynamic>> _fetchFromApi() =>
+      _apiService.getReminders(forceRefresh: true);
+
+  /// Mirror one local mutation upstream and record the outcome on the row.
+  /// Never throws and never undoes the local mutation.
+  Future<ReminderSync> _pushAndRecord(
+    ReminderPushKind kind,
+    Map<String, dynamic> row,
+  ) async {
+    final push = pushReminderOverride ?? _pushToApi;
+
+    Map<String, dynamic> response;
+    try {
+      response = await push(ReminderPush(kind: kind, row: row));
+    } catch (e) {
+      debugPrint('⚠️ Reminder push threw (kept on device): $e');
+      response = {'success': false, 'error_code': 'NETWORK_ERROR'};
+    }
+
+    final status = _statusFor(response);
+    final id = row['id'] as int?;
+
+    if (id != null && _storage.byId(id) != null) {
+      if (status == SyncStatus.ok) {
+        await _storage.update(
+          id,
+          serverId: _serverIdFrom(response),
+          pendingSync: false,
+        );
+      } else {
+        await _storage.update(id, pendingSync: true);
+      }
+    }
+
+    if (status != SyncStatus.ok) {
+      debugPrint('⚠️ Reminder $kind not synced ($status) — '
+          'saved on this device and marked pendingSync');
+    }
+
+    return ReminderSync(status: status, response: response);
+  }
+
+  Future<Map<String, dynamic>> _pushToApi(ReminderPush push) {
+    final row = push.row;
+    final serverId = row['serverId'] as int?;
+    final title = row['title'] as String;
+    final message = row['message'] as String?;
+    final reminderTime = row['reminderTime'] as String;
+    final daysOfWeek = List<int>.from(row['daysOfWeek'] as List);
+    final isActive = row['isActive'] as bool? ?? false;
+
+    switch (push.kind) {
+      case ReminderPushKind.create:
+        return _apiService.createReminder(
+          title: title,
+          message: message,
+          reminderTime: reminderTime,
+          daysOfWeek: daysOfWeek,
+          isActive: isActive,
+        );
+      case ReminderPushKind.update:
+      case ReminderPushKind.toggle:
+        if (serverId == null) {
+          // Never reached the server in the first place — create it instead.
+          return _apiService.createReminder(
+            title: title,
+            message: message,
+            reminderTime: reminderTime,
+            daysOfWeek: daysOfWeek,
+            isActive: isActive,
+          );
+        }
+        return _apiService.updateReminder(
+          id: serverId,
+          title: title,
+          message: message,
+          reminderTime: reminderTime,
+          daysOfWeek: daysOfWeek,
+          isActive: isActive,
+        );
+      case ReminderPushKind.delete:
+        if (serverId == null) {
+          return Future.value(<String, dynamic>{'success': true});
+        }
+        return _apiService.deleteReminder(serverId);
+    }
+  }
+
+  /// Push the rows the server has never seen. Only rows a user action left
+  /// `pendingSync` are sent, so an untouched seeded preset is not uploaded.
+  Future<void> _pushPendingRows() async {
+    final pending = _storage.reminders
+        .where((r) => r['serverId'] == null && r['pendingSync'] == true)
+        .toList();
+
+    for (final row in pending) {
+      await _pushAndRecord(ReminderPushKind.create, row);
+    }
+  }
+
+  int? _serverIdFrom(Map<String, dynamic> response) {
+    final reminder = response['reminder'];
+    if (reminder is Map && reminder['id'] is int) return reminder['id'] as int;
+    final data = response['data'];
+    if (data is Map && data['id'] is int) return data['id'] as int;
+    if (response['id'] is int) return response['id'] as int;
+    return null;
+  }
+
+  SyncStatus _statusFor(Map<String, dynamic> response) {
+    if (response['success'] == true) return SyncStatus.ok;
+    switch (apiErrorMessageKey(response)) {
+      case 'session_expired_login_again':
+        return SyncStatus.unauthenticated;
+      case 'network_error_check_connection':
+        return SyncStatus.offline;
+      default:
+        return SyncStatus.serverError;
+    }
+  }
+
+  Future<ReminderSync> _noSyncNeeded() => Future.value(
+        const ReminderSync(
+          status: SyncStatus.ok,
+          response: <String, dynamic>{'success': true},
+        ),
+      );
+
+  // ── OS notification plumbing ───────────────────────────────────────────────
+
+  /// Schedule or cancel the OS notifications for [row]. A platform failure
+  /// here is logged, never surfaced — the row is already stored.
+  Future<void> _applySchedule(Map<String, dynamic> row) async {
+    final id = row['id'] as int;
+    try {
+      if (row['isActive'] == true) {
+        await _notifications.scheduleReminder(
+          id: id,
+          title: row['title'] as String,
+          message: row['message'] as String?,
+          reminderTime: row['reminderTime'] as String,
+          daysOfWeek: List<int>.from(row['daysOfWeek'] as List),
+        );
+      } else {
+        await _notifications.cancelReminder(id);
+      }
+    } catch (e) {
+      debugPrint('⚠️ Could not (re)schedule reminder $id: $e');
+    }
+  }
+
+  Future<void> _cancelSchedule(int id) async {
+    try {
+      await _notifications.cancelReminder(id);
+    } catch (e) {
+      debugPrint('⚠️ Could not cancel reminder $id: $e');
+    }
+  }
+}

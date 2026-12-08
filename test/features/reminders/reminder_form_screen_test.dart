@@ -15,9 +15,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:spiritual_app/core/services/localization_service.dart';
 import 'package:spiritual_app/features/reminders/reminder_form_screen.dart';
 
 void main() {
+  // The screen's labels now go through `context.tr(...)`. A widget test has no
+  // loaded asset bundle, so `LocalizationService.translate` returns the key
+  // itself — resolving the expected label the same way keeps this assertion
+  // correct in both the test environment and the running app.
+  final createLabel = LocalizationService().translate('create_reminder');
+
   Widget buildApp() {
     final router = GoRouter(
       initialLocation: '/',
@@ -90,8 +97,8 @@ void main() {
       final visibleBottom =
           tester.view.physicalSize.height / tester.view.devicePixelRatio -
               280;
-      final buttonRect = tester.getRect(
-          find.widgetWithText(ElevatedButton, 'Create Reminder'));
+      final buttonRect = tester
+          .getRect(find.widgetWithText(ElevatedButton, createLabel));
 
       expect(buttonRect.bottom, lessThanOrEqualTo(visibleBottom),
           reason: 'the "Create Reminder" button is hidden behind the '

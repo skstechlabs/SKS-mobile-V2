@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../core/services/api_service.dart';
+import '../../core/repositories/reminder_repository.dart';
+import '../../core/services/localization_service.dart';
 import '../../core/services/reminder_notification_service.dart';
+import '../../core/services/reminder_storage_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/content_screens_theme_helpers.dart';
+import '../../core/utils/api_error_message.dart';
 import '../../core/widgets/auth_guard.dart';
+import 'widgets/preset_reminder_card.dart';
 
 /// The leading status icon for a reminder row (task 31.5, Requirement
 /// 13.6: "communicate every status conveyed by color ... using an
@@ -46,226 +50,150 @@ Color reminderRowTextColor(
   return isActive ? AppTheme.textPrimaryDark : AppTheme.textSecondaryDark;
 }
 
+/// Daily Reminders.
+///
+/// Local-first: the list and the OS notification schedule come from
+/// [ReminderStorageService] through [ReminderRepository], so the screen works
+/// in full even though every `/api/reminders` call is rejected with
+/// 401 INVALID_TOKEN. Cloud sync is best-effort and its failures are never
+/// rendered as backend text — see `lib/core/utils/api_error_message.dart`.
 class RemindersScreen extends StatefulWidget {
-  const RemindersScreen({super.key});
+  const RemindersScreen({super.key, this.repository});
+
+  /// Injectable for tests; defaults to a repository over the app singletons.
+  final ReminderRepository? repository;
 
   @override
   State<RemindersScreen> createState() => _RemindersScreenState();
 }
 
 class _RemindersScreenState extends State<RemindersScreen> {
-  final _apiService = ApiService();
+  late final ReminderRepository _repository =
+      widget.repository ?? ReminderRepository();
   final _notificationService = ReminderNotificationService();
+
+  List<Map<String, dynamic>> _presets = [];
   List<Map<String, dynamic>> _reminders = [];
   bool _isLoading = true;
+
+  /// Set when cloud sync reports an expired/rejected session. The feature
+  /// still works, so this is a dismissible notice and not an error.
+  bool _showDeviceOnlyNotice = false;
 
   @override
   void initState() {
     super.initState();
     _initializeNotifications();
-    _loadReminders(); // Load once on init (uses cache if available)
+    _loadReminders();
   }
 
   Future<void> _initializeNotifications() async {
-    await _notificationService.initialize();
-    await _notificationService.requestPermissions();
-  }
-
-  Future<void> _loadReminders() async {
-    if (!mounted) return;
-    
-    debugPrint('🔄 Loading reminders...');
-    setState(() => _isLoading = true);
-    
     try {
-      // Use cached data, only refresh on pull-to-refresh
-      final response = await _apiService.getReminders();
-      
-      debugPrint('📥 Reminders response: ${response['success']}, count: ${(response['reminders'] as List?)?.length ?? 0}');
-      
-      if (response['success'] == true && mounted) {
-        final allReminders = List<Map<String, dynamic>>.from(response['reminders'] ?? []);
-        
-        // Filter out preset reminders (Morning and Evening Meditation) FOR DISPLAY ONLY
-        // Check for both English and Telugu titles (and any other language variants)
-        final filteredReminders = allReminders.where((reminder) {
-          final title = (reminder['title'] as String).toLowerCase();
-          // Filter out preset reminders in any language
-          return title != 'morning meditation' && 
-                 title != 'evening meditation' &&
-                 title != 'ఉదయం ధ్యానం' && // Telugu Morning Meditation
-                 title != 'సాయంత్రం ధ్యానం'; // Telugu Evening Meditation
-        }).toList();
-        
-        debugPrint('✅ Loaded ${allReminders.length} reminders (${filteredReminders.length} shown after filtering presets)');
-        
-        setState(() {
-          _reminders = filteredReminders;
-          _isLoading = false;
-        });
-        
-        // Reschedule ALL active reminders (including preset ones that are filtered from display)
-        _scheduleActiveReminders(allReminders);
-      } else if (mounted) {
-        setState(() => _isLoading = false);
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(response['message'] ?? 'Failed to load reminders'),
-              backgroundColor: Colors.red,
-            ),
-          );
-        }
-      }
+      await _notificationService.initialize();
+      await _notificationService.requestPermissions();
     } catch (e) {
-      debugPrint('❌ Error loading reminders: $e');
-      if (mounted) {
-        setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Network error. Please check your connection.'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
+      // Notification setup never blocks the list — reminders are stored
+      // locally either way.
+      debugPrint('⚠️ Reminder notification setup failed: $e');
     }
   }
-  
+
+  /// Local rows first (instant, cannot fail on auth), then a best-effort
+  /// cloud refresh whose failure leaves the list exactly as it is.
+  Future<void> _loadReminders() async {
+    debugPrint('🔄 Loading reminders...');
+
+    await _repository.loadLocal();
+    if (!mounted) return;
+    _applyRows(markLoaded: true);
+
+    final sync = await _repository.syncFromServer();
+    if (!mounted) return;
+    _applyRows();
+    _reportSync(sync);
+  }
+
   /// Force refresh (called by pull-to-refresh)
   Future<void> _forceRefreshReminders() async {
     debugPrint('🔄 Force refreshing reminders...');
-    
-    try {
-      final response = await _apiService.getReminders(forceRefresh: true);
-      
-      if (response['success'] == true && mounted) {
-        final allReminders = List<Map<String, dynamic>>.from(response['reminders'] ?? []);
-        
-        // Filter out preset reminders (Morning and Evening Meditation) FOR DISPLAY ONLY
-        // Check for both English and Telugu titles
-        final filteredReminders = allReminders.where((reminder) {
-          final title = (reminder['title'] as String).toLowerCase();
-          return title != 'morning meditation' && 
-                 title != 'evening meditation' &&
-                 title != 'ఉదయం ధ్యానం' && // Telugu Morning Meditation
-                 title != 'సాయంత్రం ధ్యానం'; // Telugu Evening Meditation
-        }).toList();
-        
-        setState(() {
-          _reminders = filteredReminders;
-        });
-        
-        // Reschedule ALL active reminders (including preset ones)
-        _scheduleActiveReminders(allReminders);
-      }
-    } catch (e) {
-      debugPrint('❌ Error force refreshing: $e');
-    }
-  }
-
-  Future<void> _scheduleActiveReminders(List<Map<String, dynamic>> reminders) async {
-    try {
-      for (var reminder in reminders) {
-        if (reminder['isActive'] == true) {
-          await _notificationService.scheduleReminder(
-            id: reminder['id'] as int,
-            title: reminder['title'] as String,
-            message: reminder['message'] as String?,
-            reminderTime: reminder['reminderTime'] as String,
-            daysOfWeek: List<int>.from(reminder['daysOfWeek'] as List),
-          );
-        }
-      }
-    } catch (e) {
-      // Silent fail for notification scheduling
-      debugPrint('Error scheduling reminders: $e');
-    }
-  }
-
-  Future<void> _toggleReminder(int id, bool currentStatus) async {
-    // Show loading indicator
+    final sync = await _repository.syncFromServer();
     if (!mounted) return;
-    
-    // Optimistically update UI
+    _applyRows();
+    _reportSync(sync);
+  }
+
+  void _applyRows({bool markLoaded = false}) {
     setState(() {
-      final index = _reminders.indexWhere((r) => r['id'] == id);
-      if (index != -1) {
-        _reminders[index]['isActive'] = !currentStatus;
-      }
+      _presets = _repository.presets;
+      _reminders = _repository.customReminders;
+      if (markLoaded) _isLoading = false;
     });
-    
-    try {
-      final response = await _apiService.toggleReminder(id);
-      
-      if (response['success'] == true) {
-        final newStatus = !currentStatus;
-        
-        // Update notification scheduling
-        if (newStatus) {
-          // Find the reminder and schedule it
-          final reminder = _reminders.firstWhere((r) => r['id'] == id);
-          await _notificationService.scheduleReminder(
-            id: id,
-            title: reminder['title'] as String,
-            message: reminder['message'] as String?,
-            reminderTime: reminder['reminderTime'] as String,
-            daysOfWeek: List<int>.from(reminder['daysOfWeek'] as List),
-          );
-        } else {
-          // Cancel notifications
-          await _notificationService.cancelReminder(id);
-        }
-        
-        if (mounted) {
-          // Requirement 13.10: no custom `SemanticsService.sendAnnouncement`
-          // call is added here — Flutter's `SnackBar` already wraps its
-          // content in `Semantics(liveRegion: true)` (see
-          // `package:flutter/src/material/snack_bar.dart`), which causes
-          // assistive technology to announce this message the moment it
-          // becomes visible, satisfying 13.10 without a duplicate manual
-          // announcement (task 31.5 audit finding).
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Reminder ${newStatus ? 'enabled' : 'disabled'}'),
-              duration: const Duration(seconds: 2),
-              backgroundColor: Colors.green,
-            ),
-          );
-        }
-      } else {
-        // Revert optimistic update on failure
-        if (mounted) {
-          setState(() {
-            final index = _reminders.indexWhere((r) => r['id'] == id);
-            if (index != -1) {
-              _reminders[index]['isActive'] = currentStatus;
-            }
-          });
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(response['message'] ?? 'Failed to toggle reminder'),
-              backgroundColor: Colors.red,
-            ),
-          );
-        }
-      }
-    } catch (e) {
-      // Revert optimistic update on error
-      if (mounted) {
-        setState(() {
-          final index = _reminders.indexWhere((r) => r['id'] == id);
-          if (index != -1) {
-            _reminders[index]['isActive'] = currentStatus;
-          }
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Network error. Please try again.'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
+  }
+
+  /// Cloud sync outcome. Never an error dialog: the reminders are already on
+  /// the device and the OS notifications are already scheduled.
+  void _reportSync(ReminderSync sync) {
+    switch (sync.status) {
+      case SyncStatus.ok:
+        return;
+      case SyncStatus.unauthenticated:
+        setState(() => _showDeviceOnlyNotice = true);
+        return;
+      case SyncStatus.offline:
+      case SyncStatus.serverError:
+        debugPrint('ℹ️ Reminder cloud sync unavailable '
+            '(${sync.status}, ${apiErrorMessageKey(sync.response)}) — '
+            'reminders remain on this device');
+        return;
     }
+  }
+
+  /// Shown when a local mutation found nothing to change (for example the row
+  /// was removed from another screen). Localized via the error-code mapper so
+  /// no backend string can ever reach the user.
+  void _showLocalFailure() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(apiErrorMessage(context, const <String, dynamic>{})),
+        backgroundColor: Colors.red,
+      ),
+    );
+  }
+
+  Future<void> _toggleReminder(int id) async {
+    if (!mounted) return;
+
+    final mutation = await _repository.toggle(id);
+    if (!mounted) return;
+
+    if (mutation.reminder == null) {
+      _showLocalFailure();
+      return;
+    }
+
+    _applyRows();
+
+    final newStatus = mutation.reminder!['isActive'] == true;
+    // Requirement 13.10: no custom `SemanticsService.sendAnnouncement`
+    // call is added here — Flutter's `SnackBar` already wraps its
+    // content in `Semantics(liveRegion: true)` (see
+    // `package:flutter/src/material/snack_bar.dart`), which causes
+    // assistive technology to announce this message the moment it
+    // becomes visible, satisfying 13.10 without a duplicate manual
+    // announcement (task 31.5 audit finding).
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+            context.tr(newStatus ? 'reminder_enabled' : 'reminder_disabled')),
+        duration: const Duration(seconds: 2),
+        backgroundColor: Colors.green,
+      ),
+    );
+
+    final sync = await mutation.sync;
+    if (!mounted) return;
+    _reportSync(sync);
   }
 
   Future<void> _deleteReminder(int id) async {
@@ -273,17 +201,17 @@ class _RemindersScreenState extends State<RemindersScreen> {
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
-        title: const Text('Delete Reminder'),
-        content: const Text('Are you sure you want to delete this reminder?'),
+        title: Text(context.tr('delete_reminder')),
+        content: Text(context.tr('delete_reminder_confirmation')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(context.tr('cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('Delete'),
+            child: Text(context.tr('delete')),
           ),
         ],
       ),
@@ -291,64 +219,27 @@ class _RemindersScreenState extends State<RemindersScreen> {
 
     if (confirmed != true || !mounted) return;
 
-    // Optimistically remove from list immediately — no loading dialog needed
-    final removedIndex = _reminders.indexWhere((r) => r['id'] == id);
-    final removedReminder = removedIndex >= 0 ? _reminders[removedIndex] : null;
-    if (removedIndex >= 0) {
-      setState(() => _reminders.removeAt(removedIndex));
+    final mutation = await _repository.delete(id);
+    if (!mounted) return;
+
+    if (mutation.reminder == null) {
+      _showLocalFailure();
+      return;
     }
 
-    try {
-      final response = await _apiService.deleteReminder(id);
+    _applyRows();
 
-      if (response['success'] == true) {
-        // Cancel local notifications
-        await _notificationService.cancelReminder(id);
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Reminder deleted'),
-              backgroundColor: Colors.green,
-              duration: Duration(seconds: 2),
-            ),
-          );
-        }
-      } else {
-        // Revert — put it back
-        if (mounted && removedReminder != null) {
-          setState(() {
-            if (removedIndex <= _reminders.length) {
-              _reminders.insert(removedIndex, removedReminder);
-            } else {
-              _reminders.add(removedReminder);
-            }
-          });
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(response['message'] ?? 'Failed to delete reminder'),
-              backgroundColor: Colors.red,
-            ),
-          );
-        }
-      }
-    } catch (e) {
-      // Revert on error
-      if (mounted && removedReminder != null) {
-        setState(() {
-          if (removedIndex <= _reminders.length) {
-            _reminders.insert(removedIndex, removedReminder);
-          } else {
-            _reminders.add(removedReminder);
-          }
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Network error. Please try again.'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(context.tr('reminder_deleted')),
+        backgroundColor: Colors.green,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+
+    final sync = await mutation.sync;
+    if (!mounted) return;
+    _reportSync(sync);
   }
 
   String _formatDays(List<dynamic> days) {
@@ -393,11 +284,11 @@ class _RemindersScreenState extends State<RemindersScreen> {
             tooltip: 'Back',
             onPressed: () => context.pop(),
           ),
-          title: const Text('Reminders'),
+          title: Text(context.tr('reminders')),
           actions: [
             IconButton(
               icon: const Icon(Icons.add),
-              tooltip: 'Add reminder',
+              tooltip: context.tr('add_reminder'),
               onPressed: () async {
                 await context.push('/reminders/add');
                 _loadReminders();
@@ -407,160 +298,219 @@ class _RemindersScreenState extends State<RemindersScreen> {
         ),
         body: _isLoading
             ? const Center(child: CircularProgressIndicator())
-            : _reminders.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.alarm_off,
-                            size: 64,
-                            color: contentMutedIcon(context, Colors.grey[400]!)),
-                        const SizedBox(height: 16),
-                        Text(
-                          'No custom reminders yet',
-                          style: TextStyle(
-                              fontSize: 18, color: contentTextSecondary(context)),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Tap + to create a custom reminder',
-                          style: TextStyle(color: contentTextSecondary(context)),
-                        ),
-                        const SizedBox(height: 16),
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          margin: const EdgeInsets.symmetric(horizontal: 32),
-                          decoration: BoxDecoration(
-                            color: Colors.orange.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
-                          ),
-                          child: Column(
-                            children: [
-                              Icon(Icons.info_outline, color: Colors.orange[700], size: 32),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Morning & Evening Meditation reminders are managed on the Home page',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: Colors.orange[900],
-                                  height: 1.4,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                : RefreshIndicator(
-                    onRefresh: _forceRefreshReminders,
-                    child: ListView.builder(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: _reminders.length,
-                      itemBuilder: (context, index) {
-                        final reminder = _reminders[index];
-                        final isActive = reminder['isActive'] as bool;
-                        
-                        return Card(
-                          margin: const EdgeInsets.only(bottom: 12),
-                          child: ListTile(
-                            leading: Icon(
-                              reminderStatusIcon(isActive),
-                              color: isActive ? Colors.orange : Colors.grey,
-                            ),
-                            title: Text(
-                              reminder['title'] as String,
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: reminderRowTextColor(
-                                  context,
-                                  isActive,
-                                  lightActive: Colors.black,
-                                  lightInactive: Colors.grey,
-                                ),
-                              ),
-                            ),
-                            subtitle: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${_formatTime(reminder['reminderTime'] as String?)} • ${_formatDays(reminder['daysOfWeek'])}',
-                                  style: TextStyle(
-                                    color: reminderRowTextColor(
-                                      context,
-                                      isActive,
-                                      lightActive: Colors.black87,
-                                      lightInactive: Colors.grey,
-                                    ),
-                                  ),
-                                ),
-                                if (reminder['message'] != null && (reminder['message'] as String).isNotEmpty)
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 4),
-                                    child: Text(
-                                      reminder['message'] as String,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: contentTextSecondary(context),
-                                      ),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Switch(
-                                  value: isActive,
-                                  onChanged: (value) => _toggleReminder(
-                                    reminder['id'] as int,
-                                    isActive,
-                                  ),
-                                ),
-                                PopupMenuButton(
-                                  itemBuilder: (context) => [
-                                    const PopupMenuItem(
-                                      value: 'edit',
-                                      child: Row(
-                                        children: [
-                                          Icon(Icons.edit, size: 20),
-                                          SizedBox(width: 8),
-                                          Text('Edit'),
-                                        ],
-                                      ),
-                                    ),
-                                    const PopupMenuItem(
-                                      value: 'delete',
-                                      child: Row(
-                                        children: [
-                                          Icon(Icons.delete, size: 20, color: Colors.red),
-                                          SizedBox(width: 8),
-                                          Text('Delete', style: TextStyle(color: Colors.red)),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                  onSelected: (value) async {
-                                    if (value == 'edit') {
-                                      await context.push('/reminders/edit/${reminder['id']}');
-                                      _loadReminders();
-                                    } else if (value == 'delete') {
-                                      _deleteReminder(reminder['id'] as int);
-                                    }
-                                  },
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
+            : RefreshIndicator(
+                onRefresh: _forceRefreshReminders,
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    if (_showDeviceOnlyNotice) _buildDeviceOnlyNotice(),
+                    for (final preset in _presets) _buildPresetCard(preset),
+                    if (_reminders.isEmpty)
+                      _buildEmptyState()
+                    else
+                      for (final reminder in _reminders)
+                        _buildReminderCard(reminder),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
+
+  /// Cloud sync is unavailable but the feature is not: a neutral, dismissible
+  /// notice with a login shortcut, never a red error.
+  Widget _buildDeviceOnlyNotice() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+      decoration: BoxDecoration(
+        color: AppTheme.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.primary.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.cloud_off, color: AppTheme.primary, size: 22),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  context.tr('reminders_saved_on_device'),
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.4,
+                    color: contentTextSecondary(context),
                   ),
+                ),
+                TextButton(
+                  onPressed: () => context.push('/login'),
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(0, 36),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(context.tr('login')),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.close, size: 18),
+            tooltip: context.tr('got_it'),
+            onPressed: () => setState(() => _showDeviceOnlyNotice = false),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// One of the two built-in reminders, identified by its stored `presetKey`
+  /// rather than by its (localized, editable) title text.
+  Widget _buildPresetCard(Map<String, dynamic> preset) {
+    final presetKey = preset['presetKey'] as String;
+    final isMorning =
+        presetKey == ReminderStorageService.presetMorningMeditation;
+    final id = preset['id'] as int;
+
+    return PresetReminderCard(
+      title: context.tr(presetKey),
+      description:
+          '${_formatTime(preset['reminderTime'] as String?)} • ${_formatDays(preset['daysOfWeek'] as List)}',
+      icon: isMorning ? Icons.wb_sunny : Icons.nightlight_round,
+      color: isMorning ? Colors.orange : Colors.indigo,
+      isActive: preset['isActive'] as bool,
+      onToggle: () => _toggleReminder(id),
+      onConfigure: () async {
+        await context.push('/reminders/edit/$id');
+        _loadReminders();
+      },
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 48),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.alarm_off,
+              size: 64, color: contentMutedIcon(context, Colors.grey[400]!)),
+          const SizedBox(height: 16),
+          Text(
+            context.tr('no_reminders_yet'),
+            style:
+                TextStyle(fontSize: 18, color: contentTextSecondary(context)),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            context.tr('tap_to_create_reminder'),
+            style: TextStyle(color: contentTextSecondary(context)),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReminderCard(Map<String, dynamic> reminder) {
+    final isActive = reminder['isActive'] as bool;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: ListTile(
+        leading: Icon(
+          reminderStatusIcon(isActive),
+          color: isActive ? Colors.orange : Colors.grey,
+        ),
+        title: Text(
+          reminder['title'] as String,
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: reminderRowTextColor(
+              context,
+              isActive,
+              lightActive: Colors.black,
+              lightInactive: Colors.grey,
+            ),
+          ),
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 4),
+            Text(
+              '${_formatTime(reminder['reminderTime'] as String?)} • ${_formatDays(reminder['daysOfWeek'] as List)}',
+              style: TextStyle(
+                color: reminderRowTextColor(
+                  context,
+                  isActive,
+                  lightActive: Colors.black87,
+                  lightInactive: Colors.grey,
+                ),
+              ),
+            ),
+            if (reminder['message'] != null &&
+                (reminder['message'] as String).isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  reminder['message'] as String,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: contentTextSecondary(context),
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Switch(
+              value: isActive,
+              onChanged: (value) => _toggleReminder(reminder['id'] as int),
+            ),
+            PopupMenuButton(
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: 'edit',
+                  child: Row(
+                    children: [
+                      const Icon(Icons.edit, size: 20),
+                      const SizedBox(width: 8),
+                      Text(context.tr('edit')),
+                    ],
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'delete',
+                  child: Row(
+                    children: [
+                      const Icon(Icons.delete, size: 20, color: Colors.red),
+                      const SizedBox(width: 8),
+                      Text(context.tr('delete'),
+                          style: const TextStyle(color: Colors.red)),
+                    ],
+                  ),
+                ),
+              ],
+              onSelected: (value) async {
+                if (value == 'edit') {
+                  await context.push('/reminders/edit/${reminder['id']}');
+                  _loadReminders();
+                } else if (value == 'delete') {
+                  _deleteReminder(reminder['id'] as int);
+                }
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

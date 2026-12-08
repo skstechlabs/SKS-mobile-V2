@@ -16,6 +16,7 @@ import '../../core/services/api_service.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/services/quotes_service.dart';
 import '../../core/services/image_preloader_service.dart';
+import '../../core/services/reminder_storage_service.dart';
 import '../../core/widgets/app_image.dart';
 import '../../core/widgets/press_scale.dart';
 import 'widgets/youtube_playlist_section.dart';
@@ -231,46 +232,26 @@ class _HomePageState extends State<HomePage>
     }
   }
 
+  /// Read the preset reminder state from on-device storage.
+  ///
+  /// Reminders are local-first (every `/api/reminders` call is rejected with
+  /// 401 INVALID_TOKEN), and a preset is identified by its stored `presetKey`
+  /// rather than by matching its localized title text.
   Future<void> _loadPresetReminders() async {
     try {
-      // Use cached data by default
-      final response = await _apiService.getReminders();
-      if (response['success'] == true && mounted) {
-        final reminders =
-            List<Map<String, dynamic>>.from(response['reminders'] ?? []);
+      final storage = ReminderStorageService();
+      await storage.initialize();
+      if (!mounted) return;
 
-        setState(() {
-          // Reset to false first
-          _presetReminders['morning_meditation'] = false;
-          _presetReminders['evening_meditation'] = false;
+      setState(() {
+        for (final presetKey in ReminderStorageService.presetKeys) {
+          final row = storage.byPresetKey(presetKey);
+          _presetReminders[presetKey] = row?['isActive'] == true;
+        }
 
-          // Check which preset reminders exist and are active
-          // Check for BOTH English and Telugu titles (case-insensitive)
-          for (var reminder in reminders) {
-            final title = (reminder['title'] as String).toLowerCase();
-            final isActive = reminder['isActive'] as bool;
-
-            // Check for Morning Meditation (English or Telugu)
-            if (title == 'morning meditation' || title == 'ఉదయం ధ్యానం') {
-              // Only show as ON if active, ignore inactive ones
-              if (isActive) {
-                _presetReminders['morning_meditation'] = true;
-              }
-            }
-            // Check for Evening Meditation (English or Telugu)
-            else if (title == 'evening meditation' ||
-                title == 'సాయంత్రం ధ్యానం') {
-              // Only show as ON if active, ignore inactive ones
-              if (isActive) {
-                _presetReminders['evening_meditation'] = true;
-              }
-            }
-          }
-
-          debugPrint(
-              '📍 Preset reminders state: morning=${_presetReminders['morning_meditation']}, evening=${_presetReminders['evening_meditation']}');
-        });
-      }
+        debugPrint(
+            '📍 Preset reminders state: morning=${_presetReminders['morning_meditation']}, evening=${_presetReminders['evening_meditation']}');
+      });
     } catch (e) {
       // Silent fail - reminders are optional
       debugPrint('Error loading preset reminders: $e');

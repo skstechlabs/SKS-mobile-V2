@@ -1,0 +1,325 @@
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
+
+/// On-device storage for daily reminders — the source of truth for the
+/// reminder list and for local notification scheduling.
+///
+/// Daily Reminders is intrinsically a local feature (the alerts are OS-local
+/// via `flutter_local_notifications`; the server was only remote storage), and
+/// `GET /api/reminders` rejects every token this app can produce. So the list
+/// lives here and the server is best-effort sync only — see
+/// `lib/core/repositories/reminder_repository.dart`.
+///
+/// Row shape is exactly what the reminder widgets already read:
+/// `{id, title, message, reminderTime, daysOfWeek, isActive}` plus the three
+/// local-first fields `serverId`, `pendingSync` and `presetKey`.
+class ReminderStorageService {
+  static final ReminderStorageService _instance =
+      ReminderStorageService._internal();
+  factory ReminderStorageService() => _instance;
+  ReminderStorageService._internal();
+
+  static const String _storageKey = 'stored_reminders';
+  static const String _idCounterKey = 'reminder_id_counter';
+
+  /// The two preset reminders, identified by a stored key rather than by
+  /// their (localized, user-editable) title text.
+  static const String presetMorningMeditation = 'morning_meditation';
+  static const String presetEveningMeditation = 'evening_meditation';
+  static const List<String> presetKeys = [
+    presetMorningMeditation,
+    presetEveningMeditation,
+  ];
+
+  /// Largest id the counter may hand out.
+  ///
+  /// `ReminderNotificationService` derives Android notification ids as
+  /// `id * 10 + dayOfWeek`, which must fit a Java `int` (2147483647), so
+  /// `id` has to stay at or below 214748364 — this is why ids come from a
+  /// small persisted counter and not from epoch milliseconds.
+  static const int maxReminderId = 214748364;
+
+  List<Map<String, dynamic>> _reminders = [];
+  int _nextId = 1;
+  bool _initialized = false;
+
+  /// All stored reminders, presets included, in insertion order.
+  List<Map<String, dynamic>> get reminders => List.unmodifiable(_reminders);
+
+  /// Load stored reminders and the id counter.
+  Future<void> initialize() async {
+    if (_initialized) return;
+    await _load();
+    _initialized = true;
+  }
+
+  /// Load reminders from storage.
+  Future<void> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final String? remindersJson = prefs.getString(_storageKey);
+
+      if (remindersJson != null) {
+        final List<dynamic> decoded = jsonDecode(remindersJson);
+        _reminders = decoded
+            .map((row) => _normalize(Map<String, dynamic>.from(row as Map)))
+            .toList();
+        debugPrint('✅ Loaded ${_reminders.length} reminders from storage');
+      }
+
+      _nextId = prefs.getInt(_idCounterKey) ?? 1;
+      if (_nextId < 1) _nextId = 1;
+    } catch (e) {
+      debugPrint('❌ Error loading reminders: $e');
+      _reminders = [];
+    }
+  }
+
+  /// Save reminders and the id counter to storage.
+  Future<void> _save() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_storageKey, jsonEncode(_reminders));
+      await prefs.setInt(_idCounterKey, _nextId);
+      debugPrint('✅ Saved ${_reminders.length} reminders to storage');
+    } catch (e) {
+      debugPrint('❌ Error saving reminders: $e');
+    }
+  }
+
+  /// Take the next local id. Ids are never reused — the counter only moves
+  /// forward (wrapping at [maxReminderId] so notification ids stay in range).
+  int _takeNextId() {
+    final id = _nextId;
+    _nextId = id >= maxReminderId ? 1 : id + 1;
+    return id;
+  }
+
+  /// Fill in defaults for rows written by an older build.
+  Map<String, dynamic> _normalize(Map<String, dynamic> row) {
+    return <String, dynamic>{
+      'id': row['id'] as int,
+      'title': row['title'] as String? ?? '',
+      'message': row['message'] as String?,
+      'reminderTime': row['reminderTime'] as String? ?? '06:00',
+      'daysOfWeek': List<int>.from(row['daysOfWeek'] as List? ?? const []),
+      'isActive': row['isActive'] as bool? ?? false,
+      'serverId': row['serverId'] as int?,
+      'pendingSync': row['pendingSync'] as bool? ?? false,
+      'presetKey': row['presetKey'] as String?,
+    };
+  }
+
+  /// The stored reminder with [id], or null.
+  Map<String, dynamic>? byId(int id) {
+    final index = _reminders.indexWhere((r) => r['id'] == id);
+    return index == -1 ? null : Map<String, dynamic>.from(_reminders[index]);
+  }
+
+  /// The stored reminder carrying [presetKey], or null.
+  Map<String, dynamic>? byPresetKey(String presetKey) {
+    final index = _reminders.indexWhere((r) => r['presetKey'] == presetKey);
+    return index == -1 ? null : Map<String, dynamic>.from(_reminders[index]);
+  }
+
+  /// Store a new reminder and return the stored row.
+  Future<Map<String, dynamic>> add({
+    required String title,
+    String? message,
+    required String reminderTime,
+    required List<int> daysOfWeek,
+    bool isActive = true,
+    String? presetKey,
+  }) async {
+    final row = <String, dynamic>{
+      'id': _takeNextId(),
+      'title': title,
+      'message': message,
+      'reminderTime': reminderTime,
+      'daysOfWeek': List<int>.from(daysOfWeek),
+      'isActive': isActive,
+      'serverId': null,
+      'pendingSync': true,
+      'presetKey': presetKey,
+    };
+    _reminders.add(row);
+    await _save();
+    debugPrint('✅ Added reminder ${row['id']}: $title');
+    return Map<String, dynamic>.from(row);
+  }
+
+  /// Update the reminder with [id]. Omitted fields are left untouched.
+  /// Returns the updated row, or null when no such reminder exists.
+  Future<Map<String, dynamic>?> update(
+    int id, {
+    String? title,
+    String? message,
+    bool clearMessage = false,
+    String? reminderTime,
+    List<int>? daysOfWeek,
+    bool? isActive,
+    int? serverId,
+    bool? pendingSync,
+  }) async {
+    final index = _reminders.indexWhere((r) => r['id'] == id);
+    if (index == -1) {
+      debugPrint('⚠️ Cannot update reminder $id — not found');
+      return null;
+    }
+
+    final row = _reminders[index];
+    if (title != null) row['title'] = title;
+    if (clearMessage) {
+      row['message'] = null;
+    } else if (message != null) {
+      row['message'] = message;
+    }
+    if (reminderTime != null) row['reminderTime'] = reminderTime;
+    if (daysOfWeek != null) row['daysOfWeek'] = List<int>.from(daysOfWeek);
+    if (isActive != null) row['isActive'] = isActive;
+    if (serverId != null) row['serverId'] = serverId;
+    if (pendingSync != null) row['pendingSync'] = pendingSync;
+
+    await _save();
+    debugPrint('✅ Updated reminder $id');
+    return Map<String, dynamic>.from(row);
+  }
+
+  /// Delete the reminder with [id].
+  Future<void> remove(int id) async {
+    _reminders.removeWhere((r) => r['id'] == id);
+    await _save();
+    debugPrint('✅ Removed reminder $id');
+  }
+
+  /// Enable or disable the reminder with [id].
+  Future<Map<String, dynamic>?> setActive(int id, bool isActive) =>
+      update(id, isActive: isActive, pendingSync: true);
+
+  /// Merge the rows the server returned into local storage.
+  ///
+  /// Server rows are matched to local rows on `serverId`. Local rows that have
+  /// no `serverId` yet are kept (they still need pushing up); local rows whose
+  /// `serverId` is absent from [serverRows] were deleted server-side and are
+  /// dropped. Never called unless the fetch actually succeeded.
+  Future<void> replaceServerRows(List<Map<String, dynamic>> serverRows) async {
+    final byServerId = <int, Map<String, dynamic>>{};
+    for (final row in serverRows) {
+      final serverId = row['id'] as int?;
+      if (serverId != null) byServerId[serverId] = row;
+    }
+
+    final merged = <Map<String, dynamic>>[];
+    final matched = <int>{};
+
+    for (final local in _reminders) {
+      final serverId = local['serverId'] as int?;
+      if (serverId == null) {
+        merged.add(local);
+        continue;
+      }
+      final server = byServerId[serverId];
+      if (server == null) {
+        debugPrint('🗑️ Reminder ${local['id']} was deleted on the server');
+        continue;
+      }
+      matched.add(serverId);
+      merged.add(<String, dynamic>{
+        ...local,
+        'title': server['title'] as String? ?? local['title'],
+        'message': server['message'] as String?,
+        'reminderTime':
+            server['reminderTime'] as String? ?? local['reminderTime'],
+        'daysOfWeek': List<int>.from(
+            server['daysOfWeek'] as List? ?? local['daysOfWeek'] as List),
+        'isActive': server['isActive'] as bool? ?? local['isActive'],
+        'pendingSync': false,
+      });
+    }
+
+    for (final entry in byServerId.entries) {
+      if (matched.contains(entry.key)) continue;
+      final server = entry.value;
+      merged.add(<String, dynamic>{
+        'id': _takeNextId(),
+        'title': server['title'] as String? ?? '',
+        'message': server['message'] as String?,
+        'reminderTime': server['reminderTime'] as String? ?? '06:00',
+        'daysOfWeek': List<int>.from(server['daysOfWeek'] as List? ?? const []),
+        'isActive': server['isActive'] as bool? ?? false,
+        'serverId': entry.key,
+        'pendingSync': false,
+        'presetKey': null,
+      });
+    }
+
+    _reminders = merged;
+    await _save();
+    debugPrint('✅ Merged ${serverRows.length} server reminders '
+        '(${_reminders.length} stored)');
+  }
+
+  /// Create the Morning/Evening Meditation presets if they are not stored yet.
+  ///
+  /// Idempotent across restarts: a preset is only inserted when no row already
+  /// carries its `presetKey`, so a user who disabled or retimed a preset keeps
+  /// their own row.
+  Future<void> seedPresetsIfAbsent() async {
+    var seeded = false;
+
+    if (byPresetKey(presetMorningMeditation) == null) {
+      _reminders.add(<String, dynamic>{
+        'id': _takeNextId(),
+        'title': 'Morning Meditation',
+        'message': null,
+        'reminderTime': '06:00',
+        'daysOfWeek': <int>[0, 1, 2, 3, 4, 5, 6],
+        'isActive': false,
+        'serverId': null,
+        'pendingSync': false,
+        'presetKey': presetMorningMeditation,
+      });
+      seeded = true;
+    }
+
+    if (byPresetKey(presetEveningMeditation) == null) {
+      _reminders.add(<String, dynamic>{
+        'id': _takeNextId(),
+        'title': 'Evening Meditation',
+        'message': null,
+        'reminderTime': '19:00',
+        'daysOfWeek': <int>[0, 1, 2, 3, 4, 5, 6],
+        'isActive': false,
+        'serverId': null,
+        'pendingSync': false,
+        'presetKey': presetEveningMeditation,
+      });
+      seeded = true;
+    }
+
+    if (seeded) {
+      await _save();
+      debugPrint('✅ Seeded preset reminders');
+    }
+  }
+
+  /// Drop everything, including the id counter. Test/troubleshooting only.
+  @visibleForTesting
+  Future<void> clearAll() async {
+    _reminders = [];
+    _nextId = 1;
+    _initialized = false;
+    await _save();
+  }
+
+  /// Discard in-memory state and re-read storage — the singleton equivalent
+  /// of a fresh app start, so a test can prove rows were persisted.
+  @visibleForTesting
+  Future<void> reloadFromStorage() async {
+    _reminders = [];
+    _nextId = 1;
+    _initialized = false;
+    await initialize();
+  }
+}

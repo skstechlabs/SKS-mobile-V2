@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -13,6 +14,10 @@ class ReminderNotificationService {
   static final ReminderNotificationService _instance = ReminderNotificationService._internal();
   factory ReminderNotificationService() => _instance;
   ReminderNotificationService._internal();
+
+  /// Set once the user has been sent to the system "Alarms & reminders"
+  /// Settings page, so we never do it again.
+  static const String _exactAlarmPromptedKey = 'reminder_exact_alarm_prompted';
 
   final FlutterLocalNotificationsPlugin _notifications = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
@@ -90,13 +95,26 @@ class ReminderNotificationService {
         final granted = await androidPlugin.requestNotificationsPermission();
         debugPrint('📱 Android notification permission: ${granted ?? false}');
 
-        // Android 12+ (API 31+): Request exact alarm permission.
-        // Without this, exactAllowWhileIdle scheduling throws a PlatformException.
-        // requestExactAlarmsPermission() opens Settings on Android 12+ so the user
-        // can grant it — does nothing on older versions.
+        // Android 12+ (API 31+): exact alarms need a user-granted permission.
+        // requestExactAlarmsPermission() ejects the user into the system
+        // "Alarms & reminders" Settings page, so ask at most once ever and
+        // only when the permission is actually missing. Scheduling already
+        // falls back to an inexact alarm when it is not granted.
         try {
-          await androidPlugin.requestExactAlarmsPermission();
-          debugPrint('📱 Exact alarm permission requested');
+          final canScheduleExact =
+              await androidPlugin.canScheduleExactNotifications() ?? false;
+          if (canScheduleExact) {
+            debugPrint('📱 Exact alarms already allowed');
+          } else {
+            final prefs = await SharedPreferences.getInstance();
+            if (prefs.getBool(_exactAlarmPromptedKey) == true) {
+              debugPrint('📱 Exact alarm permission already prompted once — skipping');
+            } else {
+              await androidPlugin.requestExactAlarmsPermission();
+              await prefs.setBool(_exactAlarmPromptedKey, true);
+              debugPrint('📱 Exact alarm permission requested (one-shot)');
+            }
+          }
         } catch (e) {
           debugPrint('⚠️ Exact alarm permission request failed (non-critical): $e');
         }
@@ -132,6 +150,15 @@ class ReminderNotificationService {
   ///   "06:00:00"                 → (hour: 6,  minute: 0)
   ///   "1970-01-01T06:00:00.000Z" → (hour: 6,  minute: 0)
   ///   "1970-01-01T06:00:00Z"     → (hour: 6,  minute: 0)
+  @visibleForTesting
+  ({int hour, int minute}) parseTimeString(String raw) => _parseTimeString(raw);
+
+  /// The per-day OS notification id for reminder [reminderId]. Must stay
+  /// inside a Java int — see ReminderStorageService.maxReminderId.
+  @visibleForTesting
+  static int notificationIdFor(int reminderId, int dayOfWeek) =>
+      reminderId * 10 + dayOfWeek;
+
   ({int hour, int minute}) _parseTimeString(String raw) {
     final s = raw.trim();
     if (s.isEmpty) throw FormatException('Empty time string');
@@ -196,7 +223,7 @@ class ReminderNotificationService {
 
       // Schedule for each day of the week
       for (final dayOfWeek in daysOfWeek) {
-        final notificationId = id * 10 + dayOfWeek; // Unique ID per day
+        final notificationId = notificationIdFor(id, dayOfWeek); // Unique ID per day
         
         // Calculate next occurrence of this day and time
         final now = tz.TZDateTime.now(tz.local);
@@ -241,7 +268,9 @@ class ReminderNotificationService {
         presentAlert: true,
         presentBadge: true,
         presentSound: true,
-        sound: 'sivoham_ringtone.mp3',
+        // Must match the resource actually bundled in ios/Runner — the iOS
+        // UNNotificationSound name needs the real file name and extension.
+        sound: 'sivoham_ringtone.caf',
       );
 
         const details = NotificationDetails(
@@ -299,8 +328,7 @@ class ReminderNotificationService {
     try {
       // Cancel all day variations of this reminder
       for (int i = 0; i < 7; i++) {
-        final notificationId = id * 10 + i;
-        await _notifications.cancel(notificationId);
+        await _notifications.cancel(notificationIdFor(id, i));
       }
       debugPrint('✅ Cancelled reminder $id');
     } catch (e) {

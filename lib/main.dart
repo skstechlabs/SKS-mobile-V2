@@ -27,6 +27,8 @@ import 'core/utils/environment_checker.dart';
 import 'features/auth/auth_state.dart';
 import 'features/chat/services/chat_service.dart';
 import 'core/services/connectivity_service.dart';
+import 'core/services/reminder_notification_service.dart';
+import 'core/repositories/reminder_repository.dart';
 import 'core/services/asset_cache_service.dart';
 import 'firebase_options.dart';
 
@@ -152,6 +154,13 @@ Future<void> _runInitialization() async {
   await Future.wait([
     _safe('NotificationStorage', () => NotificationStorageService().initialize()),
     _safe('ConnectivityService', () => ConnectivityService().initialize()),
+    // Pending alarms do not survive an app upgrade, so re-apply the OS
+    // schedule from the locally stored reminders. No permission prompt here —
+    // those stay on the Reminders screen where the user has context.
+    _safe('ReminderSchedules', () async {
+      await ReminderNotificationService().initialize();
+      await ReminderRepository().rescheduleAllFromStorage();
+    }),
   ]);
 
   // ── 7. Localization — must complete before runApp so tr() works ───────────

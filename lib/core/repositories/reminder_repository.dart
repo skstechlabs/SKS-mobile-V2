@@ -117,6 +117,20 @@ class ReminderRepository {
     return _storage.reminders;
   }
 
+  /// Re-apply the OS schedule for every stored reminder.
+  ///
+  /// Called at app start: Android drops all pending alarms on an app upgrade
+  /// or a device reboot handled by the plugin's boot receiver, so the stored
+  /// rows are the source of truth. Active rows are rescheduled, inactive ones
+  /// cancelled. Never touches the network.
+  Future<void> rescheduleAllFromStorage() async {
+    final rows = await loadLocal();
+    for (final row in rows) {
+      await _applySchedule(row);
+    }
+    debugPrint('✅ Rescheduled ${rows.length} stored reminder(s) from storage');
+  }
+
   /// Best-effort refresh from the server.
   ///
   /// On success the server rows are merged into local storage and any local

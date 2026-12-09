@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:go_router/go_router.dart';
-import '../../core/services/api_service.dart';
+import '../../core/repositories/reminder_repository.dart';
+import '../../core/services/localization_service.dart';
+import '../../core/services/reminder_storage_service.dart';
 import '../../core/widgets/form/app_form_field.dart';
 import '../../core/widgets/form/app_submit_button.dart';
 import '../../core/widgets/press_scale.dart';
@@ -10,7 +12,10 @@ import '../../core/widgets/press_scale.dart';
 class ReminderFormScreen extends StatefulWidget {
   final int? reminderId;
 
-  const ReminderFormScreen({super.key, this.reminderId});
+  /// Injectable for tests; defaults to a repository over the app singletons.
+  final ReminderRepository? repository;
+
+  const ReminderFormScreen({super.key, this.reminderId, this.repository});
 
   @override
   State<ReminderFormScreen> createState() => _ReminderFormScreenState();
@@ -18,7 +23,9 @@ class ReminderFormScreen extends StatefulWidget {
 
 class _ReminderFormScreenState extends State<ReminderFormScreen> {
   final _formKey = GlobalKey<FormBuilderState>();
-  final _apiService = ApiService();
+  late final ReminderRepository _repository =
+      widget.repository ?? ReminderRepository();
+  final _storage = ReminderStorageService();
 
   // Initial values read once a reminder is loaded for editing (Task 26.8:
   // `AppFormField` is controller-less — it registers under `name` in the
@@ -51,69 +58,46 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
     }
   }
 
+  /// Load the reminder being edited from on-device storage. Instant, and it
+  /// cannot fail on auth the way the old `getReminders()` scan did (every
+  /// reminders call is rejected with 401 INVALID_TOKEN).
   Future<void> _loadReminder() async {
     if (!mounted) return;
     setState(() => _isLoading = true);
 
-    try {
-      final response = await _apiService.getReminders();
+    await _storage.initialize();
+    final reminder = _storage.byId(widget.reminderId!);
+    if (!mounted) return;
 
-      if (response['success'] == true && mounted) {
-        final reminders =
-            List<Map<String, dynamic>>.from(response['reminders'] ?? []);
-        final reminder = reminders.firstWhere(
-          (r) => r['id'] == widget.reminderId,
-          orElse: () => {},
-        );
-
-        if (reminder.isNotEmpty) {
-          _initialTitle = reminder['title'] as String;
-          _initialMessage = (reminder['message'] as String?) ?? '';
-
-          final timeStr = reminder['reminderTime'] as String;
-          // Handle ISO 8601 ("1970-01-01T06:30:00.000Z"), "HH:MM", or "HH:MM:SS"
-          if (timeStr.contains('T')) {
-            final dt = DateTime.parse(timeStr).toUtc();
-            _selectedTime = TimeOfDay(hour: dt.hour, minute: dt.minute);
-          } else {
-            final parts = timeStr.split(':');
-            _selectedTime = TimeOfDay(
-              hour: int.parse(parts[0]),
-              minute: int.parse(parts[1]),
-            );
-          }
-
-          final days = List<int>.from(reminder['daysOfWeek'] as List);
-          for (var day in days) {
-            _selectedDays[day] = true;
-          }
-        }
-
-        setState(() => _isLoading = false);
-      } else if (mounted) {
-        setState(() => _isLoading = false);
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(response['message'] ?? 'Failed to load reminder'),
-              backgroundColor: Colors.red,
-            ),
-          );
-          context.pop();
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Network error. Please check your connection.'),
-            backgroundColor: Colors.red,
-          ),
-        );
-        context.pop();
-      }
+    if (reminder == null) {
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.tr('error_unknown')),
+          backgroundColor: Colors.red,
+        ),
+      );
+      context.pop();
+      return;
     }
+
+    _initialTitle = reminder['title'] as String;
+    _initialMessage = (reminder['message'] as String?) ?? '';
+
+    // Stored rows are always wall clock ("HH:MM" or "HH:MM:SS") — any server
+    // ISO instant is converted by `ReminderStorageService.toWallClock`.
+    final parts = (reminder['reminderTime'] as String).split(':');
+    _selectedTime = TimeOfDay(
+      hour: int.parse(parts[0]),
+      minute: int.parse(parts[1]),
+    );
+
+    final days = List<int>.from(reminder['daysOfWeek'] as List);
+    for (var day in days) {
+      _selectedDays[day] = true;
+    }
+
+    setState(() => _isLoading = false);
   }
 
   Future<void> _selectTime() async {
@@ -167,49 +151,54 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
       final messageText = (formState.value['message'] as String? ?? '').trim();
       final message = messageText.isEmpty ? null : messageText;
 
-      final response = widget.reminderId == null
-          ? await _apiService.createReminder(
+      // Local-first: the repository stores and schedules the reminder on this
+      // device before it tells the server, so saving cannot fail because the
+      // server rejected the token (every /api/reminders call currently answers
+      // 401 INVALID_TOKEN).
+      final mutation = widget.reminderId == null
+          ? await _repository.create(
               title: title,
               message: message,
               reminderTime: _formatTime(_selectedTime),
               daysOfWeek: selectedDayIndices,
             )
-          : await _apiService.updateReminder(
-              id: widget.reminderId!,
+          : await _repository.edit(
+              widget.reminderId!,
               title: title,
               message: message,
+              clearMessage: message == null,
               reminderTime: _formatTime(_selectedTime),
               daysOfWeek: selectedDayIndices,
             );
 
-      if (mounted) setState(() => _isSaving = false);
+      if (!mounted) return;
+      setState(() => _isSaving = false);
 
-      if (response['success'] == true && mounted) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(widget.reminderId == null
-                  ? 'Reminder created successfully'
-                  : 'Reminder updated successfully'),
-              backgroundColor: Colors.green,
-            ),
-          );
-          context.pop(true); // Return true to indicate success
-        }
-      } else if (mounted) {
+      if (mutation.reminder == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(response['message'] ?? 'Failed to save reminder'),
+            content: Text(context.tr('error_unknown')),
             backgroundColor: Colors.red,
           ),
         );
+        return;
       }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.tr(
+              widget.reminderId == null ? 'reminder_created' : 'reminder_updated')),
+          backgroundColor: Colors.green,
+        ),
+      );
+      context.pop(true); // Return true to indicate success
     } catch (e) {
+      debugPrint('\u274c Error saving reminder: $e');
       if (mounted) {
         setState(() => _isSaving = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Network error. Please check your connection.'),
+          SnackBar(
+            content: Text(context.tr('error_unknown')),
             backgroundColor: Colors.red,
           ),
         );
@@ -226,8 +215,8 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
           tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
-        title:
-            Text(widget.reminderId == null ? 'Add Reminder' : 'Edit Reminder'),
+        title: Text(context
+            .tr(widget.reminderId == null ? 'add_reminder' : 'edit_reminder')),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -240,7 +229,7 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
                   children: [
                     AppFormField(
                       name: 'title',
-                      label: 'Title',
+                      label: context.tr('title'),
                       initialValue: _initialTitle,
                       hintText: 'e.g., Morning Meditation',
                       validator: (value) {
@@ -261,7 +250,7 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
                     const SizedBox(height: 16),
                     AppFormField(
                       name: 'message',
-                      label: 'Message (Optional)',
+                      label: context.tr('message_optional'),
                       initialValue: _initialMessage,
                       hintText: 'e.g., Time for your daily meditation',
                       maxLines: 3,
@@ -269,10 +258,10 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
                       textCapitalization: TextCapitalization.sentences,
                     ),
                     const SizedBox(height: 24),
-                    const Text(
-                      'Time',
-                      style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    Text(
+                      context.tr('time'),
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),
                     InkWell(
@@ -304,10 +293,10 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    const Text(
-                      'Repeat on',
-                      style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    Text(
+                      context.tr('repeat_on'),
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),
                     Wrap(
@@ -363,13 +352,14 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
                       width: double.infinity,
                       child: AppSubmitButton(
                         // Wraps the exact, unmodified `_saveReminder()` logic
-                        // (Requirement 11.4/11.11 — same `_apiService.createReminder`/
-                        // `updateReminder` call, same payload). `AppSubmitButton`
-                        // only gates *when* it can be invoked again (Req 11.8/11.9).
+                        // (Requirement 11.4/11.11 — same payload, now written
+                        // through `ReminderRepository` instead of straight to
+                        // `ApiService`). `AppSubmitButton` only gates *when* it
+                        // can be invoked again (Req 11.8/11.9).
                         onSubmit: _saveReminder,
-                        label: widget.reminderId == null
-                            ? 'Create Reminder'
-                            : 'Update Reminder',
+                        label: context.tr(widget.reminderId == null
+                            ? 'create_reminder'
+                            : 'update_reminder'),
                       ),
                     ),
                   ],

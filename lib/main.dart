@@ -28,6 +28,8 @@ import 'core/widgets/sks_loader.dart';
 import 'features/auth/auth_state.dart';
 import 'features/chat/services/chat_service.dart';
 import 'core/services/connectivity_service.dart';
+import 'core/services/reminder_notification_service.dart';
+import 'core/repositories/reminder_repository.dart';
 import 'core/services/asset_cache_service.dart';
 import 'firebase_options.dart';
 
@@ -208,7 +210,38 @@ void main() async {
     // the pre-runApp path, which is the whole point of deferring it.
     await migrationReady;
 
-    await _safe('AudioProvider (deferred)', () => AudioProvider().initialize());
+    // Started, not awaited: AudioProvider.initialize() retries failed asset
+    // downloads and has been observed taking minutes, and the reminder pass
+    // below is what puts the OS alarms back on the user's current wall clock
+    // after travel, a reboot or an upgrade. Queueing the alarms behind the
+    // audio warm-up left a device that changed timezone firing at the old
+    // one until the warm-up finished or the user backgrounded the app. It is
+    // still awaited before the OneSignal re-link, so nothing else moves.
+    //
+    // `migrationReady` is still awaited in front of it (unchanged): the
+    // migration purges the `cache_*`/`api_*`/`*_timestamp` prefs entries this
+    // warm-up's first read goes through. The reminder pass below is not
+    // affected by that purge — its keys (`stored_reminders`,
+    // `reminder_scheduled_zone`) match none of those patterns.
+    final audioWarmup =
+        _safe('AudioProvider (deferred)', () => AudioProvider().initialize());
+
+    // Pending alarms do not survive an app upgrade, so re-apply the OS
+    // schedule from the locally stored reminders. Still deferred past
+    // runApp: one zonedSchedule per reminder-day must never sit on the
+    // launch path, and the plugin's iOS init must not run before the app's
+    // own /notification-permission onboarding and OneSignal — see
+    // ReminderNotificationService.initialize(), which requests nothing.
+    await _safe('ReminderSchedules (deferred)', () async {
+      // initialize() points tz.local at the device's own zone, so this pass
+      // re-creates every alarm under it — that is what migrates a user off
+      // the build that hardcoded Asia/Kolkata, and what records the zone a
+      // later resume compares against (ReminderRepository.reconcileTimezone).
+      await ReminderNotificationService().initialize();
+      await ReminderRepository().rescheduleAllFromStorage();
+    });
+
+    await audioWarmup;
 
     if (!kIsWeb) {
       // The re-link reads AuthState().user, which is only populated once the
@@ -371,6 +404,10 @@ class _SpiritualAppState extends State<SpiritualApp>
   // `_locSvc` above.
   final ThemeManager _themeManager = ThemeManager();
 
+  /// Guards against overlapping timezone reconciliations — resume can fire
+  /// again while the previous cancel-and-reschedule pass is still running.
+  bool _reconcilingZone = false;
+
   @override
   void initState() {
     super.initState();
@@ -403,6 +440,22 @@ class _SpiritualAppState extends State<SpiritualApp>
     _themeManager.removeListener(_onThemeChanged);
     _locSvc.removeListener(_onLocaleChanged);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    if (state != AppLifecycleState.resumed) return;
+    if (kIsWeb || _reconcilingZone) return;
+
+    // A reminder time is a floating local wall clock, but the OS keeps
+    // repeating a scheduled alarm in the zone it was created under. Crossing
+    // a timezone does not restart the app, so re-check on resume and
+    // reschedule only when the zone actually differs.
+    _reconcilingZone = true;
+    ReminderRepository()
+        .reconcileTimezone()
+        .whenComplete(() => _reconcilingZone = false);
   }
 
   @override

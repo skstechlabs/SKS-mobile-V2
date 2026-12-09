@@ -1,0 +1,47 @@
+# Defect 1 — the new test FAILS against the pre-fix ordering
+
+applySchedulingZone() body temporarily replaced with the shipped order:
+    tz.initializeTimeZones();                       // tz.local := UTC
+    locationFromName(await readDeviceZoneName());    // ... up to 3 s later
+
+$ flutter test --no-pub test/core/services/reminder_zone_init_order_test.dart
+
+
+00:02 +0: (setUpAll)                                                                                                                                                                                   
+00:02 +0: a conversion during zone initialization never reads UTC                                                                                                                                      
+00:02 +0: a conversion during zone initialization never reads UTC                                                                                                                                      
+
+00:02 +0 -1: a conversion during zone initialization never reads UTC [E]                                                                                                                               
+  Expected: not 'UTC'
+    Actual: 'UTC'
+  the tz database must not be (re)initialized before the device zone is known — initializing it sets tz.local to UTC
+  
+  package:matcher                                             expect
+  package:flutter_test/src/widget_tester.dart 473:18          expect
+  test/core/services/reminder_zone_init_order_test.dart 70:5  main.<fn>
+  
+
+To run this test again: /Applications/Flutter/flutter/flutter/bin/cache/dart-sdk/bin/dart test /Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/daily-reminders-token-fix/test/core/services/reminder_zone_init_order_test.dart -p vm --plain-name 'a conversion during zone initialization never reads UTC'
+
+00:02 +0 -1: the v1→v2 migration cannot persist a UTC reading                                                                                                                                          
+00:02 +0 -1: the v1→v2 migration cannot persist a UTC reading                                                                                                                                          
+
+00:02 +0 -2: the v1→v2 migration cannot persist a UTC reading [E]                                                                                                                                      
+  Expected: '06:00'
+    Actual: '00:30'
+     Which: is different.
+            Expected: 06:00
+              Actual: 00:30
+                       ^
+             Differ at offset 1
+  the migration persists what it read, once and permanently — 00:30 here is the user silently losing their 06:00 reminder
+  
+  package:matcher                                              expect
+  package:flutter_test/src/widget_tester.dart 473:18           expect
+  test/core/services/reminder_zone_init_order_test.dart 116:5  main.<fn>
+  
+
+To run this test again: /Applications/Flutter/flutter/flutter/bin/cache/dart-sdk/bin/dart test /Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/daily-reminders-token-fix/test/core/services/reminder_zone_init_order_test.dart -p vm --plain-name 'the v1→v2 migration cannot persist a UTC reading'
+
+00:02 +0 -2: (tearDownAll)                                                                                                                                                                             
+00:02 +0 -2: Some tests failed.                                                                                                                                                                        

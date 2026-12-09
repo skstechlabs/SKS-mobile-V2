@@ -1,0 +1,142 @@
+# Defect 2 — the new tests FAIL against the pre-fix offset fallback
+
+Temporarily restored, in the worktree only:
+  * ZoneReconciliation.changed  ->  recorded != location.name   (name-only)
+  * reconcileTimezone()         ->  no non-authoritative early return
+  * rescheduleAllFromStorage()  ->  always setLocalLocation + schedule + record
+  * recordCurrentZone()         ->  no authoritative guard
+
+Host TZ: IST. Which zone the offset scan substitutes is host-dependent
+(Asia/Calcutta here, Africa/Abidjan on a UTC host); no assertion names it.
+
+All four new tests fail. The destructive behaviour is visible directly:
+  cancelAllCalls 1 instead of 0, reminder_scheduled_zone rewritten to the
+  substitute, and every alarm re-created as 1@07:00/Asia/Calcutta.
+
+$ flutter test --no-pub test/core/repositories/reminder_timezone_reconcile_test.dart
+
+
+00:02 +0: (setUpAll)                                                                                                                                                                                   
+00:02 +0: reconcileTimezone on a device that moved cancels every alarm and re-creates it under the new zone                                                                                            
+00:02 +0: reconcileTimezone on a device that moved cancels every alarm and re-creates it under the new zone                                                                                            
+⚠️ Reminder ReminderPushKind.create not synced (SyncStatus.offline) — saved on this device and marked pendingSync
+🌍 Device timezone resolved: Australia/Sydney
+🌍 Timezone changed Asia/Kolkata → Australia/Sydney — rescheduling reminders
+
+00:02 +1: reconcileTimezone on a device that moved cancels every alarm and re-creates it under the new zone                                                                                            
+00:02 +1: reconcileTimezone on a device that moved records the new zone, so a second pass is a no-op                                                                                                   
+00:02 +1: reconcileTimezone on a device that moved records the new zone, so a second pass is a no-op                                                                                                   
+⚠️ Reminder ReminderPushKind.create not synced (SyncStatus.offline) — saved on this device and marked pendingSync
+🌍 Device timezone resolved: Australia/Sydney
+🌍 Timezone changed Asia/Kolkata → Australia/Sydney — rescheduling reminders
+🌍 Device timezone resolved: Australia/Sydney
+
+00:02 +2: reconcileTimezone on a device that moved records the new zone, so a second pass is a no-op                                                                                                   
+00:02 +2: reconcileTimezone on a device that moved the stored wall clock is never rewritten                                                                                                            
+00:02 +2: reconcileTimezone on a device that moved the stored wall clock is never rewritten                                                                                                            
+⚠️ Reminder ReminderPushKind.create not synced (SyncStatus.offline) — saved on this device and marked pendingSync
+🌍 Device timezone resolved: Europe/London
+🌍 Timezone changed Asia/Kolkata → Europe/London — rescheduling reminders
+
+00:02 +3: reconcileTimezone on a device that moved the stored wall clock is never rewritten                                                                                                            
+00:02 +3: reconcileTimezone on a device that moved an inactive reminder is cancelled, not rescheduled                                                                                                  
+00:02 +3: reconcileTimezone on a device that moved an inactive reminder is cancelled, not rescheduled                                                                                                  
+⚠️ Reminder ReminderPushKind.create not synced (SyncStatus.offline) — saved on this device and marked pendingSync
+🌍 Device timezone resolved: Australia/Sydney
+🌍 Timezone changed Asia/Kolkata → Australia/Sydney — rescheduling reminders
+⚠️ Reminder ReminderPushKind.toggle not synced (SyncStatus.offline) — saved on this device and marked pendingSync
+
+00:02 +4: reconcileTimezone on a device that moved an inactive reminder is cancelled, not rescheduled                                                                                                  
+00:02 +4: reconcileTimezone when nothing moved does nothing when the device is still in the recorded zone                                                                                              
+00:02 +4: reconcileTimezone when nothing moved does nothing when the device is still in the recorded zone                                                                                              
+⚠️ Reminder ReminderPushKind.create not synced (SyncStatus.offline) — saved on this device and marked pendingSync
+🌍 Device timezone resolved: Asia/Kolkata
+
+00:02 +5: reconcileTimezone when nothing moved does nothing when the device is still in the recorded zone                                                                                              
+00:02 +5: reconcileTimezone when nothing moved a never-recorded zone reschedules — the upgrade path off the Asia/Kolkata hardcode                                                                      
+00:02 +5: reconcileTimezone when nothing moved a never-recorded zone reschedules — the upgrade path off the Asia/Kolkata hardcode                                                                      
+⚠️ Reminder ReminderPushKind.create not synced (SyncStatus.offline) — saved on this device and marked pendingSync
+🌍 Device timezone resolved: Europe/London
+🌍 Timezone changed (never recorded) → Europe/London — rescheduling reminders
+
+00:02 +6: reconcileTimezone when nothing moved a never-recorded zone reschedules — the upgrade path off the Asia/Kolkata hardcode                                                                      
+00:02 +6: reconcileTimezone when nothing moved a platform failure is swallowed — resume must never crash                                                                                               
+00:02 +6: reconcileTimezone when nothing moved a platform failure is swallowed — resume must never crash                                                                                               
+⚠️ Reminder ReminderPushKind.create not synced (SyncStatus.offline) — saved on this device and marked pendingSync
+⚠️ Could not read the device timezone: Bad state: channel down
+⚠️ Device timezone unavailable — provisionally matched by UTC offset: Asia/Calcutta (not recorded)
+🌍 Timezone changed Asia/Kolkata → Asia/Calcutta — rescheduling reminders
+
+00:02 +7: reconcileTimezone when nothing moved a platform failure is swallowed — resume must never crash                                                                                               
+00:02 +7: a non-authoritative zone read changes nothing a throwing provider does not cancel or reschedule anything                                                                                     
+00:02 +7: a non-authoritative zone read changes nothing a throwing provider does not cancel or reschedule anything                                                                                     
+⚠️ Reminder ReminderPushKind.create not synced (SyncStatus.offline) — saved on this device and marked pendingSync
+⚠️ Could not read the device timezone: Bad state: channel down
+⚠️ Device timezone unavailable — provisionally matched by UTC offset: Asia/Calcutta (not recorded)
+🌍 Timezone changed Asia/Kolkata → Asia/Calcutta — rescheduling reminders
+
+00:02 +7 -1: a non-authoritative zone read changes nothing a throwing provider does not cancel or reschedule anything [E]                                                                              
+  Expected: <0>
+    Actual: <1>
+  cancelling every alarm on a transient channel failure is the bug: it rewrites a correct schedule under a guess
+  
+  package:matcher                                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18                  expect
+  test/core/repositories/reminder_timezone_reconcile_test.dart 216:7  main.<fn>.<fn>
+  
+
+
+00:02 +7 -1: a non-authoritative zone read changes nothing a provider slower than the lookup timeout is treated the same                                                                               
+00:02 +7 -1: a non-authoritative zone read changes nothing a provider slower than the lookup timeout is treated the same                                                                               
+⚠️ Reminder ReminderPushKind.create not synced (SyncStatus.offline) — saved on this device and marked pendingSync
+⚠️ Could not read the device timezone: TimeoutException after 0:00:00.010000: Future not completed
+⚠️ Device timezone unavailable — provisionally matched by UTC offset: Asia/Calcutta (not recorded)
+🌍 Timezone changed Asia/Kolkata → Asia/Calcutta — rescheduling reminders
+
+00:02 +7 -2: a non-authoritative zone read changes nothing a provider slower than the lookup timeout is treated the same [E]                                                                           
+  Expected: <0>
+    Actual: <1>
+  
+  package:matcher                                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18                  expect
+  test/core/repositories/reminder_timezone_reconcile_test.dart 238:7  main.<fn>.<fn>
+  
+
+
+00:02 +7 -2: a non-authoritative zone read changes nothing the startup reschedule leaves alarms that already match the record                                                                          
+00:02 +7 -2: a non-authoritative zone read changes nothing the startup reschedule leaves alarms that already match the record                                                                          
+⚠️ Reminder ReminderPushKind.create not synced (SyncStatus.offline) — saved on this device and marked pendingSync
+⚠️ Could not read the device timezone: Bad state: channel down
+⚠️ Device timezone unavailable — provisionally matched by UTC offset: Asia/Calcutta (not recorded)
+
+00:02 +7 -3: a non-authoritative zone read changes nothing the startup reschedule leaves alarms that already match the record [E]                                                                      
+  Expected: empty
+    Actual: ['1@07:00/Asia/Calcutta']
+  the stored alarms were created under the recorded zone and are still right; re-creating them under a guess is a downgrade
+  
+  package:matcher                                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18                  expect
+  test/core/repositories/reminder_timezone_reconcile_test.dart 252:7  main.<fn>.<fn>
+  
+
+
+00:02 +7 -3: a non-authoritative zone read changes nothing a fresh install still gets alarms, but records no zone                                                                                      
+00:02 +7 -3: a non-authoritative zone read changes nothing a fresh install still gets alarms, but records no zone                                                                                      
+⚠️ Reminder ReminderPushKind.create not synced (SyncStatus.offline) — saved on this device and marked pendingSync
+⚠️ Could not read the device timezone: Bad state: channel down
+⚠️ Device timezone unavailable — provisionally matched by UTC offset: Asia/Calcutta (not recorded)
+
+00:02 +7 -4: a non-authoritative zone read changes nothing a fresh install still gets alarms, but records no zone [E]                                                                                  
+  Expected: ['1@07:00/Asia/Kolkata']
+    Actual: ['1@07:00/Asia/Calcutta']
+     Which: at location [0] is '1@07:00/Asia/Calcutta' instead of '1@07:00/Asia/Kolkata'
+  with nothing recorded there is no correct schedule to protect, so a same-offset guess beats no reminder at all
+  
+  package:matcher                                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18                  expect
+  test/core/repositories/reminder_timezone_reconcile_test.dart 269:7  main.<fn>.<fn>
+  
+
+
+00:02 +7 -4: (tearDownAll)                                                                                                                                                                             
+00:02 +7 -4: Some tests failed.                                                                                                                                                                        

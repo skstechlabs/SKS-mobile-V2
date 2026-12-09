@@ -102,6 +102,16 @@ class ReminderStorageService {
     return _hhmm(hour, minute);
   }
 
+  /// Whether [raw] is an absolute instant rather than a wall clock.
+  ///
+  /// An instant only pins the wall clock in the zone the reminder was created
+  /// in: `1970-01-01T00:30:00.000Z` reads 06:00 in IST but 10:30 in Sydney, so
+  /// [toWallClock] cannot recover "06:00" once the device has moved. It must
+  /// therefore never overwrite a wall-clock value already stored on the
+  /// device — see [replaceServerRows] and
+  /// .agents/tasks/daily-reminders-timezone/server-contract.md.
+  static bool isInstant(String raw) => raw.contains('T');
+
   static String _hhmm(int hour, int minute) =>
       '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
 
@@ -310,6 +320,10 @@ class ReminderStorageService {
   /// never dropped — the caller has just pushed them up, so the fetched
   /// snapshot is older than they are.
   ///
+  /// `reminderTime` is the one field the server cannot win: it answers with a
+  /// UTC instant, which no longer names the right wall clock once the device
+  /// has changed timezone, so the stored value is kept — see [_mergedTime].
+  ///
   /// Returns the local ids that are no longer stored, so the caller can cancel
   /// their OS alarms (the schedule is not part of this merge).
   Future<List<int>> replaceServerRows(
@@ -346,8 +360,10 @@ class ReminderStorageService {
         ...local,
         'title': server['title'] as String? ?? local['title'],
         'message': server['message'] as String?,
-        'reminderTime': toWallClock(server['reminderTime'] as String? ??
-            local['reminderTime'] as String),
+        'reminderTime': _mergedTime(
+          server: server['reminderTime'] as String?,
+          local: local['reminderTime'] as String,
+        ),
         'daysOfWeek': List<int>.from(
             server['daysOfWeek'] as List? ?? local['daysOfWeek'] as List),
         'isActive': server['isActive'] as bool? ?? local['isActive'],
@@ -376,6 +392,29 @@ class ReminderStorageService {
     debugPrint('✅ Merged ${serverRows.length} server reminders '
         '(${_reminders.length} stored)');
     return droppedIds;
+  }
+
+  /// The wall clock to store for a row that already exists on this device.
+  ///
+  /// The local value wins whenever the server answers with an absolute
+  /// instant, because that instant is only correct in the zone the reminder
+  /// was created in: a user who sets 06:00 in Delhi and opens the app in
+  /// Sydney would otherwise see — and be woken at — 10:30. A server value that
+  /// is a real wall clock is taken as the newer edit.
+  static String _mergedTime({
+    required String? server,
+    required String local,
+  }) {
+    if (server == null) return toWallClock(local);
+    if (isInstant(server)) {
+      final fromInstant = toWallClock(server);
+      if (fromInstant != local) {
+        debugPrint('🕒 Kept local reminder time $local — the server sent the '
+            'instant $server, which reads $fromInstant in this timezone');
+      }
+      return toWallClock(local);
+    }
+    return toWallClock(server);
   }
 
   /// Create the Morning/Evening Meditation presets if they are not stored yet.

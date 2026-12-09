@@ -49,6 +49,15 @@ void main() {
       const MethodChannel('dexterous.com/flutter/local_notifications'),
       (call) async => null,
     );
+
+    // Same for the device-timezone channel the notification service resolves
+    // `tz.local` from — un-answered, its 3-second fallback timeout would be
+    // left pending when the tree is disposed.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('flutter_timezone'),
+      (call) async => 'Asia/Kolkata',
+    );
     await storage.clearAll();
     await storage.initialize();
     await storage.add(

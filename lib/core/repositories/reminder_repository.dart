@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
+import 'package:timezone/timezone.dart' as tz;
 import '../services/api_service.dart';
 import '../services/reminder_notification_service.dart';
 import '../services/reminder_storage_service.dart';
+import '../services/reminder_timezone_service.dart';
 import '../utils/api_error_message.dart';
 
 /// How the last best-effort server call went.
@@ -71,13 +73,16 @@ class ReminderRepository {
     ReminderStorageService? storage,
     ApiService? apiService,
     ReminderNotificationService? notificationService,
+    ReminderTimezoneService? timezoneService,
   })  : _storage = storage ?? ReminderStorageService(),
         _apiService = apiService ?? ApiService(),
-        _notifications = notificationService ?? ReminderNotificationService();
+        _notifications = notificationService ?? ReminderNotificationService(),
+        _timezone = timezoneService ?? ReminderTimezoneService();
 
   final ReminderStorageService _storage;
   final ApiService _apiService;
   final ReminderNotificationService _notifications;
+  final ReminderTimezoneService _timezone;
 
   /// Test seam for the server read. Set it to inject a response (this project
   /// has no mockito/mocktail — see test/core/repositories/
@@ -139,7 +144,42 @@ class ReminderRepository {
     for (final row in rows) {
       await _applySchedule(row);
     }
+    // The alarms now reflect whatever zone is local right now, so record it
+    // — otherwise [reconcileTimezone] would reschedule once more on a clean
+    // install.
+    await _timezone.recordCurrentZone();
     debugPrint('✅ Rescheduled ${rows.length} stored reminder(s) from storage');
+  }
+
+  /// Re-create the OS alarms when the device has moved to another timezone.
+  ///
+  /// `flutter_local_notifications` stores the zone a repeating alarm was
+  /// scheduled under and keeps recomputing the repeat from it, so a user who
+  /// flies from Delhi to London keeps being woken at 06:00 IST until the
+  /// alarms are cancelled and re-created. Returns whether it rescheduled.
+  ///
+  /// This is also the upgrade path: a build that never recorded a zone has no
+  /// stored value, so the first run after this change reschedules every
+  /// reminder under the correctly resolved zone. Never throws.
+  Future<bool> reconcileTimezone() async {
+    try {
+      // Idempotent, and it is what loads the tz database.
+      await _notifications.initialize();
+
+      final location = await _timezone.resolveLocation();
+      final recorded = await _timezone.lastScheduledZone();
+      if (recorded == location.name) return false;
+
+      debugPrint('🌍 Timezone changed ${recorded ?? '(never recorded)'} → '
+          '${location.name} — rescheduling reminders');
+      tz.setLocalLocation(location);
+      await _notifications.cancelAllReminders();
+      await rescheduleAllFromStorage();
+      return true;
+    } catch (e) {
+      debugPrint('⚠️ Could not reconcile the reminder timezone: $e');
+      return false;
+    }
   }
 
   /// Best-effort refresh from the server.

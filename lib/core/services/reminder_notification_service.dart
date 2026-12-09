@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'reminder_timezone_service.dart';
+
 /// Reminder Notification Service
 /// 
 /// Handles local notifications for daily reminders (meditation, practice, etc.)
@@ -35,14 +37,11 @@ class ReminderNotificationService {
     try {
       // Initialize timezone database
       tz.initializeTimeZones();
-      
-      // Set local timezone (default to UTC if detection fails)
-      try {
-        tz.setLocalLocation(tz.getLocation('Asia/Kolkata')); // India timezone
-      } catch (e) {
-        debugPrint('⚠️ Could not set timezone to Asia/Kolkata, using UTC: $e');
-        tz.setLocalLocation(tz.UTC);
-      }
+
+      // Use the device's own zone: a reminder time is a floating local wall
+      // clock, so "06:00" must mean 06:00 wherever the user is. The resolver
+      // never throws and falls back to an offset match or UTC.
+      tz.setLocalLocation(await ReminderTimezoneService().resolveLocation());
 
       // Android initialization
       const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -167,6 +166,41 @@ class ReminderNotificationService {
   static int notificationIdFor(int reminderId, int dayOfWeek) =>
       reminderId * 10 + dayOfWeek;
 
+  /// The next [location] instant at which the wall clock reads
+  /// [hour]:[minute] on weekday [dayOfWeek] (0 = Sunday), strictly after
+  /// [now].
+  ///
+  /// Everything is computed from calendar fields and the day *number* is
+  /// stepped, never a `Duration`: adding `Duration(days: 7)` adds 168 elapsed
+  /// hours, which moves the wall clock by an hour across a DST transition and
+  /// would make a 07:00 reminder fire at 06:00 or 08:00. `tz.TZDateTime`
+  /// normalizes an out-of-range day, so `d + 7` is safe at a month end, and
+  /// field arithmetic also keeps half-hour zones (Asia/Kolkata +05:30) exact.
+  @visibleForTesting
+  static tz.TZDateTime nextFireTime({
+    required tz.Location location,
+    required tz.TZDateTime now,
+    required int hour,
+    required int minute,
+    required int dayOfWeek,
+  }) {
+    // Days to the requested weekday, counted from [now]'s *local* weekday —
+    // the same instant is a different weekday in UTC near midnight, so this
+    // must never be read off a UTC value.
+    final day = now.day + (dayOfWeek - now.weekday % 7 + 7) % 7;
+
+    final candidate =
+        tz.TZDateTime(location, now.year, now.month, day, hour, minute);
+
+    // Already gone today: the same weekday next week.
+    if (!candidate.isAfter(now)) {
+      return tz.TZDateTime(
+          location, now.year, now.month, day + 7, hour, minute);
+    }
+
+    return candidate;
+  }
+
   ({int hour, int minute}) _parseTimeString(String raw) {
     final s = raw.trim();
     if (s.isEmpty) throw const FormatException('Empty time string');
@@ -222,26 +256,15 @@ class ReminderNotificationService {
       for (final dayOfWeek in daysOfWeek) {
         final notificationId = notificationIdFor(id, dayOfWeek); // Unique ID per day
         
-        // Calculate next occurrence of this day and time
-        final now = tz.TZDateTime.now(tz.local);
-        var scheduledDate = tz.TZDateTime(
-          tz.local,
-          now.year,
-          now.month,
-          now.day,
-          hour,
-          minute,
+        // Next occurrence of this weekday and wall clock, in the device's
+        // own zone (set in [initialize]).
+        final scheduledDate = nextFireTime(
+          location: tz.local,
+          now: tz.TZDateTime.now(tz.local),
+          hour: hour,
+          minute: minute,
+          dayOfWeek: dayOfWeek,
         );
-
-        // Adjust to the correct day of week
-        while (scheduledDate.weekday % 7 != dayOfWeek) {
-          scheduledDate = scheduledDate.add(const Duration(days: 1));
-        }
-
-        // If the time has passed today, schedule for next week
-        if (scheduledDate.isBefore(now)) {
-          scheduledDate = scheduledDate.add(const Duration(days: 7));
-        }
 
         // Android notification details with Sivoham ringtone
         // Use inexactAllowWhileIdle to work on all Android versions including
@@ -307,7 +330,9 @@ class ReminderNotificationService {
           );
         }
 
-        debugPrint('✅ Scheduled reminder $notificationId: $title on day $dayOfWeek at $reminderTime (inexact)');
+        debugPrint('✅ Scheduled reminder $notificationId: $title on day '
+            '$dayOfWeek at $reminderTime ${tz.local.name} — next fire '
+            '$scheduledDate');
       }
     } catch (e) {
       debugPrint('❌ Error scheduling reminder: $e');

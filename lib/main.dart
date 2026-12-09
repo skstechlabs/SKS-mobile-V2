@@ -114,6 +114,10 @@ void main() async {
     await _safe('ReminderSchedules (deferred)', () async {
       await ReminderNotificationService().initialize();
       await ReminderRepository().rescheduleAllFromStorage();
+      // Alarms carry the zone they were created under, so if the device has
+      // moved since (or came from a build that hardcoded Asia/Kolkata) they
+      // have to be re-created. Cheap when nothing changed: one prefs read.
+      await ReminderRepository().reconcileTimezone();
     });
 
     if (!kIsWeb) {
@@ -286,6 +290,10 @@ class _SpiritualAppState extends State<SpiritualApp>
   // `_locSvc` above.
   final ThemeManager _themeManager = ThemeManager();
 
+  /// Guards against overlapping timezone reconciliations — resume can fire
+  /// again while the previous cancel-and-reschedule pass is still running.
+  bool _reconcilingZone = false;
+
   @override
   void initState() {
     super.initState();
@@ -318,6 +326,22 @@ class _SpiritualAppState extends State<SpiritualApp>
     _themeManager.removeListener(_onThemeChanged);
     _locSvc.removeListener(_onLocaleChanged);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    if (state != AppLifecycleState.resumed) return;
+    if (kIsWeb || _reconcilingZone) return;
+
+    // A reminder time is a floating local wall clock, but the OS keeps
+    // repeating a scheduled alarm in the zone it was created under. Crossing
+    // a timezone does not restart the app, so re-check on resume and
+    // reschedule only when the zone actually differs.
+    _reconcilingZone = true;
+    ReminderRepository()
+        .reconcileTimezone()
+        .whenComplete(() => _reconcilingZone = false);
   }
 
   @override

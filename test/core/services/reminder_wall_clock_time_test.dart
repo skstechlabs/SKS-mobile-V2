@@ -123,6 +123,115 @@ void main() {
     });
   });
 
+  group('a server instant never overwrites a stored wall clock', () {
+    // This is the bug observed on the emulator: with the device moved from
+    // Asia/Kolkata to Australia/Sydney, opening the Reminders screen synced
+    // and rewrote every 06:00 row to 10:30 — the server's instant read in the
+    // new zone. These cases are host-independent: the instant is built one
+    // hour away from the stored value, so it reads differently at any offset.
+    Future<Map<String, dynamic>> seed(String time) async {
+      final row = await storage.add(
+        title: 'Morning Meditation',
+        message: null,
+        reminderTime: time,
+        daysOfWeek: const [1],
+      );
+      await storage.update(row['id'] as int, serverId: 1081);
+      return storage.byId(row['id'] as int)!;
+    }
+
+    test('the local 06:00 survives a 07:00 instant from the server', () async {
+      final row = await seed('06:00');
+      final iso = DateTime(2026, 6, 15, 7, 0).toUtc().toIso8601String();
+
+      await storage.replaceServerRows([
+        {
+          'id': 1081,
+          'title': 'Morning Meditation',
+          'reminderTime': iso,
+          'daysOfWeek': const [1],
+          'isActive': true,
+        }
+      ]);
+
+      expect(storage.byId(row['id'] as int)!['reminderTime'], '06:00',
+          reason: 'an absolute instant cannot name the right wall clock once '
+              'the device has changed timezone');
+    });
+
+    test('the kept value is persisted, not just held in memory', () async {
+      final row = await seed('06:00');
+      final iso = DateTime(2026, 6, 15, 7, 0).toUtc().toIso8601String();
+
+      await storage.replaceServerRows([
+        {'id': 1081, 'reminderTime': iso, 'daysOfWeek': const [1]}
+      ]);
+      await storage.reloadFromStorage();
+
+      expect(storage.byId(row['id'] as int)!['reminderTime'], '06:00');
+    });
+
+    test('a real wall clock from the server is taken as the newer edit',
+        () async {
+      final row = await seed('06:00');
+
+      await storage.replaceServerRows([
+        {'id': 1081, 'reminderTime': '19:45', 'daysOfWeek': const [1]}
+      ]);
+
+      expect(storage.byId(row['id'] as int)!['reminderTime'], '19:45');
+    });
+
+    test('other fields still merge from the server', () async {
+      final row = await seed('06:00');
+      final iso = DateTime(2026, 6, 15, 7, 0).toUtc().toIso8601String();
+
+      await storage.replaceServerRows([
+        {
+          'id': 1081,
+          'title': 'Renamed on the server',
+          'reminderTime': iso,
+          'daysOfWeek': const [2, 4],
+          'isActive': false,
+        }
+      ]);
+
+      final stored = storage.byId(row['id'] as int)!;
+      expect(stored['reminderTime'], '06:00');
+      expect(stored['title'], 'Renamed on the server');
+      expect(stored['daysOfWeek'], const [2, 4]);
+      expect(stored['isActive'], isFalse);
+    });
+
+    test('a row the device has never seen still has to use the instant',
+        () async {
+      // No local wall clock exists to defend, so the instant read in the
+      // current zone is the only value available.
+      final iso = DateTime(2026, 6, 15, 7, 0).toUtc().toIso8601String();
+
+      await storage.replaceServerRows([
+        {
+          'id': 2002,
+          'title': 'Created on another device',
+          'reminderTime': iso,
+          'daysOfWeek': const [1],
+          'isActive': true,
+        }
+      ]);
+
+      final added = storage.reminders
+          .firstWhere((r) => r['serverId'] == 2002)['reminderTime'];
+      expect(added, '07:00');
+    });
+
+    test('isInstant separates the two shapes', () {
+      expect(ReminderStorageService.isInstant('1970-01-01T00:30:00.000Z'),
+          isTrue);
+      expect(ReminderStorageService.isInstant('06:00'), isFalse);
+      expect(ReminderStorageService.isInstant('06:00:00'), isFalse);
+    });
+  });
+
   group('legacy schema migration', () {
     test('a v1 ISO row is rewritten to wall clock and flagged', () async {
       final iso = DateTime(2026, 6, 15, 6, 0).toUtc().toIso8601String();

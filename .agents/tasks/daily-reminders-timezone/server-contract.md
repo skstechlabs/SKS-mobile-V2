@@ -8,7 +8,6 @@ Proposed (additive, backward compatible) — keep the wall clock, name the zone 
 `{"title":"Morning","reminder_time":"06:00","iana_timezone":"Asia/Kolkata","days_of_week":[1,3,5],"is_active":true}`
 The response must echo `reminder_time` as `"HH:mm"`, never a timestamp. `iana_timezone` is informational
 (server-side push); the device always schedules in the zone it is in right now.
-
 Until the backend changes, the client defends itself: `ReminderStorageService._mergedTime` keeps the stored
 `HH:mm` whenever the server answers with an instant (verified on the emulator — a 06:00 Delhi reminder was
 being rewritten to 10:30 after a flight to Sydney), and scheduling reads storage, never the response. A row

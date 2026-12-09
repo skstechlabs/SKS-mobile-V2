@@ -8,6 +8,8 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/design_tokens.dart';
+import '../../core/widgets/sks_loader.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/services/api_service.dart';
 import '../auth/auth_service.dart';
@@ -21,18 +23,37 @@ import '../../core/services/startup_futures.dart';
 import '../../core/utils/startup_trace.dart';
 import 'dart:developer' as developer;
 
-// Checkpoint 32 (Requirement 14.7) — intentional fixed-palette exception.
+// Checkpoint 32 (Requirement 14.7) — partially migrated to Design_Tokens,
+// with TWO deliberately fixed background colours.
 //
-// `SplashScreen` is the app's brand launch screen (logo + wordmark on a
-// warm cream/beige gradient backdrop), shown for a few seconds while
-// `_initializeApp()` resolves the session/navigation decision, before any
-// screen the user can reach by choice. Like a native splash/launch
-// screen, its look is a fixed brand presentation — the same convention
-// this initiative already treats as a deliberate exception for
-// `kalpataru_page.dart`'s fixed-dark immersive slideshow — rather than
-// themeable app chrome the user's light/dark `Theme_Manager` preference
-// should affect. This screen does not read `DesignTokens.of(context)`,
-// by design, and is left unchanged here rather than migrated.
+// `SplashScreen` is the app's brand launch screen, and it is the screen that
+// takes over from the native (Android/iOS) splash. It now reads
+// `DesignTokens.of(context)` for spacing, typography and the indicator/accent
+// colour — the blanket "fixed-palette exception, does not read
+// DesignTokens.of(context)" this comment used to declare no longer applies.
+//
+// What stays fixed is only the background: `#FFFFFF` in light and `#1A1512`
+// in dark, hardcoded rather than taken from `colors.background`, because they
+// must byte-match `flutter_native_splash.yaml`'s `color`/`color_dark`. Any
+// other value (including the old white->beige->white gradient) shows as a
+// colour jump the instant the native splash is removed, since no flat native
+// splash colour can match a gradient.
+//
+// Geometry contract with the native splash: `Guruji_logo.JPG` at 150 logical
+// px, screen-centred — `drawable-mdpi/splash.png` is 150x150 drawn with
+// `android:gravity="center"`, and iOS `LaunchImage.png` is 150x150 with
+// `contentMode="center"`. Hence the `Stack` below: the logo sits at
+// `Alignment.center` and the loader/word/brand block is positioned BELOW its
+// bottom edge, because a `Column` would push the logo off centre and make it
+// jump at hand-off. The logo also gets no entry scale/fade for the same
+// reason; only the block below it fades in.
+//
+// Accepted compromise: Android 12+ uses
+// `windowSplashScreenAnimatedIcon` (`android/app/src/main/res/values-v31/
+// styles.xml`), where the OS scales the drawable into its own circular icon
+// mask. Exact size parity is not achievable from Flutter there, so on Android
+// 12+ the logo stays centred but may shift apparent size slightly at
+// hand-off. Legacy Android and iOS match exactly at 150.
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -44,7 +65,6 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
-  late Animation<double> _scaleAnimation;
   late Animation<double> _fadeAnimation;
   bool _isLoading = true;
 
@@ -63,19 +83,15 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void initState() {
     super.initState();
+    // Only the block BELOW the logo fades in, over ~200ms. The logo itself is
+    // not animated at all: the native splash hands over an already-visible,
+    // centred, 150px logo, so any entry scale/fade on it reads as a jump.
     _controller = AnimationController(
-      duration: const Duration(milliseconds: 1800),
+      duration: const Duration(milliseconds: 200),
       vsync: this,
     );
 
-    _scaleAnimation = Tween<double>(begin: 0.5, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
-    );
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-          parent: _controller,
-          curve: const Interval(0.3, 1.0, curve: Curves.easeIn)),
-    );
+    _fadeAnimation = CurvedAnimation(parent: _controller, curve: Curves.easeIn);
 
     _controller.forward();
     _initializeApp();
@@ -538,107 +554,97 @@ class _SplashScreenState extends State<SplashScreen>
     }
   }
 
+  /// Side of the logo, in logical pixels — the native splash's geometry (see
+  /// the header comment). Do not change one without the other.
+  static const double _logoSize = 150;
+
+  /// Translated [key], or [fallback] when localization is not ready yet.
+  ///
+  /// This screen can paint before `LocalizationService.initialize()` lands
+  /// (it is bounded at 1s in `main()`), and `translate()` returns the key
+  /// itself on a miss — the same guard `sksBrandWord()` applies to the
+  /// 'Sivoham' word, so the brand lines can never show a raw key either.
+  String _tr(String key, String fallback) {
+    final String value = LocalizationService().translate(key);
+    if (value.isEmpty || value == key) return fallback;
+    return value;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final DesignTokens tokens = DesignTokens.of(context);
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    // The one deliberate hardcoded pair: must byte-match
+    // flutter_native_splash.yaml's color (#FFFFFF) / color_dark (#1A1512).
+    final Color background =
+        isDark ? AppColorTokens.dark.background : AppTheme.white;
+
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              AppTheme.white,
-              AppTheme.beige.withValues(alpha: 0.3),
-              AppTheme.white,
-            ],
-          ),
-        ),
-        child: Center(
-          child: AnimatedBuilder(
-            animation: _controller,
-            builder: (context, _) {
-              return FadeTransition(
-                opacity: _fadeAnimation,
-                child: Transform.scale(
-                  scale: _scaleAnimation.value,
+      backgroundColor: background,
+      body: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          // Top edge of the below-logo block = the logo's bottom edge in the
+          // centred layout, plus one spacing step.
+          final double blockTop = (constraints.maxHeight + _logoSize) / 2 +
+              tokens.spacing[3];
+          return Stack(
+            children: [
+              // The logo, exactly where the native splash left it.
+              Center(
+                child: Image(
+                  image: kSksLogoImage,
+                  width: _logoSize,
+                  height: _logoSize,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppTheme.beige,
+                    ),
+                    child: Icon(Icons.person,
+                        size: 80, color: AppTheme.primary),
+                  ),
+                ),
+              ),
+
+              // Directly below it: the animated indicator, the word
+              // 'Sivoham', then the brand lines.
+              Positioned(
+                top: blockTop,
+                left: 0,
+                right: 0,
+                child: FadeTransition(
+                  opacity: _fadeAnimation,
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Logo
-                      Container(
-                        width: 200,
-                        height: 200,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppTheme.saffron.withValues(alpha: 0.3),
-                              blurRadius: 30,
-                              spreadRadius: 10,
-                            ),
-                          ],
-                        ),
-                        child: ClipOval(
-                          child: Image.asset(
-                            'assets/images/Guruji_logo.JPG',
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const DecoratedBox(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: AppTheme.beige,
-                              ),
-                              child: Icon(Icons.person,
-                                  size: 80, color: AppTheme.primary),
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(height: 40),
-
+                      SivohamBrandLoader(done: !_isLoading),
+                      SizedBox(height: tokens.spacing[3]),
                       Text(
-                        'Moksha Guru',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.saffron.withValues(alpha: 0.8),
-                          letterSpacing: 1.5,
-                          height: 1.5,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Sri Jeeveswara Yogi',
-                        style: TextStyle(
-                          fontSize: 36,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.saffron,
-                          letterSpacing: 0.5,
-                          height: 1.2,
-                        ),
+                        _tr('splash_title', 'Moksha Guru'),
                         textAlign: TextAlign.center,
+                        style: tokens.typography.body.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: tokens.colors.primary.withValues(alpha: 0.8),
+                          letterSpacing: 1.5,
+                        ),
                       ),
-
-                      const SizedBox(height: 40),
-
-                      SizedBox(
-                        height: 40,
-                        child: _isLoading
-                            ? const CircularProgressIndicator(
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                    AppTheme.saffron),
-                                strokeWidth: 2.5,
-                              )
-                            : const Icon(Icons.check_circle,
-                                color: AppTheme.saffron, size: 32),
+                      SizedBox(height: tokens.spacing[1]),
+                      Text(
+                        _tr('splash_subtitle', 'Sri Jeeveswara Yogi'),
+                        textAlign: TextAlign.center,
+                        style: tokens.typography.h1.copyWith(
+                          color: tokens.colors.primary,
+                          letterSpacing: 0.5,
+                        ),
                       ),
                     ],
                   ),
                 ),
-              );
-            },
-          ),
-        ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

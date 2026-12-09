@@ -24,6 +24,7 @@ import 'core/providers/audio_provider.dart';
 import 'core/constants/app_env.dart';
 import 'core/utils/environment_checker.dart';
 import 'core/utils/startup_trace.dart';
+import 'core/widgets/sks_loader.dart';
 import 'features/auth/auth_state.dart';
 import 'features/chat/services/chat_service.dart';
 import 'core/services/connectivity_service.dart';
@@ -221,6 +222,24 @@ void main() async {
 /// A rethrow in any step must not bypass `runApp()`, so every step uses
 /// `_safe()` or has its own try/catch.
 Future<void> _runInitialization() async {
+  // ── 0. Guruji logo decode — the one image the FIRST frame must paint ─────
+  // SplashScreen renders `kSksLogoImage` at the native splash's exact geometry
+  // so the hand-off is seamless; decoded lazily, that 600x600/517KB asset
+  // would leave an empty box where the native splash's logo was, which is the
+  // one thing this task must not do. It never throws. Must run after
+  // AssetCacheService.configureCacheLimits() above, which has to precede any
+  // decode.
+  //
+  // Awaited deliberately, and it is the dominant pre-runApp cost on
+  // emulator-5554 (800-1030ms) — NOT because the decode is expensive (0-2ms
+  // once the bytes are in hand) but because early startup there has a ~900ms
+  // window where asset reads do not come back, which any awaited asset read
+  // runs into: with this call not awaited the same stall simply landed on
+  // LocalizationService instead. The 150ms bound inside precacheSksLogo does
+  // not cap it, because the stall delays the timeout Timer too. See
+  // .agents/tasks/splash-sivoham-loader/verification.md, 'After FEAT-002'.
+  await _safe('precacheSksLogo', precacheSksLogo);
+
   // ── 1. Environment check (synchronous, never throws) ──────────────────────
   final int envT0 = StartupTrace.elapsedMs;
   try {

@@ -266,3 +266,135 @@ What this leaves unverified, and the specific risk each one carries:
 repo). They need a device with a *complete* profile session, or a one-off manual pass by
 the user.
 
+---
+
+## After FEAT-002 (final)
+
+Code state: the Sivoham loader is live. `SplashScreen` renders `kSksLogoImage` at 150
+logical px, screen-centred, in a `Stack` over a solid `#FFFFFF`/`#1A1512` background, with
+`SivohamBrandLoader` (three pulsing dots + the word) and the two brand lines positioned
+below the logo's bottom edge; `main()` awaits `precacheSksLogo()` before `runApp()`.
+
+Same protocol and device as the sections above (`emulator-5554`, **profile** build,
+`--dart-define-from-file=.env.prod.json`, cached session, launcher-icon cold starts).
+`START`/`[startup]` wall-clock pairs come from `adb logcat -v time` (±~50ms: logcat
+timestamps are the write time of the line).
+
+### 3 launcher-icon cold starts (ms)
+
+| | run 1 | run 2 | run 3 | median |
+|---|---|---|---|---|
+| `precacheSksLogo` | 534 | 489 | 451 | **489** |
+| `LocalizationService` | 66 | 31 | 52 | 52 |
+| **`main()` -> `runApp()`** | 635 | 545 | 521 | **545** |
+| `FlutterNativeSplash.remove` (t+, frozen-logo window) | 708 | 570 | 577 | **577** |
+| icon tap -> `FlutterNativeSplash.remove` (animated loader visible) | 2375 | 2161 | 2153 | **2161** |
+
+Pre-`main()` engine/process start (icon tap -> `[startup] trace started`) is **1.1-1.6s**
+of that, i.e. roughly three quarters of the icon-tap-to-loader time is Dart-side-invisible
+engine startup on this emulator (391MB profile APK).
+
+### `build/start_up_info.json` (traced profile run, after FEAT-002)
+
+| field | FEAT-001 after | FEAT-002 final |
+|---|---|---|
+| `timeToFrameworkInitMicros` | 403304 | 515682 |
+| `timeToFirstFrameMicros` | 477583 | 1178170 |
+| `timeToFirstFrameRasterizedMicros` | 1275108 | **1206245** |
+| `timeAfterFrameworkInitMicros` | 74279 | 662488 |
+
+First frame is ~700ms later than FEAT-001 because that frame now *contains the logo* —
+first-frame-**rasterized** is slightly better (1206 vs 1275ms), i.e. the extra wait buys
+content rather than cost. Traced run's own `[startup]`: precache 520ms, pre-`runApp` 607ms,
+`NativeSplash.remove` t+671ms.
+
+### No-network run (after FEAT-002)
+
+`adb shell svc wifi disable && adb shell svc data disable`, then one launcher-icon cold
+start: precache **446ms**, LocalizationService 7ms, pre-`runApp` **461ms**,
+`NativeSplash.remove` t+475ms, icon tap -> loader **1584ms**. Offline is *faster* than
+online, so nothing before the first frame waits on the network. Post-frame marks all land
+after the pre-`runApp` mark, unchanged from FEAT-001 (Firebase 320ms, CometChat 2ms,
+AudioBootstrap 41ms, AuthState 382ms).
+
+### Where the 489ms of `precacheSksLogo` actually goes (measured, not assumed)
+
+The 150ms timeout inside `precacheSksLogo()` does **not** cap the call. Two experiments on
+the same profile build settled why:
+
+1. **Diagnostic build** — a `rootBundle.load('assets/images/Guruji_logo.JPG')` + an
+   `AssetManifest.bin` read placed *before* the precache: bundle bytes **2-10ms**, manifest
+   **5-9ms**, and `precacheSksLogo` itself then **0-2ms** (3 runs). So the manifest lookup,
+   the 600x600 -> 450x450 resize and the decode cost ~2ms. In 2 of those 3 runs the big
+   cost simply reappeared on `LocalizationService` instead (1122ms, 894ms).
+2. **Not-awaited build** — `_safe('...', precacheSksLogo)` without `await`: pre-`runApp`
+   dropped to 43/82/109ms in 3 of 5 runs, but in the other 2 `LocalizationService` absorbed
+   823ms and 926ms, and the precache future itself still completed only at 962/255/86ms.
+
+Conclusion: early startup on this emulator has a window (~0-950ms after `main()`) in which
+asset reads do not come back, and it also delays the Dart `Timer` the timeout depends on.
+Whichever awaited asset read overlaps that window pays for it — with the precache it is the
+logo, without it it is the translation file. The precache's *own* work is ~2ms. This also
+explains FEAT-001's own spread (923 / 18 / 30ms).
+
+### Targets
+
+| target (plan.md A.6) | result |
+|---|---|
+| `main()` -> `runApp()` <= 400ms median | **NOT met: 545ms** (489ms of it the stalled logo asset read; 461ms on the no-network run) |
+| animated loader visible <= 1.2s after icon tap | **NOT met: 2.16s median** — 1.1-1.6s of that is pre-`main()` engine start, which no Dart-side change can reach; `main()` -> loader is 577ms |
+| no regression in time-to-home on the cached-user path | met — the cached-user path still leaves the splash immediately after the hand-off: an un-delayed screenshot taken ~1.9s after the icon tap already shows the loader in its `done` (check-mark) state with the home page painting behind it |
+| no-network not materially slower before `runApp` | met — 461ms offline vs 545ms online |
+
+Both time targets are missed on this emulator and both misses are dominated by the same
+two device-level costs (engine start, asset-read stall), not by the loader widgets. The
+user-visible outcome the task was filed for *is* fixed: the window with a motionless logo
+and no feedback is now ~0.6s after `main()` instead of 1.3s (FEAT-001 baseline) and the
+screen that follows it animates.
+
+### Visual hand-off check — both platforms
+
+| file | what it shows |
+|---|---|
+| `feat002-android-native-splash.png` | `emulator-5554`, Android 12+ native splash mid-fade: logo centred inside the OS icon mask (the accepted A.5 compromise) |
+| `feat002-android-loader-1.png` | the Flutter loader: logo centred at 150dp, three dots with the **middle** one pulsed, `శివోహం`, `మోక్ష గురు`, `శ్రీ జీవేశ్వర యోగి` on solid white |
+| `feat002-android-loader-2.png` | the next frame, **third** dot pulsed — proves the dots animate |
+| `feat002-ios-native-splash.png` | iPhone 17 Pro simulator native `LaunchImage`, logo centred on white |
+| `feat002-ios-loader-1.png` | the Flutter loader on iOS: same centred logo, **first** dot pulsed, `Sivoham` / `Moksha Guru` / `Sri Jeeveswara Yogi` |
+| `feat002-ios-loader-2.png` | **third** dot pulsed — dots animate on iOS too |
+
+Comparing the native and loader pairs: the logo keeps the same centre and the same apparent
+size across the hand-off on both platforms, the background stays flat white, and no
+captured frame is blank or logo-less. The Telugu build renders `శివోహం`, so the new
+`splash_loading_brand` key resolves on device.
+
+Caveats on this evidence:
+
+* The two loader screenshots per platform were taken with a **temporary**
+  `await Future.delayed(const Duration(seconds: 3))` after `FlutterNativeSplash.remove()`,
+  because on the cached-user path the dots phase lasts only ~60ms (the navigation decision
+  lands almost immediately after the hand-off) and `adb exec-out screencap` / `simctl io`
+  each need ~0.5s. That delay is **not** committed — `grep -rn TEMP-SHOT lib/` is clean —
+  and it changes nothing about how the loader renders. Android screenshots taken *without*
+  it, on the committed build, show the same screen with the check mark in place of the dots
+  (the `done` state) — same logo geometry, same word, same brand lines.
+* iOS has **no startup numbers**: `flutter run --profile` refuses the simulator
+  (`Profile mode is not supported by iPhone 17 Pro`), so the iOS check is a debug build and
+  is visual only.
+* The iOS simulator has no logged-in session, so its splash resolves to `/login`; the
+  Android emulator has one and resolves to home.
+
+### Analyzer / tests (after FEAT-002)
+
+* `flutter analyze` -> **388 issues, exactly 1 error** (the pre-existing
+  `lib/test_audio_infrastructure.dart:103 undefined_method`). Two issues *fewer* than the
+  390 baseline: the deleted gradient/`TextStyle` block in `splash_screen.dart`'s old
+  `build()` carried them; nothing was added.
+* `flutter test` -> **`+1243 ~1 -1`** = baseline `+1241` plus the 2 new tests in
+  `test/features/splash/splash_loader_test.dart`, with `test/widget_test.dart`
+  (`Counter increments smoke test`) still the only failure.
+* `flutter test test/features/splash test/auth_test.dart test/features/home/home_page_test.dart`
+  -> `+32 All tests passed`.
+* Key parity:
+  `python3 -c "import json;a=json.load(open('assets/translations/en.json',encoding='utf-8-sig'));b=json.load(open('assets/translations/te.json',encoding='utf-8-sig'));print('splash_loading_brand' in a,'splash_loading_brand' in b)"`
+  -> `True True` (en `Sivoham`, te `శివోహం`); `en.json` keeps its BOM, `te.json` still has none.

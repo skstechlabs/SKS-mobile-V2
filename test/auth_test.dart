@@ -33,7 +33,14 @@ void main() {
           home: SplashScreen(),
         ),
       );
-      
+      // Lets the screen's ~200ms fade-in of the below-logo block and its own
+      // initialization/navigation decision run to completion, the same way
+      // the `LoginScreen` test below does for `flutter_animate`'s timers.
+      // This settles even though `SivohamLoadingIndicator` repeats forever,
+      // because resolving the navigation decision sets `_isLoading = false`,
+      // which swaps the animated dots for the static check mark.
+      await tester.pumpAndSettle();
+
       expect(find.byType(SplashScreen), findsOneWidget);
     });
 

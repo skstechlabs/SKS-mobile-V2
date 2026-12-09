@@ -398,3 +398,218 @@ Caveats on this evidence:
 * Key parity:
   `python3 -c "import json;a=json.load(open('assets/translations/en.json',encoding='utf-8-sig'));b=json.load(open('assets/translations/te.json',encoding='utf-8-sig'));print('splash_loading_brand' in a,'splash_loading_brand' in b)"`
   -> `True True` (en `Sivoham`, te `శివోహం`); `en.json` keeps its BOM, `te.json` still has none.
+
+## Integration verification (FEAT-001 + FEAT-002 combined), 2026-12-09
+
+This is the cross-FEAT pass: both features in one tree, re-measured end to end, plus the
+seam fixes described below. Everything here supersedes the per-feature numbers above where
+they disagree.
+
+### Measurement confound — read this before comparing to the sections above
+
+`emulator-5554` is shared with another workflow. During this pass six
+`flutter run -d emulator-5554 --debug` processes and two `frontend_server` instances from
+`.worktrees/daily-reminders-token-fix` were resident on the host, and the emulator held
+that task's debug APK. Absolute startup numbers in this session come out **1.5-3x slower
+than FEAT-002's**, so none of them are comparable to the "After FEAT-002 (final)" table.
+Every claim below is therefore a **same-session A/B**: the committed FEAT-002 state
+(`9edd4d3`) and the integrated state were each built as a profile APK, installed, and
+measured back to back on the same emulator within the same 30 minutes.
+
+### Seam 1 — the precache serialised FEAT-001's background futures (fixed)
+
+FEAT-002 inserted `await precacheSksLogo()` as the FIRST statement of
+`_runInitialization()`. That put its whole cost (450-1650 ms on this emulator, dominated by
+the 517 KB / 600x600 `Guruji_logo.JPG` read, not by the decode) in front of every step
+FEAT-001 had ordered after it — including the `Firebase.initializeApp` and
+`AuthState().initialize()` futures that FEAT-001 deliberately kicks off *without* awaiting
+and that `splash_screen.dart` blocks its routing decision on. The logo decode and the
+`LocalizationService` asset read also queued one behind the other, so a cold first launch
+paid for both.
+
+Fix in `lib/main.dart`: the precache is now **started** first and **awaited last** (the new
+`await logoDecode;` immediately before `_runInitialization()` returns), and the
+Firebase/AuthState kick-off moved above `LocalizationService`. The first frame's guarantee
+is unchanged — the logo is still in the `imageCache` before `runApp()` — but everything
+else now runs inside the decode window instead of after it. A second `StartupTrace` mark,
+`precacheSksLogo (remaining wait)`, reports how much of the decode was NOT absorbed.
+
+Evidence that the overlap is real, from the traced first-launch-after-install runs (the
+worst case, where the asset path is cold):
+
+| build | precacheSksLogo | LocalizationService | pre-`runApp` |
+|---|---|---|---|
+| committed `9edd4d3` | 1651 ms | 156 ms (after it) | **1922 ms** |
+| integrated | 904 ms | 902 ms (**concurrent**) | **924 ms** |
+
+On iOS the same reordering shows up as `Firebase.initializeApp (background)` completing at
+`t+189 ms` — i.e. before `runApp()` — while `precacheSksLogo` was still the longest step at
+165 ms.
+
+### Seam 2 — `StartupTrace` coverage
+
+`_safe('precacheSksLogo', precacheSksLogo)` still produces one `[startup]` line and one
+timeline span with the step's real duration (it is marked when the future completes, not
+when it is awaited), and the new `precacheSksLogo (remaining wait)` line makes the overlap
+visible. Both appear before the `pre-runApp` mark in every captured run. Acceptance
+criterion 3 of FEAT-001 still holds in the combined build: no `CometChat`, `AudioBootstrap`,
+`OneSignal`, `ConnectivityService`, `VersionMigration` or `NotificationStorage` mark ever
+appears before `pre-runApp`.
+
+### Seam 3 — duplicate auto-advance listeners (a real FEAT-001 regression, fixed)
+
+This is the one functional defect the integration pass found, and it is exactly the
+regression FEAT-001 named as the risk of deferring
+`EnhancedAudioPlayerService().initialize()` and then could not verify on device.
+
+Measured on `emulator-5554` with the committed state: play a bhajan, seek to the end, and
+playback advances **three** tracks instead of one (6/7 -> 2/7, then 2/7 -> 5/7, then
+5/7 -> 1/7 — a consistent +3 every time).
+
+Cause, confirmed with temporary `[AUDIODIAG]` instrumentation (not committed):
+
+```
+09:18:35.760 [AUDIODIAG] attach listener #1
+09:18:35.760 [AUDIODIAG] attach listener #2
+09:18:35.773 [AUDIODIAG] attach listener #3   <- AudioBootstrap (deferred), t+2131ms
+09:19:02.841 [AUDIODIAG] listener #1 state=ProcessingState.completed idx=5
+09:19:02.841 [AUDIODIAG] nextSong() from idx=5
+09:19:02.842 [AUDIODIAG] listener #2 state=ProcessingState.completed idx=6
+09:19:02.842 [AUDIODIAG] nextSong() from idx=6
+09:19:02.842 [AUDIODIAG] listener #3 state=ProcessingState.completed idx=0
+09:19:02.842 [AUDIODIAG] nextSong() from idx=0
+```
+
+Five widgets call `EnhancedAudioPlayerService().initialize()` from `initState` **without
+awaiting it** (`main_scaffold`, `home_page`, `mini_audio_player`, `all_songs_page`,
+`playlist_screen`). While `main()` still awaited that `initialize()` before `runApp()`,
+every one of those calls hit the `_isInitialized` fast path and did nothing. With the audio
+stack moved behind the first frame, they race the post-frame `AudioBootstrap` instead, and
+because `_isInitialized` is only set part-way through `initialize()`, each racer got past
+the guard and attached its **own** copy of the four player stream listeners — including the
+`processingStateStream` listener that calls `nextSong()`. Three copies, three `nextSong()`
+calls per completion.
+
+Fix in `lib/core/services/enhanced_audio_player_service.dart`:
+* `initialize()` is now **single-flight** — it stores the in-flight future in `_initFuture`
+  and concurrent callers share it. The disposed-player recovery path clears `_initFuture`
+  so a genuinely dead player is still rebuilt.
+* the four subscriptions are held in `_playerSubscriptions` and cancelled before a
+  re-initialization re-attaches them, so a re-init can no longer leak a second listener
+  onto the handler's long-lived `AudioPlayer` either.
+* `dispose()` cancels them too.
+
+Re-verified on device: 6/7 -> **7/7**, one step
+(`integration-android-autoadvance-after.png`). No call site changed, so none of the
+unrelated uncommitted files (`home_page.dart` among them) were touched.
+
+### Android profile cold starts — same-session A/B
+
+Launcher-icon cold starts (`am force-stop` then `monkey ... LAUNCHER 1`), profile build,
+`--dart-define-from-file=.env.prod.json`, cached session.
+
+| metric | committed `9edd4d3` (n=4) | integrated (n=11) |
+|---|---|---|
+| `main()` -> `runApp()` median | **1050 ms** (908 / 938 / 1162 / 1922) | **826 ms** (68 / 304 / 679 / 751 / 771 / 826 / 848 / 903 / 910 / 976 / 1054) |
+| icon tap -> animated loader visible, median | **3455 ms** (3066 / 3071 / 3840 / 8598) | **2701 ms** |
+| `AuthState` future ready (the splash's routing gate), median | **t+2032 ms** | **t+1467 ms** |
+| `Firebase` future ready, median | **t+2332 ms** | **t+1800 ms** |
+
+"icon tap -> loader visible" is the wall-clock gap between `ActivityTaskManager`'s
+`START u0 ... com.spiritual.app/.MainActivity` line and the `[startup]
+FlutterNativeSplash.remove` line, both from `adb logcat -v time`.
+
+`build/start_up_info.json`, integrated traced run (first launch after install, worst case):
+`engineEnterTimestampMicros` 43052251217, `timeToFrameworkInitMicros` **832863**,
+`timeToFirstFrameMicros` **1815827**, `timeToFirstFrameRasterizedMicros` **1843242**,
+`timeAfterFrameworkInitMicros` 982964.
+
+No-network run (`adb shell svc wifi disable && svc data disable`), integrated:
+pre-`runApp` **811 ms**, `FlutterNativeSplash.remove` t+827 ms, icon tap -> loader 3006 ms,
+and the cached-user path still reaches home offline
+(`integration-android-home.png`). So nothing before the first frame waits on the network.
+
+### Targets — combined end state
+
+| target (plan.md A.6) | result |
+|---|---|
+| `main()` -> `runApp()` <= 400 ms median | **NOT met: 826 ms median** (met in 2 of 11 runs: 68 ms and 304 ms). Measured dominant remaining step: the single awaited `Guruji_logo.JPG` read, 52-1016 ms on this emulator. |
+| animated loader visible <= 1.2 s after icon tap | **NOT met: 2701 ms median** (best run 983 ms). 1.4-1.9 s of that is engine/process start before Dart's `main()` runs, which no Dart-side change can reach. |
+| no regression in time-to-home on the cached-user path | met, and improved: the `AuthState` gate the splash waits on now lands at t+1467 ms vs t+2032 ms. |
+| no-network not materially slower before `runApp` | met (811 ms offline vs 826 ms online median). |
+
+Both time targets were already missed and flagged by FEAT-002. The integration moves both
+in the right direction (-21% pre-`runApp`, -22% icon-to-loader, -28% to the routing gate)
+without reaching them. The remaining lever is the one FEAT-002 scoped out: a smaller,
+pre-sized copy of the logo asset, or dropping the `await` — which reintroduces the
+logo-less first frame the task forbids. Both are product calls and were not taken here.
+
+### Visual hand-off — correction to the FEAT-002 claim
+
+| file | what it shows |
+|---|---|
+| `integration-android-native-splash.png` | `emulator-5554` native splash: logo cropped to a **plain circle by the Android 12+ icon mask** — the ring text and tridents are cut off |
+| `integration-android-loader-dots.png` | the Flutter loader: **full** logo badge (ring text visible) at 150dp centred, three dots at different pulse phases, `శివోహం`, `మోక్ష గురు`, `శ్రీ జీవేశ్వర యోగి` on solid white |
+| `integration-android-loader-done.png` | the same screen in its `done` state (check mark), captured without any temporary delay |
+| `integration-android-home.png` | the cached-user path reaching home, captured on the no-network run |
+| `integration-ios-native-splash.png` | iPhone 17 Pro simulator native `LaunchImage`: **full** logo badge, centred, same apparent size as the Flutter loader |
+
+FEAT-002's section above claims the logo "keeps the same centre and the same apparent size
+across the hand-off on both platforms". That is **true on iOS and not true on Android 12+**:
+the OS icon mask crops the badge's outer ring, so at hand-off the ring text and tridents
+appear. The logo does not move and does not flash — the centre and the diameter are the
+same — but the image content changes. This is the compromise plan.md A.5 explicitly accepts
+("the OS scales the drawable into its own circular icon area ... the logo stays centered and
+may change apparent size slightly at hand-off on Android 12+"), so it is recorded here
+rather than changed: closing it means either altering the native splash asset or cropping
+the Flutter logo to match, both of which change what the user sees.
+
+Also measured: on a warm cached-user start the **dots phase lasts under 250 ms** (three
+consecutive `adb exec-out screencap` frames went native splash -> loader-with-check-mark ->
+home). It is the no-network/cold run that shows the dots, which is the case the loader
+exists for. The dots were captured with no temporary delay in the code this time
+(`integration-android-loader-dots.png`); `grep -rn TEMP-SHOT lib/` is clean.
+
+### On-device functional smoke test — now actually run
+
+FEAT-001 step 10 and its acceptance criterion 6 were "NOT VERIFIED" because the emulator's
+cached user had `isProfileComplete == false` and routed to `/profile-setup`. That session's
+profile is now complete, so the cached-user path reaches `/` and the whole list could be
+exercised on the integrated profile build:
+
+| check | result |
+|---|---|
+| cold launch -> home on the cached-user path | PASS (`integration-android-home.png`) |
+| Notifications page (FEAT-001 made `getAll()` async) | PASS — opens, renders the empty state, no crash and no stuck spinner |
+| All-songs page | PASS — 7 songs listed |
+| bhajan playback from the songs list | PASS — Now Playing 6/7, position advancing |
+| OS media session / lock-screen path (FEAT-001 guard (e)) | PASS — `dumpsys media_session` shows an active `com.spiritual.app/media-session` with `com.ryanheise.audioservice.MediaButtonReceiver`, and `dumpsys audio` an `AudioTrack ... state:started` for the app's pid, i.e. the handler player, not a standalone fallback |
+| auto-advance to the next track | **FAILED on the committed state (+3 tracks), fixed, re-verified PASS (6/7 -> 7/7)** — see Seam 3 |
+| offline launch | PASS — reaches home with the network off |
+| chat tab | NOT exercised — this build's bottom navigation has no chat entry (Home / Classes / Meditate / Songs / Events) |
+
+### Analyzer / tests — combined end state
+
+* `flutter analyze` -> **388 issues, exactly 1 error**, the pre-existing
+  `lib/test_audio_infrastructure.dart:103 undefined_method 'isAudioCached'`. Unchanged by
+  the integration edits (2 fewer than the 390 baseline, for the reason FEAT-002 recorded).
+* `flutter test` -> **`+1243 ~1 -1`**, with `test/widget_test.dart`
+  (`Counter increments smoke test`) the only failure. Verified separately that this is the
+  single failing test. Identical before and after the integration edits.
+* `flutter test test/features/splash test/auth_test.dart test/features/home/home_page_test.dart`
+  -> `+32 All tests passed`.
+* iOS: no Swift or plist file was touched; the iOS target was built and launched on the
+  iPhone 17 Pro simulator (debug — `flutter run --profile` refuses the simulator), which
+  exercises the same `main()` restructuring.
+
+### Still not verified
+
+* **iOS timings.** `flutter run --profile` refuses the simulator, so no iOS number here is
+  quotable as a result. The iOS debug trace (pre-`runApp` 210 ms, precache 165 ms,
+  `FlutterNativeSplash.remove` t+596 ms) is evidence the ordering works, not a measurement.
+* **The dark (`#1A1512`) background variant** was never exercised; both devices are in
+  light mode.
+* **The Android 12+ hand-off on a real device** — only the emulator's icon-mask behaviour
+  was observed.
+* "No logo jump" still rests on still frames either side of the hand-off, not on video;
+  there is no `ffmpeg` on this machine.

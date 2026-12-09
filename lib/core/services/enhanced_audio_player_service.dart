@@ -1,6 +1,7 @@
 import 'package:just_audio/just_audio.dart' as just_audio;
 import 'package:just_audio/just_audio.dart';
 import 'package:flutter/material.dart';
+import 'dart:async';
 import 'dart:developer' as developer;
 import '../models/audio_model.dart';
 import 'audio_bootstrap.dart';
@@ -25,6 +26,17 @@ class EnhancedAudioPlayerService extends ChangeNotifier {
   List<AudioModel> _playlist = [];
   int _currentIndex = 0;
   bool _isInitialized = false;
+
+  /// The in-flight (or completed) [initialize] call, so concurrent callers
+  /// share one initialization instead of each attaching its own listeners.
+  /// Cleared only when the player is found disposed and has to be rebuilt.
+  Future<void>? _initFuture;
+
+  /// The player stream listeners attached by [_initialize], held so a
+  /// re-initialization can cancel them instead of leaving a second copy
+  /// attached to the same player.
+  final List<StreamSubscription<dynamic>> _playerSubscriptions =
+      <StreamSubscription<dynamic>>[];
   bool _isLooping = false;
   LoopMode _loopMode = LoopMode.off;
   bool _isLoadingAudio = false;
@@ -57,7 +69,21 @@ class EnhancedAudioPlayerService extends ChangeNotifier {
     return _playlist[_currentIndex];
   }
 
-  Future<void> initialize() async {
+  /// Creates the player and attaches its stream listeners, at most once.
+  ///
+  /// SINGLE-FLIGHT, and it has to be: five widgets call this from `initState`
+  /// without awaiting it (`main_scaffold`, `home_page`, `mini_audio_player`,
+  /// `all_songs_page`, `playlist_screen`). While `main()` still awaited this
+  /// before `runApp()`, every one of those calls hit the already-initialized
+  /// fast path below. Now that the audio stack starts after the first frame
+  /// (see [AudioBootstrap]), they race that bootstrap instead — and because
+  /// `_isInitialized` is only set part-way through, each racer used to get
+  /// past the guard and attach its OWN copy of the stream listeners. Three
+  /// copies of the `processingStateStream` listener meant three `nextSong()`
+  /// calls per track completion, so auto-advance jumped three tracks instead
+  /// of one (measured on emulator-5554). Sharing one future fixes that for
+  /// every caller, awaited or not.
+  Future<void> initialize() {
     // On warm restart the singleton survives but the underlying AudioPlayer
     // platform channel may be torn down. Re-initialize if the player is gone
     // or if we have never initialized.
@@ -66,15 +92,20 @@ class EnhancedAudioPlayerService extends ChangeNotifier {
       // it has been disposed — force a fresh initialization.
       try {
         _audioPlayer!.processingState; // access getter — throws if player is disposed
-        return; // still healthy — nothing to do
+        return Future<void>.value(); // still healthy — nothing to do
       } catch (_) {
         developer.log('⚠️ EnhancedAudioPlayerService: existing player is disposed, re-initializing');
         _audioPlayer = null;
         _audioHandler = null;
         _isInitialized = false;
+        _initFuture = null; // the next call must really rebuild the player
       }
     }
 
+    return _initFuture ??= _initialize();
+  }
+
+  Future<void> _initialize() async {
     try {
       await _cacheService.initialize();
 
@@ -93,20 +124,36 @@ class EnhancedAudioPlayerService extends ChangeNotifier {
 
     _isInitialized = true;
 
-    // Stream subscriptions — always re-attach on (re-)initialization
-    _audioPlayer!.playerStateStream.listen((_) => notifyListeners());
-    _audioPlayer!.positionStream.listen((_) => notifyListeners());
-    _audioPlayer!.durationStream.listen((_) => notifyListeners());
-    _audioPlayer!.processingStateStream.listen((state) {
-      if (state == ProcessingState.completed) {
-        if (_loopMode == LoopMode.one) {
-          _audioPlayer!.seek(Duration.zero);
-          _audioPlayer!.play();
-        } else {
-          nextSong();
+    // Stream subscriptions — re-attached on (re-)initialization, which means
+    // the previous set must go first. The handler's AudioPlayer is a
+    // singleton that outlives a re-initialization, so leaving the old
+    // subscriptions attached would duplicate the auto-advance listener.
+    await _cancelPlayerSubscriptions();
+    _playerSubscriptions.addAll(<StreamSubscription<dynamic>>[
+      _audioPlayer!.playerStateStream.listen((_) => notifyListeners()),
+      _audioPlayer!.positionStream.listen((_) => notifyListeners()),
+      _audioPlayer!.durationStream.listen((_) => notifyListeners()),
+      _audioPlayer!.processingStateStream.listen((state) {
+        if (state == ProcessingState.completed) {
+          if (_loopMode == LoopMode.one) {
+            _audioPlayer!.seek(Duration.zero);
+            _audioPlayer!.play();
+          } else {
+            nextSong();
+          }
         }
-      }
-    });
+      }),
+    ]);
+  }
+
+  Future<void> _cancelPlayerSubscriptions() async {
+    if (_playerSubscriptions.isEmpty) return;
+    for (final StreamSubscription<dynamic> sub in _playerSubscriptions) {
+      try {
+        await sub.cancel();
+      } catch (_) {}
+    }
+    _playerSubscriptions.clear();
   }
 
   Future<void> setPlaylist(List<AudioModel> songs, {int startIndex = 0}) async {
@@ -395,12 +442,14 @@ class EnhancedAudioPlayerService extends ChangeNotifier {
 
   @override
   Future<void> dispose() async {
+    await _cancelPlayerSubscriptions();
     try {
       await _audioPlayer?.dispose();
     } catch (_) {}
     _audioPlayer = null;
     _audioHandler = null;
     _isInitialized = false;
+    _initFuture = null;
     _playlist = [];
     _currentIndex = -1;
     super.dispose();

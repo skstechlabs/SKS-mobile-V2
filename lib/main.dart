@@ -222,23 +222,32 @@ void main() async {
 /// A rethrow in any step must not bypass `runApp()`, so every step uses
 /// `_safe()` or has its own try/catch.
 Future<void> _runInitialization() async {
-  // ── 0. Guruji logo decode — the one image the FIRST frame must paint ─────
+  // ── 0. Guruji logo decode — STARTED first, AWAITED last ─────────────────
   // SplashScreen renders `kSksLogoImage` at the native splash's exact geometry
   // so the hand-off is seamless; decoded lazily, that 600x600/517KB asset
   // would leave an empty box where the native splash's logo was, which is the
-  // one thing this task must not do. It never throws. Must run after
-  // AssetCacheService.configureCacheLimits() above, which has to precede any
-  // decode.
+  // one thing this task must not do. So it is still guaranteed to be in the
+  // `imageCache` before `runApp()` — but by `await logoDecode` at the BOTTOM
+  // of this function, not here.
   //
-  // Awaited deliberately, and it is the dominant pre-runApp cost on
-  // emulator-5554 (800-1030ms) — NOT because the decode is expensive (0-2ms
+  // Started here and awaited there because it is the dominant pre-runApp cost
+  // on emulator-5554 (450-1030ms) — NOT because the decode is expensive (0-2ms
   // once the bytes are in hand) but because early startup there has a ~900ms
   // window where asset reads do not come back, which any awaited asset read
-  // runs into: with this call not awaited the same stall simply landed on
-  // LocalizationService instead. The 150ms bound inside precacheSksLogo does
-  // not cap it, because the stall delays the timeout Timer too. See
-  // .agents/tasks/splash-sivoham-loader/verification.md, 'After FEAT-002'.
-  await _safe('precacheSksLogo', precacheSksLogo);
+  // runs into (with this call absent the same stall simply landed on
+  // LocalizationService instead; the 150ms bound inside precacheSksLogo does
+  // not cap it, because the stall delays the timeout Timer too). Awaiting it
+  // on this line serialised that stall in FRONT of every step below —
+  // including the Firebase/AuthState futures of step 4, which the splash's
+  // routing decision waits on — so it pushed time-to-home out by its full
+  // cost. Starting it first and awaiting it last overlaps the stall with all
+  // of them instead, and leaves the first frame's guarantee untouched.
+  // See .agents/tasks/splash-sivoham-loader/verification.md.
+  //
+  // Must come after AssetCacheService.configureCacheLimits() in `main()`,
+  // which has to precede any decode. `_safe` never throws and marks the step
+  // with its real duration when it lands.
+  final Future<void> logoDecode = _safe('precacheSksLogo', precacheSksLogo);
 
   // ── 1. Environment check (synchronous, never throws) ──────────────────────
   final int envT0 = StartupTrace.elapsedMs;
@@ -256,7 +265,26 @@ Future<void> _runInitialization() async {
   // ── 3. ApiService — synchronous Dio setup, no network ────────────────────
   await _safe('ApiService', () async => ApiService().initialize());
 
-  // ── 4. Localization — bounded at 1s ──────────────────────────────────────
+  // ── 4. Started, NOT awaited ──────────────────────────────────────────────
+  // Nothing in the first frame reads Firebase or AuthState; the splash's
+  // routing decision does, and it awaits these same futures via
+  // StartupFutures instead of re-initializing them.
+  //
+  // Kicked off BEFORE localization (and before the logo decode is awaited)
+  // on purpose: both of those are rootBundle reads that can hit the early
+  // startup stall described in step 0, and these two are what the splash
+  // blocks on, so they must not queue behind either. Neither reads
+  // translations, and both of their prerequisites (SecureStorageService for
+  // AuthState, nothing for Firebase) are already done above.
+  StartupFutures.firebase = _safe('Firebase.initializeApp (background)',
+      () async {
+    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+    StartupFutures.firebaseOk = true;
+  });
+  StartupFutures.auth =
+      _safe('AuthState (background)', () => AuthState().initialize());
+
+  // ── 5. Localization — bounded at 1s ──────────────────────────────────────
   // Kept pre-runApp because every user-facing string goes through
   // `context.tr()`; bounded because `_SpiritualAppState.initState` already
   // retries `initialize()` and `setState`s when it lands late.
@@ -265,18 +293,6 @@ Future<void> _runInitialization() async {
       () => LocalizationService()
           .initialize()
           .timeout(const Duration(seconds: 1)));
-
-  // ── 5. Started, NOT awaited ──────────────────────────────────────────────
-  // Nothing in the first frame reads Firebase or AuthState; the splash's
-  // routing decision does, and it awaits these same futures via
-  // StartupFutures instead of re-initializing them.
-  StartupFutures.firebase = _safe('Firebase.initializeApp (background)',
-      () async {
-    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-    StartupFutures.firebaseOk = true;
-  });
-  StartupFutures.auth =
-      _safe('AuthState (background)', () => AuthState().initialize());
 
   // ── 6. System UI — fire-and-forget, as before ────────────────────────────
   _safe('SystemChrome', () async {
@@ -302,6 +318,16 @@ Future<void> _runInitialization() async {
       DeviceOrientation.landscapeRight,
     ]);
   });
+
+  // ── 7. The logo decode started in step 0 — the LAST thing runApp waits on.
+  // This is what guarantees the first Flutter frame paints the Guruji logo
+  // the native splash was already showing, instead of an empty box. By now
+  // everything above has had the whole decode window to run concurrently
+  // with it, so the remaining wait here is whatever the decode still needs.
+  final int logoWaitT0 = StartupTrace.elapsedMs;
+  await logoDecode;
+  StartupTrace.mark('precacheSksLogo (remaining wait)',
+      StartupTrace.elapsedMs - logoWaitT0);
 
   developer.log('✅ Pre-runApp initialization complete — launching app');
 }

@@ -1,0 +1,7 @@
+{
+  "task_id": "daily-reminders-token-fix",
+  "task_description": "Fix Daily Reminders on Android and iOS in the SKS Sivoham Flutter app. Tapping Daily Reminders shows a red banner reading 'Invalid token format' and the feature does not work. Root cause (proven by curl against production on 2026-12-07): the string is the 401 body of GET https://app.sivakundalini.org/api/reminders, which ApiService._handleError passes through verbatim and RemindersScreen._loadReminders renders in a red SnackBar. The token is NOT malformed - a freshly minted, byte-identical session JWT is accepted by GET /api/user/profile (200) and rejected by GET /api/reminders (401 INVALID_TOKEN), because reminders are served by sks-notification-service whose middleware requires a Firebase ID token that phone/OTP users never have, and /api/auth/login/google + /api/auth/refresh are themselves 503. The backend is not in this repo, so the fix is to make Daily Reminders local-first (on-device source of truth, OS-local notifications, best-effort server sync) and to stop rendering raw backend strings. Three platform notification defects are fixed alongside: the iOS sound filename points at a .mp3 that is not bundled (.caf is), the Android exact-alarm request ejects the user to system Settings on every screen entry, and the iOS UNUserNotificationCenter delegate is never installed.",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003"],
+  "blocked_reason": null
+}

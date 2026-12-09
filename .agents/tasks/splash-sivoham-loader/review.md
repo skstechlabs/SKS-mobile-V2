@@ -1,169 +1,148 @@
-# Deferred startup chain and the Sivoham launch loader
+# Deferred startup chain and the Sivoham launch loader (pass 2)
 
-Three commits restructure cold start and replace the frozen launch logo with an animated loader. `main()` no longer awaits twelve initializers before `runApp()`: Firebase and `AuthState` are started unawaited and handed to a new `StartupFutures` holder, and version migration, notification storage, connectivity, OneSignal, CometChat and the whole audio stack moved into one post-first-frame callback, with per-consumer guards at the places that read them. `SplashScreen` now paints the same `Guruji_logo.JPG` at the native splash's 150 logical px, screen-centred, with three pulsing dots and the word Sivoham directly below it, over the flat `#FFFFFF`/`#1A1512` background that matches `flutter_native_splash.yaml`. The pre-`runApp` window was measured on profile builds before and after (1329 ms baseline → 30 ms after the deferral → 545 ms once the logo precache was added back as an awaited step), and the integration pass caught and fixed a real regression the deferral introduced: three copies of the auto-advance listener making playback skip three tracks.
+Four commits restructure cold start and replace the frozen launch logo with an animated loader. The pre-`runApp()` chain now holds only what the first Flutter frame needs; version migration, notification storage, connectivity, OneSignal, CometChat and the whole audio stack run in one post-first-frame callback, with Firebase and `AuthState` started unawaited and handed to a `StartupFutures` holder. `SplashScreen` paints the same Guruji badge at the native splash's 150 logical px, screen-centred, with three pulsing dots and the word Sivoham directly below it. This pass reviews the fixer commit `2e400b9`, which answers the eight findings of pass 1: the blocking one (`VersionMigrationService.ready` wired to nothing) now has two consumers, and the awaited logo read — which pass 1 measured as the entire remaining frozen window — was cut by shipping a pre-sized 450×450 copy of the asset, taking the median frozen-logo window from 1533 ms to 607 ms and the worst case from 2597 ms to 1140 ms on profile builds.
 
-**Watch for:** `VersionMigrationService.ready` was created as the gate for the 806 ms initializer that moved behind the first frame, and nothing awaits it — on an upgrade launch the prefs-cache purge and `imageCache.clear()` now race the readers and the asset warmup they used to run in front of (confirmed). The awaited `precacheSksLogo()` gives back almost all of the measured startup win, 30 ms → 545 ms pre-`runApp`, and its documented 150 ms bound does not actually bound it (confirmed). The recorded claim that the logo keeps "the same centre and the same apparent size" across the hand-off holds on iOS (413 px ink in both frames, exact) but not on Android 12+, where the OS icon mask renders it at 269 px and 503 px in two captures against the loader's 361 px (confirmed).
+**Watch for:** `ChatService.login()` on the splash's cached-user path can now run before `main()`'s post-frame callback has kicked off `ChatService().init()`, and its `_waitForInit()` does not wait when init has not started — so login logs "SDK not initialized, skipping", returns false, and `ChatUnreadCountService().start()` never runs for that session (confirmed; not blocking because nothing in `lib/` navigates to `/chat`). `precacheSksLogo`'s surviving 150 ms `timeout()` bounds nothing by the implementer's own measurement but can still fire on a device whose asset read lands between 150 ms and one frame after `runApp()`, which paints the logo-less first frame the task forbids (likely; never observed in 9 profile runs). The reported 10-20 s was never reproducible on the available hardware — the measured baseline window was 1354 ms on `emulator-5554` — so the case for the fix is structural rather than a before/after of the actual symptom (confirmed, recorded).
 
-**Verdict**: NEEDS_CHANGES
+**Verdict**: APPROVED
 
 ## High-level view
 
-The structural diagnosis is right and is backed by numbers rather than estimates. The frozen logo was never a slow splash screen; it was the pre-`runApp` await chain running while `FlutterNativeSplash.preserve()` held a static bitmap. On the emulator that chain measured 1329 ms, 97% of it in three local serial awaits (`VersionMigrationService` 806 ms, `Firebase.initializeApp` 318 ms, `AuthState` 159 ms), and the predicted unbounded CometChat network wait did not reproduce there. The user's 10-20 s was never reproduced on the emulator, which is recorded honestly rather than papered over; the fix is structural, so the steps that plausibly stretch to 10-20 s on a real device are all off the critical path now whether or not they were measured at their worst.
+The user's arrangement is delivered and pinned. The badge stays at 150 logical px, screen-centred, with no entry animation on it, and the dots plus the word sit below its bottom edge in a `Stack` rather than a `Column` that would push it off centre. A widget test asserts that contract on the *first* frame — the frame that has to match the native splash — and the device captures show the full badge with `శివోహం` in Telugu on Android and `Sivoham` on iOS.
 
-The loader matches what the user asked for. The logo stays at 150 logical px, screen-centred, with no entry animation that could make it jump, and the dots plus the word sit below its bottom edge in a `Stack` rather than a `Column` that would push the logo off centre. The screenshot evidence shows the full badge, the dots at different pulse phases, and `శివోహం` in Telugu, and a widget test pins the geometry contract (150×150, centred within 0.5 lp, indicator and word both below the logo's bottom edge).
+Pass 1's blocking finding is closed. `VersionMigrationService.ready` now has two consumers: `main()`'s post-frame callback holds the unawaited kick-off's future and awaits it before `AudioProvider().initialize()`, and `DataCacheService.getWithDiskFallback` awaits it before its disk read. Two scope caveats are recorded rather than hidden — `getWithDiskFallback` has no call sites in `lib/`, and `_clearApiCache`'s key patterns match nothing at HEAD — so the guard is forward-looking and the live launch-path reader is ordered by the `main()` await alone.
 
-The precache is the one place where the two halves of the task fight each other. Rendering the logo in the first Flutter frame requires the 517 KB asset decoded before `runApp()`, and on this emulator any awaited asset read in the first ~950 ms stalls — so pre-`runApp` went from 30 ms back to 545 ms. The implementer measured this two ways, named the dominant step, and kept the `await` because a logo-less first frame is the one thing the task forbids. The lever that resolves it, a pre-sized ~450 px copy of the asset, was identified and scoped out.
+The timing work is measured on profile builds throughout, including the re-measurement that showed pass 1's finding was understated: the awaited logo read was 1533 ms median, not the 545 ms the integration section had claimed. The pre-sized asset brought it to 607 ms. Both of the plan's time targets are still missed and still flagged as missed — pre-`runApp` 556 ms against a 400 ms target, and icon-to-loader dominated by 1.4-1.9 s of engine start that no Dart change reaches — and the window has no bound: the emulator's asset read is bimodal at ~45 ms or ~1.05 s, and a Dart `timeout()` cannot cap it because the stall delays the timeout's own `Timer`.
 
-Race guards are in place for four of the five deferred services the brief asks about. Firebase is awaited at the top of `_tryFirebaseRestore` before the synchronous `AuthService().currentUser` read, `AuthState` before the cached-user check, CometChat's two `login()` calls became fire-and-forget, and notification storage gained a single-flight `_ready` that its write paths and the now-async `getAll()` await. `VersionMigrationService` is the gap: the gate exists, no consumer reads it.
+Race guards cover four of the five deferred services the brief names. Firebase is awaited before the synchronous `AuthService().currentUser` read, `AuthState` before the cached-user routing decision, and notification storage's single-flight gate is now awaited by `getById` as well as `addNotification`, `markAsRead` and `getAll`, with `getByIdSync` preserving the first-frame snapshot so the already-loaded case does not flash "not found". CometChat is the gap, and it is a regression of the deferral rather than a pre-existing hole: the splash's fire-and-forget `login()` races the deferred `init()` and loses silently when it wins.
 
-The Android 12+ hand-off is not seamless and the recorded verification understates it. The OS draws the splash icon into its own circular mask with its own exit animation, so the badge's outer ring is cropped and its apparent diameter is both different from the Flutter logo's and not fixed. iOS matches exactly. The `android_12:` block in `flutter_native_splash.yaml` is currently fed the same unpadded 600×600 image as the legacy path, which is why the mask crops it.
+The Sivoham word cannot render a raw key or an empty string — `sksBrandWord()` falls back to the literal `Sivoham` on service-not-ready, on `translate()` returning the key, and on an empty value; `splash_loading_brand` exists in both locales and the Telugu value renders on device. `SivohamBrandLoader` now subscribes to `LocalizationService` itself, so a Telugu user flips off the English fallback the moment the bounded localization read lands.
 
-Analyzer and test baselines hold, verified independently: 388 issues with exactly one error (the pre-existing `lib/test_audio_infrastructure.dart:103`), and `+1243 ~1 -1` with `test/widget_test.dart` the only failure.
+Baselines verified independently in this pass: 388 issues with exactly one error (the pre-existing `lib/test_audio_infrastructure.dart:103`), and `+1250 ~1 -1` with `test/widget_test.dart` the only failure — seven tests over the previous pass, which are the seven added here.
 
 <details>
 <summary>Issues (8)</summary>
 
-1. **`VersionMigrationService.ready` has no consumer** (confirmed, blocking) — the gate was added for the 806 ms initializer that moved behind the first frame, and the only two references to it are a comment and the unawaited kick-off in `main.dart`. On an upgrade launch the `cache_*`/`api_*` prefs purge and `imageCache.clear()`/`clearLiveImages()` now run concurrently with the readers and with `AssetCacheService().scheduleWarmup()` they used to precede. Await it before `AudioProvider().initialize()` in the post-frame callback and at the top of `DataCacheService.getWithDiskFallback`.
-2. **Nothing bounds the pre-`runApp` window** (confirmed) — `precacheSksLogo()`'s documented 150 ms timeout does not cap the call (measured 450-1030 ms) because the early-startup stall also delays the timeout's `Timer`, so pre-`runApp` went from 30 ms back to 545 ms and both plan timing targets (≤400 ms, ≤1.2 s to loader) are missed. Ship a pre-sized ~450×450 copy of the logo (~100 KB) so the awaited read is small, and fix the doc comment that still claims the call is bounded.
-3. **Android 12+ hand-off size claim is wrong** (confirmed) — `verification.md` says the logo keeps "the same centre and the same apparent size" across the hand-off; measured ink widths are 413/413 px on iOS (exact) but 269 px and 503 px for the Android native splash against 361 px for the loader. Correct the record; the lever, if the discontinuity is to be closed, is feeding `flutter_native_splash.yaml`'s existing `android_12:` block a padded asset instead of the same unpadded 600×600 image.
-4. **`getById` is the one unguarded notification-storage read** (confirmed) — it stayed synchronous and `notification_detail_screen._loadNotification()` calls it once from `initState` with no listener and no retry, so a screen opened before the deferred load renders "not found" permanently. Nothing reaches it today only because the post-frame callback awaits `NotificationStorage` before registering the OneSignal handlers; give it the same `_awaitReady()` treatment rather than leaving it to ordering.
-5. **Below-logo block can be silently clipped** (likely) — `Positioned(top: …, left: 0, right: 0)` leaves the column unbounded inside a `Stack` that clips with `Clip.hardEdge`; at a 2x text scale on a short screen the `Sri Jeeveswara Yogi` line is cut off with no overflow indication. Add `bottom: 0` with `MainAxisAlignment.start`, or a `FittedBox`.
-6. **Telugu users see the English fallback when localization times out** (confirmed) — `SivohamBrandLoader` reads `sksBrandWord()` in `build()` with no subscription of its own, so during the 1 s-bounded localization window it renders `Sivoham` rather than `శివోహం` until the app-level retry rebuilds. Acceptable as a trade, but subscribing the loader to `LocalizationService` would remove the flip.
-7. **The audio fixes have no test** (confirmed) — the single-flight `initialize()` and the subscription cancellation that fixed the triple auto-advance are verified only by a manual emulator pass; same for `AudioBootstrap`'s single-flight and `NotificationStorageService`'s `_ready` gating. Add unit tests for the single-flight behaviour, which is cheap and guards the regression that actually shipped.
-8. **iOS and dark mode have no measurement** (confirmed) — `flutter run --profile` refuses the simulator, so no iOS timing is quotable and the hand-off was only checked on debug; the `#1A1512` dark background was never exercised on either device. Needs a real iPhone and one dark-mode launch.
+1. **CometChat login lost to the deferral race** (confirmed, non-blocking) — `ChatService.login()`'s `_waitForInit()` returns immediately when init has neither completed nor started, so the splash's fire-and-forget login on the cached-user path can skip entirely; `ChatUnreadCountService().start()` and the CometChat push-token registration are its only effects and both are then skipped for the session, and `conversations_screen` calls `init()` but never `login()`. Replace `await _waitForInit()` with `await init()` inside `login()` — `init()` is already idempotent and single-flight.
+2. **Splash comment overstates `login()`'s guarantee** (confirmed) — `splash_screen.dart` says CometChat's "`login()` waits for it internally and returns false rather than throwing"; it returns false *without* waiting whenever init has not started. Correct the comment, or make it true via the fix above.
+3. **`precacheSksLogo`'s 150 ms timeout can drop the logo guarantee** (likely) — if the asset read lands between ~150 ms and one frame after `runApp()`, the timeout fires, `main()` proceeds, and the frames after `FlutterNativeSplash.remove()` paint an empty box where the native splash's badge was. The timeout bounds nothing by the implementer's own measurement, so delete it rather than keep a cap that can only break the one guarantee the task requires.
+4. **Pre-`runApp` window still has no bound** (confirmed, measured) — median frozen-logo window 607 ms, worst case 1140 ms, and the plan's ≤400 ms pre-`runApp` / ≤1.2 s icon-to-loader targets are both missed. The remaining cost is one awaited asset read whose stall is not proportional to file size, so the next lever is the `await` itself, not the asset.
+5. **The migration gate's live half is forward-looking only** (confirmed) — `DataCacheService.getWithDiskFallback` has no call sites in `lib/`, and `_clearApiCache`'s `cache_*` / `api_*` / `*_timestamp` patterns match no key at HEAD (`PersistentCacheService` uses `pcache_v1_*`). The actual launch-path disk reader, `audio_repository` → `PersistentCacheService().get`, is ordered behind the purge by the `await migrationReady` in `main()` alone. Either gate `PersistentCacheService.get` directly or accept that callback ordering is the only live protection.
+6. **`_clearImageCache()` still races the asset warmups** (confirmed, accepted) — on an upgrade launch the migration's `imageCache.clear()` / `clearLiveImages()` can land on top of both `AssetCacheService().scheduleWarmup()` and the splash's own `warmWithContext()`, whatever `main()` orders. Cost is a re-decode of ten bundled assets on upgrade launches only; closing it means changing what the migration does.
+7. **The logo now ships and decodes twice** (confirmed) — `kSksLogoImage` is the new 285 KB 450 px copy, while the 517 KB original stays in `AssetCacheService`'s warmup list and in `SKSLoader`/`SKSLoaderStatic`/login, so the APK carries both and a cold start decodes both. Point the other launch-path consumers at the small copy, or accept the 285 KB.
+8. **Evidence gaps on the headline symptom and iOS** (confirmed) — the reported 10-20 s was never reproduced (baseline was 1354 ms on `emulator-5554`), there is no real iPhone so no iOS profile timing is quotable, Android 12+ hand-off behaviour is emulator-only, and "no logo jump" rests on still frames either side of the hand-off rather than video. Needs one launch on the user's own device to confirm the symptom is gone.
 
 </details>
 
 <details>
 <summary>Details</summary>
 
-## Pre-`runApp` now holds only what the first frame needs
+## CometChat is the one deferred service whose consumer guard does not hold
 
-`FlutterError.onError` also moved from last to second, so a failure anywhere in the rest of startup is now logged instead of swallowed.
+Before this task, `main()` awaited `ChatService().init()` before `runApp()`, so by the time the splash reached `_handleAuthenticatedUser` the SDK was either initialized or definitively failed. Now init is kicked off unawaited from the post-frame callback, behind four awaits:
 
 ```
-main()
-  ├─ StartupTrace.start()
-  ├─ binding, FlutterError.onError, preserve, fonts, icons, cache limits
-  ├─ _runInitialization()
-  │    ├─ start precacheSksLogo() ──────────────┐ (awaited at the bottom)
-  │    ├─ EnvironmentChecker, SecureStorage, ApiService
-  │    ├─ start Firebase ─────► StartupFutures.firebase ─┐
-  │    ├─ start AuthState ───► StartupFutures.auth ──┐   │
-  │    ├─ LocalizationService (timeout 1s)           │   │
-  │    └─ await logoDecode ◄───────────────────┘     │   │
-  ├─ runApp()                                        │   │
-  └─ addPostFrameCallback                            │   │
-       ├─ AssetCacheService.scheduleWarmup()         │   │
-       ├─ VersionMigrationService.ready (unawaited)  │   │
-       ├─ NotificationStorage, ConnectivityService   │   │
-       ├─ await firebase ──────────────────────────────── ┘ → OneSignal
-       ├─ ChatService().init()      (unawaited)      │
-       ├─ AudioBootstrap.ensureStarted() (unawaited) │
-       ├─ AudioProvider().initialize()               │
-       └─ await auth ─────────────────────────────────┘ → OneSignal re-link
-
-SplashScreen._performInitialization()
-  ├─ FlutterNativeSplash.remove()
-  ├─ await StartupFutures.auth   → cached-user routing decision
-  └─ _tryFirebaseRestore(): await StartupFutures.firebase first
+post-frame callback                     SplashScreen._performInitialization
+  scheduleWarmup()                        await endOfFrame
+  VersionMigration (kick-off)             FlutterNativeSplash.remove()
+  await NotificationStorage               localization check (usually no-op)
+  await ConnectivityService               await isLanguageSelected()   (prefs)
+  await StartupFutures.firebase           await StartupFutures.auth    (~159ms, often done)
+  await OneSignal                         _handleAuthenticatedUser()
+  ChatService().init()   ◄── race ──────►   ChatService().login(uid)   (fire-and-forget)
 ```
 
-The ordering inside the post-frame group matters and is deliberate: notification storage completes before the OneSignal handlers are registered, so a cold-start push tap cannot reach a storage service that has not loaded its list.
+`login()` opens with `await _waitForInit()`, and that helper waits only when `_initializing` is already true:
 
-`StartupTrace` logs through `debugPrint` rather than `developer.log` because a first traced run proved `developer.log` output never reaches logcat on a profile build — which is what makes the numbers in `verification.md` profile evidence rather than debug evidence.
+```dart
+Future<void> _waitForInit() async {
+  if (_initialized) return;
+  if (_initializing) {
+    await _initCompleter?.future;
+  }
+}
+```
 
-## The awaited logo decode is the whole pre-`runApp` window now
+When the splash wins the race neither flag is set, `_waitForInit()` returns on the same microtask, and `login()` takes its `if (!_initialized)` branch — logging "SDK not initialized, skipping" and returning false. `ChatUnreadCountService().start()` is called from exactly one place, `login()`'s `onSuccess`, so it never starts for that session, and the CometChat push-token registration in the same callback is skipped too. Nothing recovers it: `conversations_screen._checkReady()` awaits `init()` but never calls `login()`.
 
-`precacheSksLogo()` resolves one shared `const ResizeImage(AssetImage('assets/images/Guruji_logo.JPG'), width: 450, height: 450)` with `ImageConfiguration.empty`, because `precacheImage` needs a `BuildContext` that does not exist yet. The precache and the widget land on the same `imageCache` key because the asset has no density variants and the `ResizeImage` dimensions are fixed constants — deriving them from `devicePixelRatio` is what would make the keys diverge and waste the decode.
+Which side wins is genuinely open. The splash's path has two short prefs awaits before reaching `login()`; the callback's path has a prefs read plus a connectivity platform channel plus the Firebase future plus the OneSignal channel call before reaching `init()`. The recorded marks put the splash's auth gate at t+1467 ms and the migration landing at t+1251-1711 ms, the same window. The functional smoke test could not settle it either way — chat is recorded as "NOT exercised — this build's bottom navigation has no chat entry."
 
-The cost is the problem. Measured on profile builds: `precacheSksLogo` 489 ms median (451/489/534), pre-`runApp` 545 ms median against 30 ms for the deferral alone. Two experiments established that the decode itself is ~2 ms and the time is an early-startup asset-read stall that lands on whichever awaited read hits it — with the precache absent, `LocalizationService` absorbed 823 ms and 926 ms instead. The integration commit mitigates this by starting the decode first and awaiting it last, so Firebase, `AuthState` and localization run inside the decode window instead of behind it; the same-session A/B shows the splash's routing gate landing at t+1467 ms instead of t+2032 ms.
+That last point is why this is not blocking: nothing in `lib/` navigates to `/chat`, the chat screens exist as routes only, and `main_scaffold`'s badge is the notification unread count rather than the chat one. The fix is one line — `await init()` in place of `await _waitForInit()`, since `init()` already returns the in-flight future to concurrent callers and `login()` is fire-and-forget at both splash call sites, so it cannot put a CometChat handshake in front of the routing decision.
 
-Two things to note anyway. The function's doc comment says "Bounded at 150ms and the timeout is swallowed" and then, further down, that the bound was observed not to hold because the stall delays the timeout's own `Timer`. Nothing bounds the pre-`runApp` window now: a device where that read takes 3 s shows 3 s of frozen native splash, which is the exact failure mode the task was filed against. The identified fix — ship a pre-sized ~450×450 copy of the logo (~100 KB instead of 517 KB) and point `kSksLogoImage` at it — removes the stalled read rather than racing it, and is a smaller change than the trade-off discussion suggests.
+## The 150 ms timeout is the one thing left that can produce a logo-less frame
 
-## `VersionMigrationService.ready` is wired to nothing
+The pre-sized asset moved `precacheSksLogo` to 37-1118 ms over 6 launcher cold starts, from 909-2478 ms for the 517 KB original, and the stall turns out to be bimodal rather than proportional to file size: with the small asset the read is either ~45 ms (3 of 6 runs) or ~1.05 s (3 of 6), never in between.
 
-`initialize()` measured 806 ms, 61% of the baseline window, so it had to move behind the first frame; plan A.4 required the matching guard, "expose `static Future<void> get ready` and await it in `DataCacheService`-style readers before their first read". The getter was added. `grep` finds exactly two references to it: the comment in `main.dart` and the unawaited kick-off on the next line. No reader awaits it.
+What survives is the `timeout()` inside the call:
 
-What that changes on an upgrade launch (`_previousVersion != _currentVersion`, i.e. the first launch after this build ships):
+```dart
+try {
+  await completer.future.timeout(const Duration(milliseconds: 150));
+} catch (_) {
+  // Timed out — the decode continues on its own; the widget's own
+  // ImageStream listener picks it up when it lands.
+}
+```
 
-`_clearApiCache(prefs)` walks `prefs.getKeys()` and removes every `cache_*` / `api_*` / `*_timestamp` entry, one awaited `remove()` each. It used to finish before `runApp()`, so no reader could see those keys. It now runs concurrently with the post-frame group and with the splash, and `DataCacheService().getWithDiskFallback` / `PersistentCacheService` reads — reached through `AudioProvider().initialize()` in the same callback and through the home page — can read an entry the purge is about to delete. The stale data the migration exists to purge can be served for that session, which is the failure this service was written to prevent.
+The doc comment above it now states, correctly, that this bounds nothing: on the emulator the stall delays the timeout's own `Timer`, so the call was observed returning at 37-51 ms or 1016-1118 ms and never near 150 ms. But the timeout is still live, and on a device where the event loop is healthy and the read takes, say, 400 ms it fires: `main()` proceeds, `runApp()` paints a first frame whose `Image` has only a pending `ImageStreamCompleter`, and `FlutterNativeSplash.remove()` runs one frame later — uncovering a white screen with the loader and the word but an empty box where the badge was, until the decode lands. That is the specific outcome the screen's own header comment forbids. Since the timeout provides no bound, deleting it costs nothing and closes the hole.
 
-`_clearImageCache()` calls `PaintingBinding.instance.imageCache.clear()` and `clearLiveImages()`. In the post-frame group `AssetCacheService().scheduleWarmup()` runs first and precaches ten assets including the logo; the migration's cache clear then lands on top of it. The already-painted splash logo keeps its own `ImageStreamCompleter` so it will not visibly blink, but the warmup is discarded and the home page's icons re-decode.
+## What the migration gate actually protects
 
-The fix is small: `await _safe('VersionMigration (deferred)', () => VersionMigrationService.ready)` before `AudioProvider().initialize()` closes the in-callback ordering, and `await VersionMigrationService.ready` at the top of `DataCacheService.getWithDiskFallback` closes the screen-side reads. Either way the 806 ms stays off the pre-`runApp` path, which was the point of deferring it. `getVersionInfo()` has no consumers in `lib/`, so the settings-display half of plan A.4's row is moot.
+The post-frame ordering holds on device: `VersionMigration (deferred)` lands at t+1421/1711/1251 ms and `AudioProvider (deferred)` starts only after it, at t+3241/3264/2843 ms, in every run, with nothing moved in front of the first frame.
 
-## Triple auto-advance from racing `initialize()` calls
+The caveats matter for how much the gate buys. `getWithDiskFallback` has no call sites in `lib/` — the guard sits at the chokepoint plan A.4 named, so a future reader inherits it, but no present one does. And `_clearApiCache` removes prefs keys matching `cache_*` / `api_*` / `*_timestamp`, none of which any current key matches: `PersistentCacheService` namespaces everything under `pcache_v1_` / `pcache_meta_v1_`. So the "stale data served for the session" failure the gate was added for has no live reader at HEAD; the purge exists for legacy keys from older builds. The live disk reader on the launch path is `audio_repository.dart` → `PersistentCacheService().get(CacheKeys.audios)`, ordered behind the purge only by the `await migrationReady` in `main()`. That is sufficient today and fragile tomorrow — reordering that callback reopens it, exactly as the notification-storage `getById` hole was held closed by ordering until this pass gated it properly.
 
-The integration pass found this on device, and it is precisely the regression FEAT-001 named as the risk of deferring `EnhancedAudioPlayerService().initialize()` and then could not verify. Five widgets call that `initialize()` from `initState` without awaiting it; while `main()` awaited it before `runApp()`, every one hit the `_isInitialized` fast path. With the audio stack behind the first frame they race `AudioBootstrap` instead, and because `_isInitialized` is set part-way through, each racer got past the guard and attached its own copy of the four player stream subscriptions — including the `processingStateStream` listener that calls `nextSong()`. Measured: playback advanced 6/7 → 2/7 → 5/7 → 1/7, a consistent +3.
+The image-cache half is explicitly not closed. The splash's `_preloadImages()` → `warmWithContext(context)` warms right after the first frame too, so on an upgrade launch `imageCache.clear()` can discard a warm cache whatever `main()` orders. The cost is a re-decode of ten bundled assets on upgrade launches only, and it is recorded rather than claimed fixed.
 
-The fix makes `initialize()` single-flight through a stored `_initFuture`, holds the four subscriptions in `_playerSubscriptions` and cancels them before a re-initialization re-attaches them, and cancels them in `dispose()`. The subscription-cancel half matters independently of the race: the handler's `AudioPlayer` is a singleton that outlives a re-initialization, so a warm-restart re-init would have leaked a second auto-advance listener onto it even in the old code. Re-verified on device at 6/7 → 7/7.
+## The below-logo block at a 2x text scale
 
-`main_scaffold`'s `initState` was also rerouted from `EnhancedAudioPlayerService().initialize()` to `AudioBootstrap.ensureStarted()`, which closes a second seam: `initialize()` picks a standalone `AudioPlayer` with no media notification and no lock-screen controls whenever `MyAudioHandler.isServiceRunning` is still false, and then sets `_isInitialized`, so the later bootstrap would return early and the handler player would never be adopted. The device evidence for the fix is `dumpsys media_session` showing an active `com.spiritual.app/media-session` with the audio-service media-button receiver.
-
-## Notification storage: guarded writes, one unguarded read
-
-`initialize()` became single-flight via `_ready`, awaited by `addNotification`, `markAsRead` and the now-async `getAll()`, and `_initialize()` notifies listeners after loading so the unread badge and an already-open page pick up the real list instead of staying on the empty pre-init value.
-
-`getById` stayed synchronous and unguarded, and `notification_detail_screen._loadNotification()` calls it once from `initState` with no listener and no retry — so a detail screen opened before the deferred load lands renders "not found" permanently. Today the only route to it is `/notifications/:id`, reached either from the notifications page (which awaits `getAll()` first) or from OneSignal's `onNavigateToNotification`, and the post-frame group awaits `NotificationStorage` before registering the OneSignal handlers. So nothing hits it now; it is held closed by callback ordering rather than by a guard, and reordering that callback or adding a deep link reopens it.
-
-## Android 12+ hand-off: iOS matches exactly, Android does not
-
-Measured ink width of the logo in the captured frames (non-white span, same device and resolution per row):
-
-| capture | ink width |
-|---|---|
-| iOS native `LaunchImage` | 413 px |
-| iOS Flutter loader | 413 px |
-| Android 12+ native splash, `feat002` capture | 269 px |
-| Android 12+ native splash, `integration` capture | 503 px |
-| Android Flutter loader (all four captures) | 361 px |
-
-iOS is exact, which is what the 150 logical px contract was derived for. On Android 12+ the OS renders `@drawable/android12splash` inside `windowSplashScreenAnimatedIcon`'s own circular mask with its own exit animation — hence two captures 234 px apart — and crops the badge's outer ring, so at hand-off the ring text and tridents appear and the apparent diameter changes. `verification.md` records the content crop but states that "the centre and the diameter are the same"; the centre is (1212 vs ~1205 px), the diameter is not.
-
-plan A.5 accepted this compromise in advance, so the behaviour is a known trade-off rather than a surprise, and the user's constraints are not violated — the logo is not replaced, removed or off-centred, and the Flutter side does not shrink it; the native side is what changes size. The recorded claim still needs correcting, and the lever is in-tree: `flutter_native_splash.yaml`'s `android_12:` block is fed the same unpadded `guruji_logo_splash.png` as the legacy path, which is why the mask crops it. Supplying a padded asset for that block (the badge centred inside the inner masked area) would let the OS draw the full badge at a predictable size.
-
-## The Sivoham word and its fallback chain
-
-`sksBrandWord()` covers all three ways the word could come out wrong — service not initialized, `translate()` returning the key on a miss, and an empty value — and falls back to the literal `'Sivoham'` in each. `splash_loading_brand` exists in both locales (en `Sivoham`, te `శివోహం`), `en.json`'s BOM is preserved and `te.json` still has none, and the Telugu value renders on device. The splash's two brand lines got the same guard through a private `_tr(key, fallback)`, which also fixes their having been hardcoded English before.
-
-One consequence of localization being bounded at 1 s: on a cold first launch where that read times out, the loader renders the English fallback for a Telugu user until `_SpiritualAppState.initState`'s retry lands and rebuilds. `SivohamBrandLoader` reads `sksBrandWord()` in `build()` and has no subscription of its own, so it depends on that app-level rebuild. Showing `Sivoham` instead of `శివోహం` for a few hundred milliseconds is the right trade against blocking the frame, but it is worth knowing it is the fallback, not the translation, that ships in that window.
-
-## The below-logo block has no bottom constraint
-
-`Positioned(top: (constraints.maxHeight + 150) / 2 + spacing[3], left: 0, right: 0)` gives the column an unbounded height inside a `Stack` whose default `clipBehavior` is `Clip.hardEdge`. With the token scale (`spacing` `[4, 8, 16, 24, 32]`, `h3` 22, `body` 16, `h1` 32) the block is ~150 lp tall and fits comfortably at the default text scale. At a 2x accessibility text scale it grows past ~215 lp, and on a short screen the `Sri Jeeveswara Yogi` line is then silently clipped rather than overflowing visibly. Constraining the block (`bottom: 0` plus `MainAxisAlignment.start`, or wrapping it in a `FittedBox`) keeps it on screen.
+`Positioned` gained `bottom: 0` and a `FittedBox(fit: scaleDown, alignment: topCenter)` around a full-width `SizedBox`, with `blockTop` clamped to `maxHeight` so a viewport shorter than the logo cannot produce a negative height. The inner `SizedBox(width: constraints.maxWidth)` is load-bearing — a `FittedBox` lays its child out unconstrained, which would stop the brand lines from wrapping. The accompanying test was confirmed to fail without the fix (the `Sri Jeeveswara Yogi` line's bottom at 882.0 px on a 500 px screen) and runs at `TextScaler.linear(2)`, the app's own `MediaQuery` clamp maximum, rather than an arbitrary scale.
 
 ## Test coverage
 
-Two new tests pin the two things the user asked for: the brand-word fallback (asserted as a plain function with the localization singleton untouched, declared first so it cannot depend on singleton ordering) and the launch geometry (logo uses `kSksLogoImage`, is exactly 150×150, centred within 0.5 lp, with the indicator and the word both below its bottom edge, and `splash_loading_brand` nowhere on screen). Asserting on the first frame instead of after `pumpAndSettle` is deliberate and explained in the test: the first frame is the one that has to match the native splash, and settling swaps the dots for the check mark.
+`startup_single_flight_test.dart` pins the property whose absence caused the shipped regression — `EnhancedAudioPlayerService().initialize()` and `AudioBootstrap.ensureStarted()` each hand the identical future to concurrent callers — plus the `getById` gate from three angles, including that the snapshot is null before the deferred load and that an unknown id returns null rather than throwing.
 
-Not tested: the `done`/check-mark state, the Telugu value of the new key, the dark `#1A1512` background, `AudioBootstrap`'s single-flight behaviour, the `EnhancedAudioPlayerService.initialize()` single-flight fix that resolved the triple auto-advance (verified only by hand on the emulator), `NotificationStorageService`'s `_ready` gating, and `StartupFutures` being null in a test process. The repo has no integration tests, so the deferral's functional surface rests on the manual pass recorded in `verification.md` — which was actually run this time, and which is where the auto-advance defect surfaced.
+Not tested: the CometChat login race above (no integration tests exist in this repo and chat has no UI entry point to drive), the `done`/check-mark state, the Telugu value of the new key, the dark `#1A1512` background, `StartupFutures` being null in a test process, and the subscription-cancellation half of the audio fix — only the future-identity half is asserted, because creating a real player needs the `just_audio` platform channel. The triple auto-advance itself is still verified only by the manual device pass that found it.
 
-## Evidence gaps carried forward
+## Hand-off geometry, corrected
 
-iOS has no profile numbers at all: `flutter run --profile` refuses the iPhone 17 Pro simulator, so the iOS hand-off was checked on a debug build and no iOS timing is quotable. The dark background variant was never exercised on either device. "No logo jump" rests on still frames either side of the hand-off rather than video. The Android 12+ behaviour was only observed on the emulator. All four are recorded in `verification.md` rather than glossed, as is the integration session's contamination — six concurrent `flutter run` processes from another task on the host — which is why those absolute numbers are confined to a same-session A/B and the earlier tables are marked not comparable.
+The record now matches the measurements: iOS is exact at 414 px ink width and centre x 602.5 in both the native `LaunchImage` and the Flutter loader, while Android 12+ keeps the identical centre (539.5 px on a 1080 px screen, light and dark) but changes diameter 504 px → 362 px at hand-off, because the OS draws the drawable inside `windowSplashScreenAnimatedIcon`'s circular mask and crops the badge's outer ring. The earlier "same centre and the same apparent size" wording is marked superseded in the sections that carried it.
+
+The user's constraints survive this: the logo is not replaced, removed, off-centred or shrunk on the Flutter side, and the native side is what changes size — a compromise plan A.5 accepted in advance. The lever remains in-tree, `flutter_native_splash.yaml`'s `android_12:` block being fed the same unpadded 600×600 image as the legacy path, and was deliberately not pulled because it changes what the user sees during the native splash.
+
+## Two copies of the logo
+
+`kSksLogoImage` points at the new 285 KB `assets/images/splash/guruji_logo_450.png`, regenerable from the command recorded next to the pubspec entry. The 517 KB original stays in `AssetCacheService`'s warmup list ("splash, login, loader, audio") and in `SKSLoader`/`SKSLoaderStatic`, so the bundle carries both and a cold start decodes both — the small one before `runApp()`, the large one in the post-frame warmup. Pointing the other launch-path consumers at the small copy would reclaim the 285 KB and the second decode.
+
+## The headline symptom is still unconfirmed on the user's device
+
+The baseline is 1354 ms of frozen logo on `emulator-5554`, dominated by three local serial awaits (`VersionMigrationService` 806 ms, `Firebase.initializeApp` 318 ms, `AuthState` 159 ms — 1283 of 1329 ms), with no delta on the no-network run and the predicted unbounded CometChat wait not reproducing. The 10-20 s the user reported was never seen. The argument that the fix addresses it is structural — all three dominant steps plus the whole audio stack and CometChat are off the critical path now, so whatever stretched them on the real device can no longer hold the frozen bitmap — but it is an argument, not a measurement. One launch on the user's own device closes it, along with the iOS profile timing the simulator refuses to produce and the Android 12+ hand-off that has only been seen on an emulator.
 
 </details>
 
 <details>
 <summary>File map</summary>
 
-* `lib/main.dart` — pre-`runApp` chain cut to first-frame needs; one post-frame callback for the rest; `StartupTrace` instrumentation; logo decode started first, awaited last.
-* `lib/core/utils/startup_trace.dart` (new) — stopwatch, per-step `[startup]` lines via `debugPrint`, timeline spans, release-gated.
+Commits `40e94d4`, `9edd4d3`, `66f873c`, `2e400b9` against `a32fb00`.
+
+* `lib/main.dart` — pre-`runApp` chain cut to first-frame needs; one post-frame callback for the rest; logo decode started first and awaited last; `migrationReady` awaited before `AudioProvider().initialize()`.
+* `lib/core/utils/startup_trace.dart` (new) — per-step `[startup]` lines via `debugPrint` (the only channel that reaches logcat on a profile build), timeline spans, release-gated.
 * `lib/core/services/startup_futures.dart` (new) — holds the unawaited Firebase/`AuthState` futures plus `firebaseOk`.
 * `lib/core/services/audio_bootstrap.dart` (new) — single-flight `AudioService.init` + `EnhancedAudioPlayerService().initialize()`.
 * `lib/core/services/enhanced_audio_player_service.dart` — single-flight `initialize()`, tracked and cancelled stream subscriptions, `ensureStarted()` on the three playback entry points.
-* `lib/core/services/audio_player_service.dart` — `ensureStarted()` + `initialize()` on `setPlaylist`/`play` (class has no call sites in `lib/`).
-* `lib/core/services/notification_storage_service.dart` — single-flight `_ready`, awaited by `addNotification`/`markAsRead`/`getAll`; `getAll()` now async; notifies listeners after the deferred load.
-* `lib/core/services/version_migration_service.dart` — adds the `ready` gate (no consumer).
-* `lib/core/widgets/sks_loader.dart` — `kSksLogoImage`, `precacheSksLogo()`, `sksBrandWord()`, `SivohamLoadingIndicator`, `SivohamBrandLoader`; existing `SKSLoader`/`SKSLoaderStatic` untouched.
-* `lib/features/splash/splash_screen.dart` — `Stack` layout with the centred 150 px logo and the loader block below it, solid native-matched background, no logo entry animation, `StartupFutures` gates, fire-and-forget `ChatService().login()`, translated brand lines, rewritten header comment.
-* `lib/core/widgets/main_scaffold.dart` — `initState` routed through `AudioBootstrap.ensureStarted()`.
-* `lib/features/notifications/notifications_page.dart` — awaits the now-async `getAll()`, `mounted` check before `setState`.
+* `lib/core/services/notification_storage_service.dart` — single-flight `_ready` awaited by `addNotification`/`markAsRead`/`getAll`/`getById`; `getByIdSync` keeps the first-frame snapshot.
+* `lib/core/services/version_migration_service.dart` — the `ready` gate.
+* `lib/core/services/data_cache_service.dart` — awaits `VersionMigrationService.ready` before the L2 disk read.
+* `lib/core/widgets/sks_loader.dart` — `kSksLogoImage` (now the pre-sized asset), `precacheSksLogo()`, `sksBrandWord()`, `SivohamLoadingIndicator`, `SivohamBrandLoader` (now subscribes to `LocalizationService`).
+* `lib/features/splash/splash_screen.dart` — `Stack` with the centred 150 px logo and the bounded, scale-down block below it; native-matched flat background; `StartupFutures` gates; translated brand lines.
+* `lib/features/notifications/notification_detail_screen.dart` — snapshot read then awaited re-read.
+* `lib/features/notifications/notifications_page.dart`, `lib/core/widgets/main_scaffold.dart` — async `getAll()`; `initState` routed through `AudioBootstrap.ensureStarted()`.
+* `assets/images/splash/guruji_logo_450.png` (new), `pubspec.yaml` — the pre-sized launch asset and its regeneration command.
 * `assets/translations/en.json`, `te.json` — `splash_loading_brand`: `Sivoham` / `శివోహం`.
-* `test/features/splash/splash_loader_test.dart` (new) — brand-word fallback and launch-layout geometry.
+* `test/features/splash/splash_loader_test.dart` (new) — brand-word fallback, first-frame launch geometry, 2x-text-scale layout.
+* `test/core/services/startup_single_flight_test.dart` (new) — single-flight behaviour and the `getById` gate.
 * `test/auth_test.dart` — `pumpAndSettle()` added to the splash build test.
 
-Full diff: `git diff a32fb00..HEAD -- lib test assets` (commits `40e94d4`, `9edd4d3`, `66f873c`).
+Full diff: `git diff a32fb00..HEAD -- lib test assets pubspec.yaml`.
 
 </details>

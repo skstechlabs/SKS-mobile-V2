@@ -584,9 +584,12 @@ class _SplashScreenState extends State<SplashScreen>
       body: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
           // Top edge of the below-logo block = the logo's bottom edge in the
-          // centred layout, plus one spacing step.
-          final double blockTop = (constraints.maxHeight + _logoSize) / 2 +
-              tokens.spacing[3];
+          // centred layout, plus one spacing step. Clamped so a viewport
+          // shorter than the logo itself cannot produce a negative height for
+          // the bottom-constrained Positioned below.
+          final double blockTop =
+              ((constraints.maxHeight + _logoSize) / 2 + tokens.spacing[3])
+                  .clamp(0.0, constraints.maxHeight);
           return Stack(
             children: [
               // The logo, exactly where the native splash left it.
@@ -609,36 +612,56 @@ class _SplashScreenState extends State<SplashScreen>
 
               // Directly below it: the animated indicator, the word
               // 'Sivoham', then the brand lines.
+              //
+              // `bottom: 0` bounds the block's height and the FittedBox
+              // scales it down if it does not fit: unbounded (as it was) the
+              // Column is laid out with infinite height inside a Stack that
+              // clips with Clip.hardEdge, so at a 2x accessibility text scale
+              // on a short screen the last brand line was silently cut off.
+              // `scaleDown` is a no-op at every size that already fits, so
+              // the default-scale layout is pixel-identical; the inner
+              // SizedBox keeps the full screen width (a FittedBox lays its
+              // child out unconstrained, which would stop the brand lines
+              // from wrapping).
               Positioned(
                 top: blockTop,
                 left: 0,
                 right: 0,
+                bottom: 0,
                 child: FadeTransition(
                   opacity: _fadeAnimation,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SivohamBrandLoader(done: !_isLoading),
-                      SizedBox(height: tokens.spacing[3]),
-                      Text(
-                        _tr('splash_title', 'Moksha Guru'),
-                        textAlign: TextAlign.center,
-                        style: tokens.typography.body.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: tokens.colors.primary.withValues(alpha: 0.8),
-                          letterSpacing: 1.5,
-                        ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.topCenter,
+                    child: SizedBox(
+                      width: constraints.maxWidth,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SivohamBrandLoader(done: !_isLoading),
+                          SizedBox(height: tokens.spacing[3]),
+                          Text(
+                            _tr('splash_title', 'Moksha Guru'),
+                            textAlign: TextAlign.center,
+                            style: tokens.typography.body.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color:
+                                  tokens.colors.primary.withValues(alpha: 0.8),
+                              letterSpacing: 1.5,
+                            ),
+                          ),
+                          SizedBox(height: tokens.spacing[1]),
+                          Text(
+                            _tr('splash_subtitle', 'Sri Jeeveswara Yogi'),
+                            textAlign: TextAlign.center,
+                            style: tokens.typography.h1.copyWith(
+                              color: tokens.colors.primary,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ],
                       ),
-                      SizedBox(height: tokens.spacing[1]),
-                      Text(
-                        _tr('splash_subtitle', 'Sri Jeeveswara Yogi'),
-                        textAlign: TextAlign.center,
-                        style: tokens.typography.h1.copyWith(
-                          color: tokens.colors.primary,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'persistent_cache_service.dart';
+import 'version_migration_service.dart';
 
 /// Two-layer smart cache.
 ///
@@ -53,6 +54,15 @@ class DataCacheService {
     String key, {
     bool checkFreshness = false,
   }) async {
+    // VersionMigrationService purges every `cache_*` / `api_*` /
+    // `*_timestamp` prefs entry on an upgrade launch, and it no longer runs
+    // before `runApp()` — `main()` kicks it off from the post-first-frame
+    // group instead. Without this gate the L2 read below races that purge and
+    // can hand back an entry the migration is about to delete, i.e. exactly
+    // the stale post-upgrade data the migration exists to remove. The gate is
+    // a single-flight future, so every read after the first is free.
+    await VersionMigrationService.ready;
+
     // L1 hit
     final mem = get<Map<String, dynamic>>(key);
     if (mem != null) {

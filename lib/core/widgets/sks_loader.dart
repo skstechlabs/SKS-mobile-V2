@@ -16,27 +16,35 @@ import '../theme/design_tokens.dart';
 /// the first Flutter frame paints an empty box where the native splash's logo
 /// was.
 ///
-/// 450x450 is the asset's native `@3x`/xxhdpi size, so it stays sharp up to a
-/// 3x DPR while decoding the 600x600 source down (~44% less RGBA memory).
-const ImageProvider kSksLogoImage = ResizeImage(
-  AssetImage('assets/images/Guruji_logo.JPG'),
-  width: 450,
-  height: 450,
-);
+/// It points at a pre-sized 450x450 copy of `assets/images/Guruji_logo.JPG`
+/// rather than at the 600x600/517KB original, because [precacheSksLogo] is
+/// awaited before `runApp()` and the cost of that await is the asset READ, not
+/// the decode: on `emulator-5554` reading the 517KB original took 909-2478ms
+/// of frozen native splash, and the 285KB copy takes less (see
+/// `.agents/tasks/splash-sivoham-loader/verification.md`). 450 is the @3x
+/// size of the 150 logical px box the native splash hands over, so it stays
+/// sharp up to a 3x DPR; it keeps the original's alpha channel, which the dark
+/// (`#1A1512`) background needs.
+const ImageProvider kSksLogoImage =
+    AssetImage('assets/images/splash/guruji_logo_450.png');
 
 /// Decodes [kSksLogoImage] into the `imageCache` without a [BuildContext].
 ///
 /// `precacheImage()` needs a context, which does not exist before `runApp()`,
 /// so this resolves the provider directly and waits for the first frame (or an
-/// error) through an [ImageStreamListener]. Bounded at 150ms and the timeout is
-/// swallowed: a slow decode must never hold the launch, and the decode keeps
-/// running in the background either way.
+/// error) through an [ImageStreamListener].
 ///
-/// Measured caveat: that 150ms is not a hard ceiling. On `emulator-5554` the
-/// asset read itself stalls for up to ~900ms in early startup, and the same
-/// stall delays this timeout's `Timer`, so the call was observed returning at
-/// 800-1030ms. Once the bytes are in hand the manifest lookup + resize +
-/// decode cost 0-2ms.
+/// THIS CALL IS NOT BOUNDED, despite the 150ms `timeout()` below. The timeout
+/// is a best-effort cap only: on `emulator-5554` the asset read itself stalls
+/// for up to ~900ms in early startup, and that same stall delays the timeout's
+/// own `Timer`, so the call was measured returning at 450-1030ms (`main()`
+/// awaits it last for exactly that reason — see `_runInitialization`'s step 0,
+/// which overlaps the stall with every other initializer). Once the bytes are
+/// in hand the manifest lookup + resize + decode cost 0-2ms. So the caller
+/// must treat this as "however long the platform takes to hand back one
+/// asset", not as 150ms. The timeout error is swallowed either way and the
+/// decode keeps running in the background, which is what the widget's own
+/// `ImageStream` listener picks up.
 ///
 /// Call it AFTER `AssetCacheService.configureCacheLimits()`, which must precede
 /// any decode.
@@ -175,11 +183,40 @@ class _SivohamLoadingIndicatorState extends State<SivohamLoadingIndicator>
 ///
 /// [done] swaps the indicator for a check mark, preserving what
 /// `splash_screen.dart`'s `_isLoading` flag used to show.
-class SivohamBrandLoader extends StatelessWidget {
+///
+/// Stateful only to listen to [LocalizationService]: this widget can paint
+/// before `initialize()` has landed (it is bounded at 1s in `main()`), where
+/// [sksBrandWord] returns the English fallback. Subscribing here means a
+/// Telugu user flips to 'శివోహం' the moment translations arrive, instead of
+/// waiting for some ancestor to rebuild.
+class SivohamBrandLoader extends StatefulWidget {
   const SivohamBrandLoader({super.key, this.done = false});
 
   /// When true the indicator is replaced by `Icons.check_circle`.
   final bool done;
+
+  @override
+  State<SivohamBrandLoader> createState() => _SivohamBrandLoaderState();
+}
+
+class _SivohamBrandLoaderState extends State<SivohamBrandLoader> {
+  final LocalizationService _localization = LocalizationService();
+
+  @override
+  void initState() {
+    super.initState();
+    _localization.addListener(_onLocalizationChanged);
+  }
+
+  @override
+  void dispose() {
+    _localization.removeListener(_onLocalizationChanged);
+    super.dispose();
+  }
+
+  void _onLocalizationChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -190,7 +227,7 @@ class SivohamBrandLoader extends StatelessWidget {
         SizedBox(
           height: tokens.spacing[2],
           child: Center(
-            child: done
+            child: widget.done
                 ? Icon(Icons.check_circle,
                     color: tokens.colors.primary, size: tokens.spacing[2])
                 : const SivohamLoadingIndicator(),

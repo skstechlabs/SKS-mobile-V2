@@ -368,6 +368,12 @@ size across the hand-off on both platforms, the background stays flat white, and
 captured frame is blank or logo-less. The Telugu build renders `శివోహం`, so the new
 `splash_loading_brand` key resolves on device.
 
+> **CORRECTION (review-fix iteration, see the last section of this file).** "The same
+> apparent size ... on both platforms" is wrong. Measured ink widths: iOS 414 px native vs
+> 414 px loader (exact), Android 12+ **504 px native vs 362 px loader**, same centre in both
+> cases. The Android 12+ diameter changes at hand-off because the OS icon mask scales and
+> crops the drawable.
+
 Caveats on this evidence:
 
 * The two loader screenshots per platform were taken with a **temporary**
@@ -557,8 +563,14 @@ logo-less first frame the task forbids. Both are product calls and were not take
 FEAT-002's section above claims the logo "keeps the same centre and the same apparent size
 across the hand-off on both platforms". That is **true on iOS and not true on Android 12+**:
 the OS icon mask crops the badge's outer ring, so at hand-off the ring text and tridents
-appear. The logo does not move and does not flash — the centre and the diameter are the
-same — but the image content changes. This is the compromise plan.md A.5 explicitly accepts
+appear. The logo does not move and does not flash — the centre is the same — but the image
+content changes.
+
+> **CORRECTION (review-fix iteration).** "The diameter is the same" is also wrong on
+> Android 12+: measured 504 px native vs 362 px loader (iOS is 414 px vs 414 px, exact).
+> Only the centre is preserved. See the measured table in the last section.
+
+This is the compromise plan.md A.5 explicitly accepts
 ("the OS scales the drawable into its own circular icon area ... the logo stays centered and
 may change apparent size slightly at hand-off on Android 12+"), so it is recorded here
 rather than changed: closing it means either altering the native splash asset or cropping
@@ -613,3 +625,176 @@ exercised on the integrated profile build:
   was observed.
 * "No logo jump" still rests on still frames either side of the hand-off, not on video;
   there is no `ffmpeg` on this machine.
+
+---
+
+## Review-fix iteration (review.md, 8 findings), 2026-12-09
+
+Host state for this session: **no concurrent `flutter run` processes** (`ps aux | grep -c
+"[f]lutter run"` -> 0), unlike the integration session recorded above. So the absolute
+numbers below are comparable WITHIN this section — the A/B was run back to back on the same
+emulator — but still not comparable to the tables further up.
+
+Protocol, unchanged from the earlier sections: `flutter build apk --profile
+--dart-define-from-file=.env.prod.json`, `adb install -r`, then per run
+`adb shell am force-stop com.spiritual.app` -> `adb logcat -c` -> `adb shell monkey -p
+com.spiritual.app -c android.intent.category.LAUNCHER 1` -> read `adb logcat -d -s flutter`.
+Device: `emulator-5554`, Android 17 / API 37, density 420 (DPR 2.625), cached logged-in
+session, network on.
+
+### Finding 2 — the awaited logo precache WAS the whole pre-`runApp` window (fixed)
+
+Measured on the reviewed state (commit `66f873c`: `kSksLogoImage` =
+`ResizeImage(AssetImage('assets/images/Guruji_logo.JPG'), 450, 450)`, the 600x600 / 517KB
+original), 3 launcher-icon cold starts, ms:
+
+| mark | run 1 | run 2 | run 3 | median |
+|---|---|---|---|---|
+| `precacheSksLogo` | 2478 | 909 | 1316 | **1316** |
+| `pre-runApp (main() -> runApp)` | 2539 | 946 | 1363 | **1363** |
+| `FlutterNativeSplash.remove` (frozen-logo window, t+) | 2597 | 985 | 1533 | **1533** |
+
+That is **worse than the 545 ms the integration section recorded**, and it confirms the
+finding as written: nothing bounds that window, every other initializer is noise next to it
+(`LocalizationService` 19-48 ms, `SecureStorageService`/`ApiService` 1-4 ms), and the 150 ms
+`timeout()` inside `precacheSksLogo` does not cap the call.
+
+Fix shipped: a pre-sized **450x450 copy** of the asset,
+`assets/images/splash/guruji_logo_450.png` (285 KB vs 517 KB, alpha preserved, LANCZOS
+downscale of the same source — the regeneration command is in `pubspec.yaml` next to the
+asset entry), and `kSksLogoImage` is now a plain `AssetImage` on it (no `ResizeImage`
+wrapper needed, since 450 is already the @3x size of the 150 logical px box). Same state,
+6 launcher-icon cold starts, ms:
+
+| mark | r1 | r2 | r3 | r4 | r5 | r6 | median |
+|---|---|---|---|---|---|---|---|
+| `precacheSksLogo` | 51 | 1087 | 48 | 1016 | 37 | 1118 | 552 |
+| `pre-runApp` | 77 | 1112 | 55 | 1035 | 43 | 1122 | **556** |
+| `FlutterNativeSplash.remove` (t+) | 155 | 1136 | 91 | 1059 | 93 | 1140 | **607** |
+
+So: **median frozen-logo window 1533 ms -> 607 ms (-60%), worst case 2597 ms -> 1140 ms
+(-56%), best case 985 ms -> 91 ms.** The review's ~100 KB estimate for the copy was
+optimistic (285 KB; the badge is a photo with a real alpha channel, so neither JPEG nor
+palette quantization is available without changing how the logo looks).
+
+**What is still NOT bounded, measured:** the early-startup asset-read stall is *not*
+proportional to file size. With the small asset the read is either ~45 ms (3 of 6 runs) or
+~1.05 s (3 of 6 runs) — bimodal, never in between. With the 517 KB original no run was in
+the fast mode and the stall reached 2.48 s. A Dart-side `timeout()` cannot cap it (the stall
+delays the timeout's own `Timer`), so the honest statement is: the first frame still waits
+for one asset read, which on this emulator is ~45 ms or ~1.05 s. `sks_loader.dart`'s doc
+comment now says exactly that instead of claiming a 150 ms bound.
+
+### Finding 1 — `VersionMigrationService.ready` now has consumers (fixed)
+
+Two consumers, as prescribed:
+
+* `main.dart`'s post-first-frame callback keeps the unawaited kick-off (so the 806 ms stays
+  off the pre-`runApp` path) but holds the future and `await`s it **before**
+  `AudioProvider().initialize()`, whose repository reads are the one prefs-cache read in
+  that callback.
+* `DataCacheService.getWithDiskFallback` awaits `VersionMigrationService.ready` at the top,
+  before its L2 disk read.
+
+Measured post-frame marks on the fixed build (3 runs): `VersionMigration (deferred)`
+1267/575/1160 ms, landing at t+1421/1711/1251 ms; `AudioProvider (deferred)` 744/820/737 ms,
+now starting only after it, at t+3241/3264/2843 ms. The ordering holds in every run and
+nothing moved in front of the first frame.
+
+Two scope notes found while wiring it, both recorded rather than acted on:
+
+1. `getWithDiskFallback` has **no call sites in `lib/`** today (`grep -rn
+   getWithDiskFallback lib` -> the definition only). The guard is at the chokepoint plan A.4
+   named, so a future reader inherits it; the live disk reader on the launch path is
+   `audio_repository.dart:127` -> `PersistentCacheService().get(CacheKeys.audios)`, which
+   the `await migrationReady` in `main.dart` now orders behind the purge.
+2. `_clearApiCache` removes prefs keys matching `cache_*` / `api_*` / `*_timestamp`, and
+   **no key in the current codebase matches those patterns** (`PersistentCacheService` uses
+   `pcache_v1_*` / `pcache_meta_v1_*`). The purge is for legacy keys from older builds, so
+   the "stale data served for the session" half of the finding has no live reader at HEAD —
+   the guard is correct and cheap, but its value is forward-looking.
+3. The other half, `_clearImageCache()` landing on top of
+   `AssetCacheService().scheduleWarmup()`, is **not** closed by ordering: the splash's own
+   `_preloadImages()` -> `warmWithContext(context)` warms right after the first frame too,
+   so on an upgrade launch the migration's `imageCache.clear()` can still discard a warm
+   cache whatever `main()` does. Cost is a re-decode of ten bundled assets, on upgrade
+   launches only. Closing it means changing what the migration does, which is a behaviour
+   change and was left alone.
+
+### Finding 3 — hand-off size claim, corrected with measurements
+
+Measured ink width (widest non-background horizontal span across the logo band) on this
+iteration's captures:
+
+| capture | ink width | centre x |
+|---|---|---|
+| `fix2-ios-native-splash.png` (iPhone 17 Pro sim, `LaunchImage`) | **414 px** | 602.5 |
+| `fix2-ios-loader.png` (Flutter loader, same device) | **414 px** | 602.5 |
+| `fix2-android-native-splash.png` (Android 12+ icon mask) | **504 px** | 539.5 |
+| `fix2-android-loader-1.png` (Flutter loader) | **362 px** | 539.5 |
+| `fix2-android-dark-native-splash.png` | **504 px** | 539.5 |
+| `fix2-android-dark-loader.png` | **362 px** | 539.5 |
+
+So the correct record is: **iOS matches exactly — same centre, same diameter. Android 12+
+does not: the centre is identical (539.5 px on a 1080 px screen, both modes) but the
+diameter changes 504 px -> 362 px at hand-off, and the OS mask crops the badge's outer
+ring.** The earlier "same centre and the same apparent size" wording in the FEAT-002 and
+integration sections is wrong for Android 12+ and is superseded by this table. The lever, if
+the discontinuity is ever to be closed, is `flutter_native_splash.yaml`'s existing
+`android_12:` block: it is fed the same unpadded 600x600 image as the legacy path, and a
+padded asset would let the OS draw the full badge at a predictable size. That changes what
+the user sees during the native splash, so it was not done here.
+
+### Finding 8 — dark mode now exercised; iOS timing still not quotable
+
+* **Dark mode, Android (new):** `adb shell cmd uimode night yes`, then a launcher cold
+  start. Both halves of the hand-off were captured —
+  `fix2-android-dark-native-splash.png` and `fix2-android-dark-loader.png`. The Flutter
+  loader paints on the `#1A1512` background with the logo's alpha intact (no white card
+  behind the badge), the check mark / word / brand lines in saffron, and the same 362 px /
+  539.5 px geometry as light mode. Night mode was set back to `no` afterwards.
+* **iOS (debug, `flutter run` refuses `--profile` on a simulator, unchanged):** marks from
+  the iPhone 17 Pro simulator, first launch after install —
+  `precacheSksLogo` 600 ms, `Firebase.initializeApp (background)` 671 ms, `AuthState
+  (background)` 676 ms, `LocalizationService` 691 ms, `precacheSksLogo (remaining wait)`
+  **1 ms**, `pre-runApp` 804 ms, `FlutterNativeSplash.remove` t+1376 ms. The 1 ms remaining
+  wait is the clearest evidence that starting the decode first and awaiting it last works:
+  Firebase, AuthState and localization all finished *inside* the decode window. These are
+  debug numbers and are evidence of ordering, not a performance result.
+* Still open: **no real iPhone**, so no iOS profile timing; the Android 12+ behaviour is
+  still emulator-only; "no logo jump" still rests on still frames either side of the
+  hand-off (no `ffmpeg` on this host).
+
+### Findings 4, 5, 6, 7 — code fixes
+
+| finding | fix | verification |
+|---|---|---|
+| 4 — `getById` unguarded | `NotificationStorageService.getById` is now `Future<NotificationModel?>` and awaits `_awaitReady()`; the synchronous snapshot survives as `getByIdSync`, which `notification_detail_screen.initState` reads FIRST so the already-loaded case still paints on its first frame (no "not found" flash) and then re-reads through the awaited `getById` | new unit tests: snapshot is null before the deferred load, awaited `getById` resolves the stored notification with no explicit `initialize()`, unknown id returns null |
+| 5 — below-logo block clipped | the `Positioned` gained `bottom: 0` and a `FittedBox(fit: scaleDown, alignment: topCenter)` around a full-width `SizedBox`, so the block is bounded and scales down instead of being cut by the `Stack`'s `Clip.hardEdge`; `blockTop` is also clamped to `maxHeight` so a tiny viewport cannot produce a negative height | new widget test on a 360x500 logical screen at `TextScaler.linear(2)` (the app's own clamp maximum): the `Sri Jeeveswara Yogi` line's bottom must stay on screen and no exception may be thrown. Verified it FAILS without the fix (line bottom at 882.0 px on a 500 px screen) and passes with it. Default-scale geometry is unchanged — the existing 150x150/centred test still passes |
+| 6 — Telugu flip | `SivohamBrandLoader` became a `StatefulWidget` that subscribes to `LocalizationService` and `setState`s on notify, so the word switches from the `Sivoham` fallback to `శివోహం` as soon as the bounded localization read lands, without waiting for an ancestor rebuild | on-device: `fix2-android-loader-1.png` shows `శివోహం` with the Telugu brand lines |
+| 7 — single-flight untested | new `test/core/services/startup_single_flight_test.dart` | `EnhancedAudioPlayerService().initialize()` and `AudioBootstrap.ensureStarted()` each return the identical future to concurrent callers (the property whose absence caused the +3 auto-advance), and `NotificationStorageService.initialize()` is single-flight. Ran 3x to confirm it is not order-dependent |
+
+### Analyzer / tests — end state of this iteration
+
+* `flutter analyze` -> **388 issues, exactly 1 error**, the pre-existing
+  `lib/test_audio_infrastructure.dart:103 undefined_method 'isAudioCached'`. Unchanged.
+* `flutter test` -> **`+1250 ~1 -1`**; the single failure is still
+  `test/widget_test.dart` (`Counter increments smoke test`), confirmed by
+  `--reporter failures-only`. +7 tests over the `+1243` the integration section recorded,
+  which are the 7 added above.
+* `flutter test test/features/splash test/auth_test.dart test/core/services/startup_single_flight_test.dart`
+  -> all passed.
+* iOS: no Swift or plist file was touched; the app was built and launched on the iPhone 17
+  Pro simulator and reached the loader and then home (`fix2-ios-loader.png`).
+
+### Screenshot index for this iteration
+
+| file | what it shows |
+|---|---|
+| `fix2-android-native-splash.png` | Android 12+ native splash, light mode (OS icon mask, ring cropped, 504 px) |
+| `fix2-android-handoff.png` | the OS splash's own exit animation mid-fade — the frame between the two |
+| `fix2-android-loader-1.png` | the Flutter loader, light mode: full badge at 362 px centred, check mark, `శివోహం`, `మోక్ష గురు`, `శ్రీ జీవేశ్వర యోగి` |
+| `fix2-android-dark-native-splash.png` | Android 12+ native splash on the dark background |
+| `fix2-android-dark-loader.png` | the Flutter loader on `#1A1512` — logo alpha intact, saffron text |
+| `fix2-ios-native-splash.png` | iPhone 17 Pro simulator `LaunchImage`, full badge at 414 px |
+| `fix2-ios-loader.png` | the Flutter loader on the same device: 414 px at the same centre, English `Sivoham` |

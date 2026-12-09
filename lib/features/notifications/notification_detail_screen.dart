@@ -29,11 +29,20 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
   @override
   void initState() {
     super.initState();
+    // Snapshot read first, so the common case (the stored list is already
+    // loaded) still paints the notification on the very FIRST frame instead
+    // of flashing "not found" for one frame.
+    _notification = _storageService.getByIdSync(widget.notificationId);
     _loadNotification();
   }
 
-  void _loadNotification() {
-    final notification = _storageService.getById(widget.notificationId);
+  Future<void> _loadNotification() async {
+    // Awaited read: NotificationStorageService.initialize() now runs after
+    // the first frame, so on a cold-start push tap the stored list may not be
+    // loaded yet and the snapshot above is null. Waiting for it is what keeps
+    // this screen from rendering "not found" permanently.
+    final notification = await _storageService.getById(widget.notificationId);
+    if (!mounted) return;
     setState(() {
       _notification = notification;
     });

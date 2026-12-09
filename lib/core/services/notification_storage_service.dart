@@ -237,8 +237,23 @@ class NotificationStorageService {
     return _notifications.where((n) => !n.isRead && !n.isExpired).length;
   }
   
-  /// Get notification by ID
-  NotificationModel? getById(String id) {
+  /// Get notification by ID, waiting for the deferred [initialize] first.
+  ///
+  /// Asynchronous for the same reason as [getAll]: [initialize] no longer runs
+  /// before `runApp()`, so a detail screen opened from a cold-start push tap
+  /// can reach this before the stored list has been read back. The caller
+  /// (`notification_detail_screen`) reads once from `initState` with no
+  /// listener and no retry, so an unguarded null there renders "not found"
+  /// permanently instead of for one frame.
+  Future<NotificationModel?> getById(String id) async {
+    await _awaitReady();
+    return getByIdSync(id);
+  }
+
+  /// Current-snapshot lookup with no waiting — the [getUnread] counterpart of
+  /// [getById], for a caller that needs the already-loaded notification on its
+  /// FIRST frame and re-reads through [getById] afterwards.
+  NotificationModel? getByIdSync(String id) {
     try {
       return _notifications.firstWhere((n) => n.id == id && !n.isExpired);
     } catch (e) {

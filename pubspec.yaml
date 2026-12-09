@@ -200,6 +200,15 @@ flutter:
     # Essential UI images — splash, meditation background, kalpataru, sivoham
     # All other images loaded from Cloudflare R2 / CDN dynamically
     - assets/images/Guruji_logo.JPG
+    # Pre-sized 450x450 copy of Guruji_logo.JPG, used ONLY by the launch
+    # screen (`kSksLogoImage`): its decode is awaited before runApp(), and the
+    # 517KB original's asset read is what froze the native splash for up to
+    # 2.5s on a cold start. Regenerate with:
+    #   python3 -c "from PIL import Image; \
+    #     Image.open('assets/images/Guruji_logo.JPG').convert('RGBA') \
+    #     .resize((450,450), Image.LANCZOS) \
+    #     .save('assets/images/splash/guruji_logo_450.png', optimize=True)"
+    - assets/images/splash/guruji_logo_450.png
     - assets/images/Guruji_Meditation.PNG
     - assets/images/Guruji-quotes.png
     - assets/images/kalpataru-bg.png

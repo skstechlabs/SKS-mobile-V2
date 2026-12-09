@@ -137,9 +137,16 @@ void main() async {
     AssetCacheService().scheduleWarmup();
 
     // Version migration — 806ms on a profile cold start (the single biggest
-    // item in the old pre-runApp chain), so it is kicked off here and NOT
-    // awaited; prefs-cache readers await `VersionMigrationService.ready`.
-    _safe('VersionMigration (deferred)', () => VersionMigrationService.ready);
+    // item in the old pre-runApp chain), so it is kicked off here instead of
+    // being awaited before runApp(). Not awaited on this line: the steps
+    // below that read nothing prefs-cache-backed keep running while it works.
+    // The one in this callback that does read it — AudioProvider, through the
+    // repositories' DataCacheService/PersistentCacheService reads — awaits
+    // `migrationReady` further down, and screen-side readers await
+    // `VersionMigrationService.ready` themselves (see
+    // DataCacheService.getWithDiskFallback).
+    final Future<void> migrationReady = _safe(
+        'VersionMigration (deferred)', () => VersionMigrationService.ready);
 
     await _safe('NotificationStorage (deferred)',
         () => NotificationStorageService().initialize());
@@ -192,6 +199,15 @@ void main() async {
     // entry points await AudioBootstrap.ensureStarted() themselves.
     _safe('AudioBootstrap (deferred)', () => AudioBootstrap.ensureStarted());
 
+    // AudioProvider's first read goes through the repositories' data cache,
+    // and on an upgrade launch the migration kicked off at the top of this
+    // callback is still purging every `cache_*`/`api_*`/`*_timestamp` prefs
+    // entry. Awaiting the gate here orders the purge in front of that read —
+    // without it the stale data the migration exists to delete can be served
+    // for the rest of the session — while keeping the migration's 806ms off
+    // the pre-runApp path, which is the whole point of deferring it.
+    await migrationReady;
+
     await _safe('AudioProvider (deferred)', () => AudioProvider().initialize());
 
     if (!kIsWeb) {
@@ -224,19 +240,22 @@ void main() async {
 Future<void> _runInitialization() async {
   // ── 0. Guruji logo decode — STARTED first, AWAITED last ─────────────────
   // SplashScreen renders `kSksLogoImage` at the native splash's exact geometry
-  // so the hand-off is seamless; decoded lazily, that 600x600/517KB asset
-  // would leave an empty box where the native splash's logo was, which is the
-  // one thing this task must not do. So it is still guaranteed to be in the
-  // `imageCache` before `runApp()` — but by `await logoDecode` at the BOTTOM
-  // of this function, not here.
+  // so the hand-off is seamless; decoded lazily, that asset would leave an
+  // empty box where the native splash's logo was, which is the one thing this
+  // task must not do. So it is still guaranteed to be in the `imageCache`
+  // before `runApp()` — but by `await logoDecode` at the BOTTOM of this
+  // function, not here.
   //
   // Started here and awaited there because it is the dominant pre-runApp cost
-  // on emulator-5554 (450-1030ms) — NOT because the decode is expensive (0-2ms
-  // once the bytes are in hand) but because early startup there has a ~900ms
-  // window where asset reads do not come back, which any awaited asset read
-  // runs into (with this call absent the same stall simply landed on
-  // LocalizationService instead; the 150ms bound inside precacheSksLogo does
-  // not cap it, because the stall delays the timeout Timer too). Awaiting it
+  // on emulator-5554 — NOT because the decode is expensive (0-2ms once the
+  // bytes are in hand) but because early startup there stalls the asset READ
+  // itself, which any awaited asset read runs into (with this call absent the
+  // same stall simply landed on LocalizationService instead; the 150ms bound
+  // inside precacheSksLogo does not cap it, because the stall delays the
+  // timeout Timer too). `kSksLogoImage` therefore points at a pre-sized 285KB
+  // copy rather than the 517KB original: measured over 6 launcher cold starts
+  // that moved this step to 37-1118ms (and pre-runApp to 43-1122ms) from
+  // 909-2478ms. Awaiting it
   // on this line serialised that stall in FRONT of every step below —
   // including the Firebase/AuthState futures of step 4, which the splash's
   // routing decision waits on — so it pushed time-to-home out by its full

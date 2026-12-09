@@ -188,4 +188,85 @@ void main() {
       expect(storage.reminders.length, greaterThan(0));
     });
   });
+
+  // A failed device-zone read falls back to "the first zone in the tz
+  // database whose UTC offset matches right now". That substitute keeps
+  // today's wall clock but carries someone else's DST rules — a Europe/London
+  // device matched to Africa/Abidjan stays on GMT through the summer, so a
+  // 06:00 reminder fires at 07:00 BST from late March on. Acting on it is
+  // therefore worse than doing nothing: resume fires constantly, so the
+  // correct response to "could not read the zone" is to keep the alarms and
+  // the record exactly as they are and try again next time.
+  group('a non-authoritative zone read changes nothing', () {
+    // Which zone the offset scan substitutes depends on the host's own UTC
+    // offset (Asia/Calcutta under TZ=Asia/Kolkata, a GMT zone under TZ=UTC)
+    // and cannot be injected — DateTime.timeZoneOffset comes from the host.
+    // Nothing below depends on the name: the assertions are that no alarm is
+    // touched, the record is unchanged, and the one schedule that does happen
+    // carries the zone already in tz.local. So these hold under every TZ.
+
+    test('a throwing provider does not cancel or reschedule anything',
+        () async {
+      final id = await seedReminderScheduledIn('Asia/Kolkata');
+      timezone.deviceZoneName = () async => throw StateError('channel down');
+
+      expect(await repository.reconcileTimezone(), isFalse,
+          reason: 'nothing was reconciled — the zone was never read');
+      expect(notifications.cancelAllCalls, 0,
+          reason: 'cancelling every alarm on a transient channel failure is '
+              'the bug: it rewrites a correct schedule under a guess');
+      expect(notifications.scheduled, isEmpty);
+      expect(await timezone.lastScheduledZone(), 'Asia/Kolkata',
+          reason: 'recording the substitute would make the next real read '
+              'look like travel and cancel everything again');
+      expect(storage.byId(id)!['reminderTime'], '07:00');
+    });
+
+    test('a provider slower than the lookup timeout is treated the same',
+        () async {
+      final id = await seedReminderScheduledIn('Asia/Kolkata');
+      timezone.lookupTimeout = const Duration(milliseconds: 10);
+      addTearDown(() => timezone.lookupTimeout = const Duration(seconds: 3));
+      timezone.deviceZoneName = () =>
+          Future.delayed(const Duration(seconds: 5), () => 'Europe/London');
+
+      expect(await repository.reconcileTimezone(), isFalse);
+      expect(notifications.cancelAllCalls, 0);
+      expect(notifications.scheduled, isEmpty);
+      expect(await timezone.lastScheduledZone(), 'Asia/Kolkata');
+      expect(storage.byId(id)!['reminderTime'], '07:00');
+    });
+
+    test('the startup reschedule leaves alarms that already match the record',
+        () async {
+      await seedReminderScheduledIn('Asia/Kolkata');
+      timezone.deviceZoneName = () async => throw StateError('channel down');
+
+      await repository.rescheduleAllFromStorage();
+
+      expect(notifications.scheduled, isEmpty,
+          reason: 'the stored alarms were created under the recorded zone and '
+              'are still right; re-creating them under a guess is a '
+              'downgrade');
+      expect(notifications.cancelled, isEmpty);
+      expect(await timezone.lastScheduledZone(), 'Asia/Kolkata');
+    });
+
+    test('a fresh install still gets alarms, but records no zone', () async {
+      final id = await seedReminderScheduledIn('Asia/Kolkata');
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('reminder_scheduled_zone');
+      timezone.deviceZoneName = () async => throw StateError('channel down');
+      notifications.clear();
+
+      await repository.rescheduleAllFromStorage();
+
+      expect(notifications.scheduled, ['$id@07:00/Asia/Kolkata'],
+          reason: 'with nothing recorded there is no correct schedule to '
+              'protect, so a same-offset guess beats no reminder at all');
+      expect(await timezone.lastScheduledZone(), isNull,
+          reason: 'leaving the record empty is what makes the next '
+              'authoritative pass re-create them under the real zone');
+    });
+  });
 }

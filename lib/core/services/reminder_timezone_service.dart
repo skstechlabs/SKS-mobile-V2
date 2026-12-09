@@ -28,8 +28,10 @@ class ReminderTimezoneService {
 
   /// How long the platform channel gets before we fall back. The resolver
   /// runs inside the deferred post-`runApp` task, so a wedged channel must
-  /// not hang it.
-  static const Duration _lookupTimeout = Duration(seconds: 3);
+  /// not hang it. Mutable only so a test can prove the timeout path without
+  /// actually waiting three seconds.
+  @visibleForTesting
+  Duration lookupTimeout = const Duration(seconds: 3);
 
   /// Reads the device zone. Replaceable in tests.
   @visibleForTesting
@@ -39,29 +41,46 @@ class ReminderTimezoneService {
   @visibleForTesting
   DateTime Function() clock = DateTime.now;
 
+  /// Whether the most recent resolution actually read the device's zone.
+  /// Guards [recordCurrentZone] — see [ResolvedZone.authoritative].
+  bool _lastResolutionAuthoritative = true;
+
   static Future<String?> _platformZoneName() async {
     final info = await FlutterTimezone.getLocalTimezone();
     return info.identifier;
   }
 
-  /// The device's zone as a `timezone` [tz.Location]. Never throws.
+  /// The device's IANA zone name, or null when the platform channel fails,
+  /// times out or answers with nothing. Never throws.
+  ///
+  /// Split out of [resolveZone] so a caller can await the *name* before the
+  /// tz database is touched: `tz.initializeTimeZones()` resets `tz.local` to
+  /// UTC, so it must not be followed by an `await` — see
+  /// `ReminderNotificationService.applySchedulingZone`.
+  Future<String?> readDeviceZoneName() async {
+    try {
+      return await deviceZoneName().timeout(lookupTimeout);
+    } catch (e) {
+      debugPrint('⚠️ Could not read the device timezone: $e');
+      return null;
+    }
+  }
+
+  /// [name] as a `timezone` [tz.Location], synchronously and without ever
+  /// throwing — including against an uninitialized tz database.
   ///
   /// Falls back, in order: the device identifier → the first zone whose UTC
   /// offset right now matches the device's → [tz.UTC], which every platform
-  /// recognizes.
-  Future<tz.Location> resolveLocation() async {
-    String? name;
-    try {
-      name = await deviceZoneName().timeout(_lookupTimeout);
-    } catch (e) {
-      debugPrint('⚠️ Could not read the device timezone: $e');
-    }
-
+  /// recognizes. Only the first of those is
+  /// [ResolvedZone.authoritative]: the other two are guesses that happen to
+  /// agree with today's offset, so they must never be recorded as the zone
+  /// the alarms live in.
+  ResolvedZone locationFromName(String? name) {
     if (name != null && name.trim().isNotEmpty) {
       try {
         final location = tz.getLocation(name.trim());
         debugPrint('🌍 Device timezone resolved: ${location.name}');
-        return location;
+        return _remember(ResolvedZone(location: location, authoritative: true));
       } catch (e) {
         debugPrint('⚠️ Unknown timezone "$name" in the tz database: $e');
       }
@@ -69,13 +88,32 @@ class ReminderTimezoneService {
 
     final byOffset = _locationMatchingDeviceOffset();
     if (byOffset != null) {
-      debugPrint('🌍 Timezone matched by UTC offset: ${byOffset.name}');
-      return byOffset;
+      debugPrint('⚠️ Device timezone unavailable — provisionally matched by '
+          'UTC offset: ${byOffset.name} (not recorded)');
+      return _remember(ResolvedZone(location: byOffset, authoritative: false));
     }
 
-    debugPrint('⚠️ No timezone match — falling back to UTC');
-    return tz.UTC;
+    debugPrint('⚠️ No timezone match — provisionally falling back to UTC '
+        '(not recorded)');
+    return _remember(ResolvedZone(location: tz.UTC, authoritative: false));
   }
+
+  ResolvedZone _remember(ResolvedZone zone) {
+    _lastResolutionAuthoritative = zone.authoritative;
+    return zone;
+  }
+
+  /// The device's zone, with whether it was actually read from the device.
+  /// Never throws.
+  Future<ResolvedZone> resolveZone() async =>
+      locationFromName(await readDeviceZoneName());
+
+  /// The device's zone as a `timezone` [tz.Location]. Never throws.
+  ///
+  /// Drops the [ResolvedZone.authoritative] flag; prefer [resolveZone] for
+  /// anything that persists a decision.
+  Future<tz.Location> resolveLocation() async =>
+      (await resolveZone()).location;
 
   /// The first zone in the tz database whose offset at [clock] equals the
   /// device's current UTC offset. Prefers a canonical `Region/City` name,
@@ -109,7 +147,18 @@ class ReminderTimezoneService {
   /// Remember that the OS alarms now reflect whatever zone `tz.local` points
   /// at. A no-op when no local zone is set — on web the tz database is never
   /// initialized, and nothing was scheduled there either.
+  ///
+  /// Also a no-op after a non-authoritative resolution: `tz.local` is then an
+  /// offset guess, and recording it would make the next authoritative read
+  /// look like travel and cancel every alarm. Leaving the record alone means
+  /// the retry on the next resume compares against the real zone.
   Future<void> recordCurrentZone() async {
+    if (!_lastResolutionAuthoritative) {
+      debugPrint('⚠️ Scheduled zone not recorded — the device zone was '
+          'guessed, not read; retrying on the next resume');
+      return;
+    }
+
     String name;
     try {
       name = tz.local.name;
@@ -133,32 +182,60 @@ class ReminderTimezoneService {
   /// The device's zone right now together with the zone the OS alarms were
   /// last created under — the single comparison
   /// `ReminderRepository.reconcileTimezone` acts on.
-  Future<ZoneReconciliation> resolveZoneChange() async {
-    final location = await resolveLocation();
-    return ZoneReconciliation(
-      location: location,
-      recorded: await lastScheduledZone(),
-    );
-  }
+  Future<ZoneReconciliation> resolveZoneChange() async => ZoneReconciliation(
+        zone: await resolveZone(),
+        recorded: await lastScheduledZone(),
+      );
+}
+
+/// A resolved zone together with how much it can be trusted.
+class ResolvedZone {
+  const ResolvedZone({required this.location, required this.authoritative});
+
+  /// The zone to compute fire times in. Always usable.
+  final tz.Location location;
+
+  /// True only when [location] came from the device's own IANA identifier.
+  ///
+  /// False for the two fallbacks (a same-offset zone from the database scan,
+  /// or [tz.UTC]). Those keep today's wall clock right but carry someone
+  /// else's DST rules — `Africa/Abidjan` stays on GMT all year where a
+  /// `Europe/London` device moves to BST — so a false value must never be
+  /// persisted as the scheduled zone and must never by itself trigger a
+  /// cancel-and-reschedule.
+  final bool authoritative;
 }
 
 /// What a timezone reconciliation has to decide on: where the device is now,
 /// and which zone the pending OS alarms were created under.
 class ZoneReconciliation {
-  const ZoneReconciliation({required this.location, this.recorded});
+  const ZoneReconciliation({required this.zone, this.recorded});
 
-  /// The device's zone as resolved right now.
-  final tz.Location location;
+  /// The device's zone as resolved right now, with its trust flag.
+  final ResolvedZone zone;
 
   /// The zone the alarms were last scheduled under, or null when no build has
   /// ever recorded one.
   final String? recorded;
 
+  /// The device's zone as resolved right now.
+  tz.Location get location => zone.location;
+
+  /// Whether [location] is the device's own identifier rather than a
+  /// fallback — see [ResolvedZone.authoritative].
+  bool get authoritative => zone.authoritative;
+
   /// Whether the alarms have to be cancelled and re-created. True on the
   /// first run after upgrading from the build that hardcoded `Asia/Kolkata`
   /// and recorded nothing, which is what migrates those users onto their own
   /// local time.
-  bool get changed => recorded != location.name;
+  ///
+  /// A non-authoritative resolution is never a change: a momentary platform
+  /// channel failure would otherwise substitute a same-offset zone, rewrite
+  /// every alarm under it and record it, leaving the user an hour off after
+  /// the next DST transition. Keeping the recorded zone costs nothing — the
+  /// next resume resolves again.
+  bool get changed => authoritative && recorded != location.name;
 
   /// [recorded] for a log line, naming the upgrade case explicitly.
   String get recordedLabel => recorded ?? '(never recorded)';

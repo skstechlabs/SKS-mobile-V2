@@ -30,6 +30,15 @@ class ReminderNotificationService {
 
   final FlutterLocalNotificationsPlugin _notifications = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
+  ResolvedZone? _appliedZone;
+
+  /// The zone [applySchedulingZone] last pointed `tz.local` at, or null when
+  /// it has not run (web, or before the deferred startup task). Callers that
+  /// persist a decision about the zone — `ReminderRepository` — must use this
+  /// rather than resolving again: a second read can fail independently, and
+  /// its verdict would then not describe the `tz.local` the alarms are
+  /// actually being computed in.
+  ResolvedZone? get appliedZone => _appliedZone;
 
   Future<void> initialize() async {
     // Skip initialization on web
@@ -42,13 +51,10 @@ class ReminderNotificationService {
     if (_initialized) return;
 
     try {
-      // Initialize timezone database
-      tz.initializeTimeZones();
-
-      // Use the device's own zone: a reminder time is a floating local wall
-      // clock, so "06:00" must mean 06:00 wherever the user is. The resolver
-      // never throws and falls back to an offset match or UTC.
-      tz.setLocalLocation(await ReminderTimezoneService().resolveLocation());
+      // Point tz.local at the device's own zone before anything else: a
+      // reminder time is a floating local wall clock, so "06:00" must mean
+      // 06:00 wherever the user is.
+      await applySchedulingZone();
 
       // Android initialization
       const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -81,6 +87,46 @@ class ReminderNotificationService {
       debugPrint('❌ ReminderNotificationService initialization failed: $e');
       rethrow;
     }
+  }
+
+  /// Point `tz.local` at the device's own zone, and report what was resolved.
+  ///
+  /// The ordering here is the whole point. `tz.initializeTimeZones()` assigns
+  /// `_local = UTC` (timezone 0.9.4 `src/env.dart`), and reading the device
+  /// zone needs a platform channel that may take up to [
+  /// ReminderTimezoneService.lookupTimeout]. Doing them in the obvious order
+  /// — initialize, then `await` the read — leaves `tz.local` observably UTC
+  /// for the duration of the await, and anything converting a stored ISO
+  /// instant in that window (`ReminderStorageService.toWallClock`, which
+  /// `_normalize` runs over every row on load, and whose v1→v2 migration
+  /// persists the result) records the UTC wall clock permanently.
+  ///
+  /// So: await the zone *name* first, then initialize the database and set
+  /// the local zone with no `await` in between, which makes those three steps
+  /// one synchronous block that no other code can interleave with. The
+  /// database is only initialized when it has to be, because
+  /// `initializeTimeZones()` would otherwise reset `tz.local` to UTC on every
+  /// later call. Never throws — a zone is always resolved, worst case UTC.
+  @visibleForTesting
+  Future<ResolvedZone> applySchedulingZone() async {
+    final timezone = ReminderTimezoneService();
+    // The one and only await: everything below runs synchronously.
+    final name = await timezone.readDeviceZoneName();
+
+    if (!tz.timeZoneDatabase.isInitialized) {
+      try {
+        tz.initializeTimeZones();
+      } catch (e) {
+        // An empty database leaves locationFromName with nothing to look up,
+        // so it resolves UTC and marks it non-authoritative — reminders still
+        // fire, and nothing is recorded or rewritten on that basis.
+        debugPrint('❌ Timezone database failed to load: $e');
+      }
+    }
+    final resolved = timezone.locationFromName(name);
+    tz.setLocalLocation(resolved.location);
+    _appliedZone = resolved;
+    return resolved;
   }
 
   void _onNotificationTapped(NotificationResponse response) {

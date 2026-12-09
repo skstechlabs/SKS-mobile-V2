@@ -128,7 +128,36 @@ class ReminderRepository {
   /// or a device reboot handled by the plugin's boot receiver, so the stored
   /// rows are the source of truth. Active rows are rescheduled, inactive ones
   /// cancelled. Never touches the network.
-  Future<void> rescheduleAllFromStorage() async {
+  ///
+  /// [resolvedZone] is the zone this pass should treat as the device's.
+  /// [reconcileTimezone] passes the zone it has already resolved, which is
+  /// what keeps a cancel-and-reschedule atomic: a second, independently
+  /// failing zone read must not be able to abandon the pass after the alarms
+  /// have been cancelled.
+  Future<void> rescheduleAllFromStorage({ResolvedZone? resolvedZone}) async {
+    // Prefer the zone the notification service actually applied to tz.local
+    // over a fresh read, so this pass judges the zone the alarms are being
+    // computed in and not a second, independently failing lookup.
+    final zone = resolvedZone ??
+        _notifications.appliedZone ??
+        await _timezone.resolveZone();
+
+    if (zone.authoritative) {
+      tz.setLocalLocation(zone.location);
+    } else if (await _timezone.lastScheduledZone() != null) {
+      // The device zone could not be read, so `zone.location` is an
+      // offset guess. Rescheduling under it would replace alarms that are
+      // already correct with alarms whose DST rules may not be, and would
+      // leave the recorded zone disagreeing with them. Keep both and let the
+      // next resume resolve properly.
+      debugPrint('⚠️ Skipped rescheduling — the device timezone could not be '
+          'read and the alarms already match the recorded zone');
+      return;
+    }
+    // Nothing was ever recorded and the zone is a guess: still schedule, so a
+    // fresh install gets alarms, but [recordCurrentZone] below leaves the
+    // record empty so the next authoritative pass re-creates them properly.
+
     final rows = await loadLocal();
 
     // After the wall-clock migration the pending alarms were scheduled from
@@ -169,13 +198,22 @@ class ReminderRepository {
       await _notifications.initialize();
 
       final zone = await _timezone.resolveZoneChange();
+      if (!zone.authoritative) {
+        // A momentary platform-channel failure is not travel. Acting on the
+        // offset-matched substitute would cancel every alarm, re-create it
+        // under a zone with someone else's DST rules and record that zone as
+        // the truth; resume fires often, so simply waiting is free.
+        debugPrint('⚠️ Device timezone unreadable — keeping the reminders '
+            'scheduled in ${zone.recordedLabel}');
+        return false;
+      }
       if (!zone.changed) return false;
 
       debugPrint('🌍 Timezone changed ${zone.recordedLabel} → '
           '${zone.location.name} — rescheduling reminders');
       tz.setLocalLocation(zone.location);
       await _notifications.cancelAllReminders();
-      await rescheduleAllFromStorage();
+      await rescheduleAllFromStorage(resolvedZone: zone.zone);
       return true;
     } catch (e) {
       debugPrint('⚠️ Could not reconcile the reminder timezone: $e');

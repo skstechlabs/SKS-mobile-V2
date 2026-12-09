@@ -158,21 +158,22 @@ class ReminderRepository {
   /// flies from Delhi to London keeps being woken at 06:00 IST until the
   /// alarms are cancelled and re-created. Returns whether it rescheduled.
   ///
-  /// This is also the upgrade path: a build that never recorded a zone has no
-  /// stored value, so the first run after this change reschedules every
-  /// reminder under the correctly resolved zone. Never throws.
+  /// Called on app resume, the only moment a device that crossed a zone
+  /// without being restarted can be noticed. A cold start does not need it:
+  /// [rescheduleAllFromStorage] re-creates every alarm under the freshly
+  /// resolved zone unconditionally, which is also what migrates users off the
+  /// build that hardcoded `Asia/Kolkata`. Never throws.
   Future<bool> reconcileTimezone() async {
     try {
       // Idempotent, and it is what loads the tz database.
       await _notifications.initialize();
 
-      final location = await _timezone.resolveLocation();
-      final recorded = await _timezone.lastScheduledZone();
-      if (recorded == location.name) return false;
+      final zone = await _timezone.resolveZoneChange();
+      if (!zone.changed) return false;
 
-      debugPrint('🌍 Timezone changed ${recorded ?? '(never recorded)'} → '
-          '${location.name} — rescheduling reminders');
-      tz.setLocalLocation(location);
+      debugPrint('🌍 Timezone changed ${zone.recordedLabel} → '
+          '${zone.location.name} — rescheduling reminders');
+      tz.setLocalLocation(zone.location);
       await _notifications.cancelAllReminders();
       await rescheduleAllFromStorage();
       return true;

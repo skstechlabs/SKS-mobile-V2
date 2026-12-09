@@ -17,6 +17,13 @@ class ReminderNotificationService {
   factory ReminderNotificationService() => _instance;
   ReminderNotificationService._internal();
 
+  /// A non-singleton instance tests can subclass to record the schedule and
+  /// cancel calls a [ReminderRepository] makes — there are no platform
+  /// channels in a unit test, so the real methods are silent. Production
+  /// always goes through the singleton factory above.
+  @visibleForTesting
+  ReminderNotificationService.forTesting();
+
   /// Set once the user has been sent to the system "Alarms & reminders"
   /// Settings page, so we never do it again.
   static const String _exactAlarmPromptedKey = 'reminder_exact_alarm_prompted';

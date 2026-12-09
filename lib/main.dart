@@ -112,12 +112,12 @@ void main() async {
     // /notification-permission onboarding and OneSignal — see
     // ReminderNotificationService.initialize(), which requests nothing.
     await _safe('ReminderSchedules (deferred)', () async {
+      // initialize() points tz.local at the device's own zone, so this pass
+      // re-creates every alarm under it — that is what migrates a user off
+      // the build that hardcoded Asia/Kolkata, and what records the zone a
+      // later resume compares against (ReminderRepository.reconcileTimezone).
       await ReminderNotificationService().initialize();
       await ReminderRepository().rescheduleAllFromStorage();
-      // Alarms carry the zone they were created under, so if the device has
-      // moved since (or came from a build that hardcoded Asia/Kolkata) they
-      // have to be re-created. Cheap when nothing changed: one prefs read.
-      await ReminderRepository().reconcileTimezone();
     });
 
     if (!kIsWeb) {

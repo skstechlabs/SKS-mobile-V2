@@ -141,6 +141,51 @@ void main() {
       expect(fire.difference(tz.TZDateTime(london, 2026, 10, 18, 7)),
           const Duration(hours: 169));
     });
+
+    // The two wall clocks that are not a function of the local time: one that
+    // does not exist and one that happens twice. These pin what the user
+    // actually gets so a future change to nextFireTime cannot move it
+    // silently.
+    test('a wall clock inside the spring-forward gap shifts by the gap', () {
+      final ny = tz.getLocation('America/New_York');
+      // 2026-03-08 02:30 EST never happens: 02:00 EST jumps to 03:00 EDT.
+      final fire = ReminderNotificationService.nextFireTime(
+        location: ny,
+        now: tz.TZDateTime(ny, 2026, 3, 1, 3), // Sun, 02:30 already gone
+        hour: 2,
+        minute: 30,
+        dayOfWeek: 0, // Sunday
+      );
+
+      // tz normalizes the nonexistent local time onto the instant it would
+      // have been, which reads 03:30 EDT — the reminder fires once, an hour
+      // later by the clock on the wall, on that one day a year only.
+      expect(fire, tz.TZDateTime(ny, 2026, 3, 8, 3, 30));
+      expect(fire.toUtc(), tz.TZDateTime.utc(2026, 3, 8, 7, 30));
+      expect(fire.hour, 3);
+      expect(fire.minute, 30);
+      expect(fire.timeZoneOffset, const Duration(hours: -4));
+    });
+
+    test('an ambiguous fall-back wall clock fires on its first occurrence',
+        () {
+      final ny = tz.getLocation('America/New_York');
+      // 2026-11-01 01:30 happens twice: once EDT, then again EST.
+      final fire = ReminderNotificationService.nextFireTime(
+        location: ny,
+        now: tz.TZDateTime(ny, 2026, 10, 25, 3),
+        hour: 1,
+        minute: 30,
+        dayOfWeek: 0, // Sunday
+      );
+
+      expect(fire.toUtc(), tz.TZDateTime.utc(2026, 11, 1, 5, 30),
+          reason: 'the 05:30Z occurrence, not the 06:30Z one an hour later');
+      expect(fire.hour, 1);
+      expect(fire.timeZoneOffset, const Duration(hours: -4),
+          reason: 'the earlier, still-EDT 01:30 — the user is reminded once, '
+              'not twice');
+    });
   });
 
   group('the weekday is evaluated locally, not in UTC', () {
@@ -205,17 +250,23 @@ void main() {
     });
   });
 
+  // resolveZoneChange() is the comparison ReminderRepository.reconcileTimezone
+  // acts on; the repository side of it is driven in
+  // test/core/repositories/reminder_timezone_reconcile_test.dart.
   group('zone change detection', () {
     test('a different device zone is reported and recorded', () async {
       SharedPreferences.setMockInitialValues(
           {'flutter.reminder_scheduled_zone': 'Asia/Kolkata'});
       service.deviceZoneName = () async => 'Australia/Sydney';
 
-      expect(await service.hasZoneChanged(), isTrue);
+      final change = await service.resolveZoneChange();
+      expect(change.changed, isTrue);
+      expect(change.recorded, 'Asia/Kolkata');
+      expect(change.location.name, 'Australia/Sydney');
 
       await service.recordScheduledZone('Australia/Sydney');
       expect(await service.lastScheduledZone(), 'Australia/Sydney');
-      expect(await service.hasZoneChanged(), isFalse);
+      expect((await service.resolveZoneChange()).changed, isFalse);
     });
 
     test('the same device zone is not a change', () async {
@@ -223,7 +274,7 @@ void main() {
           {'flutter.reminder_scheduled_zone': 'Asia/Kolkata'});
       service.deviceZoneName = () async => 'Asia/Kolkata';
 
-      expect(await service.hasZoneChanged(), isFalse);
+      expect((await service.resolveZoneChange()).changed, isFalse);
       expect(await service.lastScheduledZone(), 'Asia/Kolkata',
           reason: 'nothing is rewritten when the zone is unchanged');
     });
@@ -232,7 +283,9 @@ void main() {
       service.deviceZoneName = () async => 'Europe/London';
 
       expect(await service.lastScheduledZone(), isNull);
-      expect(await service.hasZoneChanged(), isTrue,
+      final change = await service.resolveZoneChange();
+      expect(change.recordedLabel, '(never recorded)');
+      expect(change.changed, isTrue,
           reason: 'a build that hardcoded Asia/Kolkata recorded nothing, so '
               'the first run after upgrading must reschedule');
     });

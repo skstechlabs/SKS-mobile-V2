@@ -130,12 +130,36 @@ class ReminderTimezoneService {
     }
   }
 
-  /// Whether the alarms on the device were scheduled under a different zone
-  /// than the one the device is in now. True on the first run after upgrading
-  /// from a build that never recorded a zone, which is what migrates those
-  /// users onto their real local time.
-  Future<bool> hasZoneChanged() async {
+  /// The device's zone right now together with the zone the OS alarms were
+  /// last created under — the single comparison
+  /// `ReminderRepository.reconcileTimezone` acts on.
+  Future<ZoneReconciliation> resolveZoneChange() async {
     final location = await resolveLocation();
-    return await lastScheduledZone() != location.name;
+    return ZoneReconciliation(
+      location: location,
+      recorded: await lastScheduledZone(),
+    );
   }
+}
+
+/// What a timezone reconciliation has to decide on: where the device is now,
+/// and which zone the pending OS alarms were created under.
+class ZoneReconciliation {
+  const ZoneReconciliation({required this.location, this.recorded});
+
+  /// The device's zone as resolved right now.
+  final tz.Location location;
+
+  /// The zone the alarms were last scheduled under, or null when no build has
+  /// ever recorded one.
+  final String? recorded;
+
+  /// Whether the alarms have to be cancelled and re-created. True on the
+  /// first run after upgrading from the build that hardcoded `Asia/Kolkata`
+  /// and recorded nothing, which is what migrates those users onto their own
+  /// local time.
+  bool get changed => recorded != location.name;
+
+  /// [recorded] for a log line, naming the upgrade case explicitly.
+  String get recordedLabel => recorded ?? '(never recorded)';
 }

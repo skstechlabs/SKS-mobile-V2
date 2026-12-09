@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/timezone.dart' as tz;
 import 'dart:convert';
 
 /// On-device storage for daily reminders — the source of truth for the
@@ -76,8 +77,8 @@ class ReminderStorageService {
   ///
   /// The server converts the wall clock it is sent into a true UTC instant and
   /// returns that instant (a 06:00 IST reminder comes back as
-  /// `1970-01-01T00:30:00.000Z`), so an ISO value has to be read through
-  /// [DateTime.toLocal] for the user to get back the time they set. Plain
+  /// `1970-01-01T00:30:00.000Z`), so an ISO value has to be read in the
+  /// user's zone for them to get back the time they set. Plain
   /// "HH:mm"/"HH:mm:ss" values are already wall clock and are only padded.
   static String toWallClock(String raw) {
     final s = raw.trim();
@@ -85,7 +86,7 @@ class ReminderStorageService {
 
     if (s.contains('T')) {
       try {
-        final local = DateTime.parse(s).toLocal();
+        final local = _inSchedulingZone(DateTime.parse(s));
         return _hhmm(local.hour, local.minute);
       } catch (_) {
         return '06:00';
@@ -111,6 +112,23 @@ class ReminderStorageService {
   /// device — see [replaceServerRows] and
   /// .agents/tasks/daily-reminders-timezone/server-contract.md.
   static bool isInstant(String raw) => raw.contains('T');
+
+  /// [instant] read in the same zone the OS alarms are computed in —
+  /// `tz.local`, pointed at the device's zone by
+  /// `ReminderNotificationService.initialize`. Using `DateTime.toLocal()`
+  /// here instead would disagree with the fire time whenever zone resolution
+  /// fell back to UTC while the host OS zone was something else.
+  ///
+  /// Falls back to the host zone when the tz database has not been
+  /// initialized yet (storage can be read before the deferred startup task
+  /// runs), where the two are the same anyway.
+  static DateTime _inSchedulingZone(DateTime instant) {
+    try {
+      return tz.TZDateTime.from(instant, tz.local);
+    } catch (_) {
+      return instant.toLocal();
+    }
+  }
 
   static String _hhmm(int hour, int minute) =>
       '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';

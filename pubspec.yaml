@@ -4,7 +4,8 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: '>=3.0.0 <4.0.0'
+  # >=3.4.0 is required by flutter_timezone 5.x (see its entry below).
+  sdk: '>=3.4.0 <4.0.0'
 
 dependencies:
   flutter:

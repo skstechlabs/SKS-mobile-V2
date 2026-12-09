@@ -1035,39 +1035,6 @@ class _HomePageState extends State<HomePage>
         .toList()
       ..sort((a, b) => a.date.compareTo(b.date));
 
-    final teluguMonths = _isTelugu
-        ? [
-            'చైత్రం',
-            'వైశాఖం',
-            'జ్యేష్ఠం',
-            'ఆషాఢం',
-            'శ్రావణం',
-            'భాద్రపదం',
-            'ఆశ్వయుజం',
-            'కార్తీకం',
-            'మార్గశిరం',
-            'పుష్యం',
-            'మాఘం',
-            'ఫాల్గుణం',
-          ]
-        : [
-            'Chaitra',
-            'Vaishakha',
-            'Jyeshtha',
-            'Ashadha',
-            'Shravana',
-            'Bhadrapada',
-            'Ashwayuja',
-            'Karthika',
-            'Margasira',
-            'Pushya',
-            'Magha',
-            'Phalguna',
-          ];
-    // Approximate Telugu month (offset ~2 months from Gregorian)
-    final teluguMonthIdx = (now.month + 10) % 12;
-    final teluguMonth = teluguMonths[teluguMonthIdx];
-    final tithi = _getTithi(now);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
@@ -1137,8 +1104,7 @@ class _HomePageState extends State<HomePage>
                       // Task 30.1 (Requirement 12.1): wrapped in Flexible
                       // with a visible ellipsis — at narrow phone widths
                       // (360–390lp) this date label previously overflowed
-                      // the gold header bar (pushed out by the Spacer and
-                      // the teluguMonth badge) without any truncation
+                      // the gold header bar without any truncation
                       // indicator.
                       Flexible(
                         child: Text(
@@ -1152,43 +1118,23 @@ class _HomePageState extends State<HomePage>
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.25),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          teluguMonth,
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600),
-                        ),
-                      ),
                     ],
                   ),
                 ),
-                // Panchang details grid
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          _panchaangItem('🌙', _t('తిథి', 'Tithi'), tithi.name),
-                          const SizedBox(width: 8),
-                          _panchaangItem(
-                              '☀️', _t('పక్షం', 'Paksha'), tithi.paksha),
-                          const SizedBox(width: 8),
-                          _panchaangItem(
-                              '🌸', _t('మాసం', 'Month'), teluguMonth),
-                        ],
-                      ),
-                      if (todayEvents.isNotEmpty) ...[
-                        const SizedBox(height: 12),
+                // Today's observances, rendered only when there are any.
+                //
+                // The Tithi / Paksha / Masam tiles that used to sit here were
+                // removed. They were derived on-device from a lunar epoch
+                // ~12 days out of phase, with a Telugu month that was a bare
+                // `(month + 10) % 12`, so the values displayed were wrong.
+                // Showing nothing beats showing a wrong tithi to a devotee,
+                // and the client now holds no panchang logic at all.
+                if (todayEvents.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.all(12),
@@ -1236,9 +1182,8 @@ class _HomePageState extends State<HomePage>
                           ),
                         ),
                       ],
-                    ],
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -1320,41 +1265,6 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  Widget _panchaangItem(String emoji, String label, String value) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-        decoration: BoxDecoration(
-          // Checkpoint 32 (Requirement 14.7): `colors.surface` is exactly
-          // `Colors.white` in the light palette (see `AppColorTokens
-          // .light`), so this is unchanged in light mode and resolves to
-          // the dark palette's real surface color in dark mode.
-          color: _surface(context).withValues(alpha: 0.70),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppTheme.gold.withValues(alpha: 0.20)),
-        ),
-        child: Column(
-          children: [
-            Text(emoji, style: const TextStyle(fontSize: 18)),
-            const SizedBox(height: 4),
-            Text(label,
-                style: TextStyle(
-                    fontSize: 10, color: _appTextSecondary(context))),
-            const SizedBox(height: 2),
-            Text(value,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: _appTextPrimary(context),
-                ),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis),
-          ],
-        ),
-      ),
-    );
-  }
 
   Widget _buildEventRow(_SpiritualEvent event, DateTime now) {
     final daysLeft = event.date.difference(now).inDays;
@@ -1490,221 +1400,44 @@ class _HomePageState extends State<HomePage>
     return '${d.day} ${months[d.month - 1]} ${d.year}';
   }
 
-  _TithiInfo _getTithi(DateTime date) {
-    // Approximate lunar tithi from Julian date
-    const double synodicMonth = 29.53058867;
-    final jd = _julianDay(date);
-    const double knownNewMoon = 2459215.5; // Jan 13 2021 new moon (JD)
-    final daysSince = jd - knownNewMoon;
-    final moonAge = daysSince % synodicMonth;
-    final tithi = (moonAge / synodicMonth * 30).floor() + 1;
 
-    final tithiNames = _isTelugu
-        ? [
-            'ప్రతిపద',
-            'ద్వితీయ',
-            'తృతీయ',
-            'చతుర్థి',
-            'పంచమి',
-            'షష్ఠి',
-            'సప్తమి',
-            'అష్టమి',
-            'నవమి',
-            'దశమి',
-            'ఏకాదశి',
-            'ద్వాదశి',
-            'త్రయోదశి',
-            'చతుర్దశి',
-            'పూర్ణిమ',
-            'ప్రతిపద',
-            'ద్వితీయ',
-            'తృతీయ',
-            'చతుర్థి',
-            'పంచమి',
-            'షష్ఠి',
-            'సప్తమి',
-            'అష్టమి',
-            'నవమి',
-            'దశమి',
-            'ఏకాదశి',
-            'ద్వాదశి',
-            'త్రయోదశి',
-            'చతుర్దశి',
-            'అమావాస్య',
-          ]
-        : [
-            'Pratipada',
-            'Dwitiya',
-            'Tritiya',
-            'Chaturthi',
-            'Panchami',
-            'Shashti',
-            'Saptami',
-            'Ashtami',
-            'Navami',
-            'Dashami',
-            'Ekadashi',
-            'Dwadashi',
-            'Trayodashi',
-            'Chaturdashi',
-            'Purnima',
-            'Pratipada',
-            'Dwitiya',
-            'Tritiya',
-            'Chaturthi',
-            'Panchami',
-            'Shashti',
-            'Saptami',
-            'Ashtami',
-            'Navami',
-            'Dashami',
-            'Ekadashi',
-            'Dwadashi',
-            'Trayodashi',
-            'Chaturdashi',
-            'Amavasya',
-          ];
-    final idx = (tithi - 1).clamp(0, 29);
-    final paksha = idx < 15
-        ? _t('శుక్ల పక్షం', 'Shukla Paksha')
-        : _t('కృష్ణ పక్షం', 'Krishna Paksha');
-    return _TithiInfo(name: tithiNames[idx], paksha: paksha);
-  }
 
-  double _julianDay(DateTime date) {
-    final y = date.year;
-    final m = date.month;
-    final d = date.day + date.hour / 24.0;
-    final a = (14 - m) ~/ 12;
-    final yr = y + 4800 - a;
-    final mo = m + 12 * a - 3;
-    return d +
-        (153 * mo + 2) ~/ 5 +
-        365 * yr +
-        yr ~/ 4 -
-        yr ~/ 100 +
-        yr ~/ 400 -
-        32045;
-  }
 
+
+  /// Every sacred day shown on the card, straight from
+  /// `GET /api/spiritual-calendar`.
+  ///
+  /// There is deliberately **no** panchang computation in the client. Both the
+  /// recurring lunar days (Ekadashi, Pradosham, Masa Shivaratri, Amavasya,
+  /// Pournami) and the named festivals live in `spiritual_calendar_events`, so
+  /// the calendar can be corrected or extended without shipping a release.
+  /// The astronomical engine that generates those rows is a developer tool at
+  /// `tool/panchang/`; it is not part of the app.
+  ///
+  /// Consequence worth knowing: if the table is not reseeded, this list goes
+  /// empty rather than degrading. `test/features/home/sacred_days_source_test`
+  /// guards against panchang logic creeping back into the client.
   List<_SpiritualEvent> _getSpiritualEvents(DateTime now) {
-    final year = now.year;
-    final List<_SpiritualEvent> events = [];
+    final events = <_SpiritualEvent>[];
 
-    // ── Full moons, new moons, Maha Shivaratri & Ekadashi ───────────────────
-    // Maha Shivaratri = day before Amavasya (Krishna Chaturdashi, 14th tithi)
-    const double synodicMonth = 29.53058867;
-    const double knownNewMoon = 2459215.5;
-    for (int i = -2; i < 15; i++) {
-      final nmJD = knownNewMoon + i * synodicMonth; // New moon (Amavasya)
-      final fmJD =
-          knownNewMoon + (i + 0.5) * synodicMonth; // Full moon (Pournami)
-      final msJD = nmJD - 1; // Day before Amavasya = Maha Shivaratri
-
-      final nmDate = _fromJulianDay(nmJD);
-      final fmDate = _fromJulianDay(fmJD);
-      final msDate = _fromJulianDay(msJD);
-
-      if (fmDate.year == year || fmDate.year == year + 1) {
-        events.add(_SpiritualEvent(
-          date: fmDate,
-          emoji: '🌕',
-          titleTe: _t('పూర్ణిమ', 'Pournami'),
-          color: AppTheme.gold,
-          type: 'lunar',
-        ));
-      }
-      if (msDate.year == year || msDate.year == year + 1) {
-        events.add(_SpiritualEvent(
-          date: msDate,
-          emoji: '🕉️',
-          titleTe: _t('మాస శివరాత్రి', 'Masa Shivaratri'),
-          color: const Color(0xFF5C35B0),
-          type: 'shivaratri',
-        ));
-      }
-      if (nmDate.year == year || nmDate.year == year + 1) {
-        events.add(_SpiritualEvent(
-          date: nmDate,
-          emoji: '🌑',
-          titleTe: _t('అమావాస్య', 'Amavasya'),
-          color: const Color(0xFF37474F),
-          type: 'lunar',
-        ));
-      }
-    }
-
-    // ── Ekadashi (11th lunar day — every ~15 days) ────────────────────────
-    for (int i = 0; i < 25; i++) {
-      final ek1JD = knownNewMoon + i * synodicMonth + 10.5; // Shukla Ekadashi
-      final ek2JD = knownNewMoon + i * synodicMonth + 25.5; // Krishna Ekadashi
-      for (final jd in [ek1JD, ek2JD]) {
-        final d = _fromJulianDay(jd);
-        if (d.year == year) {
-          events.add(_SpiritualEvent(
-            date: d,
-            emoji: '🌿',
-            titleTe: _t('ఏకాదశి', 'Ekadashi'),
-            color: const Color(0xFF2E7D32),
-            type: 'ekadashi',
-          ));
-        }
-      }
-    }
-
-    // ── Backend / admin-managed events (festivals, Gurudev birthday etc.) ────
-    for (final e in _backendCalendarEvents) {
+    for (final raw in _backendCalendarEvents) {
       try {
-        final dateStr = e['date']?.toString() ?? '';
-        if (dateStr.isEmpty) continue;
-        final date = DateTime.parse(dateStr);
+        final dateText = raw['date']?.toString() ?? '';
+        if (dateText.isEmpty) continue;
+        final parsed = DateTime.parse(dateText);
         events.add(_SpiritualEvent(
-          date: date,
-          emoji: e['emoji']?.toString() ?? '🕉️',
-          titleTe: e['title']?.toString() ?? '',
-          color: _parseColor(e['colorHex']?.toString()),
-          type: e['type']?.toString() ?? 'festival',
+          date: DateTime(parsed.year, parsed.month, parsed.day),
+          emoji: raw['emoji']?.toString() ?? '🕉️',
+          titleTe: raw['title']?.toString() ?? '',
+          color: _parseColor(raw['colorHex']?.toString()),
+          type: raw['type']?.toString() ?? 'festival',
         ));
-      } catch (_) {}
+      } catch (_) {
+        // One malformed row must not take the whole card down.
+      }
     }
 
-    // ── Fallback static festivals (used when backend is unreachable) ─────────
-    if (_backendCalendarEvents.isEmpty) {
-      final festivals = [
-        _SpiritualEvent(
-            date: DateTime(year, 1, 14),
-            emoji: '🌾',
-            titleTe: _t('మకర సంక్రాంతి', 'Makar Sankranti'),
-            color: const Color(0xFF2E7D32),
-            type: 'festival'),
-        _SpiritualEvent(
-            date: DateTime(year, 3, 30),
-            emoji: '🌸',
-            titleTe: _t('ఉగాది', 'Ugadi'),
-            color: const Color(0xFF1565C0),
-            type: 'festival'),
-        _SpiritualEvent(
-            date: DateTime(year, 7, 22),
-            emoji: '🙏',
-            titleTe: _t('గురుదేవ్ జయంతి', "Gurujdev's Birthday"),
-            color: AppTheme.primary,
-            type: 'gurudev'),
-        _SpiritualEvent(
-            date: DateTime(year, 8, 26),
-            emoji: '🐘',
-            titleTe: _t('వినాయక చవితి', 'Vinayaka Chavithi'),
-            color: const Color(0xFF2E7D32),
-            type: 'festival'),
-        _SpiritualEvent(
-            date: DateTime(year, 10, 20),
-            emoji: '🪔',
-            titleTe: _t('దీపావళి', 'Diwali'),
-            color: AppTheme.gold,
-            type: 'festival'),
-      ];
-      events.addAll(festivals);
-    }
-
+    events.sort((a, b) => a.date.compareTo(b.date));
     return events;
   }
 
@@ -1719,18 +1452,6 @@ class _HomePageState extends State<HomePage>
     }
   }
 
-  DateTime _fromJulianDay(double jd) {
-    final z = jd.floor() + 1;
-    final a = ((z - 1867216.25) / 36524.25).floor();
-    final b = z + a - (a ~/ 4) + 1;
-    final c = ((b - 122.1) / 365.25).floor();
-    final d = (365.25 * c).floor();
-    final e = ((b - d) / 30.6001).floor();
-    final day = b - d - (30.6001 * e).floor();
-    final month = e < 14 ? e - 1 : e - 13;
-    final year = month > 2 ? c - 4716 : c - 4715;
-    return DateTime(year, month, day);
-  }
 
   Widget _buildRingtoneSettings() {
     return Padding(
@@ -3068,8 +2789,3 @@ class _SpiritualEvent {
 }
 
 /// Lunar tithi information
-class _TithiInfo {
-  final String name;
-  final String paksha;
-  const _TithiInfo({required this.name, required this.paksha});
-}

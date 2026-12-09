@@ -90,18 +90,24 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
   // ── State checks ───────────────────────────────────────────────────────────
 
   Future<void> _checkAllStates() async {
-    if (!Platform.isAndroid) return;
     try {
-      final results = await Future.wait([
-        _channel.invokeMethod<bool>('checkRingtone').catchError((_) => false),
-        _channel
-            .invokeMethod<bool>('checkAppNotification')
-            .catchError((_) => false),
-      ]);
+      final appNotificationEnabled = await _channel
+              .invokeMethod<bool>('checkAppNotification')
+              .catchError((_) => false) ??
+          false;
+
+      bool ringtoneEnabled = false;
+      if (Platform.isAndroid) {
+        ringtoneEnabled = await _channel
+                .invokeMethod<bool>('checkRingtone')
+                .catchError((_) => false) ??
+            false;
+      }
+
       if (mounted) {
         setState(() {
-          _ringtoneEnabled = results[0] ?? false;
-          _appNotificationEnabled = results[1] ?? false;
+          _ringtoneEnabled = ringtoneEnabled;
+          _appNotificationEnabled = appNotificationEnabled;
         });
       }
     } catch (e) {
@@ -146,12 +152,36 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
   // ── Set a sound type ───────────────────────────────────────────────────────
 
   Future<void> _set(String type) async {
-    if (!Platform.isAndroid) {
-      _snack('Only supported on Android', Colors.orange);
-      return;
-    }
     if (_loadingType != null) return; // already busy
 
+    if (!Platform.isAndroid) {
+      if (type == 'ringtone') {
+        // iOS has no API for apps to set the system ringtone — show
+        // honest guidance instead of touching the native channel.
+        _showIOSRingtoneGuidanceDialog();
+        return;
+      }
+      if (type == 'appNotification') {
+        bool hasPermission = false;
+        try {
+          hasPermission =
+              await _channel.invokeMethod<bool>('checkNotificationPermission') ??
+                  false;
+        } catch (_) {}
+
+        if (!hasPermission) {
+          // Store pending action BEFORE opening settings dialog
+          _pendingType = 'appNotification';
+          _showPermissionDialog(type);
+          return;
+        }
+
+        await _executeSet(type);
+      }
+      return;
+    }
+
+    // Android branches below — unchanged from today.
     // App notification doesn't need WRITE_SETTINGS
     if (type != 'appNotification') {
       bool hasPermission = false;
@@ -169,6 +199,75 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
     }
 
     await _executeSet(type);
+  }
+
+  // ── iOS ringtone guidance dialog ───────────────────────────────────────
+  // iOS has no public API for an app to set the system phone ringtone, so
+  // instead of attempting (and silently failing) a native call, explain
+  // the OS limitation and point to the manual Settings path. There is no
+  // permission to grant here, so unlike `_showPermissionDialog` this has
+  // no "Open Settings" deep-link — just a single dismiss action.
+
+  void _showIOSRingtoneGuidanceDialog() {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Row(
+          children: [
+            Icon(Icons.info_outline, color: AppTheme.saffron),
+            SizedBox(width: 10),
+            Text('Not Available on iOS'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              "iOS doesn't provide apps a way to set the phone's system "
+              'ringtone. You can still set it manually:',
+              style: TextStyle(fontSize: 14, height: 1.5),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppTheme.saffron.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Steps:',
+                      style:
+                          TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  SizedBox(height: 4),
+                  Text('1. Open the Settings app',
+                      style: TextStyle(fontSize: 13)),
+                  Text('2. Go to Sounds & Haptics → Ringtone',
+                      style: TextStyle(fontSize: 13)),
+                  Text('3. Choose or sync a custom ringtone from there',
+                      style: TextStyle(fontSize: 13)),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.saffron,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8)),
+            ),
+            child: const Text('Got it'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _executeSet(String type) async {
@@ -245,6 +344,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
   void _showPermissionDialog(String type) {
     final names = {
       'ringtone': 'phone ringtone',
+      'appNotification': 'app notification sound',
     };
 
     showDialog(
@@ -275,21 +375,38 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
                 color: AppTheme.saffron.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Steps:',
-                      style:
-                          TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                  SizedBox(height: 4),
-                  Text('1. Tap "Open Settings"',
-                      style: TextStyle(fontSize: 13)),
-                  Text('2. Enable "Allow modifying system settings"',
-                      style: TextStyle(fontSize: 13)),
-                  Text('3. Press Back — app will continue automatically',
-                      style: TextStyle(fontSize: 13)),
-                ],
-              ),
+              child: Platform.isAndroid
+                  ? const Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Steps:',
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 13)),
+                        SizedBox(height: 4),
+                        Text('1. Tap "Open Settings"',
+                            style: TextStyle(fontSize: 13)),
+                        Text('2. Enable "Allow modifying system settings"',
+                            style: TextStyle(fontSize: 13)),
+                        Text(
+                            '3. Press Back — app will continue automatically',
+                            style: TextStyle(fontSize: 13)),
+                      ],
+                    )
+                  : const Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Steps:',
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 13)),
+                        SizedBox(height: 4),
+                        Text('1. Tap "Open Settings"',
+                            style: TextStyle(fontSize: 13)),
+                        Text('2. Go to Notifications → SKS',
+                            style: TextStyle(fontSize: 13)),
+                        Text('3. Enable "Allow Notifications"',
+                            style: TextStyle(fontSize: 13)),
+                      ],
+                    ),
             ),
           ],
         ),
@@ -393,13 +510,6 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
           onPressed: () => context.pop(),
         ),
         title: Text(context.tr('sivoham_ringtone_page_title')),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh status',
-            onPressed: _loadingType != null ? null : _checkAllStates,
-          ),
-        ],
       ),
       body: Center(
         child: ConstrainedBox(
@@ -523,6 +633,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
                   color: Colors.blue,
                   type: 'ringtone',
                   isEnabled: _ringtoneEnabled,
+                  isAvailableOnPlatform: Platform.isAndroid,
                   index: 0,
                 ),
                 _buildCard(
@@ -631,6 +742,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
     required String type,
     required bool isEnabled,
     bool isRecommended = false,
+    bool isAvailableOnPlatform = true,
     int index = 0,
   }) {
     final isLoading = _loadingType == type;
@@ -645,6 +757,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
       isEnabled: isEnabled,
       isRecommended: isRecommended,
       isLoading: isLoading,
+      isAvailableOnPlatform: isAvailableOnPlatform,
     )
         // Card-appearance entrance: fade + slide-in, staggered per card
         // (Requirement 8.1 — card appearances; 8.2 — ≤600ms per animation).
@@ -683,6 +796,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
     required bool isEnabled,
     required bool isRecommended,
     required bool isLoading,
+    bool isAvailableOnPlatform = true,
   }) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -782,6 +896,52 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
                 width: 24,
                 height: 24,
                 child: CircularProgressIndicator(strokeWidth: 2, color: color),
+              )
+            else if (!isAvailableOnPlatform)
+              // Neutral "not available on this platform" info pill — Task
+              // 6.5 (Requirement 2.3, Property 3): visually distinct from
+              // both the orange SET button and the green ON badge below.
+              // Still taps through to `_set(type)` so the iOS ringtone
+              // guidance dialog from task 6.3 remains reachable.
+              Semantics(
+                label: '$title not available on this platform',
+                button: true,
+                child: PressScale(
+                child: GestureDetector(
+                  onTap: _loadingType != null ? null : () => _set(type),
+                  behavior: HitTestBehavior.opaque,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade200,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: Colors.grey.shade400),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.info_outline,
+                                color: Colors.grey.shade600, size: 16),
+                            const SizedBox(width: 5),
+                            Text(
+                              'N/A',
+                              style: TextStyle(
+                                color: Colors.grey.shade600,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                ),
               )
             else if (isEnabled)
               // ON badge — tap to disable

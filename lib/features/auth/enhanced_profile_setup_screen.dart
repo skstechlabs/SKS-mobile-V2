@@ -12,14 +12,10 @@ import '../../core/widgets/press_scale.dart';
 import 'auth_state.dart';
 import 'auth_theme_helpers.dart';
 
-const List<String> _countries = ['India', 'USA', 'UK', 'Others'];
+const List<String> _countries = ['India', 'Others'];
 const List<String> _languages = [
   'English',
-  'తెలుగు (Telugu)',
-  'हिंदी (Hindi)',
-  'தமிழ் (Tamil)',
-  'ಕನ್ನಡ (Kannada)',
-  'മലയാളം (Malayalam)',
+  'తెలుగు (Telugu)'
 ];
 const List<String> _referralSources = [
   'Friends-Family',
@@ -28,7 +24,6 @@ const List<String> _referralSources = [
   'Instagram',
   'Gurudev Interview in PMC',
   'Gurudev Interview in Other Channels',
-  'ఇంటర్వ్యూ చూసి',
   'Other',
 ];
 

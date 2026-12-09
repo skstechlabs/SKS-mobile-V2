@@ -71,65 +71,144 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
   }
 
   Future<void> _setSpecificWallpaper(int index) async {
-    // Show confirmation dialog first
-    final confirmed = await showDialog<bool>(
+    // Show confirmation dialog first — lets the user pick which screen(s)
+    // the wallpaper should apply to before confirming.
+    WallpaperTarget selected = WallpaperTarget.homeScreen;
+    final chosenTarget = await showDialog<WallpaperTarget>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
-          children: [
-            Icon(Icons.wallpaper, color: AppTheme.primary),
-            SizedBox(width: 10),
-            Text('Set Wallpaper?'),
-          ],
-        ),
-        content: const Text(
-          'This image will be set as your device wallpaper.',
-          style: TextStyle(fontSize: 14, height: 1.5),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primary,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10)),
-            ),
-            child: const Text('Set Wallpaper'),
-          ),
-        ],
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setSelected) {
+          return AlertDialog(
+              shape:
+                  RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              title: const Row(
+                children: [
+                  Icon(Icons.wallpaper, color: AppTheme.primary),
+                  SizedBox(width: 10),
+                  Text('Set Wallpaper?'),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'This image will be set as your device wallpaper.',
+                    style: TextStyle(fontSize: 14, height: 1.5),
+                  ),
+                  const SizedBox(height: 8),
+                  RadioListTile<WallpaperTarget>(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    title: const Text('Lock Screen'),
+                    value: WallpaperTarget.lockScreen,
+                    groupValue: selected,
+                    onChanged: (value) {
+                      if (value != null) setSelected(() => selected = value);
+                    },
+                  ),
+                  RadioListTile<WallpaperTarget>(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    title: const Text('Home Screen'),
+                    value: WallpaperTarget.homeScreen,
+                    groupValue: selected,
+                    onChanged: (value) {
+                      if (value != null) setSelected(() => selected = value);
+                    },
+                  ),
+                  RadioListTile<WallpaperTarget>(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    title: const Text('Both'),
+                    value: WallpaperTarget.both,
+                    groupValue: selected,
+                    onChanged: (value) {
+                      if (value != null) setSelected(() => selected = value);
+                    },
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () =>
+                      Navigator.of(dialogContext).pop(selected),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: const Text('Set Wallpaper'),
+                ),
+              ],
+          );
+        },
       ),
     );
 
-    if (confirmed != true) return;
+    if (chosenTarget == null) return;
 
     setState(() => _isLoading = true);
 
     try {
-      await _wallpaperService.setWallpaperByIndex(index);
+      final outcome = await _wallpaperService.setWallpaperByIndex(
+        index,
+        target: chosenTarget,
+      );
+      debugPrint(
+          '✅ setWallpaperByIndex outcome: appliedDirectly=${outcome.appliedDirectly}, '
+          'savedToPhotos=${outcome.savedToPhotos}');
       await _loadStatus();
       // Mark this index as current after successful set
       if (mounted) setState(() => _currentIndex = index);
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Row(
-              children: [
-                Icon(Icons.check_circle, color: Colors.white),
-                SizedBox(width: 12),
-                Text('Wallpaper set successfully!'),
-              ],
+        if (outcome.appliedDirectly) {
+          // Android — wallpaper was applied directly, same as always.
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Row(
+                children: [
+                  Icon(Icons.check_circle, color: Colors.white),
+                  SizedBox(width: 12),
+                  Text('Wallpaper set successfully!'),
+                ],
+              ),
+              backgroundColor: Colors.green,
+              duration: Duration(seconds: 3),
             ),
-            backgroundColor: Colors.green,
-            duration: Duration(seconds: 3),
-          ),
-        );
+          );
+        } else if (outcome.savedToPhotos) {
+          // iOS — the image was saved to Photos, not applied directly.
+          // Show the same success snackbar first, then follow up with
+          // manual "set as wallpaper" instructions tailored to the
+          // chosen target.
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Row(
+                children: [
+                  Icon(Icons.check_circle, color: Colors.white),
+                  SizedBox(width: 12),
+                  Text('Wallpaper set successfully!'),
+                ],
+              ),
+              backgroundColor: Colors.green,
+              duration: Duration(seconds: 3),
+            ),
+          );
+          _showSavedToPhotosInstructionsDialog(chosenTarget);
+        }
+      }
+    } on PhotosPermissionDeniedException catch (_) {
+      debugPrint('Photos permission denied while setting wallpaper');
+      if (mounted) {
+        setState(() => _isLoading = false);
+        _showPhotosPermissionDeniedDialog();
       }
     } catch (e) {
       debugPrint('Error setting wallpaper: $e');
@@ -170,6 +249,99 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
         }
       }
     }
+  }
+
+  /// Target-specific clause appended to the "Saved to Photos" instructions,
+  /// telling the user which screen(s) to choose in the native share sheet.
+  String _targetInstructionClause(WallpaperTarget target) {
+    switch (target) {
+      case WallpaperTarget.lockScreen:
+        return 'set it as your Lock Screen';
+      case WallpaperTarget.homeScreen:
+        return 'set it as your Home Screen';
+      case WallpaperTarget.both:
+        return 'set it as both your Lock Screen and Home Screen';
+    }
+  }
+
+  /// Shown on iOS after a wallpaper image is saved to Photos (there is no
+  /// public API to set the system wallpaper directly) — walks the user
+  /// through the manual steps, tailored to the `WallpaperTarget` they chose.
+  void _showSavedToPhotosInstructionsDialog(WallpaperTarget target) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Row(
+          children: [
+            Icon(Icons.photo_library_outlined, color: AppTheme.primary),
+            SizedBox(width: 10),
+            Text('Saved to Photos'),
+          ],
+        ),
+        content: Text(
+          'Saved to Photos. Open Photos → select the image → Share → '
+          'Use as Wallpaper → ${_targetInstructionClause(target)}.',
+          style: const TextStyle(fontSize: 14, height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Got it'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Shown on iOS when saving the wallpaper image to Photos fails because
+  /// the user denied (or previously revoked) the "Add Photos Only"
+  /// permission — guides them to Settings to grant it, rather than showing
+  /// the generic red error snackbar.
+  void _showPhotosPermissionDeniedDialog() {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Row(
+          children: [
+            Icon(Icons.settings, color: AppTheme.primary),
+            SizedBox(width: 10),
+            Expanded(child: Text('Permission Required')),
+          ],
+        ),
+        content: const Text(
+          'Permission to save photos was denied, so this wallpaper could not '
+          'be saved to your Photos library. Please enable "Photos" access '
+          'for this app in Settings and try again.',
+          style: TextStyle(fontSize: 14, height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton.icon(
+            onPressed: () async {
+              Navigator.of(dialogContext).pop();
+              try {
+                await WallpaperService.platform.invokeMethod('openSettings');
+              } catch (e) {
+                debugPrint('openSettings error: $e');
+              }
+            },
+            icon: const Icon(Icons.open_in_new, size: 16),
+            label: const Text('Open Settings'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primary,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8)),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override

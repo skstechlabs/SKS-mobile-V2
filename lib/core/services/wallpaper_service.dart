@@ -8,6 +8,50 @@ import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import '../constants/app_env.dart';
 
+/// Which screen(s) a wallpaper should be applied to.
+enum WallpaperTarget { lockScreen, homeScreen, both }
+
+/// Thrown on iOS when the native wallpaper channel reports that the user
+/// has denied (or restricted) the Photos "Add Only" permission required to
+/// save the wallpaper image, i.e. a
+/// `PlatformException(code: 'PHOTOS_PERMISSION_DENIED')` from the
+/// `com.spiritual.app/wallpaper` channel.
+class PhotosPermissionDeniedException implements Exception {
+  final String message;
+
+  const PhotosPermissionDeniedException([
+    this.message = 'Permission to save photos to your Photos library was denied.',
+  ]);
+
+  @override
+  String toString() => 'PhotosPermissionDeniedException: $message';
+}
+
+/// Result of a successful [WallpaperService.setWallpaperByIndex] call,
+/// telling the caller which platform-specific flow was taken so the UI can
+/// show the right snackbar/dialog combination:
+///
+/// - On Android, the wallpaper is applied directly via `WallpaperManager`
+///   ([appliedDirectly] is `true`), so the UI shows the existing plain
+///   success snackbar.
+/// - On iOS, the image is saved to the Photos library instead
+///   ([savedToPhotos] is `true`), so the UI follows up the success snackbar
+///   with manual "set as wallpaper" instructions.
+class WallpaperSetOutcome {
+  /// `true` on Android when the wallpaper was set directly via
+  /// `WallpaperManager`.
+  final bool appliedDirectly;
+
+  /// `true` on iOS when the image was saved to the Photos library instead
+  /// of being applied directly.
+  final bool savedToPhotos;
+
+  const WallpaperSetOutcome({
+    required this.appliedDirectly,
+    required this.savedToPhotos,
+  });
+}
+
 /// Wallpaper Service
 /// 
 /// Manages rotating wallpapers from Cloudflare R2 CDN (sadhaks/Wallpapers/)
@@ -37,6 +81,18 @@ class WallpaperService {
   bool _isInitializing = false;
   // Dart-side timer for foreground rotation (backup to native alarm)
   Timer? _rotationTimer;
+
+  /// Maps a [WallpaperTarget] to the native channel argument string.
+  String _targetArg(WallpaperTarget t) {
+    switch (t) {
+      case WallpaperTarget.lockScreen:
+        return 'lock';
+      case WallpaperTarget.homeScreen:
+        return 'home';
+      case WallpaperTarget.both:
+        return 'both';
+    }
+  }
 
   /// Get or create Dio instance
   Dio get _dioInstance {
@@ -474,8 +530,19 @@ class WallpaperService {
     }
   }
 
-  /// Set specific wallpaper by index
-  Future<void> setWallpaperByIndex(int index) async {
+  /// Set specific wallpaper by index.
+  ///
+  /// On Android, the image is applied directly via `WallpaperManager`
+  /// ([WallpaperSetOutcome.appliedDirectly]). On iOS, there is no public API
+  /// to set the system wallpaper directly, so the image is instead saved to
+  /// the Photos library ([WallpaperSetOutcome.savedToPhotos]); if the user
+  /// has denied the Photos "Add Only" permission, a
+  /// [PhotosPermissionDeniedException] is thrown instead of letting a raw
+  /// `PlatformException`/`MissingPluginException` surface.
+  Future<WallpaperSetOutcome> setWallpaperByIndex(
+    int index, {
+    WallpaperTarget target = WallpaperTarget.homeScreen,
+  }) async {
     try {
       // Check if running on web
       if (kIsWeb) {
@@ -494,17 +561,40 @@ class WallpaperService {
       // Download image from CDN
       final file = await _downloadImageFromCDN(imageUrl);
 
-      // Set as wallpaper using native method
-      final result = await platform.invokeMethod('setWallpaper', {
+      final args = {
         'path': file.path,
-      });
+        'target': _targetArg(target),
+      };
 
-      if (result == true) {
+      bool result;
+      bool savedToPhotos;
+      if (!Platform.isAndroid) {
+        // iOS has no API to set the system wallpaper directly — the native
+        // handler instead saves the image to the Photos library.
+        try {
+          result = await platform.invokeMethod('setWallpaper', args) == true;
+        } on PlatformException catch (e) {
+          if (e.code == 'PHOTOS_PERMISSION_DENIED') {
+            throw const PhotosPermissionDeniedException();
+          }
+          rethrow;
+        }
+        savedToPhotos = result;
+      } else {
+        result = await platform.invokeMethod('setWallpaper', args) == true;
+        savedToPhotos = false;
+      }
+
+      if (result) {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setInt(_prefKeyCurrentIndex, index + 1);
         await prefs.setString(_prefKeyLastUpdate, DateTime.now().toIso8601String());
 
         debugPrint('✅ Wallpaper set to index $index: ${wallpaper['filename']}');
+        return WallpaperSetOutcome(
+          appliedDirectly: !savedToPhotos,
+          savedToPhotos: savedToPhotos,
+        );
       } else {
         throw Exception('Failed to set wallpaper');
       }

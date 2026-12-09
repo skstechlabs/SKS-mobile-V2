@@ -1,0 +1,622 @@
+{
+  "pbtResults": {
+    "1. Write bug condition exploration tests (BEFORE any fix)": {
+      "status": "passed",
+      "failingExample": "All 6 sub-cases correctly FAILED against unfixed code, confirming each documented bug:\n\n1a (test/features/settings/ringtone_settings_page_test.dart): tapping SET on \"Phone Ringtone\" on iOS still shows the generic snackbar.\n  Expected: no matching candidates\n  Actual: Found 1 widget with text \"Only supported on Android\"\n\n1b (same file): tapping SET on \"App Notification Sound\" on iOS shows the same generic message and never calls checkNotificationPermission.\n  Expected: no matching candidates\n  Actual: Found 1 widget with text \"Only supported on Android\"\n\n1c (same file): loading the Ringtone page on iOS never queries checkAppNotification.\n  Expected: contains 'checkAppNotification'\n  Actual: []\n\n1d (same file): the AppBar still renders the redundant refresh icon.\n  Expected: false\n  Actual: true\n\n1e (test/core/services/wallpaper_service_test.dart): setWallpaperByIndex lets a MissingPluginException propagate uncaught.\n  BUG CONFIRMED (1.5): setWallpaperByIndex let a MissingPluginException propagate uncaught on the com.spiritual.app/wallpaper channel: MissingPluginException(No implementation found for method setWallpaper on channel com.spiritual.app/wallpaper)\n\n1f (test/features/settings/wallpaper_settings_page_test.dart): the confirmation dialog offers no Lock/Home/Both choice.\n  Expected: at least one matching candidate (text containing \"Lock\")\n  Actual: Found 0 widgets\n\nFull `flutter test` run: 1024 passed, 7 failed — 6 are these new counterexamples; the 7th (\"Counter increments smoke test\" in test/widget_test.dart) is a pre-existing unrelated failure confirmed present on the unmodified baseline (verified via git stash).",
+      "lastRunTimestamp": 1796584459969
+    },
+    "2. Write preservation property tests (BEFORE implementing fix)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796605831196
+    },
+    "8.5 Verify bug condition exploration sub-case 1f now passes": {
+      "status": "passed",
+      "lastRunTimestamp": 1796622873773
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration tests (BEFORE any fix)": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582928945
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582939202
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796584494908
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582929006
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796584498340
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796605898070
+      }
+    ],
+    "3.1 Create `ios/Runner/RingtoneChannel.swift`": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582929070
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796605912606
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796606096080
+      }
+    ],
+    "3.2 Add unit tests for `RingtoneChannel` (Swift/XCTest)": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582929122
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796606100074
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796607900753
+      }
+    ],
+    "4.1 Create `ios/Runner/WallpaperChannel.swift`": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582929185
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796607905730
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796608147842
+      }
+    ],
+    "4.2 Add unit tests for `WallpaperChannel` (Swift/XCTest)": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582929241
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796608151854
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796608483527
+      }
+    ],
+    "5.1 Update `ios/Runner/AppDelegate.swift`": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582929301
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796608488650
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796608686367
+      }
+    ],
+    "5.2 Update `ios/Runner/Info.plist`": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582929362
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796608691810
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796608954057
+      }
+    ],
+    "6.1 Remove blanket iOS guard in `_checkAllStates()`": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582929428
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796608959502
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796609040419
+      }
+    ],
+    "6.2 Replace blanket iOS guard in `_set(type)` with per-type routing": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582929484
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796609054202
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796609156210
+      }
+    ],
+    "6.3 Add `_showIOSRingtoneGuidanceDialog()`": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582929540
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796609162191
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796609240332
+      }
+    ],
+    "6.4 Update `_showPermissionDialog(type)` `names` map and Steps copy": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582929680
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796609246210
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796609353840
+      }
+    ],
+    "6.5 Add `isAvailableOnPlatform` parameter to `_buildCard`/`_buildCardContent`": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582929732
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796609359634
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796609541281
+      }
+    ],
+    "6.6 Remove the AppBar refresh icon": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582929796
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796609546183
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796609631142
+      }
+    ],
+    "6.7 Verify bug condition exploration tests (1a–1d) now pass": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582929852
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796609636036
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796609690332
+      }
+    ],
+    "6.8 Verify preservation sub-case 2a and 2c still pass": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582929900
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796609694813
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796609734471
+      }
+    ],
+    "6.9 Update/extend `test/features/settings/ringtone_settings_page_test.dart`": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582930111
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796609740120
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796610291686
+      }
+    ],
+    "7.1 Add `WallpaperTarget` enum and argument mapping": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582930187
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796610297501
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796610397831
+      }
+    ],
+    "7.2 Add typed exception for Photos permission denial": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582930425
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796610402431
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796610485393
+      }
+    ],
+    "7.3 Add `WallpaperSetOutcome` result type": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582930484
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796610490378
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796610555935
+      }
+    ],
+    "7.4 Update `setWallpaperByIndex` signature and platform branching": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582930556
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796610560816
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796616697561
+      }
+    ],
+    "7.5 Confirm `_setNextWallpaper()` (auto-rotation) stays unchanged": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582930610
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796616703164
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796616740441
+      }
+    ],
+    "7.6 Verify bug condition exploration sub-case 1e now passes": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582930659
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796616746408
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796617182717
+      }
+    ],
+    "7.7 Verify preservation sub-case 2b still passes": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582930729
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796617188208
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796621662183
+      }
+    ],
+    "7.8 Add/extend unit and property-based tests in `test/core/services/`": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582930781
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796621669677
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796622148884
+      }
+    ],
+    "8.1 Replace the confirmation dialog body with a 3-way target picker": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582930834
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796622156860
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796622388811
+      }
+    ],
+    "8.2 Wire the chosen target through to the service call": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582930892
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796622396060
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796622498181
+      }
+    ],
+    "8.3 Handle `WallpaperSetOutcome` on success": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582930949
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796622504785
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796622643449
+      }
+    ],
+    "8.4 Handle `PhotosPermissionDeniedException` on failure": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582931000
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796622651707
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796622781358
+      }
+    ],
+    "8.5 Verify bug condition exploration sub-case 1f now passes": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582931059
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796622789525
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796622903316
+      }
+    ],
+    "8.6 Verify preservation sub-cases 2b and 2d still pass": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582931121
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796622909847
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796623010847
+      }
+    ],
+    "8.7 Update/extend `test/features/settings/wallpaper_settings_page_test.dart`": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582931181
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796623018569
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796624104206
+      }
+    ],
+    "9. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796582931232
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796624112929
+      },
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796624631055
+      }
+    ],
+    "3. Implement iOS native RingtoneChannel.swift": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796607900829
+      }
+    ],
+    "4. Implement iOS native WallpaperChannel.swift": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796608483582
+      }
+    ],
+    "5. Register both channels in AppDelegate.swift and declare the Photos add-only permission": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796608954167
+      }
+    ],
+    "6. Fix `lib/features/settings/ringtone_settings_page.dart`": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796610291748
+      }
+    ],
+    "7. Fix `lib/core/services/wallpaper_service.dart`": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796622149018
+      }
+    ],
+    "8. Fix `lib/features/settings/wallpaper_settings_page.dart`": [
+      {
+        "executionId": "5f2afe62-e040-42b3-bf76-fe482f8fd57e",
+        "chatSessionId": "sess_36832c5a-6108-47db-81ca-5755966cbb62",
+        "timestamp": 1796624104337
+      }
+    ]
+  }
+}

@@ -9,6 +9,10 @@
 /* Begin PBXBuildFile section */
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
+		AC1234567890ABCDEF000002 /* RingtoneChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1234567890ABCDEF000001 /* RingtoneChannel.swift */; };
+		AC1234567890ABCDEF000004 /* RingtoneChannelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1234567890ABCDEF000003 /* RingtoneChannelTests.swift */; };
+		AC1234567890ABCDEF000006 /* WallpaperChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1234567890ABCDEF000005 /* WallpaperChannel.swift */; };
+		AC1234567890ABCDEF000008 /* WallpaperChannelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1234567890ABCDEF000007 /* WallpaperChannelTests.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
 		49C3F003F752B9D3EDC5F878 /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 286B7AF469E4F0F2D5897C6F /* Pods_RunnerTests.framework */; };
 		5999E79B67A0604630DEC135 /* sivoham_ringtone.caf in Resources */ = {isa = PBXBuildFile; fileRef = 3626CB2D2B1318E298D1382F /* sivoham_ringtone.caf */; };
@@ -47,6 +51,10 @@
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		286B7AF469E4F0F2D5897C6F /* Pods_RunnerTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_RunnerTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
+		AC1234567890ABCDEF000001 /* RingtoneChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RingtoneChannel.swift; sourceTree = "<group>"; };
+		AC1234567890ABCDEF000003 /* RingtoneChannelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RingtoneChannelTests.swift; sourceTree = "<group>"; };
+		AC1234567890ABCDEF000005 /* WallpaperChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallpaperChannel.swift; sourceTree = "<group>"; };
+		AC1234567890ABCDEF000007 /* WallpaperChannelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallpaperChannelTests.swift; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3626CB2D2B1318E298D1382F /* sivoham_ringtone.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = sivoham_ringtone.caf; sourceTree = "<group>"; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
@@ -94,6 +102,8 @@
 			isa = PBXGroup;
 			children = (
 				331C807B294A618700263BE5 /* RunnerTests.swift */,
+				AC1234567890ABCDEF000003 /* RingtoneChannelTests.swift */,
+				AC1234567890ABCDEF000007 /* WallpaperChannelTests.swift */,
 			);
 			path = RunnerTests;
 			sourceTree = "<group>";
@@ -157,6 +167,8 @@
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
+				AC1234567890ABCDEF000001 /* RingtoneChannel.swift */,
+				AC1234567890ABCDEF000005 /* WallpaperChannel.swift */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -394,6 +406,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */,
+				AC1234567890ABCDEF000004 /* RingtoneChannelTests.swift in Sources */,
+				AC1234567890ABCDEF000008 /* WallpaperChannelTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -403,6 +417,8 @@
 			files = (
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
+				AC1234567890ABCDEF000002 /* RingtoneChannel.swift in Sources */,
+				AC1234567890ABCDEF000006 /* WallpaperChannel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

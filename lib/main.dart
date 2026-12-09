@@ -103,13 +103,21 @@ void main() async {
     // icons are always warm by the time the user reaches the home page.
     AssetCacheService().scheduleWarmup();
 
-    await _safe('AudioProvider (deferred)', () => AudioProvider().initialize());
+    // Started, not awaited: AudioProvider.initialize() retries failed asset
+    // downloads and has been observed taking minutes, and the reminder pass
+    // below is what puts the OS alarms back on the user's current wall clock
+    // after travel, a reboot or an upgrade. Queueing the alarms behind the
+    // audio warm-up left a device that changed timezone firing at the old
+    // one until the warm-up finished or the user backgrounded the app. It is
+    // still awaited before the OneSignal re-link, so nothing else moves.
+    final audioWarmup =
+        _safe('AudioProvider (deferred)', () => AudioProvider().initialize());
 
     // Pending alarms do not survive an app upgrade, so re-apply the OS
-    // schedule from the locally stored reminders. Deferred on purpose: one
-    // zonedSchedule per reminder-day must never sit on the launch path, and
-    // the plugin's iOS init must not run before the app's own
-    // /notification-permission onboarding and OneSignal — see
+    // schedule from the locally stored reminders. Still deferred past
+    // runApp: one zonedSchedule per reminder-day must never sit on the
+    // launch path, and the plugin's iOS init must not run before the app's
+    // own /notification-permission onboarding and OneSignal — see
     // ReminderNotificationService.initialize(), which requests nothing.
     await _safe('ReminderSchedules (deferred)', () async {
       // initialize() points tz.local at the device's own zone, so this pass
@@ -119,6 +127,8 @@ void main() async {
       await ReminderNotificationService().initialize();
       await ReminderRepository().rescheduleAllFromStorage();
     });
+
+    await audioWarmup;
 
     if (!kIsWeb) {
       await _safe('OneSignal post-runApp re-link', () async {

@@ -3,6 +3,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:flutter/material.dart';
 import 'dart:developer' as developer;
 import '../models/audio_model.dart';
+import 'audio_bootstrap.dart';
 import 'audio_cache_service.dart';
 import 'audio_handler.dart';
 
@@ -109,6 +110,11 @@ class EnhancedAudioPlayerService extends ChangeNotifier {
   }
 
   Future<void> setPlaylist(List<AudioModel> songs, {int startIndex = 0}) async {
+    // initialize() moved out of main()'s pre-runApp chain into
+    // AudioBootstrap, which runs after the first frame — and initialize() is
+    // what attaches the processingStateStream listener that auto-advances to
+    // the next track. Every playback entry point therefore waits for it.
+    await AudioBootstrap.ensureStarted();
     _playlist = songs;
     _currentIndex = startIndex;
     await _loadCurrentSong();
@@ -171,6 +177,7 @@ class EnhancedAudioPlayerService extends ChangeNotifier {
 
   Future<void> playSong(List<AudioModel> songs, int index,
       {bool resetLoopMode = true}) async {
+    await AudioBootstrap.ensureStarted();
     if (resetLoopMode && _loopMode != LoopMode.off) {
       await setLoopMode(LoopMode.off);
     }
@@ -381,6 +388,7 @@ class EnhancedAudioPlayerService extends ChangeNotifier {
 
   Future<void> playWithLoop(List<AudioModel> songs, int index,
       {LoopMode loopMode = LoopMode.all}) async {
+    await AudioBootstrap.ensureStarted();
     await setLoopMode(loopMode);
     await playSong(songs, index, resetLoopMode: false);
   }

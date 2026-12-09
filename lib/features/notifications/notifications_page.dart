@@ -39,7 +39,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   Future<void> _cleanupExpiredNotifications() async {
     // Trigger cleanup of expired notifications
-    final allNotifications = _storageService.getAll();
+    final allNotifications = await _storageService.getAll();
     debugPrint(
         '🗑️ Checking for expired notifications (showing ${allNotifications.length} active)');
   }
@@ -269,9 +269,14 @@ class _NotificationsPageState extends State<NotificationsPage> {
     }
   }
 
-  void _loadNotifications() {
+  Future<void> _loadNotifications() async {
+    // getAll() waits for the storage service's (now post-first-frame)
+    // initialize() before answering, so this can no longer read an empty
+    // list just because the page opened early.
+    final notifications = await _storageService.getAll();
+    if (!mounted) return;
     setState(() {
-      _notifications = _storageService.getAll();
+      _notifications = notifications;
       _unreadCount = _storageService.getUnreadCount();
     });
   }

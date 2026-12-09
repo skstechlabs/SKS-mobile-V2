@@ -17,6 +17,19 @@ class VersionMigrationService {
 
   VersionMigrationService._();
 
+  static Future<void>? _ready;
+
+  /// Single-flight gate for anything that must not read a prefs-backed cache
+  /// before migrations have run.
+  ///
+  /// [initialize] measured **806 ms** on a profile cold start — the single
+  /// most expensive step in the old pre-`runApp()` chain (see
+  /// `.agents/tasks/splash-sivoham-loader/verification.md`) — so `main()` now
+  /// kicks it off from the post-first-frame group instead of awaiting it
+  /// before `runApp()`. Reading this getter starts it if it has not started
+  /// yet, and every later read awaits the same future.
+  static Future<void> get ready => _ready ??= instance.initialize();
+
   String? _currentVersion;
   String? _currentBuildNumber;
   String? _previousVersion;

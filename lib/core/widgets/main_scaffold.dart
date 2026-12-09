@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../theme/app_theme.dart';
 import '../theme/design_tokens.dart';
 import '../icons/icon_system.dart';
+import '../services/audio_bootstrap.dart';
 import '../services/enhanced_audio_player_service.dart';
 import '../services/notification_storage_service.dart';
 import '../services/localization_service.dart';
@@ -46,7 +47,13 @@ class _MainScaffoldState extends State<MainScaffold> {
   @override
   void initState() {
     super.initState();
-    _audioService.initialize();
+    // Via AudioBootstrap, not EnhancedAudioPlayerService().initialize()
+    // directly: AudioService.init() is no longer awaited before runApp(), and
+    // initialize() picks a standalone AudioPlayer (no media notification, no
+    // lock-screen controls) whenever MyAudioHandler.isServiceRunning is still
+    // false. ensureStarted() does the two in the right order and is
+    // single-flight, so this shares the post-first-frame call in main().
+    AudioBootstrap.ensureStarted();
     _audioService.addListener(_onAudioStateChanged);
     _notificationService.addListener(_onNotificationsChanged);
     _updateUnreadCount();

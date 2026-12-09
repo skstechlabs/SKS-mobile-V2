@@ -2,6 +2,7 @@ import 'package:just_audio/just_audio.dart' as just_audio;
 import 'package:just_audio/just_audio.dart';
 import 'package:flutter/material.dart';
 import 'dart:developer' as developer;
+import 'audio_bootstrap.dart';
 import 'audio_handler.dart';
 
 enum LoopMode { off, all, one }
@@ -86,6 +87,12 @@ class AudioPlayerService extends ChangeNotifier {
   }
 
   Future<void> setPlaylist(List<Map<String, String>> songs, {int startIndex = 0}) async {
+    // AudioService.init() moved out of main()'s pre-runApp chain into
+    // AudioBootstrap (post first frame), and this service's own initialize()
+    // branches on MyAudioHandler.isServiceRunning — so wait for the bootstrap
+    // before touching the player.
+    await AudioBootstrap.ensureStarted();
+    await initialize();
     _playlist = songs;
     _currentIndex = startIndex;
     await _loadCurrentSong();
@@ -129,6 +136,8 @@ class AudioPlayerService extends ChangeNotifier {
   }
 
   Future<void> play() async {
+    await AudioBootstrap.ensureStarted();
+    await initialize();
     try {
       final handler = _audioHandler;
       if (handler != null) {

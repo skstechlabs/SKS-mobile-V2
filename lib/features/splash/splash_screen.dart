@@ -17,6 +17,8 @@ import '../../core/services/image_preloader_service.dart';
 import '../../core/services/asset_cache_service.dart';
 import '../../core/services/asset_sync_service.dart';
 import '../chat/services/chat_service.dart';
+import '../../core/services/startup_futures.dart';
+import '../../core/utils/startup_trace.dart';
 import 'dart:developer' as developer;
 
 // Checkpoint 32 (Requirement 14.7) — intentional fixed-palette exception.
@@ -162,6 +164,10 @@ class _SplashScreenState extends State<SplashScreen>
       // this screen hasn't rendered yet; any later risks the native splash
       // visibly outliving this screen's own loading indicator.
       FlutterNativeSplash.remove();
+      // Closes the frozen-native-splash window: everything between
+      // StartupTrace.start() in main() and this mark is time the user spent
+      // looking at a motionless logo.
+      StartupTrace.mark('FlutterNativeSplash.remove', StartupTrace.elapsedMs);
 
       // Wait for localization with timeout
       developer.log('📍 Step 2: Checking localization...');
@@ -194,6 +200,12 @@ class _SplashScreenState extends State<SplashScreen>
       // logged in — no network call needed. This is what makes cold-restart
       // seamless even on slow/no network.
       developer.log('📍 Step 4: Checking cached user...');
+      // AuthState().initialize() is kicked off in main() without being
+      // awaited (it costs ~160ms and nothing in the first frame needs it), so
+      // wait for that in-flight call instead of starting a second one. The
+      // isInitialized fallback below still covers an entry point that never
+      // ran it (tests), and initialize() is idempotent either way.
+      await StartupFutures.auth;
       final authState = AuthState();
       if (!authState.isInitialized) {
         developer.log('🔄 Initializing AuthState...');
@@ -231,12 +243,18 @@ class _SplashScreenState extends State<SplashScreen>
       } catch (e) {
         developer.log('⚠️ OneSignal re-link failed: $e');
       }
-      try {
-        await ChatService().login(user.uid);
-        developer.log('✅ ChatService re-linked for cached user ${user.uid}');
-      } catch (e) {
+      // Fire-and-forget: CometChat's init is now deferred past the first
+      // frame, and login() waits for it internally and returns false rather
+      // than throwing — so awaiting it here would put a CometChat round-trip
+      // (websocket handshake, no timeout in its chain) in front of the
+      // navigation decision.
+      ChatService().login(user.uid).then((bool ok) {
+        developer.log(ok
+            ? '✅ ChatService re-linked for cached user ${user.uid}'
+            : '⚠️ ChatService login (cached restore) returned false');
+      }).catchError((Object e) {
         developer.log('⚠️ ChatService login (cached restore) failed: $e');
-      }
+      });
     }
 
     String destination;
@@ -253,6 +271,12 @@ class _SplashScreenState extends State<SplashScreen>
   /// Try to restore a Firebase session and complete backend login silently.
   /// This only runs when there is NO cached user (fresh install / after logout).
   Future<void> _tryFirebaseRestore() async {
+    // Firebase.initializeApp() is kicked off in main() without being awaited,
+    // and AuthService().currentUser below is a *synchronous* getter that
+    // touches FirebaseAuth.instance — so this branch (and only this branch;
+    // the cached-user path never reads Firebase) must wait for that future.
+    await StartupFutures.firebase;
+
     User? firebaseUser;
 
     // Check Firebase's own cached session
@@ -401,11 +425,11 @@ class _SplashScreenState extends State<SplashScreen>
         } catch (e) {
           developer.log('⚠️ OneSignal login failed: $e');
         }
-        try {
-          await ChatService().login(user.uid);
-        } catch (e) {
+        // Fire-and-forget, for the same reason as the cached-user path above.
+        ChatService().login(user.uid).catchError((Object e) {
           developer.log('⚠️ ChatService login (silent Google restore) failed: $e');
-        }
+          return false;
+        });
       }
 
       String destination;

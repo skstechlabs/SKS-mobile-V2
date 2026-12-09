@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:audio_service/audio_service.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'dart:developer' as developer;
@@ -13,17 +12,18 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/theme_manager.dart';
 import 'core/icons/app_icon_registry_init.dart';
 import 'core/router.dart';
-import 'core/services/audio_handler.dart';
 import 'core/services/api_service.dart';
+import 'core/services/audio_bootstrap.dart';
 import 'core/services/onesignal_service.dart';
 import 'core/services/notification_storage_service.dart';
 import 'core/services/localization_service.dart';
-import 'core/services/enhanced_audio_player_service.dart';
+import 'core/services/startup_futures.dart';
 import 'core/services/version_migration_service.dart';
 import 'core/services/secure_storage_service.dart';
 import 'core/providers/audio_provider.dart';
 import 'core/constants/app_env.dart';
 import 'core/utils/environment_checker.dart';
+import 'core/utils/startup_trace.dart';
 import 'features/auth/auth_state.dart';
 import 'features/chat/services/chat_service.dart';
 import 'core/services/connectivity_service.dart';
@@ -31,18 +31,39 @@ import 'core/services/asset_cache_service.dart';
 import 'firebase_options.dart';
 
 /// Safe wrapper: run [fn] and swallow any exception, logging with [label].
+/// Also times [fn] and reports it to [StartupTrace], so every initializer
+/// contributes one `[startup]` line and one timeline span.
 Future<void> _safe(String label, Future<void> Function() fn) async {
+  final developer.TimelineTask? span = StartupTrace.beginSpan(label);
+  final Stopwatch sw = Stopwatch()..start();
   try {
     await fn();
     developer.log('✅ $label');
   } catch (e, st) {
     developer.log('❌ $label failed: $e', stackTrace: st);
+  } finally {
+    StartupTrace.mark(label, sw.elapsedMilliseconds, span);
   }
 }
 
 void main() async {
+  // First statement: everything after this is measured against it, because
+  // the whole pre-runApp window is time the user stares at the frozen native
+  // splash (see StartupTrace's doc comment).
+  StartupTrace.start();
+
   // Always guaranteed first — required before any Flutter plugin call.
   final WidgetsBinding widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
+  StartupTrace.mark('WidgetsFlutterBinding.ensureInitialized', StartupTrace.elapsedMs);
+
+  // Error handler second (it used to be the *last* initialization step), so
+  // anything that fails during the rest of startup is actually logged.
+  FlutterError.onError = (FlutterErrorDetails details) {
+    developer.log('Flutter Error: ${details.exception}',
+        name: 'FlutterError',
+        error: details.exception,
+        stackTrace: details.stack);
+  };
 
   // Keeps the native (Android/iOS) branded splash screen — configured via
   // flutter_native_splash.yaml, showing Guruji_logo.JPG — on screen past
@@ -51,7 +72,9 @@ void main() async {
   // splash_screen.dart once that screen (the app's own branded splash,
   // which carries its own loading indicator) has rendered its first frame,
   // so there is no gap between the native and Flutter splashes.
+  int t0 = StartupTrace.elapsedMs;
   FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
+  StartupTrace.mark('FlutterNativeSplash.preserve', StartupTrace.elapsedMs - t0);
 
   // UI Modernization task 21.1 (Requirement 7.2): the App's typeface loads
   // only from the bundled `assets/fonts/google_fonts/` files — never via a
@@ -73,11 +96,16 @@ void main() async {
 
   // Register the approved Icon_System entries (task 13.1) before any
   // screen using AppIcon/AppIconButton is built.
+  t0 = StartupTrace.elapsedMs;
   initializeAppIconRegistry();
+  StartupTrace.mark('initializeAppIconRegistry', StartupTrace.elapsedMs - t0);
 
   // Expand ImageCache limits BEFORE any image is loaded so icons are
   // never evicted by CDN images loaded later.
+  t0 = StartupTrace.elapsedMs;
   AssetCacheService.configureCacheLimits();
+  StartupTrace.mark('AssetCacheService.configureCacheLimits',
+      StartupTrace.elapsedMs - t0);
 
   developer.log('========================================');
   developer.log('🚀 APP STARTING');
@@ -91,19 +119,84 @@ void main() async {
     developer.log('💥 CRITICAL: initialization threw: $e', stackTrace: st);
   }
 
+  StartupTrace.mark('pre-runApp (main() -> runApp)', StartupTrace.elapsedMs);
+  StartupTrace.summary();
+
   runApp(const SpiritualApp());
 
-  // ── Deferred post-runApp work ────────────────────────────────────────────
-  // These fire after the first frame is rendered — never block startup.
-  Future.microtask(() async {
+  // ── Deferred work: everything that does not shape the first frame ────────
+  // One post-frame callback, running sequentially inside. Until this fires
+  // the user is looking at the Flutter splash *with its animated loader*,
+  // not at the frozen native bitmap, so time spent here no longer reads as
+  // "the app is hung". Ordering inside is deliberate — see the comments.
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
     // Precache all local asset icons/images immediately after first frame.
     // This runs in the background while the splash screen is visible so
     // icons are always warm by the time the user reaches the home page.
     AssetCacheService().scheduleWarmup();
 
+    // Version migration — 806ms on a profile cold start (the single biggest
+    // item in the old pre-runApp chain), so it is kicked off here and NOT
+    // awaited; prefs-cache readers await `VersionMigrationService.ready`.
+    _safe('VersionMigration (deferred)', () => VersionMigrationService.ready);
+
+    await _safe('NotificationStorage (deferred)',
+        () => NotificationStorageService().initialize());
+
+    // ConnectivityService is intentionally left without a consumer guard:
+    // `_isOnline` defaults to true — the same optimistic value every consumer
+    // (offline_banner, api_service, learnings_page) saw before this call
+    // completed when it ran in main() — and it is a ChangeNotifier, so they
+    // rebuild with the real value the moment it lands.
+    await _safe('ConnectivityService (deferred)',
+        () => ConnectivityService().initialize());
+
+    // OneSignal keeps its firebaseOk gate, which now means "the Firebase
+    // future kicked off before runApp() completed without error".
+    await StartupFutures.firebase;
+    if (!kIsWeb && StartupFutures.firebaseOk) {
+      await _safe('OneSignal (deferred)', () async {
+        OneSignal.Debug.setLogLevel(OSLogLevel.verbose);
+        OneSignal.initialize(AppEnv.oneSignalAppId);
+
+        final svc = OneSignalService();
+        svc.setupNotificationHandlers();
+        svc.markInitialized();
+
+        final permitted = OneSignal.Notifications.permission;
+        developer.log('🔔 Notification permission on startup: $permitted');
+
+        final auth = AuthState();
+        if (auth.user != null) {
+          OneSignal.login(auth.user!.uid);
+          if (permitted) OneSignal.User.pushSubscription.optIn();
+        }
+
+        svc.onNavigateToNotification = (id) {
+          appRouter.push('/notifications/$id');
+        };
+      });
+    }
+
+    // CometChat: NOT awaited. `CometChatUIKit.init` opens a websocket with
+    // autoEstablishSocketConnection = true and has no timeout anywhere in its
+    // chain, so on a bad network it can hang for tens of seconds. Nothing at
+    // launch needs it: conversations_screen.dart awaits ChatService().init()
+    // itself, and ChatService.login() waits for init internally.
+    if (!kIsWeb) {
+      _safe('CometChat (deferred)', () => ChatService().init());
+    }
+
+    // Audio stack: NOT awaited. Nothing plays at launch, and the playback
+    // entry points await AudioBootstrap.ensureStarted() themselves.
+    _safe('AudioBootstrap (deferred)', () => AudioBootstrap.ensureStarted());
+
     await _safe('AudioProvider (deferred)', () => AudioProvider().initialize());
 
     if (!kIsWeb) {
+      // The re-link reads AuthState().user, which is only populated once the
+      // auth future kicked off before runApp() has completed.
+      await StartupFutures.auth;
       await _safe('OneSignal post-runApp re-link', () async {
         final auth = AuthState();
         if (auth.user != null) {
@@ -117,73 +210,56 @@ void main() async {
   });
 }
 
-/// All initialization logic lives here so that a rethrow in any step doesn't
-/// bypass `runApp()`. Every step uses `_safe()` or has its own try-catch.
+/// Everything that must happen BEFORE `runApp()`, and nothing else.
+///
+/// The native splash (`FlutterNativeSplash.preserve()` in `main()`) holds a
+/// motionless Guruji bitmap on screen for exactly as long as this function
+/// runs, so the rule here is: keep only what a correct, non-flashing first
+/// frame needs. Everything else moved to the post-first-frame group in
+/// `main()`, or is kicked off here without being awaited.
+///
+/// A rethrow in any step must not bypass `runApp()`, so every step uses
+/// `_safe()` or has its own try/catch.
 Future<void> _runInitialization() async {
   // ── 1. Environment check (synchronous, never throws) ──────────────────────
+  final int envT0 = StartupTrace.elapsedMs;
   try {
     EnvironmentChecker.checkEnvironment();
     if (!EnvironmentChecker.isConfigured()) {
       developer.log('⚠️ WARNING: Environment not fully configured');
     }
   } catch (_) {}
+  StartupTrace.mark('EnvironmentChecker', StartupTrace.elapsedMs - envT0);
 
-  // ── 2. Version migration — must run before any cache is read ─────────────
-  await _safe('VersionMigration', () => VersionMigrationService.instance.initialize());
-
-  // ── 3. Firebase — CRITICAL. Without it auth and notifications won't work,
-  //    but we still launch the app so the user sees something useful.  ────────
-  bool firebaseOk = false;
-  try {
-    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-    firebaseOk = true;
-    developer.log('✅ Firebase initialized');
-  } catch (e) {
-    developer.log('❌ Firebase FAILED: $e — app will launch without auth');
-  }
-
-  // ── 4. SecureStorageService — must come before ApiService (token fallback) ─
+  // ── 2. SecureStorageService — synchronous; must come before ApiService ────
   await _safe('SecureStorageService', () async => SecureStorageService().initialize());
 
-  // ── 5. ApiService — must come before Localization (lang backend sync) ──────
+  // ── 3. ApiService — synchronous Dio setup, no network ────────────────────
   await _safe('ApiService', () async => ApiService().initialize());
 
-  // ── 6. Parallel non-critical services ─────────────────────────────────────
-  await Future.wait([
-    _safe('NotificationStorage', () => NotificationStorageService().initialize()),
-    _safe('ConnectivityService', () => ConnectivityService().initialize()),
-  ]);
+  // ── 4. Localization — bounded at 1s ──────────────────────────────────────
+  // Kept pre-runApp because every user-facing string goes through
+  // `context.tr()`; bounded because `_SpiritualAppState.initState` already
+  // retries `initialize()` and `setState`s when it lands late.
+  await _safe(
+      'LocalizationService',
+      () => LocalizationService()
+          .initialize()
+          .timeout(const Duration(seconds: 1)));
 
-  // ── 7. Localization — must complete before runApp so tr() works ───────────
-  await _safe('LocalizationService', () => LocalizationService().initialize());
-
-  // ── 8. AuthState — must complete before splash routing decisions ──────────
-  await _safe('AuthState', () => AuthState().initialize());
-
-  // ── 9. AudioService — guard against warm-restart double-init ─────────────
-  await _safe('AudioService', () async {
-    if (!MyAudioHandler.isServiceRunning) {
-      await AudioService.init(
-        builder: () => MyAudioHandler(),
-        config: const AudioServiceConfig(
-          androidNotificationChannelId: 'com.spiritual.app.channel.audio',
-          androidNotificationChannelName: 'SKS Audio',
-          androidNotificationChannelDescription: 'SKS Audio Playback',
-          androidNotificationOngoing: false,
-          androidStopForegroundOnPause: true,
-        ),
-      );
-      MyAudioHandler.isServiceRunning = true;
-    } else {
-      developer.log('ℹ️ AudioService already running');
-    }
+  // ── 5. Started, NOT awaited ──────────────────────────────────────────────
+  // Nothing in the first frame reads Firebase or AuthState; the splash's
+  // routing decision does, and it awaits these same futures via
+  // StartupFutures instead of re-initializing them.
+  StartupFutures.firebase = _safe('Firebase.initializeApp (background)',
+      () async {
+    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+    StartupFutures.firebaseOk = true;
   });
+  StartupFutures.auth =
+      _safe('AuthState (background)', () => AuthState().initialize());
 
-  // ── 10. Enhanced Audio Player — re-initializes safely on warm restart ─────
-  await _safe('EnhancedAudioPlayerService',
-      () => EnhancedAudioPlayerService().initialize());
-
-  // ── 11. System UI ─────────────────────────────────────────────────────────
+  // ── 6. System UI — fire-and-forget, as before ────────────────────────────
   _safe('SystemChrome', () async {
     SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -208,49 +284,7 @@ Future<void> _runInitialization() async {
     ]);
   });
 
-  // ── 12. OneSignal ─────────────────────────────────────────────────────────
-  if (!kIsWeb && firebaseOk) {
-    await _safe('OneSignal', () async {
-      OneSignal.Debug.setLogLevel(OSLogLevel.verbose);
-      OneSignal.initialize(AppEnv.oneSignalAppId);
-
-      final svc = OneSignalService();
-      svc.setupNotificationHandlers();
-      svc.markInitialized();
-
-      final permitted = OneSignal.Notifications.permission;
-      developer.log('🔔 Notification permission on startup: $permitted');
-
-      final auth = AuthState();
-      if (auth.user != null) {
-        OneSignal.login(auth.user!.uid);
-        if (permitted) OneSignal.User.pushSubscription.optIn();
-      }
-
-      svc.onNavigateToNotification = (id) {
-        appRouter.push('/notifications/$id');
-      };
-    });
-  }
-
-  // ── 12b. CometChat ────────────────────────────────────────────────────────
-  // No firebaseOk guard here (unlike OneSignal's step 12): CometChatUIKit.init
-  // only needs the three static AppEnv credentials, not a Firebase-derived
-  // value — the Firebase-derived login call happens later, at the three
-  // ChatService.login() call sites, each already gated on a signed-in user.
-  if (!kIsWeb) {
-    await _safe('CometChat', () => ChatService().init());
-  }
-
-  // ── 13. Flutter error handler ─────────────────────────────────────────────
-  FlutterError.onError = (FlutterErrorDetails details) {
-    developer.log('Flutter Error: ${details.exception}',
-        name: 'FlutterError',
-        error: details.exception,
-        stackTrace: details.stack);
-  };
-
-  developer.log('✅ All initialization complete — launching app');
+  developer.log('✅ Pre-runApp initialization complete — launching app');
 }
 
 // ── App Widget ────────────────────────────────────────────────────────────────

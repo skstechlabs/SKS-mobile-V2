@@ -74,11 +74,28 @@ class NotificationStorageService {
   List<NotificationModel> _notifications = [];
   final List<Function(List<NotificationModel>)> _listeners = [];
 
+  /// Set by [initialize]. [initialize] no longer runs before `runApp()` (it
+  /// moved to the post-first-frame group in `main()`), so a push arriving in
+  /// the first second could otherwise be written into a still-empty list that
+  /// the load then overwrites. The read/write entry points below await this.
+  Future<void>? _ready;
+
   /// Initialize and load stored notifications
-  Future<void> initialize() async {
+  Future<void> initialize() {
+    return _ready ??= _initialize();
+  }
+
+  Future<void> _initialize() async {
     await _loadNotifications();
     await _cleanupExpiredNotifications();
+    // Initialization now happens after the first frame, so screens built
+    // before it landed (main_scaffold's unread badge, notifications_page)
+    // already read an empty list. Notifying makes them pick up the real one.
+    _notifyListeners();
   }
+
+  /// Waits for [initialize] — starting it if `main()` has not yet reached it.
+  Future<void> _awaitReady() => _ready ?? initialize();
   
   /// Remove expired notifications based on TTL
   Future<void> _cleanupExpiredNotifications() async {
@@ -143,6 +160,10 @@ class NotificationStorageService {
 
   /// Add a new notification
   Future<void> addNotification(NotificationModel notification) async {
+    // A push can arrive before the deferred initialize() has loaded the
+    // stored list; inserting first would be silently discarded by that load.
+    await _awaitReady();
+
     // Add to beginning of list (newest first)
     _notifications.insert(0, notification);
 
@@ -159,6 +180,7 @@ class NotificationStorageService {
 
   /// Mark notification as read
   Future<void> markAsRead(String notificationId) async {
+    await _awaitReady();
     final index = _notifications.indexWhere((n) => n.id == notificationId);
     if (index != -1) {
       _notifications[index] = _notifications[index].copyWith(isRead: true);
@@ -192,8 +214,16 @@ class NotificationStorageService {
     debugPrint('✅ Cleared all notifications');
   }
 
-  /// Get all notifications (excluding expired ones)
-  List<NotificationModel> getAll() {
+  /// Get all notifications (excluding expired ones).
+  ///
+  /// Asynchronous because [initialize] no longer runs before `runApp()`: a
+  /// screen can now open before the stored list has been read back, and
+  /// returning an empty list in that window would look like "no
+  /// notifications". Callers that only need the current snapshot without
+  /// waiting (the unread badge) use [getUnread]/[getUnreadCount] and the
+  /// change listener instead.
+  Future<List<NotificationModel>> getAll() async {
+    await _awaitReady();
     return List.unmodifiable(_notifications.where((n) => !n.isExpired));
   }
 

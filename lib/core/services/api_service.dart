@@ -690,6 +690,48 @@ class ApiService {
     }
   }
 
+  // ── 4b. PUT /api/auth/update-device-token ─────────────────────────────────
+  // Register the OneSignal subscription ID + device info with the OTP backend.
+  // This saves the subscription ID to the DB and triggers server-side
+  // OneSignal external_id linking so push notifications reach OTP users.
+  // Safe to call for both OTP and Google users — Google users already have
+  // OneSignal.login() called in _handleLoginResult, but calling this as well
+  // ensures the subscription is linked even if the SDK call was delayed.
+  Future<Map<String, dynamic>> updateDeviceToken({
+    required String uid,
+    String? onesignalId,
+    String? fcmToken,
+    String? devicePlatform,
+    String? deviceModel,
+    String? appVersion,
+  }) async {
+    if (onesignalId == null && fcmToken == null) {
+      debugPrint('⚠️ updateDeviceToken: no onesignalId or fcmToken provided — skipping');
+      return {'success': false, 'message': 'No token provided'};
+    }
+    try {
+      final idToken = await _getIdToken();
+      if (idToken == null) {
+        return {'success': false, 'message': 'Not authenticated'};
+      }
+      final response = await _client.put(
+        '/api/auth/update-device-token',
+        options: Options(headers: {'Authorization': 'Bearer $idToken'}),
+        data: {
+          'uid': uid,
+          if (onesignalId != null) 'onesignal_id': onesignalId,
+          if (fcmToken != null) 'fcm_token': fcmToken,
+          if (devicePlatform != null) 'device_platform': devicePlatform,
+          if (deviceModel != null) 'device_model': deviceModel,
+          if (appVersion != null) 'app_version': appVersion,
+        },
+      );
+      return response.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      return _handleError(e);
+    }
+  }
+
   // ── 5. POST /api/user/permissions ──────────────────────────────────────────
   Future<Map<String, dynamic>> savePermissions({
     required bool camera,

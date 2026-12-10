@@ -133,6 +133,13 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
           'has_notifications': 'true',
         });
         debugPrint('✅ OneSignal.login(${user.uid}) + optIn() called after permission granted');
+
+        // Register device with backend so the subscription ID is linked
+        // server-side. Fire-and-forget — never block UI on this.
+        final apiService = ApiService();
+        _oneSignal.registerDeviceWithBackend(user.uid, apiService).catchError((e) {
+          debugPrint('⚠️ registerDeviceWithBackend (permission screen) failed: $e');
+        });
       }
       // Save to backend
       if (user != null) {

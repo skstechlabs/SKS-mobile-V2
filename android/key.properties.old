@@ -1,0 +1,4 @@
+storeFile=sks-release-key.jks
+storePassword=JeevaSivoham2027
+keyAlias=sks-key-alias
+keyPassword=JeevaSKS2027

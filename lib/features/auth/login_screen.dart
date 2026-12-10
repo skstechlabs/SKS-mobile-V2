@@ -329,6 +329,9 @@ class _LoginScreenState extends State<LoginScreen>
         UserModel.fromJson(loginResult['user'] as Map<String, dynamic>);
     await _authState.setUser(user);
 
+    // ── Step 1: Call OneSignal.login(uid) on the SDK (device-side link) ──────
+    // This links the device subscription to the SKS UID as external_id in
+    // OneSignal. Must be called for BOTH Google and OTP users.
     try {
       await _oneSignal.setExternalUserId(user.uid);
       await _oneSignal.setTags({
@@ -337,8 +340,20 @@ class _LoginScreenState extends State<LoginScreen>
         if (user.mobile.isNotEmpty) 'mobile': user.mobile,
       });
     } catch (e) {
-      debugPrint('❌ OneSignal registration error: $e');
+      debugPrint('❌ OneSignal.login error: $e');
     }
+
+    // ── Step 2: Register device with backend (server-side link) ──────────────
+    // Sends the OneSignal subscription ID to the OTP service backend which:
+    //   a) Saves it to the users table (onesignal_id column)
+    //   b) Calls OneSignal API to link subscription → external_id server-side
+    // This is critical for OTP users whose subscription may not yet have
+    // an external_id set (if OneSignal.login() was called before push
+    // permission was granted, the token may not be live yet).
+    // Fire-and-forget — never block navigation on this.
+    _oneSignal.registerDeviceWithBackend(user.uid, _apiService).catchError((e) {
+      debugPrint('⚠️ registerDeviceWithBackend failed (non-fatal): $e');
+    });
 
     // CometChat — mirrors the OneSignal registration above. A CometChat
     // login failure must never block navigation to home (Requirement 2).

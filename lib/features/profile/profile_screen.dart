@@ -76,6 +76,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  /// Opens Edit Profile and reloads the profile when it closes, so the
+  /// updated name shows without a manual refresh.
+  Future<void> _openEditProfile() async {
+    await context.push('/edit-profile');
+    if (mounted) _loadProfile();
+  }
+
   Future<void> _loadMeditationStats() async {
     try {
       final result = await _apiService.getMeditationStats(period: 'all');
@@ -240,7 +247,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     label: 'Edit profile',
                     button: true,
                     child: GestureDetector(
-                    onTap: () => context.push('/edit-profile'),
+                    onTap: _openEditProfile,
                     child: Container(
                       width: 32,
                       height: 32,
@@ -327,7 +334,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               icon: Icons.edit_outlined,
               label: context.tr('edit_profile'),
               subtitle: context.tr('update_your_information'),
-              onTap: () => context.push('/edit-profile'),
+              onTap: _openEditProfile,
             ),
             _MenuItem(
               icon: Icons.language_outlined,

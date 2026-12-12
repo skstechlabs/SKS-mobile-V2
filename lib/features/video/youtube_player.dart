@@ -42,33 +42,28 @@ class _YouTubeVideoPlayerState extends State<YouTubeVideoPlayer> {
       ? 'https://www.youtube.com/playlist?list=$_listId'
       : 'https://www.youtube.com/watch?v=${widget.videoId}';
 
+  /// Origin/referrer sent to YouTube for the embedded player.
+  ///
+  /// YouTube rejects embeds that send no referrer (Error 153) or that claim
+  /// to be youtube.com itself (Error 152), showing "Video unavailable".
+  /// Using our own HTTPS domain gives YouTube a valid embedding origin.
+  static const String _embedOrigin = 'https://app.sivakundalini.org';
+
   @override
   void initState() {
     super.initState();
 
-    if (_isPlaylist) {
-      // For playlists, create controller then cue playlist on ready
-      _controller = YoutubePlayerController(
-        params: const YoutubePlayerParams(
-          showControls: true,
-          showFullscreenButton: true,
-          enableCaption: false,
-          playsInline: true,
-          loop: false,
-        ),
-      );
-    } else {
-      _controller = YoutubePlayerController(
-        params: const YoutubePlayerParams(
-          showControls: true,
-          showFullscreenButton: true,
-          enableCaption: false,
-          playsInline: true,
-          strictRelatedVideos: true,
-          loop: false,
-        ),
-      );
-    }
+    _controller = YoutubePlayerController(
+      params: YoutubePlayerParams(
+        showControls: true,
+        showFullscreenButton: true,
+        enableCaption: false,
+        playsInline: true,
+        strictRelatedVideos: !_isPlaylist,
+        loop: false,
+        origin: _embedOrigin,
+      ),
+    );
 
     // Listen for errors — auto-launch external if embedding is blocked
     _controller!.listen((value) {
@@ -156,11 +151,17 @@ class _YouTubeVideoPlayerState extends State<YouTubeVideoPlayer> {
       );
     }
 
-    return YoutubePlayerScaffold(
+    // youtube_player_iframe 6.x: YoutubePlayer handles fullscreen itself,
+    // so YoutubePlayerScaffold (deprecated) is no longer needed.
+    final player = YoutubePlayer(
       controller: _controller!,
       aspectRatio: 16 / 9,
       enableFullScreenOnVerticalDrag: true,
-      builder: (context, player) => Scaffold(
+    );
+
+    return YoutubePlayerControllerProvider(
+      controller: _controller!,
+      child: Scaffold(
         backgroundColor: Colors.black,
         appBar: AppBar(
           backgroundColor: Colors.black,

@@ -189,11 +189,11 @@ class MainActivity : AudioServiceFragmentActivity() {
                     "setWallpaper" -> {
                         val path = call.argument<String>("path")
                         if (path == null) { result.error("INVALID_ARGUMENT", "path required", null); return@setMethodCallHandler }
-                        // setLockScreen defaults to false — only change home screen wallpaper.
-                        // This prevents overwriting WhatsApp and other apps that read the
-                        // lock screen wallpaper from the system.
-                        val setLockScreen = call.argument<Boolean>("setLockScreen") ?: false
-                        result.success(setWallpaper(path, setLockScreen = setLockScreen))
+                        // target: "home" | "lock" | "both". Defaults to "home" so callers
+                        // that don't pass a target (e.g. auto-rotation) keep the lock
+                        // screen untouched.
+                        val target = call.argument<String>("target") ?: "home"
+                        result.success(setWallpaper(path, target))
                     }
                     "scheduleWallpaperAlarm" -> {
                         // intervalMs param kept for API compat but ignored —
@@ -431,16 +431,16 @@ class MainActivity : AudioServiceFragmentActivity() {
     // ── Wallpaper ──────────────────────────────────────────────────────────────
 
     /**
-     * Sets the home screen wallpaper (and optionally the lock screen wallpaper).
+     * Sets the wallpaper on the screen(s) selected by [target]:
+     * "home" → FLAG_SYSTEM, "lock" → FLAG_LOCK, "both" → both flags.
      *
-     * By default [setLockScreen] is false, so only FLAG_SYSTEM (home screen) is
-     * set. This avoids overwriting the lock screen wallpaper used by WhatsApp
-     * and other messaging apps that read it from the system.
+     * Defaults to "home" so the lock screen wallpaper (used by WhatsApp and
+     * other apps) is only changed when the user explicitly asks for it.
      *
      * The image is scaled to fit the screen without stretching (FIT_CENTER):
      * letterbox/pillarbox bars are black if the aspect ratio doesn't match.
      */
-    private fun setWallpaper(filePath: String, setLockScreen: Boolean = false): Boolean {
+    private fun setWallpaper(filePath: String, target: String = "home"): Boolean {
         return try {
             val file = File(filePath)
             if (!file.exists()) { println("❌ Wallpaper file not found: $filePath"); return false }
@@ -482,27 +482,30 @@ class MainActivity : AudioServiceFragmentActivity() {
 
             println("✨ Scaled: ${scaledW}×${scaledH}, centered at (${left.toInt()},${top.toInt()})")
 
+            val success: Boolean
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 val screenRect = android.graphics.Rect(0, 0, targetW, targetH)
-                // Only FLAG_SYSTEM by default — FLAG_LOCK would overwrite the
-                // lock screen wallpaper used by WhatsApp and other apps.
-                val flags = if (setLockScreen)
-                    WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
-                else
-                    WallpaperManager.FLAG_SYSTEM
-                wallpaperManager.setBitmap(canvasBmp, screenRect, true, flags)
-                println("✅ Wallpaper set (home=${true}, lockScreen=$setLockScreen)")
+                val flags = when (target) {
+                    "lock" -> WallpaperManager.FLAG_LOCK
+                    "both" -> WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
+                    else   -> WallpaperManager.FLAG_SYSTEM
+                }
+                val id = wallpaperManager.setBitmap(canvasBmp, screenRect, true, flags)
+                success = id != 0
+                if (success) println("✅ Wallpaper set (target=$target, id=$id)")
+                else println("❌ setBitmap returned 0 (target=$target) — wallpaper not applied")
             } else {
                 // Pre-N: setBitmap always sets both home and lock
                 wallpaperManager.setBitmap(canvasBmp)
                 println("✅ Wallpaper set (legacy, pre-Android 7)")
+                success = true
             }
 
             if (scaled != originalBitmap) originalBitmap.recycle()
             scaled.recycle()
             canvasBmp.recycle()
 
-            true
+            success
         } catch (e: Exception) {
             println("❌ setWallpaper error: ${e.message}")
             e.printStackTrace()

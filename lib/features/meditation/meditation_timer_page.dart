@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:audio_session/audio_session.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:just_audio/just_audio.dart';
@@ -51,6 +52,9 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
   bool _hasStarted = false;
   DateTime? _startTime;
 
+  // Audio-interruption handling (phone calls, alarms, other media apps)
+  StreamSubscription<AudioInterruptionEvent>? _interruptionSub;
+
   // Auth state — uses cached AuthState, works offline
   bool get _isLoggedIn => AuthState().isAuthenticated;
 
@@ -67,6 +71,7 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
   @override
   void initState() {
     super.initState();
+    _listenForAudioInterruptions();
     _breathingController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 3),
@@ -82,12 +87,55 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
 
   @override
   void dispose() {
+    _interruptionSub?.cancel();
+    _releaseAudioSession();
     _timer?.cancel();
     WakelockPlus.disable();
     _breathingController.dispose();
     _startPlayer.dispose();
     _endPlayer.dispose();
     super.dispose();
+  }
+
+  /// Pause the running session when the OS interrupts our audio session:
+  /// incoming phone/VoIP call, alarm, or another app taking audio focus.
+  /// Screen lock and app switching do NOT pause the session.
+  /// Ducking (e.g. a short notification sound) is ignored.
+  /// The user resumes manually with Play; the start sound is not replayed.
+  Future<void> _listenForAudioInterruptions() async {
+    try {
+      final session = await AudioSession.instance;
+      _interruptionSub = session.interruptionEventStream.listen((event) {
+        if (event.begin && event.type != AudioInterruptionType.duck) {
+          debugPrint('⏸️ Audio interruption (${event.type}) — pausing meditation');
+          _pauseTimer();
+        }
+      });
+    } catch (e) {
+      debugPrint('⚠️ Could not listen for audio interruptions: $e');
+    }
+  }
+
+  /// Hold audio focus (Android) / an active audio session (iOS) while a
+  /// meditation runs, so the OS notifies us about calls even when no sound
+  /// is playing. `androidWillPauseWhenDucked: false` keeps notification
+  /// sounds reported as "duck" so they don't pause the session.
+  Future<void> _activateAudioSession() async {
+    try {
+      final session = await AudioSession.instance;
+      await session.setActive(true, androidWillPauseWhenDucked: false);
+    } catch (e) {
+      debugPrint('⚠️ Could not activate audio session: $e');
+    }
+  }
+
+  Future<void> _releaseAudioSession() async {
+    try {
+      final session = await AudioSession.instance;
+      await session.setActive(false);
+    } catch (e) {
+      debugPrint('⚠️ Could not release audio session: $e');
+    }
   }
 
   /// Load bundled asset audio files directly — no network, no disk cache.
@@ -211,6 +259,11 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
       debugPrint('⏸️ Pausing global audio player for meditation');
     }
 
+    // Hold the audio session so calls/alarms are reported as interruptions.
+    // Re-requested on every start/resume (Android drops focus on a
+    // permanent loss). Fire-and-forget so the timer is never delayed.
+    _activateAudioSession();
+
     if (!_hasStarted) {
       _hasStarted = true;
       WakelockPlus.enable();
@@ -231,6 +284,9 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
 
     // Pause the start-sound if it's still playing
     if (_startPlayer.playing) _startPlayer.pause();
+
+    // Give audio focus back while paused.
+    _releaseAudioSession();
   }
 
   Future<void> _completeTimer() async {
@@ -383,6 +439,7 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
     if (mounted) {
       // Stop end sound in case it's still playing
       _endPlayer.stop().catchError((_) {});
+      _releaseAudioSession();
       setState(() {
         _seconds = 0;
         _targetSeconds = 0;

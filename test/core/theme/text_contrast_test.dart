@@ -6,8 +6,8 @@
 // weight or at least 14pt (18.66 logical pixels) in bold weight.
 //
 // This file enumerates every real foreground/background TEXT pair rendered
-// by `AppTheme.lightTheme` and `ThemeManager._buildThemeData` (light and
-// dark) — the "core chrome" styled by Design_Tokens/Theme_Manager — computes
+// by `ThemeManager._buildThemeData` (light and dark) — the "core chrome"
+// styled by Design_Tokens/Theme_Manager — computes
 // its actual contrast ratio via `contrast_ratio.dart`'s `contrastRatio()`,
 // and asserts it meets whichever WCAG AA threshold applies to that pair's
 // real rendered font size/weight.
@@ -18,24 +18,15 @@
 // `AppColorTokens.selectedIconColor`/`unselectedIconColor` against
 // `background`/`surface`.
 //
-// Known, deferred finding (NOT asserted below — see `theme_manager.dart`'s
-// `elevatedButtonTheme` comment and `app_theme.dart`'s matching
-// `elevatedButtonTheme`): the white label on the primary `ElevatedButton`
-// fill measures ~4.09:1 against `AppTheme.primary`/`colors.primary` — just
-// under the 4.5:1 normal-text floor for its 15px/w600 label, which does not
-// qualify for the 3:1 large-text exemption. Fixing it would require
-// changing `colors.primary`/`AppTheme.primary` itself (the foreground is
-// already pure white and cannot be adjusted to gain contrast), which would
-// contradict `atomic_theme_application_test.dart`'s existing, intentional
-// assertion that this fill equals `DesignTokens.{light,dark}.colors.primary`
-// exactly (Requirement 14.6). This is recorded here, and in the task 31.2
-// report, as a deferred finding for Approver review rather than silently
-// changed.
+// The finding task 31.2 deferred — white at ~4.09:1 on the primary
+// `ElevatedButton` fill — is closed by the dark-theme overhaul: the fill is
+// now `colors.accentFill` with `colors.onAccent` on it (5.20 light / 6.39
+// dark), and that pair is asserted by
+// `token_contrast_matrix_test.dart` together with the rest of the contract.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:spiritual_app/core/theme/app_theme.dart';
 import 'package:spiritual_app/core/theme/contrast_ratio.dart';
 import 'package:spiritual_app/core/theme/design_tokens.dart';
 import 'package:spiritual_app/core/theme/theme_manager.dart';
@@ -85,133 +76,6 @@ void main() {
   // live Flutter binding — even for the plain (non-`testWidgets`) `test()`
   // calls below (mirrors `theme_manager_test.dart`'s same requirement).
   TestWidgetsFlutterBinding.ensureInitialized();
-
-  group(
-    'Text contrast (Requirement 13.3) — AppTheme.lightTheme (legacy, '
-    'light-only)',
-    () {
-      final ThemeData theme = AppTheme.lightTheme;
-      final List<_TextPair> pairs = <_TextPair>[
-        _TextPair(
-          description: 'textTheme.bodyLarge (textPrimary) on cream',
-          foreground: theme.textTheme.bodyLarge!.color!,
-          background: AppTheme.cream,
-          fontSize: theme.textTheme.bodyLarge!.fontSize!,
-          weight: theme.textTheme.bodyLarge!.fontWeight ?? FontWeight.normal,
-        ),
-        _TextPair(
-          description: 'textTheme.bodyLarge (textPrimary) on cardSurface',
-          foreground: theme.textTheme.bodyLarge!.color!,
-          background: AppTheme.cardSurface,
-          fontSize: theme.textTheme.bodyLarge!.fontSize!,
-          weight: theme.textTheme.bodyLarge!.fontWeight ?? FontWeight.normal,
-        ),
-        _TextPair(
-          description: 'textTheme.bodyMedium (textSecondary) on cream',
-          foreground: theme.textTheme.bodyMedium!.color!,
-          background: AppTheme.cream,
-          fontSize: theme.textTheme.bodyMedium!.fontSize!,
-          weight: theme.textTheme.bodyMedium!.fontWeight ?? FontWeight.normal,
-        ),
-        _TextPair(
-          description: 'textTheme.bodyMedium (textSecondary) on cardSurface',
-          foreground: theme.textTheme.bodyMedium!.color!,
-          background: AppTheme.cardSurface,
-          fontSize: theme.textTheme.bodyMedium!.fontSize!,
-          weight: theme.textTheme.bodyMedium!.fontWeight ?? FontWeight.normal,
-        ),
-        _TextPair(
-          description: 'textTheme.bodySmall (textCaption) on cream',
-          foreground: theme.textTheme.bodySmall!.color!,
-          background: AppTheme.cream,
-          fontSize: theme.textTheme.bodySmall!.fontSize!,
-          weight: theme.textTheme.bodySmall!.fontWeight ?? FontWeight.normal,
-        ),
-        _TextPair(
-          description: 'textTheme.bodySmall (textCaption) on cardSurface',
-          foreground: theme.textTheme.bodySmall!.color!,
-          background: AppTheme.cardSurface,
-          fontSize: theme.textTheme.bodySmall!.fontSize!,
-          weight: theme.textTheme.bodySmall!.fontWeight ?? FontWeight.normal,
-        ),
-        _TextPair(
-          description: 'inputDecorationTheme.hintStyle (textCaption) on '
-              'inputBg',
-          foreground: theme.inputDecorationTheme.hintStyle!.color!,
-          background: AppTheme.inputBg,
-          fontSize: theme.inputDecorationTheme.hintStyle!.fontSize!,
-        ),
-        _TextPair(
-          description: 'outlinedButtonTheme label (primaryButton) on cream',
-          foreground:
-              theme.outlinedButtonTheme.style!.foregroundColor!.resolve({})!,
-          background: AppTheme.cream,
-          fontSize: theme.outlinedButtonTheme.style!.textStyle
-              ?.resolve({})?.fontSize ?? 15,
-          weight: theme.outlinedButtonTheme.style!.textStyle
-                  ?.resolve({})?.fontWeight ??
-              FontWeight.w600,
-        ),
-        _TextPair(
-          description: 'outlinedButtonTheme label (primaryButton) on '
-              'cardSurface',
-          foreground:
-              theme.outlinedButtonTheme.style!.foregroundColor!.resolve({})!,
-          background: AppTheme.cardSurface,
-          fontSize: theme.outlinedButtonTheme.style!.textStyle
-              ?.resolve({})?.fontSize ?? 15,
-          weight: theme.outlinedButtonTheme.style!.textStyle
-                  ?.resolve({})?.fontWeight ??
-              FontWeight.w600,
-        ),
-        _TextPair(
-          description: 'bottomNavigationBarTheme.selectedLabelStyle '
-              '(primaryButton) on cardSurface',
-          foreground: theme.bottomNavigationBarTheme.selectedLabelStyle!.color!,
-          background: AppTheme.cardSurface,
-          fontSize:
-              theme.bottomNavigationBarTheme.selectedLabelStyle!.fontSize!,
-          weight: theme.bottomNavigationBarTheme.selectedLabelStyle!
-                  .fontWeight ??
-              FontWeight.normal,
-        ),
-        _TextPair(
-          description: 'bottomNavigationBarTheme.unselectedLabelStyle '
-              '(textSecondary) on cardSurface',
-          foreground: theme.bottomNavigationBarTheme.unselectedItemColor!,
-          background: AppTheme.cardSurface,
-          fontSize:
-              theme.bottomNavigationBarTheme.unselectedLabelStyle!.fontSize!,
-          weight: theme.bottomNavigationBarTheme.unselectedLabelStyle!
-                  .fontWeight ??
-              FontWeight.normal,
-        ),
-        _TextPair(
-          description: 'chipTheme.labelStyle (primaryButton) on tagBg',
-          foreground: theme.chipTheme.labelStyle!.color!,
-          background: AppTheme.tagBg,
-          fontSize: theme.chipTheme.labelStyle!.fontSize!,
-          weight: theme.chipTheme.labelStyle!.fontWeight ?? FontWeight.normal,
-        ),
-      ];
-
-      for (final _TextPair pair in pairs) {
-        test('${pair.description} meets its ${pair.threshold}:1 threshold',
-            () {
-          final double ratio = contrastRatio(pair.foreground, pair.background);
-
-          expect(
-            ratio,
-            greaterThanOrEqualTo(pair.threshold),
-            reason: '${pair.description}: foreground ${pair.foreground} '
-                'against background ${pair.background} at '
-                '${pair.fontSize}px has contrast ratio $ratio, below the '
-                'required ${pair.threshold}:1 (Requirement 13.3)',
-          );
-        });
-      }
-    },
-  );
 
   group(
     'Text contrast (Requirement 13.3) — ThemeManager._buildThemeData '
@@ -326,13 +190,16 @@ void main() {
                     ?.resolve({})?.fontWeight ??
                 FontWeight.w600,
           ),
+          // The nav bar's own background is `surfaceElevated` (it is the
+          // top elevation step, with dialogs and snackbars), so its labels
+          // are measured there rather than on `surface`.
           _TextPair(
             description: '$paletteName bottomNavigationBarTheme selected '
-                'label on surface',
+                'label on surfaceElevated',
             foreground: theme.bottomNavigationBarTheme.selectedLabelStyle
                     ?.color ??
                 theme.bottomNavigationBarTheme.selectedItemColor!,
-            background: colors.surface,
+            background: colors.surfaceElevated,
             fontSize:
                 theme.bottomNavigationBarTheme.selectedLabelStyle!.fontSize!,
             weight: theme.bottomNavigationBarTheme.selectedLabelStyle!
@@ -341,21 +208,58 @@ void main() {
           ),
           _TextPair(
             description: '$paletteName bottomNavigationBarTheme '
-                'unselected label on surface',
+                'unselected label on surfaceElevated',
             foreground: theme.bottomNavigationBarTheme.unselectedItemColor!,
-            background: colors.surface,
+            background: colors.surfaceElevated,
             fontSize: theme.bottomNavigationBarTheme.unselectedLabelStyle!
                 .fontSize!,
             weight: theme.bottomNavigationBarTheme.unselectedLabelStyle!
                     .fontWeight ??
                 FontWeight.normal,
           ),
+          // The chip plate is `colors.parchment` now, not the fixed cream
+          // `AppTheme.tagBg` (same hex in light, a dark warm panel in dark).
           _TextPair(
-            description: '$paletteName chipTheme.labelStyle on tagBg',
+            description: '$paletteName chipTheme.labelStyle on parchment',
             foreground: theme.chipTheme.labelStyle!.color!,
-            background: AppTheme.tagBg,
+            background: colors.parchment,
             fontSize: theme.chipTheme.labelStyle!.fontSize!,
             weight: theme.chipTheme.labelStyle!.fontWeight ?? FontWeight.normal,
+          ),
+          _TextPair(
+            description: '$paletteName dialogTheme content text on '
+                'surfaceElevated',
+            foreground: theme.dialogTheme.contentTextStyle!.color!,
+            background: colors.surfaceElevated,
+            fontSize: theme.dialogTheme.contentTextStyle!.fontSize!,
+            weight: theme.dialogTheme.contentTextStyle!.fontWeight ??
+                FontWeight.normal,
+          ),
+          _TextPair(
+            description: '$paletteName snackBarTheme content text on '
+                'surfaceElevated',
+            foreground: theme.snackBarTheme.contentTextStyle!.color!,
+            background: colors.surfaceElevated,
+            fontSize: theme.snackBarTheme.contentTextStyle!.fontSize!,
+            weight: theme.snackBarTheme.contentTextStyle!.fontWeight ??
+                FontWeight.normal,
+          ),
+          _TextPair(
+            description: '$paletteName snackBarTheme action label on '
+                'surfaceElevated',
+            foreground: theme.snackBarTheme.actionTextColor!,
+            background: colors.surfaceElevated,
+            fontSize: theme.snackBarTheme.contentTextStyle!.fontSize!,
+            weight: FontWeight.w600,
+          ),
+          _TextPair(
+            description: '$paletteName inputDecorationTheme.errorStyle on '
+                'inputFillColor',
+            foreground: theme.inputDecorationTheme.errorStyle!.color!,
+            background: colors.inputFillColor,
+            // `errorStyle` sets only a color; `TextField` renders the error
+            // at `bodySmall`'s 12px.
+            fontSize: theme.textTheme.bodySmall!.fontSize!,
           ),
         ];
 

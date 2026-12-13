@@ -1,0 +1,391 @@
+Analyzing dark-theme...                                         
+
+   info • Use 'const' for final variables initialized to a constant value • lib/core/providers/audio_provider.dart:184:7 • prefer_const_declarations
+   info • Statements in an if should be enclosed in a block • lib/core/repositories/audio_repository.dart:41:40 • curly_braces_in_flow_control_structures
+   info • Use 'const' with the constructor to improve performance • lib/core/router.dart:67:17 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/core/router.dart:73:17 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/core/router.dart:75:26 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/core/router.dart:82:17 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/core/router.dart:84:26 • prefer_const_constructors
+   info • The imported package 'http_parser' isn't a dependency of the importing package • lib/core/services/api_service.dart:8:8 • depend_on_referenced_packages
+warning • Unused import: 'package:shared_preferences/shared_preferences.dart' • lib/core/services/api_service.dart:9:8 • unused_import
+   info • Statements in an if should be enclosed in a block • lib/core/services/api_service.dart:93:40 • curly_braces_in_flow_control_structures
+warning • This default clause is covered by the previous cases • lib/core/services/api_service.dart:1432:7 • unreachable_switch_default
+warning • Unused import: 'package:flutter/services.dart' • lib/core/services/asset_cache_service.dart:3:8 • unused_import
+   info • The member 'dispose' overrides an inherited member but isn't annotated with '@override' • lib/core/services/audio_player_service.dart:232:16 • annotate_overrides
+   info • Unnecessary braces in a string interpolation • lib/core/services/version_migration_service.dart:96:8 • unnecessary_brace_in_string_interps
+   info • Statements in an if should be enclosed in a block • lib/core/services/version_migration_service.dart:176:38 • curly_braces_in_flow_control_structures
+   info • Use 'const' with the constructor to improve performance • lib/core/theme/app_theme.dart:165:20 • prefer_const_constructors
+   info • Use interpolation to compose strings and values • lib/core/utils/network_diagnostic.dart:248:16 • prefer_interpolation_to_compose_strings
+   info • Use interpolation to compose strings and values • lib/core/utils/network_diagnostic.dart:306:16 • prefer_interpolation_to_compose_strings
+   info • Use interpolation to compose strings and values • lib/core/utils/network_diagnostic.dart:338:16 • prefer_interpolation_to_compose_strings
+   info • Use interpolation to compose strings and values • lib/core/utils/network_diagnostic.dart:361:16 • prefer_interpolation_to_compose_strings
+   info • Parameter 'key' could be a super parameter • lib/core/utils/permission_checker.dart:9:9 • use_super_parameters
+   info • Statements in an if should be enclosed in a block • lib/core/widgets/login_gate.dart:57:21 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/core/widgets/login_gate.dart:59:21 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/core/widgets/main_scaffold.dart:86:7 • curly_braces_in_flow_control_structures
+   info • Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check • lib/core/widgets/main_scaffold.dart:121:7 • use_build_context_synchronously
+   info • Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check • lib/core/widgets/main_scaffold.dart:123:7 • use_build_context_synchronously
+warning • The declaration '_NavIconItem' isn't referenced • lib/core/widgets/main_scaffold.dart:599:7 • unused_element
+   info • Statements in a for should be enclosed in a block • lib/core/widgets/otp_input_widget.dart:54:35 • curly_braces_in_flow_control_structures
+   info • Statements in a for should be enclosed in a block • lib/core/widgets/otp_input_widget.dart:55:34 • curly_braces_in_flow_control_structures
+   info • Use 'const' with the constructor to improve performance • lib/core/widgets/otp_input_widget.dart:123:24 • prefer_const_constructors
+   info • Parameter 'key' could be a super parameter • lib/core/widgets/permission_screen.dart:9:9 • use_super_parameters
+   info • Use 'const' with the constructor to improve performance • lib/core/widgets/permission_screen.dart:116:32 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/core/widgets/permission_screen.dart:128:27 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/core/widgets/permission_screen.dart:128:60 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/core/widgets/permission_screen.dart:131:17 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/core/widgets/permission_screen.dart:137:32 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/core/widgets/permission_screen.dart:140:28 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/core/widgets/permission_screen.dart:142:30 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/core/widgets/permission_screen.dart:177:11 • prefer_const_constructors
+   info • Parameter 'key' could be a super parameter • lib/core/widgets/section_header.dart:7:9 • use_super_parameters
+   info • Use 'const' with the constructor to improve performance • lib/core/widgets/section_header.dart:27:22 • prefer_const_constructors
+   info • Parameter 'key' could be a super parameter • lib/core/widgets/shimmer_loading.dart:9:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/core/widgets/sks_loader.dart:254:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/core/widgets/sks_loader.dart:326:9 • use_super_parameters
+   info • Statements in an if should be enclosed in a block • lib/features/audio/now_playing_screen.dart:103:7 • curly_braces_in_flow_control_structures
+warning • The operand can't be 'null', so the condition is always 'true' • lib/features/audio/now_playing_screen.dart:131:20 • unnecessary_null_comparison
+warning • The operand can't be 'null', so the condition is always 'false' • lib/features/audio/now_playing_screen.dart:237:39 • unnecessary_null_comparison
+warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary • lib/features/audio/now_playing_screen.dart:259:35 • invalid_null_aware_operator
+warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary • lib/features/audio/now_playing_screen.dart:270:35 • invalid_null_aware_operator
+warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary • lib/features/audio/now_playing_screen.dart:271:39 • invalid_null_aware_operator
+warning • The operand can't be 'null', so the condition is always 'true' • lib/features/audio/now_playing_screen.dart:284:32 • unnecessary_null_comparison
+   info • Use 'const' with the constructor to improve performance • lib/features/audio/now_playing_screen.dart:439:35 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/audio/now_playing_screen.dart:441:44 • prefer_const_constructors
+   info • Statements in a for should be enclosed in a block • lib/features/auth/enhanced_profile_setup_screen.dart:118:8 • curly_braces_in_flow_control_structures
+   info • Don't use 'BuildContext's across async gaps • lib/features/auth/enhanced_profile_setup_screen.dart:260:11 • use_build_context_synchronously
+   info • Don't use 'BuildContext's across async gaps • lib/features/auth/enhanced_profile_setup_screen.dart:263:11 • use_build_context_synchronously
+   info • Statements in an if should be enclosed in a block • lib/features/auth/login_screen.dart:297:49 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/features/auth/login_screen.dart:299:11 • curly_braces_in_flow_control_structures
+   info • Use 'const' with the constructor to improve performance • lib/features/auth/notification_permission_screen.dart:189:16 • prefer_const_constructors
+   info • Use 'const' literals as arguments to constructors of '@immutable' classes • lib/features/auth/notification_permission_screen.dart:190:21 • prefer_const_literals_to_create_immutables
+   info • Use 'const' with the constructor to improve performance • lib/features/auth/notification_permission_screen.dart:191:13 • prefer_const_constructors
+   info • Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check • lib/features/auth/notification_permission_screen.dart:218:36 • use_build_context_synchronously
+   info • Use 'const' with the constructor to improve performance • lib/features/auth/notification_permission_screen.dart:220:20 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/auth/notification_permission_screen.dart:221:22 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/auth/notification_permission_screen.dart:238:16 • prefer_const_constructors
+   info • Use 'const' literals as arguments to constructors of '@immutable' classes • lib/features/auth/notification_permission_screen.dart:239:21 • prefer_const_literals_to_create_immutables
+   info • Use 'const' with the constructor to improve performance • lib/features/auth/notification_permission_screen.dart:240:13 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/auth/notification_permission_screen.dart:256:20 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/auth/notification_permission_screen.dart:257:22 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/auth/notification_permission_screen.dart:286:20 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/auth/notification_permission_screen.dart:286:41 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/auth/notification_permission_screen.dart:336:42 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/auth/permission_screen.dart:153:20 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/auth/permission_screen.dart:153:49 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/auth/permission_screen.dart:183:28 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/auth/profile_setup_screen.dart:83:24 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/auth/profile_setup_screen.dart:199:34 • prefer_const_constructors
+   info • Parameter 'key' could be a super parameter • lib/features/benefits/benefits_page.dart:10:9 • use_super_parameters
+   info • Use a 'SizedBox' to add whitespace to a layout • lib/features/benefits/benefits_page.dart:38:13 • sized_box_for_whitespace
+   info • Use 'const' with the constructor to improve performance • lib/features/benefits/benefits_page.dart:60:13 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/benefits/benefits_page.dart:143:19 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/benefits/benefits_page.dart:160:15 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/benefits/benefits_page.dart:161:16 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/benefits/benefits_page.dart:174:22 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/benefits/benefits_page.dart:185:11 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/benefits/benefits_page.dart:198:17 • prefer_const_constructors
+   info • Parameter 'key' could be a super parameter • lib/features/chakras/chakra_detail_page.dart:9:9 • use_super_parameters
+   info • Use 'const' with the constructor to improve performance • lib/features/chakras/chakra_landing_page.dart:227:9 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/chakras/chakra_landing_page.dart:556:9 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/chakras/chakra_landing_page.dart:675:40 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guru_journey/guru_journey_page.dart:192:9 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guru_journey/guru_journey_page.dart:315:18 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guru_journey/guru_journey_page.dart:589:9 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guru_journey/guru_journey_page.dart:744:23 • prefer_const_constructors
+   info • Parameter 'key' could be a super parameter • lib/features/guruji_connect/guruji_connect_page.dart:12:9 • use_super_parameters
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:20:18 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:67:15 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:88:22 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:106:39 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:136:23 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:137:23 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:139:32 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:147:23 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:149:34 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:165:17 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:176:17 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:191:30 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:195:36 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:200:34 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:206:25 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:233:30 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:237:36 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:242:34 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:248:25 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:261:31 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:289:30 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:293:36 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:295:36 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:298:34 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:300:36 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:304:25 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:317:31 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:335:28 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:340:34 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:345:32 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:351:23 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:364:29 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:382:28 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:387:34 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:392:32 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:398:23 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:411:29 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:427:17 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:441:23 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:458:40 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:460:40 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:464:44 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:466:45 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:470:38 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:477:27 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:493:40 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:495:43 • prefer_const_constructors
+   info • Use 'const' literals as arguments to constructors of '@immutable' classes • lib/features/guruji_connect/guruji_connect_page.dart:496:43 • prefer_const_literals_to_create_immutables
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:497:37 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:498:37 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:499:37 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:505:44 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:507:45 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:511:38 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:518:27 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:534:40 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:536:40 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:540:44 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:542:45 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:546:38 • prefer_const_constructors
+   info • Use 'const' literals as arguments to constructors of '@immutable' classes • lib/features/guruji_connect/guruji_connect_page.dart:548:43 • prefer_const_literals_to_create_immutables
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:549:35 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:551:35 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:552:35 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:553:46 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:561:27 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:578:40 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:580:40 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:584:44 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:586:45 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:590:38 • prefer_const_constructors
+   info • Use 'const' literals as arguments to constructors of '@immutable' classes • lib/features/guruji_connect/guruji_connect_page.dart:592:43 • prefer_const_literals_to_create_immutables
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:593:35 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:595:35 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:596:35 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:597:46 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/guruji_connect/guruji_connect_page.dart:616:22 • prefer_const_constructors
+   info • Parameter 'key' could be a super parameter • lib/features/home/home_page.dart:59:9 • use_super_parameters
+   info • Don't use 'BuildContext's across async gaps • lib/features/home/home_page.dart:355:48 • use_build_context_synchronously
+   info • Statements in an if should be enclosed in a block • lib/features/home/home_page.dart:2097:64 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/features/home/home_page.dart:2124:35 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/features/home/home_page.dart:2334:41 • curly_braces_in_flow_control_structures
+   info • Unnecessary use of 'toList' in a spread • lib/features/home/home_page.dart:2507:69 • unnecessary_to_list_in_spreads
+   info • Use 'const' with the constructor to improve performance • lib/features/kalpataru/kalpataru_experiences_widget.dart:120:19 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/kalpataru/kalpataru_experiences_widget.dart:121:28 • prefer_const_constructors
+   info • Use 'const' literals as arguments to constructors of '@immutable' classes • lib/features/kalpataru/kalpataru_experiences_widget.dart:123:33 • prefer_const_literals_to_create_immutables
+   info • Use 'const' with the constructor to improve performance • lib/features/kalpataru/kalpataru_experiences_widget.dart:124:25 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/kalpataru/kalpataru_experiences_widget.dart:126:34 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/kalpataru/kalpataru_experiences_widget.dart:133:25 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/kalpataru/kalpataru_experiences_widget.dart:135:34 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/kalpataru/kalpataru_experiences_widget.dart:156:30 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/kalpataru/kalpataru_experiences_widget.dart:366:51 • prefer_const_constructors
+   info • Use 'const' literals as arguments to constructors of '@immutable' classes • lib/features/kalpataru/kalpataru_experiences_widget.dart:368:33 • prefer_const_literals_to_create_immutables
+   info • Use 'const' with the constructor to improve performance • lib/features/kalpataru/kalpataru_experiences_widget.dart:369:25 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/kalpataru/kalpataru_page.dart:151:31 • prefer_const_constructors
+   info • Use 'const' literals as arguments to constructors of '@immutable' classes • lib/features/kalpataru/kalpataru_page.dart:152:31 • prefer_const_literals_to_create_immutables
+   info • Use 'const' with the constructor to improve performance • lib/features/kalpataru/kalpataru_page.dart:202:28 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/kalpataru/kalpataru_page.dart:845:9 • prefer_const_constructors
+warning • The declaration '_buildCoverStat' isn't referenced • lib/features/kalpataru/kalpataru_page.dart:964:10 • unused_element
+   info • Use 'const' with the constructor to improve performance • lib/features/kalpataru/kalpataru_page.dart:968:20 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/kalpataru/kalpataru_page.dart:1281:24 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/kalpataru/kalpataru_page.dart:1312:32 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/kalpataru/kalpataru_page.dart:1940:9 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/kalpataru/kalpataru_page.dart:1970:20 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/kalpataru/kalpataru_page.dart:1997:9 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/kalpataru/kalpataru_page.dart:2052:24 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/kalpataru/kalpataru_page.dart:2082:29 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/kalpataru/kalpataru_page.dart:2118:27 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/kalpataru/kalpataru_page.dart:2118:40 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/kalpataru/kalpataru_page.dart:2122:26 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/kalpataru/kalpataru_page.dart:2217:26 • prefer_const_constructors
+   info • Use 'const' literals as arguments to constructors of '@immutable' classes • lib/features/kalpataru/kalpataru_page.dart:2219:31 • prefer_const_literals_to_create_immutables
+   info • Use 'const' with the constructor to improve performance • lib/features/kalpataru/kalpataru_page.dart:2220:23 • prefer_const_constructors
+warning • The declaration '_chakraColors' isn't referenced • lib/features/kundalini_science/kundalini_science_page.dart:57:19 • unused_element
+   info • Use 'const' with the constructor to improve performance • lib/features/kundalini_science/kundalini_science_page.dart:206:9 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/kundalini_science/kundalini_science_page.dart:240:20 • prefer_const_constructors
+   info • Use 'const' literals as arguments to constructors of '@immutable' classes • lib/features/kundalini_science/kundalini_science_page.dart:242:25 • prefer_const_literals_to_create_immutables
+   info • Use 'const' with the constructor to improve performance • lib/features/kundalini_science/kundalini_science_page.dart:692:9 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/kundalini_science/kundalini_science_page.dart:897:23 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/language/language_selection_screen.dart:366:29 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/learnings/class_days_list_screen.dart:157:16 • prefer_const_constructors
+   info • Use 'const' literals as arguments to constructors of '@immutable' classes • lib/features/learnings/class_days_list_screen.dart:158:21 • prefer_const_literals_to_create_immutables
+   info • Use 'const' with the constructor to improve performance • lib/features/learnings/class_days_list_screen.dart:248:16 • prefer_const_constructors
+   info • Use 'const' literals as arguments to constructors of '@immutable' classes • lib/features/learnings/class_days_list_screen.dart:249:21 • prefer_const_literals_to_create_immutables
+   info • Use 'const' with the constructor to improve performance • lib/features/learnings/class_days_list_screen.dart:340:16 • prefer_const_constructors
+   info • Use 'const' literals as arguments to constructors of '@immutable' classes • lib/features/learnings/class_days_list_screen.dart:341:21 • prefer_const_literals_to_create_immutables
+   info • Use 'const' with the constructor to improve performance • lib/features/learnings/class_days_list_screen.dart:947:19 • prefer_const_constructors
+   info • Use 'const' literals as arguments to constructors of '@immutable' classes • lib/features/learnings/class_days_list_screen.dart:948:31 • prefer_const_literals_to_create_immutables
+   info • The private field _lastTrackedPosition could be 'final' • lib/features/learnings/day_video_screen.dart:69:7 • prefer_final_fields
+warning • The value of the field '_lastTrackedPosition' isn't used • lib/features/learnings/day_video_screen.dart:69:7 • unused_field
+   info • The private field _isScreenRecording could be 'final' • lib/features/learnings/day_video_screen.dart:72:8 • prefer_final_fields
+   info • Use 'const' with the constructor to improve performance • lib/features/learnings/day_video_screen.dart:618:34 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/learnings/day_video_screen.dart:730:33 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/learnings/day_video_screen.dart:736:44 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/learnings/day_video_screen.dart:749:36 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/learnings/day_video_screen.dart:766:33 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/learnings/day_video_screen.dart:772:44 • prefer_const_constructors
+   info • Unnecessary braces in a string interpolation • lib/features/learnings/day_video_screen.dart:831:61 • unnecessary_brace_in_string_interps
+   info • Use 'const' with the constructor to improve performance • lib/features/learnings/day_video_screen.dart:958:15 • prefer_const_constructors
+   info • Don't use 'BuildContext's across async gaps • lib/features/learnings/day_video_screen.dart:1047:36 • use_build_context_synchronously
+   info • Use 'const' with the constructor to improve performance • lib/features/learnings/day_video_screen.dart:1072:24 • prefer_const_constructors
+   info • Use 'const' literals as arguments to constructors of '@immutable' classes • lib/features/learnings/day_video_screen.dart:1074:29 • prefer_const_literals_to_create_immutables
+   info • Use 'const' with the constructor to improve performance • lib/features/learnings/day_video_screen.dart:1078:21 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/learnings/day_video_screen.dart:1080:30 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/learnings/day_video_screen.dart:1230:25 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/learnings/day_video_screen.dart:1239:22 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/learnings/learnings_page.dart:727:19 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/learnings/learnings_page.dart:736:30 • prefer_const_constructors
+   info • The import of 'package:flutter/services.dart' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/material.dart' • lib/features/learnings/widgets/cloudflare_video_player.dart:2:8 • unnecessary_import
+warning • The value of the local variable 'hlsUrl' isn't used • lib/features/learnings/widgets/hls_video_player.dart:194:11 • unused_local_variable
+   info • Use 'const' with the constructor to improve performance • lib/features/learnings/widgets/simple_hls_player.dart:80:17 • prefer_const_constructors
+   info • Parameter 'key' could be a super parameter • lib/features/meditation/meditation_history_page.dart:28:9 • use_super_parameters
+   info • Use 'const' with the constructor to improve performance • lib/features/meditation/meditation_history_page.dart:220:14 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/meditation/meditation_history_page.dart:1001:38 • prefer_const_constructors
+   info • Use 'const' literals as arguments to constructors of '@immutable' classes • lib/features/meditation/meditation_history_page.dart:1003:43 • prefer_const_literals_to_create_immutables
+   info • Use 'const' with the constructor to improve performance • lib/features/meditation/meditation_history_page.dart:1004:35 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/meditation/meditation_history_page.dart:1007:35 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/meditation/meditation_history_page.dart:1009:44 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/meditation/meditation_history_page.dart:1155:21 • prefer_const_constructors
+   info • Parameter 'key' could be a super parameter • lib/features/meditation/meditation_journey_page.dart:32:9 • use_super_parameters
+warning • The declaration '_weekly' isn't referenced • lib/features/meditation/meditation_journey_page.dart:79:21 • unused_element
+   info • Statements in an if should be enclosed in a block • lib/features/meditation/meditation_journey_page.dart:102:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/features/meditation/meditation_journey_page.dart:104:7 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/features/meditation/meditation_journey_page.dart:130:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/features/meditation/meditation_journey_page.dart:136:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/features/meditation/meditation_journey_page.dart:148:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/features/meditation/meditation_journey_page.dart:177:9 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/features/meditation/meditation_journey_page.dart:462:13 • curly_braces_in_flow_control_structures
+   info • Parameter 'key' could be a super parameter • lib/features/meditation/meditation_sessions_page.dart:40:9 • use_super_parameters
+warning • The value of the field '_totalPages' isn't used • lib/features/meditation/meditation_sessions_page.dart:70:7 • unused_field
+   info • Statements in an if should be enclosed in a block • lib/features/meditation/meditation_sessions_page.dart:168:9 • curly_braces_in_flow_control_structures
+   info • Use 'const' with the constructor to improve performance • lib/features/meditation/meditation_sessions_page.dart:191:14 • prefer_const_constructors
+   info • Parameter 'key' could be a super parameter • lib/features/meditation/meditation_timer_page.dart:33:9 • use_super_parameters
+   info • Use 'const' with the constructor to improve performance • lib/features/meditation/meditation_timer_page.dart:469:22 • prefer_const_constructors
+   info • Use 'const' literals as arguments to constructors of '@immutable' classes • lib/features/meditation/meditation_timer_page.dart:470:27 • prefer_const_literals_to_create_immutables
+   info • Use 'const' with the constructor to improve performance • lib/features/meditation/meditation_timer_page.dart:471:19 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/meditation/meditation_timer_page.dart:480:19 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/meditation/meditation_timer_page.dart:482:28 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/meditation/meditation_timer_page.dart:500:29 • prefer_const_constructors
+warning • The value of the field '_presets' isn't used • lib/features/meditation/meditation_timer_page.dart:809:16 • unused_field
+warning • The declaration '_buildGlassButton' isn't referenced • lib/features/meditation/meditation_timer_page.dart:1109:10 • unused_element
+warning • A value for optional parameter 'size' isn't ever given • lib/features/meditation/meditation_timer_page.dart:1114:18 • unused_element_parameter
+warning • The declaration '_buildControlButton' isn't referenced • lib/features/meditation/meditation_timer_page.dart:1119:10 • unused_element
+warning • A value for optional parameter 'size' isn't ever given • lib/features/meditation/meditation_timer_page.dart:1124:18 • unused_element_parameter
+warning • The declaration '_buildInfoCard' isn't referenced • lib/features/meditation/meditation_timer_page.dart:1129:10 • unused_element
+warning • A value for optional parameter 'isSmall' isn't ever given • lib/features/meditation/meditation_timer_page.dart:1133:16 • unused_element_parameter
+   info • Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check • lib/features/notifications/notification_detail_screen.dart:227:17 • use_build_context_synchronously
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notification_detail_screen.dart:256:28 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:85:17 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:86:17 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:93:23 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:113:24 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:118:22 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:120:13 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:130:22 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:132:13 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:134:24 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:144:19 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:170:19 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:189:13 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:190:13 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:200:22 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:202:13 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:204:13 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:207:13 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:210:13 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:239:20 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:246:9 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:250:20 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:465:21 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:485:31 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:528:25 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:533:30 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:541:25 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:546:30 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:566:24 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:568:27 • prefer_const_constructors
+   info • Use 'const' literals as arguments to constructors of '@immutable' classes • lib/features/notifications/notifications_page.dart:569:27 • prefer_const_literals_to_create_immutables
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:573:22 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:575:13 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:579:24 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:591:24 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:593:15 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:600:15 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:607:15 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:614:15 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:621:15 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:623:26 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:632:21 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:634:21 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:658:19 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:663:24 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:677:20 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:684:9 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:697:15 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:751:24 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:779:41 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:849:24 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:850:23 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:866:19 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:871:19 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:881:19 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:891:19 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:894:27 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:900:27 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:907:19 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/notifications/notifications_page.dart:910:27 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/onboarding/onboarding_screen.dart:94:3 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/onboarding/onboarding_screen.dart:111:3 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/onboarding/onboarding_screen.dart:127:3 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/onboarding/onboarding_screen.dart:143:3 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/onboarding/onboarding_screen.dart:159:3 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/onboarding/onboarding_screen.dart:174:3 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/onboarding/onboarding_screen.dart:190:3 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/onboarding/onboarding_screen.dart:480:30 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/profile/profile_selection_screen.dart:387:24 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/profile/profile_selection_screen.dart:389:26 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/profile/profile_selection_screen.dart:440:22 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/profile/profile_selection_screen.dart:449:13 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/profile/profile_selection_screen.dart:451:22 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/profile/profiles_list_screen.dart:152:25 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/profile/profiles_list_screen.dart:185:19 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/profile/profiles_list_screen.dart:265:20 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/features/profile/profiles_list_screen.dart:267:22 • prefer_const_constructors
+   info • Parameter 'key' could be a super parameter • lib/features/settings/wallpaper_settings_page.dart:29:9 • use_super_parameters
+   info • 'groupValue' is deprecated and shouldn't be used. Use a RadioGroup ancestor to manage group value instead. This feature was deprecated after v3.32.0-0.0.pre • lib/features/settings/wallpaper_settings_page.dart:105:21 • deprecated_member_use
+   info • 'onChanged' is deprecated and shouldn't be used. Use RadioGroup to handle value change instead. This feature was deprecated after v3.32.0-0.0.pre • lib/features/settings/wallpaper_settings_page.dart:106:21 • deprecated_member_use
+   info • 'groupValue' is deprecated and shouldn't be used. Use a RadioGroup ancestor to manage group value instead. This feature was deprecated after v3.32.0-0.0.pre • lib/features/settings/wallpaper_settings_page.dart:115:21 • deprecated_member_use
+   info • 'onChanged' is deprecated and shouldn't be used. Use RadioGroup to handle value change instead. This feature was deprecated after v3.32.0-0.0.pre • lib/features/settings/wallpaper_settings_page.dart:116:21 • deprecated_member_use
+   info • 'groupValue' is deprecated and shouldn't be used. Use a RadioGroup ancestor to manage group value instead. This feature was deprecated after v3.32.0-0.0.pre • lib/features/settings/wallpaper_settings_page.dart:125:21 • deprecated_member_use
+   info • 'onChanged' is deprecated and shouldn't be used. Use RadioGroup to handle value change instead. This feature was deprecated after v3.32.0-0.0.pre • lib/features/settings/wallpaper_settings_page.dart:126:21 • deprecated_member_use
+   info • Statements in an if should be enclosed in a block • lib/features/songs/all_songs_page.dart:91:20 • curly_braces_in_flow_control_structures
+warning • Unnecessary type check; the result is always 'true' • lib/features/songs/all_songs_page.dart:292:9 • unnecessary_type_check
+   info • Use 'const' with the constructor to improve performance • lib/features/songs/all_songs_page.dart:350:21 • prefer_const_constructors
+   info • Don't use 'BuildContext's across async gaps • lib/features/splash/splash_screen.dart:510:34 • use_build_context_synchronously
+   info • Parameter 'key' could be a super parameter • lib/test_audio_api.dart:10:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/test_audio_api.dart:23:9 • use_super_parameters
+   info • The private field _logs could be 'final' • lib/test_audio_api.dart:32:16 • prefer_final_fields
+   info • Dangling library doc comment • lib/test_audio_infrastructure.dart:1:1 • dangling_library_doc_comments
+   info • Use 'const' with the constructor to improve performance • lib/test_audio_infrastructure.dart:93:30 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • lib/test_audio_infrastructure.dart:100:30 • prefer_const_constructors
+  error • The method 'isAudioCached' isn't defined for the type 'EnhancedAudioPlayerService' • lib/test_audio_infrastructure.dart:103:46 • undefined_method
+   info • Use 'const' with the constructor to improve performance • lib/test_audio_infrastructure.dart:110:32 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • test/core/icons/icon_system_test.dart:65:7 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • test/core/icons/icon_system_test.dart:66:15 • prefer_const_constructors
+   info • Use 'const' with the constructor to improve performance • test/core/icons/icon_system_test.dart:67:17 • prefer_const_constructors
+warning • The declaration '_normalTextThreshold' isn't referenced • test/core/theme/design_tokens_contrast_property_test.dart:40:14 • unused_element
+   info • The import of 'package:flutter/material.dart' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/services.dart' • test/core/theme/theme_preference_property_test.dart:21:8 • unnecessary_import
+   info • 'groupValue' is deprecated and shouldn't be used. Use a RadioGroup ancestor to manage group value instead. This feature was deprecated after v3.32.0-0.0.pre • test/features/settings/wallpaper_settings_page_target_test.dart:149:21 • deprecated_member_use
+   info • 'groupValue' is deprecated and shouldn't be used. Use a RadioGroup ancestor to manage group value instead. This feature was deprecated after v3.32.0-0.0.pre • test/features/settings/wallpaper_settings_page_target_test.dart:152:25 • deprecated_member_use
+   info • Unnecessary use of double quotes • test/tool/audit/perf_scan_test.dart:245:22 • prefer_single_quotes
+   info • The imported package 'yaml' isn't a dependency of the importing package • tool/audit/pubspec_parser.dart:8:8 • depend_on_referenced_packages
+
+387 issues found. (ran in 4.5s)

@@ -8,7 +8,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:spiritual_app/core/theme/contrast_ratio.dart';
 import 'package:spiritual_app/core/theme/design_tokens.dart';
+import 'package:spiritual_app/core/theme/theme_manager.dart';
 
 void main() {
   group('AppColorTokens', () {
@@ -83,23 +85,112 @@ void main() {
       expect(colors.inputFillColor, isNot(equals(colors.surface)));
     });
 
-    test('success is defined and shared, unchanged, across light and dark',
+    // `success` and `badge` used to be shared, unchanged, across the two
+    // palettes on the grounds that a status color is not a surface tone.
+    // The dark-theme overhaul rejected that: a status color is still read
+    // AGAINST a surface, so a single value cannot clear its threshold on
+    // both a near-white and a near-black canvas. Each now has a per-theme
+    // value, and the pair is asserted against the surface it renders on.
+    test('success has a per-theme value that clears 4.5:1 on its surfaces',
         () {
-      // `success` is a semantic/brand color (like `primary`/`secondary`),
-      // not a surface tone, so — unlike `background`/`surface`/`divider`/
-      // `inputFillColor` — it is intentionally identical in both palettes.
-      expect(AppColorTokens.light.success, AppColorTokens.dark.success);
+      expect(AppColorTokens.light.success, const Color(0xFF2E7D32));
+      expect(AppColorTokens.dark.success, const Color(0xFF6FBF73));
+      expect(
+        AppColorTokens.light.success,
+        isNot(AppColorTokens.dark.success),
+      );
+
+      for (final colors in <AppColorTokens>[
+        AppColorTokens.light,
+        AppColorTokens.dark,
+      ]) {
+        for (final background in <Color>[
+          colors.background,
+          colors.surface,
+          colors.surfaceElevated,
+        ]) {
+          expect(
+            contrastRatio(colors.success, background),
+            greaterThanOrEqualTo(4.5),
+            reason: 'success ${colors.success} on $background',
+          );
+        }
+      }
     });
 
-    // Task 28.2 (Requirement 6.7): `badge` was added to Design_Tokens
-    // before being applied to `main_scaffold.dart`'s unread-count badges,
-    // which previously duplicated the same hardcoded literal in two
-    // places rather than sourcing it from a token.
-    test('badge is defined and shared, unchanged, across light and dark',
+    test('badge has a per-theme value its onBadge foreground clears 4.5:1 on',
         () {
-      // `badge` is a fixed status color (like `success`), not a surface
-      // tone, so it is intentionally identical in both palettes.
-      expect(AppColorTokens.light.badge, AppColorTokens.dark.badge);
+      expect(AppColorTokens.light.badge, const Color(0xFFC62828));
+      expect(AppColorTokens.dark.badge, const Color(0xFFF08C7A));
+      expect(AppColorTokens.light.badge, isNot(AppColorTokens.dark.badge));
+
+      for (final colors in <AppColorTokens>[
+        AppColorTokens.light,
+        AppColorTokens.dark,
+      ]) {
+        expect(
+          contrastRatio(colors.onBadge, colors.badge),
+          greaterThanOrEqualTo(4.5),
+          reason: 'onBadge ${colors.onBadge} on badge ${colors.badge}',
+        );
+      }
+    });
+
+    // The bound pairs are the defect class this contract closes: a fixed
+    // panel that carries its own text colors can never be paired with a
+    // text color that flips while the panel does not.
+    test('every bound pair carries a legible foreground in both palettes',
+        () {
+      for (final colors in <AppColorTokens>[
+        AppColorTokens.light,
+        AppColorTokens.dark,
+      ]) {
+        final pairs = <String, List<Color>>{
+          'onParchment/parchment': [colors.onParchment, colors.parchment],
+          'onParchmentMuted/parchment': [
+            colors.onParchmentMuted,
+            colors.parchment,
+          ],
+          'onAccent/accentFill': [colors.onAccent, colors.accentFill],
+          'onInverseSurface/inverseSurface': [
+            colors.onInverseSurface,
+            colors.inverseSurface,
+          ],
+        };
+
+        pairs.forEach((String name, List<Color> pair) {
+          expect(
+            contrastRatio(pair[0], pair[1]),
+            greaterThanOrEqualTo(4.5),
+            reason: '$name: ${pair[0]} on ${pair[1]}',
+          );
+        });
+      }
+    });
+
+    test('mediaDim tokens are dark-only', () {
+      expect(AppColorTokens.light.mediaDimArtwork, isNull);
+      expect(AppColorTokens.light.mediaDimPhoto, isNull);
+      expect(AppColorTokens.dark.mediaDimArtwork, isNotNull);
+      expect(AppColorTokens.dark.mediaDimPhoto, isNotNull);
+    });
+
+    test('the media-control pair is identical in both palettes', () {
+      // Its backdrop is a photo, so it cannot flip — and therefore neither
+      // may the glyph bound to it.
+      expect(
+        AppColorTokens.light.mediaControlPlate,
+        AppColorTokens.dark.mediaControlPlate,
+      );
+      expect(
+        AppColorTokens.light.onMediaControl,
+        AppColorTokens.dark.onMediaControl,
+      );
+    });
+
+    test('accentGradientStops has exactly two stops in both palettes', () {
+      expect(AppColorTokens.light.accentGradientStops.length, 2);
+      expect(AppColorTokens.dark.accentGradientStops.length, 2);
     });
   });
 
@@ -192,8 +283,37 @@ void main() {
   });
 
   group('DesignTokens.of', () {
-    testWidgets('resolves the light instance under a light Theme',
+    testWidgets(
+        'resolves from the ThemeExtension, not from the ambient brightness',
         (tester) async {
+      // The extension is what makes an in-app theme change behave exactly
+      // like an OS one, including inside a subtree whose `Theme` was
+      // overridden — which a brightness lookup cannot honor. A light
+      // `ThemeData` carrying the dark tokens must therefore resolve dark.
+      late DesignTokens resolved;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(
+            brightness: Brightness.light,
+            extensions: <ThemeExtension<dynamic>>[
+              DesignTokensThemeExtension(tokens: DesignTokens.dark),
+            ],
+          ),
+          home: Builder(
+            builder: (context) {
+              resolved = DesignTokens.of(context);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+
+      expect(resolved, same(DesignTokens.dark));
+    });
+
+    testWidgets(
+        'falls back to the ambient brightness when no extension is '
+        'registered', (tester) async {
       late DesignTokens resolved;
       await tester.pumpWidget(
         MaterialApp(
@@ -210,7 +330,8 @@ void main() {
       expect(resolved, same(DesignTokens.light));
     });
 
-    testWidgets('resolves the dark instance under a dark Theme',
+    testWidgets(
+        'falls back to the dark instance under a bare dark Theme',
         (tester) async {
       late DesignTokens resolved;
       await tester.pumpWidget(

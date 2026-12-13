@@ -3,14 +3,14 @@
 // Validates Requirement 6.5: `ThemeManager._buildColorScheme`/`light`/`dark`
 // produce a valid `ColorScheme`/`ThemeData` seeded from `DesignTokens`, and
 // the resulting `ThemeData`'s `cardTheme`/`elevatedButtonTheme`/
-// `outlinedButtonTheme`/`inputDecorationTheme`/`chipTheme` retain the same
-// shape (border radius, elevation, padding) as `AppTheme.lightTheme`'s.
+// `outlinedButtonTheme`/`inputDecorationTheme`/`chipTheme` retain their
+// shape (border radius, elevation, padding) while every color resolves
+// through `AppColorTokens`.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:spiritual_app/core/services/secure_storage_service.dart';
-import 'package:spiritual_app/core/theme/app_theme.dart';
 import 'package:spiritual_app/core/theme/design_tokens.dart';
 import 'package:spiritual_app/core/theme/theme_manager.dart';
 
@@ -42,22 +42,26 @@ void main() {
   final themeManager = ThemeManager();
 
   group('ThemeManager._buildColorScheme (via buildColorSchemeForTest)', () {
-    test('light scheme is seeded from DesignTokens.light colors', () {
+    test('light scheme is written out from DesignTokens.light colors', () {
       final scheme =
           themeManager.buildColorSchemeForTest(Brightness.light);
+      final colors = DesignTokens.light.colors;
 
       expect(scheme.brightness, Brightness.light);
-      expect(scheme.primary, DesignTokens.light.colors.primary);
-      expect(scheme.onPrimary, Colors.white);
-      expect(scheme.onSecondary, Colors.white);
-      expect(scheme.onSurface, AppTheme.textPrimary);
+      expect(scheme.primary, colors.accentFill);
+      expect(scheme.onPrimary, colors.onAccent);
+      expect(scheme.onSecondary, colors.onAccent);
+      expect(scheme.onSurface, colors.onSurface);
     });
 
-    test('dark scheme is seeded from DesignTokens.dark colors', () {
+    test('dark scheme is written out from DesignTokens.dark colors', () {
       final scheme = themeManager.buildColorSchemeForTest(Brightness.dark);
+      final colors = DesignTokens.dark.colors;
 
       expect(scheme.brightness, Brightness.dark);
-      expect(scheme.primary, DesignTokens.dark.colors.primary);
+      expect(scheme.primary, colors.accentFill);
+      expect(scheme.onPrimary, colors.onAccent);
+      expect(scheme.onSurface, colors.onSurface);
     });
 
     test('light and dark schemes are both valid ColorSchemes', () {
@@ -71,6 +75,51 @@ void main() {
         expect(scheme.error, isNotNull);
       }
     });
+
+    // Every field in design.md's "ColorScheme field -> token" table is
+    // written explicitly, because an omitted field is not unset — it
+    // resolves through an SDK fallback getter to a derived value no
+    // contrast row measures. `outline` and `surfaceTint` are the two that
+    // prove it: unwritten they would be `onBackground` (near-white in
+    // dark) and `primary`.
+    for (final brightness in Brightness.values) {
+      final paletteName =
+          brightness == Brightness.dark ? 'dark' : 'light';
+
+      test('$paletteName scheme writes every field the contract names',
+          () {
+        final scheme = themeManager.buildColorSchemeForTest(brightness);
+        final colors = (brightness == Brightness.dark
+                ? DesignTokens.dark
+                : DesignTokens.light)
+            .colors;
+
+        expect(scheme.outline, colors.outline);
+        expect(scheme.outline, isNot(colors.onBackground));
+        expect(scheme.surfaceTint, Colors.transparent);
+        expect(scheme.outlineVariant, colors.divider);
+        expect(scheme.primaryContainer, colors.parchment);
+        expect(scheme.onPrimaryContainer, colors.accentText);
+        expect(scheme.secondary, colors.secondary);
+        expect(scheme.tertiary, colors.secondary);
+        expect(scheme.onTertiary, colors.onAccent);
+        expect(scheme.onSurfaceVariant, colors.onSurfaceMuted);
+        expect(scheme.surfaceContainerLowest, colors.background);
+        expect(scheme.surfaceContainerLow, colors.surface);
+        expect(scheme.surfaceContainer, colors.surfaceElevated);
+        expect(scheme.surfaceContainerHigh, colors.surfaceElevated);
+        expect(scheme.surfaceContainerHighest, colors.surfaceElevated);
+        expect(scheme.error, colors.error);
+        expect(scheme.onError, colors.onAccent);
+        expect(scheme.errorContainer, colors.parchment);
+        expect(scheme.onErrorContainer, colors.error);
+        expect(scheme.inverseSurface, colors.inverseSurface);
+        expect(scheme.onInverseSurface, colors.onInverseSurface);
+        expect(scheme.inversePrimary, colors.accentText);
+        expect(scheme.scrim, colors.scrim);
+        expect(scheme.shadow, colors.shadowColor);
+      });
+    }
   });
 
   group('ThemeManager.light / ThemeManager.dark', () {
@@ -102,95 +151,153 @@ void main() {
     });
   });
 
-  group('shape parity with AppTheme.lightTheme (Requirement 6.5)', () {
-    final legacy = AppTheme.lightTheme;
+  // Sub-theme SHAPE (radius/elevation/padding/type) is what the dark-theme
+  // overhaul promised not to touch — only colors moved. These were
+  // previously compared against `AppTheme.lightTheme`, the duplicate
+  // `ThemeData` that overhaul deleted, so the expected values are inlined
+  // here: they are the constants `app_theme.dart` carried.
+  group('sub-theme shape is unchanged (Requirement 6.5)', () {
     final generated = themeManager.light;
 
     test('cardTheme keeps the same radius, elevation, and margin', () {
+      expect(_radiusOf(generated.cardTheme.shape), 16.0);
+      expect(generated.cardTheme.elevation, 0);
       expect(
-        _radiusOf(generated.cardTheme.shape),
-        _radiusOf(legacy.cardTheme.shape),
+        generated.cardTheme.margin,
+        const EdgeInsets.only(bottom: 12),
       );
-      expect(generated.cardTheme.elevation, legacy.cardTheme.elevation);
-      expect(generated.cardTheme.margin, legacy.cardTheme.margin);
     });
 
     test('elevatedButtonTheme keeps the same radius, elevation, and padding',
         () {
       final genStyle = generated.elevatedButtonTheme.style!;
-      final legacyStyle = legacy.elevatedButtonTheme.style!;
 
-      expect(
-        _radiusOf(genStyle.shape?.resolve({})),
-        _radiusOf(legacyStyle.shape?.resolve({})),
-      );
-      expect(
-        genStyle.elevation?.resolve({}),
-        legacyStyle.elevation?.resolve({}),
-      );
+      expect(_radiusOf(genStyle.shape?.resolve({})), 12.0);
+      expect(genStyle.elevation?.resolve({}), 0);
       expect(
         genStyle.padding?.resolve({}),
-        legacyStyle.padding?.resolve({}),
+        const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
       );
     });
 
     test('outlinedButtonTheme keeps the same radius and border width', () {
       final genStyle = generated.outlinedButtonTheme.style!;
-      final legacyStyle = legacy.outlinedButtonTheme.style!;
 
-      expect(
-        _radiusOf(genStyle.shape?.resolve({})),
-        _radiusOf(legacyStyle.shape?.resolve({})),
-      );
-      expect(
-        genStyle.side?.resolve({})?.width,
-        legacyStyle.side?.resolve({})?.width,
-      );
+      expect(_radiusOf(genStyle.shape?.resolve({})), 12.0);
+      expect(genStyle.side?.resolve({})?.width, 1.5);
     });
 
     test('inputDecorationTheme keeps the same border radius and padding',
         () {
       final genBorder = generated.inputDecorationTheme.border
           as OutlineInputBorder;
-      final legacyBorder = legacy.inputDecorationTheme.border
-          as OutlineInputBorder;
 
       expect(
         genBorder.borderRadius.resolve(TextDirection.ltr).topLeft.x,
-        legacyBorder.borderRadius.resolve(TextDirection.ltr).topLeft.x,
+        12.0,
       );
       expect(
         generated.inputDecorationTheme.contentPadding,
-        legacy.inputDecorationTheme.contentPadding,
+        const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       );
-      expect(generated.inputDecorationTheme.filled, legacy.inputDecorationTheme.filled);
+      expect(generated.inputDecorationTheme.filled, isTrue);
     });
 
     test('chipTheme keeps the same radius and padding', () {
+      expect(_radiusOf(generated.chipTheme.shape), 8.0);
       expect(
-        _radiusOf(generated.chipTheme.shape),
-        _radiusOf(legacy.chipTheme.shape),
+        generated.chipTheme.padding,
+        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       );
-      expect(generated.chipTheme.padding, legacy.chipTheme.padding);
     });
 
     test('bottomNavigationBarTheme keeps the same type and elevation', () {
       expect(
         generated.bottomNavigationBarTheme.type,
-        legacy.bottomNavigationBarTheme.type,
+        BottomNavigationBarType.fixed,
       );
-      expect(
-        generated.bottomNavigationBarTheme.elevation,
-        legacy.bottomNavigationBarTheme.elevation,
-      );
-      // Colors are now sourced from DesignTokens rather than the AppTheme
-      // literal, but should still match since both ultimately read the same
-      // underlying AppTheme palette for the light tokens.
+      expect(generated.bottomNavigationBarTheme.elevation, 0);
       expect(
         generated.bottomNavigationBarTheme.selectedItemColor,
         DesignTokens.light.colors.selectedIconColor,
       );
     });
+  });
+
+  // `dialogTheme`/`snackBarTheme` did not exist before the overhaul, so a
+  // `Dialog`/`SnackBar` took a `ColorScheme`-derived surface instead of a
+  // measured one.
+  group('dialog and snackbar sub-themes exist and are token-colored', () {
+    for (final brightness in Brightness.values) {
+      final paletteName =
+          brightness == Brightness.dark ? 'dark' : 'light';
+
+      test('$paletteName dialog/snackbar sit on surfaceElevated', () {
+        final theme =
+            brightness == Brightness.dark ? themeManager.dark : themeManager.light;
+        final colors = (brightness == Brightness.dark
+                ? DesignTokens.dark
+                : DesignTokens.light)
+            .colors;
+
+        expect(theme.dialogTheme.backgroundColor, colors.surfaceElevated);
+        expect(theme.dialogTheme.titleTextStyle?.color, colors.onSurface);
+        expect(theme.dialogTheme.contentTextStyle?.color, colors.onSurface);
+        expect(theme.snackBarTheme.backgroundColor, colors.surfaceElevated);
+        expect(
+          theme.snackBarTheme.contentTextStyle?.color,
+          colors.onSurface,
+        );
+        expect(theme.snackBarTheme.actionTextColor, colors.accentText);
+      });
+    }
+  });
+
+  // The sub-themes that used to pin a light-palette literal, which is what
+  // produced dark-on-dark app-bar icons and a cream chip plate on the dark
+  // canvas.
+  group('retargeted sub-themes resolve per palette', () {
+    for (final brightness in Brightness.values) {
+      final paletteName =
+          brightness == Brightness.dark ? 'dark' : 'light';
+
+      test('$paletteName app bar, chip, nav bar and inputs read tokens', () {
+        final theme =
+            brightness == Brightness.dark ? themeManager.dark : themeManager.light;
+        final colors = (brightness == Brightness.dark
+                ? DesignTokens.dark
+                : DesignTokens.light)
+            .colors;
+
+        expect(theme.appBarTheme.iconTheme?.color, colors.onBackground);
+        expect(theme.chipTheme.backgroundColor, colors.parchment);
+        expect(
+          (theme.chipTheme.shape as RoundedRectangleBorder).side.color,
+          colors.parchmentBorder,
+        );
+        expect(theme.chipTheme.labelStyle?.color, colors.accentText);
+        expect(
+          theme.bottomNavigationBarTheme.backgroundColor,
+          colors.surfaceElevated,
+        );
+        expect(theme.textTheme.labelLarge?.color, colors.onAccent);
+        expect(
+          theme.elevatedButtonTheme.style?.backgroundColor?.resolve({}),
+          colors.accentFill,
+        );
+        expect(
+          theme.elevatedButtonTheme.style?.foregroundColor?.resolve({}),
+          colors.onAccent,
+        );
+        expect(
+          (theme.inputDecorationTheme.enabledBorder as OutlineInputBorder)
+              .borderSide
+              .color,
+          colors.outline,
+        );
+        expect(theme.inputDecorationTheme.errorStyle?.color, colors.error);
+      });
+    }
   });
 
   testWidgets('light ThemeData renders without error in a MaterialApp',

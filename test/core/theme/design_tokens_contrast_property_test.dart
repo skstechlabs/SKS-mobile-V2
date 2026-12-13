@@ -7,16 +7,20 @@
 // with two different techniques:
 //
 //   1. "Do our real Design_Tokens color pairs pass WCAG AA?" — the input
-//      here is the FIXED, small set of real foreground/background pairs
-//      defined by `AppColorTokens.light`/`.dark` (task 18.1): 2 icon roles
-//      (selected/unselected) x 2 backgrounds (`background`/`surface`) x 2
-//      palettes (light/dark) = 8 pairs total. That set is exhaustively
+//      here is the FIXED set of real foreground/background pairs the token
+//      contract defines, in both palettes. That set is exhaustively
 //      enumerable and already fully known — generating random colors would
 //      not tell us anything about whether *these particular* design tokens
 //      meet WCAG AA, since the tokens are fixed, real values rather than a
 //      space to sample from. This part therefore uses exhaustive
 //      enumeration over a table of the real pairs, which checks strictly
-//      more than random sampling of the same 8 pairs would.
+//      more than random sampling of the same pairs would.
+//
+//      The table is GENERATED from the token list (`token_contrast_roles
+//      .dart`) rather than hand-listed, and this file asserts that the
+//      registration covers `AppColorTokens.tokenMap` exactly — so adding a
+//      token to the contract without a contrast row (or a stated reason it
+//      needs none) fails here.
 //
 //   2. "Does `contrastRatio()` itself behave correctly for ANY two colors?"
 //      — `contrast_ratio.dart`'s doc comments claim two universal
@@ -35,60 +39,7 @@ import 'package:glados/glados.dart';
 import 'package:spiritual_app/core/theme/contrast_ratio.dart';
 import 'package:spiritual_app/core/theme/design_tokens.dart';
 
-/// WCAG AA contrast thresholds (Requirement 13.3): 4.5:1 for normal text,
-/// 3:1 for large text/icons.
-const double _normalTextThreshold = 4.5;
-const double _iconOrLargeTextThreshold = 3.0;
-
-/// A single real Design_Tokens foreground/background pair under test,
-/// together with which WCAG AA threshold applies to it.
-class _TokenPair {
-  const _TokenPair(
-    this.description,
-    this.foreground,
-    this.background,
-    this.threshold,
-  );
-
-  final String description;
-  final Color foreground;
-  final Color background;
-  final double threshold;
-}
-
-/// The 4 icon-color-vs-surface pairs for one palette (light or dark).
-///
-/// Icon colors are checked against the 3:1 icon/large-text threshold per
-/// Requirement 3.9. `AppColorTokens` does not model a separate "text"
-/// color role, so there is no normal-text (4.5:1) pair to check here; if a
-/// text color role is added to Design_Tokens in the future, it should be
-/// checked against [_normalTextThreshold].
-List<_TokenPair> _iconPairsFor(String paletteName, AppColorTokens colors) => [
-      _TokenPair(
-        '$paletteName selectedIconColor vs background',
-        colors.selectedIconColor,
-        colors.background,
-        _iconOrLargeTextThreshold,
-      ),
-      _TokenPair(
-        '$paletteName selectedIconColor vs surface',
-        colors.selectedIconColor,
-        colors.surface,
-        _iconOrLargeTextThreshold,
-      ),
-      _TokenPair(
-        '$paletteName unselectedIconColor vs background',
-        colors.unselectedIconColor,
-        colors.background,
-        _iconOrLargeTextThreshold,
-      ),
-      _TokenPair(
-        '$paletteName unselectedIconColor vs surface',
-        colors.unselectedIconColor,
-        colors.surface,
-        _iconOrLargeTextThreshold,
-      ),
-    ];
+import 'token_contrast_roles.dart';
 
 /// Generates an arbitrary opaque RGB [Color], for the universal
 /// `contrastRatio()` mathematical-property checks below. Channels are
@@ -107,10 +58,27 @@ void main() {
     'Property 5 (Requirements 3.9, 13.3, 14.1): real Design_Tokens color '
     'pairs meet WCAG AA — exhaustive enumeration over the fixed token set',
     () {
-      final allPairs = [
-        ..._iconPairsFor('light', DesignTokens.light.colors),
-        ..._iconPairsFor('dark', DesignTokens.dark.colors),
+      final allPairs = <TokenPair>[
+        ...pairsFor('light', DesignTokens.light.colors),
+        ...pairsFor('dark', DesignTokens.dark.colors),
       ];
+
+      test('every token in the contract is registered as a foreground or '
+          'exempted', () {
+        expect(
+          registeredTokens,
+          DesignTokens.light.colors.tokenMap.keys.toSet(),
+          reason: 'token_contrast_roles.dart must cover AppColorTokens '
+              'exactly — a new token needs either the backgrounds it '
+              'renders on or a documented exemption',
+        );
+      });
+
+      test('every exemption states a reason', () {
+        foregroundExemptions.forEach((String token, String reason) {
+          expect(reason, isNotEmpty, reason: token);
+        });
+      });
 
       for (final pair in allPairs) {
         test(

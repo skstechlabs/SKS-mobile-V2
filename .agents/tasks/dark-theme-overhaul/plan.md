@@ -58,7 +58,7 @@ sites in `home_page.dart` at `:641 :1318 :1566 :1677 :1885 :1966`, and six files
 
 ## Phase 1 — Foundation: the token contract and the theme builder (FEAT-001)
 
-- [ ] 1. Capture the pre-change baselines the later gates diff against.
+- [x] 1. Capture the pre-change baselines the later gates diff against.
       Run `flutter analyze` and a full `flutter test` on the untouched worktree and save both
       outputs; they are the reference for "no new issues" and "the same two failures".
       Files: `.agents/tasks/dark-theme-overhaul/analyze-baseline.txt`,
@@ -68,7 +68,7 @@ sites in `home_page.dart` at `:641 :1318 :1566 :1677 :1885 :1966`, and six files
       of it reads `387 issues found.`; the test baseline's last progress line ends `~1 -2: Some tests
       failed.` and names only `protected_asset_preservation_test.dart` and `widget_test.dart`.
 
-- [ ] 2. Extend `AppColorTokens` with the 26 new fields and both value sets.
+- [x] 2. Extend `AppColorTokens` with the 26 new fields and both value sets.
       Add the fields from design.md "Field signatures (all additions)" (36 fields total) to the
       `const` constructor and fill `AppColorTokens.light` / `.dark` with the exact hexes from the
       five token tables (Surfaces, Content, Parchment, Accent, Lines/icons/status, Scrim and media).
@@ -78,13 +78,13 @@ sites in `home_page.dart` at `:641 :1318 :1566 :1677 :1885 :1966`, and six files
       Verify: `flutter test test/core/theme/design_tokens_test.dart` — compiles and the existing
       light-value assertions still pass except the two noted in item 5.
 
-- [ ] 3. Make `DesignTokens.of(context)` read the `ThemeExtension` with an asserting brightness
+- [x] 3. Make `DesignTokens.of(context)` read the `ThemeExtension` with an asserting brightness
       fallback, exactly as the snippet in design.md "Architecture" rule 1.
       Files: `lib/core/theme/design_tokens.dart`
       Verify: `flutter test test/core/theme/atomic_theme_application_test.dart` — passes (it is the
       existing atomic-switch proof, 104 theme tests pass today and must still pass).
 
-- [ ] 4. Create `overlayStyleFor(Brightness)` as the single `SystemUiOverlayStyle` producer.
+- [x] 4. Create `overlayStyleFor(Brightness)` as the single `SystemUiOverlayStyle` producer.
       Move the body of `_SpiritualAppState._overlayStyleFor` (`lib/main.dart:499`) into a new public
       top-level function; take the nav-bar color from `colors.background` and fold in
       `systemNavigationBarContrastEnforced: false` from `main.dart`'s step-6 literal (`:364`).
@@ -93,7 +93,7 @@ sites in `home_page.dart` at `:641 :1318 :1566 :1677 :1885 :1966`, and six files
       the icon brightness is the inverse of the background and `systemNavigationBarColor` equals the
       matching `colors.background`.
 
-- [ ] 5. Rebuild `ThemeManager`'s `ColorScheme` by hand from tokens and retarget the sub-themes.
+- [x] 5. Rebuild `ThemeManager`'s `ColorScheme` by hand from tokens and retarget the sub-themes.
       Delete `_buildColorScheme`'s `FlexColorScheme` call and write every field in the
       "`ColorScheme` field → token" table (not just the nine the constructor requires); retarget the
       nine existing sub-themes; add `dialogTheme` and `snackBarTheme`; fix the six fixed-light sites
@@ -104,7 +104,7 @@ sites in `home_page.dart` at `:641 :1318 :1566 :1677 :1885 :1966`, and six files
       Verify: `flutter test test/core/theme` — green, including a new per-theme `ColorScheme` case
       asserting `outline == colors.outline` (not `onBackground`) and `surfaceTint == transparent`.
 
-- [ ] 6. Remove `flex_color_scheme` and delete `AppTheme.lightTheme`.
+- [x] 6. Remove `flex_color_scheme` and delete `AppTheme.lightTheme`.
       Drop the dependency at `pubspec.yaml:141` with its pin comment (`:137-140`), the import at
       `theme_manager.dart:38`, and the unused second `ThemeData` at `app_theme.dart:158`; leave the
       two inert `tool/audit/dependency_catalog.dart` entries alone (nothing reads them against
@@ -115,7 +115,7 @@ sites in `home_page.dart` at `:641 :1318 :1566 :1677 :1885 :1966`, and six files
       Verify: `flutter pub get && flutter analyze lib` — no new issue versus item 1's baseline, and
       `grep -rn flex_color_scheme lib pubspec.yaml` returns nothing outside `tool/audit/`.
 
-- [ ] 7. Rewrite the theme tests the new palette invalidates, per design.md "Tests that change".
+- [x] 7. Rewrite the theme tests the new palette invalidates, per design.md "Tests that change".
       `design_tokens_test.dart:86-102`'s "success/badge are shared" assertions become per-theme value
       + contrast assertions; `theme_manager_test.dart`'s `onSurface`/`onPrimary` literals become
       token expectations and its `AppTheme.lightTheme` shape-parity group (`:105-106`) inlines its
@@ -124,7 +124,7 @@ sites in `home_page.dart` at `:641 :1318 :1566 :1677 :1885 :1966`, and six files
       `test/core/theme/text_contrast_test.dart`
       Verify: `flutter test test/core/theme` — all green, no skipped tests.
 
-- [ ] 8. Add the contrast matrix test and its dump artifact.
+- [x] 8. Add the contrast matrix test and its dump artifact.
       Assert every row of the four contrast tables plus the three elevation steps, six scrim rows,
       five `mediaDim` rows, two media-control rows, the two accent-tint cap rows (flat and
       tint-over-tint) and the two `ColorScheme`-named rows, computing with `contrast_ratio.dart`; the
@@ -134,13 +134,13 @@ sites in `home_page.dart` at `:641 :1318 :1566 :1677 :1885 :1966`, and six files
       Verify: `flutter test test/core/theme/token_contrast_matrix_test.dart` — green, and the dump
       exists with every row marked pass.
 
-- [ ] 9. Extend the two existing contrast test files with the new pairs, generating the pair table
+- [x] 9. Extend the two existing contrast test files with the new pairs, generating the pair table
       from the token list so a new token cannot be added without a row.
       Files: `test/core/theme/dark_mode_contrast_test.dart`,
       `test/core/theme/design_tokens_contrast_property_test.dart`
       Verify: `flutter test test/core/theme` — green.
 
-- [ ] 10. Add the light-palette golden-value test whose allowlist is exactly the two "Exactly what
+- [x] 10. Add the light-palette golden-value test whose allowlist is exactly the two "Exactly what
       changes in the light theme" tables (8 token rows + 8 widget-fill rows, including the
       `profile_screen.dart:311` teal→`success` text row on its own line).
       Files: `test/core/theme/light_palette_golden_test.dart` (new)

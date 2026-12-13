@@ -189,7 +189,7 @@ void main() {
       expect(iconColorNow(), DesignTokens.light.colors.selectedIconColor);
       expect(
         materialColorOf(find.byKey(const Key('atomic_button'))),
-        DesignTokens.light.colors.primary,
+        DesignTokens.light.colors.accentFill,
       );
       expect(
         materialColorOf(find.byKey(const Key('atomic_card'))),
@@ -216,7 +216,7 @@ void main() {
       expect(iconColorNow(), DesignTokens.dark.colors.selectedIconColor);
       expect(
         materialColorOf(find.byKey(const Key('atomic_button'))),
-        DesignTokens.dark.colors.primary,
+        DesignTokens.dark.colors.accentFill,
       );
       expect(
         materialColorOf(find.byKey(const Key('atomic_card'))),

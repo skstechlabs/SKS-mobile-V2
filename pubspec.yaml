@@ -134,11 +134,6 @@ dependencies:
   font_awesome_flutter: ^11.0.0
 
   # UI Modernization — Design_Tokens / Theme_Manager (Phase 3/4, Requirement 5.5)
-  # flex_color_scheme pinned below its latest published version (9.0.0) because
-  # 9.0.0 requires Dart >=3.13.0 and this environment runs Dart 3.10.4; 8.4.0 is
-  # the newest published version whose SDK lower bound (>=3.6.0) is satisfied by
-  # the installed SDK. See dependency-report.md ("Resolution Result").
-  flex_color_scheme: ^8.4.0
   gap: ^3.1.0
 
   # UI Modernization — animations & micro-interactions (Phase 3/5, Requirement 5.5)

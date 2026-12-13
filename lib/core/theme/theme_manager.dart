@@ -9,21 +9,24 @@
 // `SecureStorageService`, and the system-brightness listener
 // (`onSystemBrightnessChanged`/`resolvedBrightness`).
 //
-// `flex_color_scheme` integration is deliberately narrow (Requirement 6.5):
-// it is used only inside `_buildColorScheme` to turn the `DesignTokens` seed
-// colors into a complete `ColorScheme`. Every `cardTheme`/
-// `elevatedButtonTheme`/`outlinedButtonTheme`/`inputDecorationTheme`/
-// `bottomNavigationBarTheme`/`dividerTheme`/`chipTheme`/`appBarTheme`/
-// `textTheme` below keeps the exact shape and widget usage already defined
-// in `AppTheme.lightTheme` — only the literal values that have a
-// corresponding `DesignTokens` field are replaced with a reference to that
-// field. The divider/border color now sources from `AppColorTokens.divider`
-// (task 28.1, "Restyle dividers and navigation components"). The
-// input-field fill color now sources from `AppColorTokens.inputFillColor`,
-// and the input border colors (previously a hardcoded `AppTheme.softGray`
-// literal that did not switch with the dark palette) now source from
-// `AppColorTokens.divider` (task 28.2, "Add missing token values before
-// use").
+// The dark-theme overhaul (`.agents/tasks/dark-theme-overhaul/design.md`)
+// replaced the generated `ColorScheme` with one written out field by field
+// from `AppColorTokens`. A field left unwritten is not "unset" — it is an
+// SDK fallback getter (`outline ?? onBackground`, `surfaceTint ??
+// primary`), i.e. a derived value no contrast table measures, which in dark
+// would have produced a near-white outline and an accent surface tint. So
+// `_buildColorScheme` writes every field in design.md's
+// "`ColorScheme` field -> token" table, not only the nine the constructor
+// requires.
+//
+// Every `cardTheme`/`elevatedButtonTheme`/`outlinedButtonTheme`/
+// `inputDecorationTheme`/`bottomNavigationBarTheme`/`dividerTheme`/
+// `chipTheme`/`appBarTheme`/`textTheme` below keeps its existing shape
+// (radius, elevation, padding, type scale); only colors moved, and each one
+// moved onto a token so it cannot stay light-palette-colored under the dark
+// theme. `dialogTheme` and `snackBarTheme` are additions: without them a
+// `Dialog`/`SnackBar` falls back to a `ColorScheme`-derived surface that no
+// row of the contract measures.
 //
 // Task 21.1 bundled the "Inter" typeface via `google_fonts`'s offline
 // asset-bundling mode (see `_buildThemeData`'s `fontFamily`/`textTheme`
@@ -35,12 +38,10 @@
 // tasks 19.5/19.6 respectively.
 library;
 
-import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../services/secure_storage_service.dart';
-import 'app_theme.dart';
 import 'design_tokens.dart';
 
 /// The user's theme choice: an explicit light/dark palette, or following
@@ -80,9 +81,9 @@ enum ThemePreference {
 /// "Design_Tokens and Theme_Manager" section and Property 5/28's "no
 /// intermediate mixed-theme frame" requirement.
 ///
-/// NOTE: `DesignTokens.of(context)` itself does not read this extension yet
-/// — `design_tokens.dart` documents that switch-over as its own TODO(task
-/// 19), and `design_tokens.dart` is out of scope for this task.
+/// `DesignTokens.of(context)` resolves the active tokens by reading this
+/// extension, which is what makes an in-app theme change and an OS theme
+/// change produce identical pixels.
 @immutable
 class DesignTokensThemeExtension
     extends ThemeExtension<DesignTokensThemeExtension> {
@@ -186,55 +187,65 @@ class ThemeManager extends ChangeNotifier {
   /// The dark [ThemeData], built from [DesignTokens.dark].
   ThemeData get dark => _buildThemeData(Brightness.dark);
 
-  /// Generates a [ColorScheme] for [brightness], seeded from
-  /// [DesignTokens]'s primary/secondary/surface/background colors via
-  /// `flex_color_scheme` (Requirement 6.5).
+  /// Builds the [ColorScheme] for [brightness] from [AppColorTokens],
+  /// field by field.
+  ///
+  /// Every field design.md's "`ColorScheme` field -> token" table names is
+  /// written explicitly — including the ones the unnamed `ColorScheme(...)`
+  /// constructor treats as optional — because an omitted field resolves
+  /// through an SDK fallback getter to a value no contrast row measures.
+  /// Each pairing below holds in BOTH palettes by construction, since
+  /// `colors` is the token set for the brightness being built.
   ColorScheme _buildColorScheme(Brightness brightness) {
     final DesignTokens tokens = _tokensFor(brightness);
     final AppColorTokens colors = tokens.colors;
 
-    final FlexSchemeColor seed = FlexSchemeColor.from(
-      primary: colors.primary,
-      secondary: colors.secondary,
+    return ColorScheme(
       brightness: brightness,
+      // `primary` is the field widgets FILL with, so it takes the
+      // content-bearing accent rather than the icon/stroke accent.
+      primary: colors.accentFill,
+      onPrimary: colors.onAccent,
+      primaryContainer: colors.parchment,
+      onPrimaryContainer: colors.accentText,
+      secondary: colors.secondary,
+      onSecondary: colors.onAccent,
+      // No third brand hue exists; defaulting tertiary to secondary is what
+      // the SDK would do anyway — stated here rather than inherited.
+      tertiary: colors.secondary,
+      onTertiary: colors.onAccent,
+      surface: colors.surface,
+      onSurface: colors.onSurface,
+      onSurfaceVariant: colors.onSurfaceMuted,
+      // The elevation ladder, bottom to top.
+      surfaceContainerLowest: colors.background,
+      surfaceContainerLow: colors.surface,
+      surfaceContainer: colors.surfaceElevated,
+      surfaceContainerHigh: colors.surfaceElevated,
+      surfaceContainerHighest: colors.surfaceElevated,
+      // M3 tint-on-elevation is off in this app — the ladder above IS the
+      // elevation signal, and `appBarTheme.surfaceTintColor` is already
+      // zeroed. Left unset this would be `primary`.
+      surfaceTint: Colors.transparent,
+      // Left unset this would be `onBackground` (`#E8E3DC` in dark), i.e.
+      // a near-white outline on every bordered control.
+      outline: colors.outline,
+      outlineVariant: colors.divider,
+      error: colors.error,
+      onError: colors.onAccent,
+      errorContainer: colors.parchment,
+      onErrorContainer: colors.error,
+      inverseSurface: colors.inverseSurface,
+      onInverseSurface: colors.onInverseSurface,
+      inversePrimary: colors.accentText,
+      scrim: colors.scrim,
+      shadow: colors.shadowColor,
     );
-
-    final FlexColorScheme flexScheme = brightness == Brightness.light
-        ? FlexColorScheme.light(
-            colors: seed,
-            surface: colors.surface,
-            scaffoldBackground: colors.background,
-            useMaterial3: true,
-          )
-        : FlexColorScheme.dark(
-            colors: seed,
-            surface: colors.surface,
-            scaffoldBackground: colors.background,
-            useMaterial3: true,
-          );
-
-    final ColorScheme scheme = flexScheme.toScheme;
-
-    // `AppTheme.lightTheme`'s existing `ColorScheme.light(...)` pins
-    // onPrimary/onSecondary to white and onSurface to the app's
-    // text-primary color; preserve that exact pairing for the light scheme
-    // so this refactor does not change any already-rendered color. The dark
-    // scheme has no prior `ThemeData` to preserve parity with, so it keeps
-    // flex_color_scheme's own computed on-colors.
-    if (brightness == Brightness.light) {
-      return scheme.copyWith(
-        onPrimary: Colors.white,
-        onSecondary: Colors.white,
-        onSurface: AppTheme.textPrimary,
-      );
-    }
-    return scheme;
   }
 
-  /// Builds a [ThemeData] for [brightness] whose sub-theme shapes mirror
-  /// `AppTheme.lightTheme` exactly; only the literal values that have a
-  /// corresponding [DesignTokens] field are replaced with a token
-  /// reference.
+  /// Builds a [ThemeData] for [brightness]. Sub-theme shapes (radius,
+  /// elevation, padding, type scale) are unchanged; every color resolves
+  /// through [AppColorTokens] for the brightness being built.
   ThemeData _buildThemeData(Brightness brightness) {
     final DesignTokens tokens = _tokensFor(brightness);
     final AppColorTokens colors = tokens.colors;
@@ -242,21 +253,14 @@ class ThemeManager extends ChangeNotifier {
     final ColorScheme colorScheme = _buildColorScheme(brightness);
     final bool isDark = brightness == Brightness.dark;
 
-    // Task 31.2 (Requirement 13.3): brightness-specific TEXT colors for the
-    // heading/body/caption roles below. The dark palette cannot reuse the
-    // light-tuned `AppTheme.textPrimary`/`textSecondary` literals as TEXT
-    // colors — e.g. `contrastRatio(AppTheme.textPrimary, colors.background)`
-    // measures ~1.07:1 in the dark palette, far below the 4.5:1 floor.
-    // `AppTheme.textHint` is left alone for `bodySmall`/dark: it already
-    // measures >=6.3:1 against the dark background/surface, so no
-    // replacement is needed there, and it must stay unchanged either way
-    // since it also backs `colors.unselectedIconColor` (task 20.2).
-    final Color headingTextColor =
-        isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimary;
-    final Color bodyMediumTextColor =
-        isDark ? AppTheme.textSecondaryDark : AppTheme.textSecondary;
-    final Color captionTextColor =
-        isDark ? AppTheme.textHint : AppTheme.textCaption;
+    // The heading/body/caption text roles, resolved from tokens rather than
+    // from a per-brightness pair of `AppTheme` literals. `onSurfaceMuted`
+    // is the single muted-text role: `textSecondary` and `textCaption` were
+    // two muted roles with no rule distinguishing them, which is how
+    // `bodyMedium` ended up on a fixed cream panel at 1.86:1 in dark.
+    final Color headingTextColor = colors.onSurface;
+    final Color bodyMediumTextColor = colors.onSurfaceMuted;
+    final Color captionTextColor = colors.onSurfaceMuted;
 
     return ThemeData(
       useMaterial3: true,
@@ -347,10 +351,12 @@ class ThemeManager extends ChangeNotifier {
             fontSize: 12,
             color: captionTextColor,
           ),
-          labelLarge: const TextStyle(
+          // `labelLarge` is the button-label role, so it takes the only
+          // legal foreground on an accent fill.
+          labelLarge: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: Colors.white,
+            color: colors.onAccent,
           ),
         ),
       ),
@@ -360,7 +366,9 @@ class ThemeManager extends ChangeNotifier {
         scrolledUnderElevation: 0,
         backgroundColor: colors.background,
         surfaceTintColor: Colors.transparent,
-        iconTheme: const IconThemeData(color: AppTheme.textPrimary),
+        // Was pinned to the light-palette `AppTheme.textPrimary`, which
+        // rendered at 1.1:1 on the dark app bar.
+        iconTheme: IconThemeData(color: colors.onBackground),
         titleTextStyle: TextStyle(
           fontSize: 20,
           fontWeight: FontWeight.bold,
@@ -380,22 +388,15 @@ class ThemeManager extends ChangeNotifier {
 
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          // NOTE (task 31.2, Requirement 13.3): the white label on this
-          // fill measures ~4.09:1 (15px/w600 label, which does not reach
-          // the 18.66px-bold/24px-regular size needed for the 3:1
-          // large-text exemption), just under the 4.5:1 normal-text
-          // floor. Unlike the OutlinedButton/Chip/nav-label fixes above,
-          // this is NOT swapped to `AppTheme.primaryButton` here: both
-          // `test/core/theme/atomic_theme_application_test.dart` and the
-          // design.md "Design_Tokens and Theme_Manager" contract pin this
-          // exact fill to `DesignTokens.{light,dark}.colors.primary` as
-          // the verified Requirement 14.6 atomic-theme-switch behavior,
-          // and the foreground (white) cannot be adjusted without
-          // lowering contrast further. Recorded as a known, deferred
-          // finding for Approver review rather than silently changing an
-          // already-verified color — see the task 31.2 report.
-          backgroundColor: colors.primary,
-          foregroundColor: colorScheme.onPrimary,
+          // This closes the finding deferred under task 31.2: white on
+          // `colors.primary` measured 4.09:1 for a 15px/w600 label, under
+          // the 4.5 floor. `accentFill` is the content-bearing accent —
+          // 5.20:1 with white in light, and in dark a soft terracotta
+          // plate with a near-black label at 6.39:1 (white on any accent
+          // light enough to read as "accent" on a dark canvas cannot
+          // clear 4.5:1 — white on `#D98250` is 2.89:1).
+          backgroundColor: colors.accentFill,
+          foregroundColor: colors.onAccent,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: RoundedRectangleBorder(
@@ -411,24 +412,13 @@ class ThemeManager extends ChangeNotifier {
 
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          // Task 31.2 (Requirement 13.3): `colors.primary` as a 15px/w600
-          // label measures ~3.9–4.4:1 against background/surface in both
-          // palettes, below the 4.5:1 normal-text floor (15px doesn't
-          // qualify for the 3:1 large-text exemption). Darkening it
-          // (`AppTheme.primaryButton`) clears 4.5:1 against the LIGHT
-          // palette's light background/surface, but would make contrast
-          // *worse* against the DARK palette's dark background/surface
-          // (darkening a foreground only helps against a light
-          // background). The dark palette instead reuses `AppTheme.gold`
-          // — already its accent color for `selectedIconColor` — which
-          // measures >=6.9:1 as text against the dark background/surface.
-          // `colors.primary` itself is unchanged for icons/titles/accents.
-          foregroundColor:
-              isDark ? AppTheme.gold : AppTheme.primaryButton,
-          side: BorderSide(
-            color: isDark ? AppTheme.gold : AppTheme.primaryButton,
-            width: 1.5,
-          ),
+          // An outlined-button label is accent-used-as-text, which is
+          // exactly what `accentText` is for: 5.00/9.31 on `background`
+          // and 5.20/8.62 on `surface`. In light it is the same
+          // `#AA5527` this button already rendered. The border keeps the
+          // label's color, as it does today.
+          foregroundColor: colors.accentText,
+          side: BorderSide(color: colors.accentText, width: 1.5),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(radius[1]), // 12
@@ -442,59 +432,56 @@ class ThemeManager extends ChangeNotifier {
 
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        // Task 28.2: sourced from AppColorTokens.inputFillColor (was a
-        // hardcoded AppTheme.inputBg literal).
         fillColor: colors.inputFillColor,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radius[1]), // 12
-          // Task 28.2: sourced from AppColorTokens.divider (was a hardcoded
-          // AppTheme.softGray literal that stayed light-palette-colored
-          // under the dark theme).
-          borderSide: BorderSide(color: colors.divider, width: 1),
+          // A field border is something the user must see in order to
+          // operate the control, so it takes `outline` (3.62/3.80 on
+          // `inputFillColor`) rather than the decorative hairline
+          // `divider`, which measured 1.34:1 in light — effectively an
+          // invisible field border.
+          borderSide: BorderSide(color: colors.outline, width: 1),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radius[1]),
-          borderSide: BorderSide(color: colors.divider, width: 1),
+          borderSide: BorderSide(color: colors.outline, width: 1),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radius[1]),
           borderSide: BorderSide(color: colors.primary, width: 1.5),
         ),
-        // Task 31.2 (Requirement 13.3): `AppTheme.textHint` measures ~2.5:1
-        // as a 14px hint-text color against the light `inputFillColor`;
-        // `AppTheme.textCaption` clears 4.5:1. The dark palette's
-        // `inputFillColor` is already near-black, against which
-        // `textHint` itself measures >=6.5:1, so it is kept for dark (it
-        // also still backs `colors.unselectedIconColor`, task 20.2).
-        hintStyle: TextStyle(
-          color: isDark ? AppTheme.textHint : AppTheme.textCaption,
-          fontSize: 14,
-        ),
+        // A filled field is a TEXT background: both the hint and the
+        // error message render on `inputFillColor` (6.08/7.27 and
+        // 5.25/7.42).
+        hintStyle: TextStyle(color: colors.onSurfaceMuted, fontSize: 14),
+        errorStyle: TextStyle(color: colors.error),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
 
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
-        backgroundColor: colors.surface,
+        // The nav bar is the top elevation step, alongside dialogs and
+        // snackbars; its icon/label rows are measured against
+        // `surfaceElevated`.
+        backgroundColor: colors.surfaceElevated,
         selectedItemColor: colors.selectedIconColor,
         unselectedItemColor: colors.unselectedIconColor,
         showSelectedLabels: true,
         showUnselectedLabels: true,
         type: BottomNavigationBarType.fixed,
         elevation: 0,
-        // Task 31.2 (Requirement 13.3): the selected label inherits
-        // `selectedItemColor` unless overridden here. In the light
-        // palette that's `colors.selectedIconColor` (`AppTheme.primary`),
-        // which measures ~4.1:1 as a 12px text label — below the 4.5:1
-        // normal-text floor even though it clears the icon's 3:1 floor.
-        // The dark palette's `selectedIconColor` (`AppTheme.gold`)
-        // already measures >=6.9:1 as text, so it is left unoverridden
-        // (`null` falls back to `selectedItemColor`, leaving the icon's
-        // color — task 20.2 — completely untouched either way).
+        // The selected label inherits `selectedItemColor` unless
+        // overridden here. In light that is `colors.selectedIconColor`
+        // (`#C4622D`), which measures 4.09:1 as a 12px text label — below
+        // the 4.5 floor even though it clears the icon's 3:1 — so the
+        // label (not the icon) takes `accentText`, 4.63:1 on
+        // `surfaceElevated`. In dark `selectedIconColor` is the gold
+        // `#D7B268`, already 7.92:1 as text there, so the label is left
+        // to inherit it and icon and label stay the same color.
         selectedLabelStyle: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: isDark ? null : AppTheme.primaryButton,
+          color: isDark ? null : colors.accentText,
         ),
         unselectedLabelStyle: const TextStyle(fontSize: 12),
       ),
@@ -506,20 +493,50 @@ class ThemeManager extends ChangeNotifier {
       ),
 
       chipTheme: ChipThemeData(
-        backgroundColor: AppTheme.tagBg,
-        // Task 31.2 (Requirement 13.3): `colors.primary` as a 12px/w600
-        // chip label measures ~3.75:1 against `AppTheme.tagBg`, below the
-        // 4.5:1 normal-text floor; `AppTheme.primaryButton` clears it.
-        labelStyle: const TextStyle(
-          color: AppTheme.primaryButton,
+        // A chip is a parchment panel: was the fixed cream `AppTheme.tagBg`
+        // with a fixed `#AA5527` label, which in dark put accent text on a
+        // light-theme plate. The pair moves together — `parchment` is
+        // `#FFF3E8` in light, so no light pixel moves.
+        backgroundColor: colors.parchment,
+        labelStyle: TextStyle(
+          color: colors.accentText,
           fontSize: 12,
           fontWeight: FontWeight.w600,
         ),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radius[0]), // 8
-          side: const BorderSide(color: AppTheme.tagBorder),
+          side: BorderSide(color: colors.parchmentBorder),
         ),
+      ),
+
+      // Dialogs and snackbars had no sub-theme at all, so both fell back
+      // to a `ColorScheme`-derived surface. Both are the top elevation
+      // step (`onSurface | surfaceElevated` 15.02/12.46), and the
+      // snackbar action is accent-as-text (4.63/7.93). The type sizes
+      // mirror `textTheme`'s `headlineMedium`/`bodyMedium`.
+      dialogTheme: DialogThemeData(
+        backgroundColor: colors.surfaceElevated,
+        titleTextStyle: TextStyle(
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+          color: colors.onSurface,
+        ),
+        contentTextStyle: TextStyle(
+          fontSize: 14,
+          height: 1.5,
+          color: colors.onSurface,
+        ),
+      ),
+
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: colors.surfaceElevated,
+        contentTextStyle: TextStyle(
+          fontSize: 14,
+          height: 1.5,
+          color: colors.onSurface,
+        ),
+        actionTextColor: colors.accentText,
       ),
     );
   }

@@ -255,6 +255,8 @@ class DesignTokens {
 
 `flex_color_scheme` integration is deliberately narrow (Requirement 6.5): it is used only inside `ThemeManager._buildColorScheme(Brightness)` to generate a `ColorScheme` from the token seed colors; every existing `cardTheme`, `elevatedButtonTheme`, `inputDecorationTheme`, etc. already defined in `AppTheme.lightTheme` keeps its current shape and widget usage — only the literal color/radius/spacing values inside those theme definitions are replaced with references into `DesignTokens`.
 
+> Superseded by `.agents/tasks/dark-theme-overhaul`: `flex_color_scheme` and `AppTheme.lightTheme` are both removed — `_buildColorScheme` now writes every `ColorScheme` field explicitly from `AppColorTokens`, because an algorithmically-derived field cannot be asserted against a contrast table.
+
 ```dart
 class ThemeManager extends ChangeNotifier {
   ThemePreference _preference = ThemePreference.system; // light | dark | system

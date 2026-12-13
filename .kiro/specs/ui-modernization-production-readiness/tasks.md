@@ -188,7 +188,7 @@ Each phase ends with an explicit checkpoint task representing the Approver sign-
     - Assert spacing ≥4, radius ≥3, elevation ≥3, and exactly 4 heading levels + body + caption
     - _Requirements: 6.2, 7.1_
 
-- [x] 19. Implement Theme_Manager and `flex_color_scheme` integration
+- [x] 19. Implement Theme_Manager and `flex_color_scheme` integration <!-- Superseded by `.agents/tasks/dark-theme-overhaul`: the `flex_color_scheme` half of this task was reverted; the `ColorScheme` is now written field by field from the tokens. -->
   - [x] 19.1 Implement `ThemeManager` color scheme generation
     - Implement `ThemeManager._buildColorScheme(Brightness)` seeded from Design_Tokens via `flex_color_scheme` and `DesignTokensThemeExtension`; keep existing `cardTheme`/`elevatedButtonTheme`/`inputDecorationTheme` shapes, replacing only their literal values with token references
     - _Requirements: 6.5_

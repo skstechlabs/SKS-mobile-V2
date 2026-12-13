@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fl_chart/fl_chart.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../core/services/api_service.dart';
 import '../../core/widgets/login_gate.dart';
@@ -17,9 +16,7 @@ import '../auth/auth_state.dart';
 // `AppTheme.white` this page's `Scaffold` previously used literally, so
 // substituting it is a no-op in light mode.
 Color _appTextSecondary(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? AppTheme.textSecondaryDark
-        : AppTheme.textSecondary;
+    DesignTokens.of(context).colors.onSurfaceMuted;
 
 Color _surface(BuildContext context) =>
     DesignTokens.of(context).colors.surface;
@@ -122,8 +119,9 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
         if (response['message'] != null) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Unable to load sessions: ${response['message']}'),
-              backgroundColor: Colors.orange,
+              content: _snackContent(
+                'Unable to load sessions: ${response['message']}',
+              ),
               duration: const Duration(seconds: 3),
             ),
           );
@@ -137,15 +135,32 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
         });
         // Show generic error message
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-                'Unable to load meditation sessions. Please try again later.'),
-            backgroundColor: Colors.orange,
-            duration: Duration(seconds: 3),
+          SnackBar(
+            content: _snackContent(
+              'Unable to load meditation sessions. Please try again later.',
+            ),
+            duration: const Duration(seconds: 3),
           ),
         );
       }
     }
+  }
+
+  /// A warning snackbar's content row.
+  ///
+  /// These used to paint their own `Colors.orange` plate under the themed
+  /// `snackBarTheme` content color. They now take the themed plate and
+  /// carry their severity in the leading `warning` icon.
+  Widget _snackContent(String message) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.warning_amber_rounded,
+            size: 20, color: DesignTokens.of(context).colors.warning),
+        const SizedBox(width: 10),
+        Expanded(child: Text(message)),
+      ],
+    );
   }
 
   Future<void> _loadStats() async {
@@ -284,7 +299,8 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/meditation/timer'),
-        backgroundColor: AppTheme.saffron,
+        backgroundColor: DesignTokens.of(context).colors.accentFill,
+        foregroundColor: DesignTokens.of(context).colors.onAccent,
         icon: const Icon(Icons.self_improvement),
         label: const Text('Meditate'),
       ),
@@ -296,6 +312,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
       return const SizedBox.shrink();
     }
 
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Container(
       margin: const EdgeInsets.fromLTRB(20, 20, 20, 0),
       padding: const EdgeInsets.all(20),
@@ -303,15 +320,12 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            AppTheme.saffron,
-            AppTheme.saffron.withValues(alpha: 0.8),
-          ],
+          colors: colors.accentGradientStops,
         ),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.saffron.withValues(alpha: 0.3),
+            color: colors.shadowColor,
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -322,12 +336,12 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
+              color: colors.onAccent.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.emoji_events,
-              color: Colors.white,
+              color: colors.onAccent,
               size: 32,
             ),
           ),
@@ -335,8 +349,8 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
           Expanded(
             child: Text(
               _motivationalMessage,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: colors.onAccent,
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
                 height: 1.4,
@@ -480,8 +494,12 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                           getTooltipItem: (group, groupIndex, rod, rodIndex) {
                             return BarTooltipItem(
                               '${rod.toY.toInt()} min',
-                              const TextStyle(
-                                color: Colors.white,
+                              TextStyle(
+                                // fl_chart paints its tooltip on a fixed
+                                // dark plate.
+                                color: DesignTokens.of(context)
+                                    .colors
+                                    .onInverseSurface,
                                 fontWeight: FontWeight.bold,
                               ),
                             );
@@ -560,13 +578,17 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                               toY: minutes,
                               gradient: LinearGradient(
                                 colors: isToday
-                                    ? [
-                                        AppTheme.saffron,
-                                        AppTheme.saffron.withValues(alpha: 0.7)
-                                      ]
+                                    ? DesignTokens.of(context)
+                                        .colors
+                                        .accentGradientStops
                                     : [
-                                        Colors.purple,
-                                        Colors.purple.withValues(alpha: 0.7)
+                                        DesignTokens.of(context)
+                                            .colors
+                                            .secondary,
+                                        DesignTokens.of(context)
+                                            .colors
+                                            .secondary
+                                            .withValues(alpha: 0.7)
                                       ],
                                 begin: Alignment.bottomCenter,
                                 end: Alignment.topCenter,
@@ -586,9 +608,11 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    _buildChartLegend('Today', AppTheme.saffron),
+                    _buildChartLegend(
+                        'Today', DesignTokens.of(context).colors.primary),
                     const SizedBox(width: 20),
-                    _buildChartLegend('Past Days', Colors.purple),
+                    _buildChartLegend(
+                        'Past Days', DesignTokens.of(context).colors.secondary),
                   ],
                 ),
               ],
@@ -642,7 +666,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
               'Days in a Row',
               currentStreak,
               Icons.local_fire_department,
-              Colors.orange,
+              DesignTokens.of(context).colors.warning,
             ),
           ),
           const SizedBox(width: 16),
@@ -651,7 +675,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
               'Best Run',
               longestStreak,
               Icons.emoji_events,
-              Colors.amber,
+              DesignTokens.of(context).colors.warning,
             ),
           ),
         ],
@@ -761,7 +785,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                   'Total Time',
                   _formatDuration(totalDuration),
                   Icons.timer_outlined,
-                  AppTheme.saffron,
+                  DesignTokens.of(context).colors.accentText,
                 ),
               ),
               const SizedBox(width: 16),
@@ -770,7 +794,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                   'Sessions',
                   '$totalSessions',
                   Icons.self_improvement,
-                  Colors.purple,
+                  DesignTokens.of(context).colors.secondaryText,
                 ),
               ),
             ],
@@ -783,7 +807,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                   'Longest',
                   _formatDuration(longestSession),
                   Icons.trending_up,
-                  Colors.green,
+                  DesignTokens.of(context).colors.success,
                 ),
               ),
               const SizedBox(width: 16),
@@ -792,7 +816,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                   'Daily Avg',
                   _formatDuration(avgDuration),
                   Icons.analytics_outlined,
-                  Colors.blue,
+                  DesignTokens.of(context).colors.primary,
                 ),
               ),
             ],
@@ -959,16 +983,14 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                   height: 56,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [
-                        AppTheme.saffron,
-                        AppTheme.saffron.withValues(alpha: 0.7),
-                      ],
+                      colors:
+                          DesignTokens.of(context).colors.accentGradientStops,
                     ),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.self_improvement,
-                    color: Colors.white,
+                    color: DesignTokens.of(context).colors.onAccent,
                     size: 28,
                   ),
                 ),
@@ -995,20 +1017,28 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 8, vertical: 2),
                               decoration: BoxDecoration(
-                                color: Colors.blue.withValues(alpha: 0.1),
+                                color: DesignTokens.of(context)
+                                    .colors
+                                    .primary
+                                    .withValues(alpha: 0.10),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(Icons.edit_note,
-                                      size: 14, color: Colors.blue),
+                                      size: 14,
+                                      color: DesignTokens.of(context)
+                                          .colors
+                                          .primary),
                                   const SizedBox(width: 4),
                                   Text(
                                     'Journal',
                                     style: TextStyle(
                                       fontSize: 10,
-                                      color: Colors.blue,
+                                      color: DesignTokens.of(context)
+                                          .colors
+                                          .accentText,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
@@ -1035,9 +1065,9 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.check_circle,
-                      color: Colors.green,
+                      color: DesignTokens.of(context).colors.success,
                       size: 24,
                     ),
                     if (hasNotes) ...[
@@ -1093,16 +1123,13 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [
-                    AppTheme.saffron,
-                    AppTheme.saffron.withValues(alpha: 0.7),
-                  ],
+                  colors: DesignTokens.of(context).colors.accentGradientStops,
                 ),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.self_improvement,
-                color: Colors.white,
+                color: DesignTokens.of(context).colors.onAccent,
                 size: 24,
               ),
             ),
@@ -1120,7 +1147,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                 Icons.timer,
                 'Duration',
                 _formatDuration(durationSeconds),
-                AppTheme.saffron,
+                DesignTokens.of(context).colors.accentText,
               ),
               const SizedBox(height: 12),
 
@@ -1130,7 +1157,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                   Icons.play_circle_outline,
                   'Started',
                   DateFormat('MMM dd, yyyy • hh:mm a').format(startDateTime),
-                  Colors.green,
+                  DesignTokens.of(context).colors.success,
                 ),
 
               if (startDateTime != null) const SizedBox(height: 12),
@@ -1141,7 +1168,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                   Icons.stop_circle_outlined,
                   'Ended',
                   DateFormat('MMM dd, yyyy • hh:mm a').format(endDateTime),
-                  Colors.red,
+                  DesignTokens.of(context).colors.error,
                 ),
 
               if (endDateTime != null) const SizedBox(height: 16),
@@ -1152,13 +1179,15 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    Icon(Icons.edit_note, color: Colors.blue, size: 20),
+                    Icon(Icons.edit_note,
+                        color: DesignTokens.of(context).colors.primary,
+                        size: 20),
                     const SizedBox(width: 8),
                     Text(
                       'Journal Entry',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: Colors.blue,
+                            color: DesignTokens.of(context).colors.accentText,
                           ),
                     ),
                   ],
@@ -1168,10 +1197,16 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.blue.withValues(alpha: 0.05),
+                    color: DesignTokens.of(context)
+                        .colors
+                        .primary
+                        .withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(12),
-                    border:
-                        Border.all(color: Colors.blue.withValues(alpha: 0.2)),
+                    border: Border.all(
+                        color: DesignTokens.of(context)
+                            .colors
+                            .primary
+                            .withValues(alpha: 0.2)),
                   ),
                   child: Text(
                     notes,

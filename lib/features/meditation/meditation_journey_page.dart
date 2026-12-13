@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fl_chart/fl_chart.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/localization_service.dart';
@@ -14,14 +13,10 @@ import '../auth/auth_state.dart';
 // helpers (mirroring `home_page.dart`/`all_songs_page.dart`) for the
 // no-op-in-light-mode rationale.
 Color _appTextPrimary(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? AppTheme.textPrimaryDark
-        : AppTheme.textPrimary;
+    DesignTokens.of(context).colors.onSurface;
 
 Color _appTextSecondary(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? AppTheme.textSecondaryDark
-        : AppTheme.textSecondary;
+    DesignTokens.of(context).colors.onSurfaceMuted;
 
 Color _surface(BuildContext context) =>
     DesignTokens.of(context).colors.surface;
@@ -233,24 +228,24 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
           onPressed: () => context.pop(),
         ),
         title: Text(context.tr('meditation_journey'),
-            style: const TextStyle(
-                color: AppTheme.primary,
+            style: TextStyle(
+                color: DesignTokens.of(context).colors.accentText,
                 fontSize: 20,
                 fontWeight: FontWeight.bold)),
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.self_improvement,
-                color: AppTheme.primary, size: 22),
+            icon: Icon(Icons.self_improvement,
+                color: DesignTokens.of(context).colors.primary, size: 22),
             onPressed: () => context.push('/meditation/timer'),
             tooltip: context.tr('meditate_now'),
           ),
         ],
         bottom: TabBar(
           controller: _tabs,
-          labelColor: AppTheme.primary,
+          labelColor: DesignTokens.of(context).colors.accentText,
           unselectedLabelColor: _appTextSecondary(context),
-          indicatorColor: AppTheme.primary,
+          indicatorColor: DesignTokens.of(context).colors.primary,
           tabs: [
             Tab(
                 icon: const Icon(Icons.timeline),
@@ -277,7 +272,8 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/meditation/timer'),
-        backgroundColor: AppTheme.saffron,
+        backgroundColor: DesignTokens.of(context).colors.accentFill,
+        foregroundColor: DesignTokens.of(context).colors.onAccent,
         icon: const Icon(Icons.self_improvement),
         label: Text(context.tr('meditate_now')),
       ),
@@ -309,19 +305,20 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
   }
 
   Widget _buildMotivationalBanner() {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [AppTheme.saffron, AppTheme.saffron.withValues(alpha: 0.75)],
+          colors: colors.accentGradientStops,
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-              color: AppTheme.saffron.withValues(alpha: 0.3),
+              color: colors.shadowColor,
               blurRadius: 16,
               offset: const Offset(0, 8))
         ],
@@ -330,15 +327,15 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
+              color: colors.onAccent.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(12)),
-          child: const Icon(Icons.emoji_events, color: Colors.white, size: 28),
+          child: Icon(Icons.emoji_events, color: colors.onAccent, size: 28),
         ),
         const SizedBox(width: 14),
         Expanded(
             child: Text(_motivationalMsg(context),
-                style: const TextStyle(
-                    color: Colors.white,
+                style: TextStyle(
+                    color: colors.onAccent,
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     height: 1.4))),
@@ -347,20 +344,21 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
   }
 
   Widget _buildStreakRow() {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(children: [
         Expanded(
             child: _streakCard(context.tr('current_streak'), _currentStreak,
-                Icons.local_fire_department, Colors.orange)),
+                Icons.local_fire_department, colors.warning)),
         const SizedBox(width: 12),
         Expanded(
             child: _streakCard(context.tr('longest_streak'), _longestStreak,
-                Icons.emoji_events, Colors.amber)),
+                Icons.emoji_events, colors.warning)),
         const SizedBox(width: 12),
         Expanded(
             child: _streakCard(context.tr('days_meditated'), _totalDays,
-                Icons.calendar_today, Colors.green)),
+                Icons.calendar_today, colors.success)),
       ]),
     );
   }
@@ -388,17 +386,18 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
   }
 
   Widget _buildQuickStats() {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(children: [
         Row(children: [
           Expanded(
               child: _statCard(context.tr('total_time'), _fmtDur(_totalSeconds),
-                  Icons.timer_outlined, AppTheme.saffron)),
+                  Icons.timer_outlined, colors.accentText)),
           const SizedBox(width: 12),
           Expanded(
               child: _statCard(context.tr('sessions'), '$_totalSessions',
-                  Icons.self_improvement, Colors.purple)),
+                  Icons.self_improvement, colors.secondaryText)),
         ]),
       ]),
     );
@@ -480,8 +479,10 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
             touchTooltipData: BarTouchTooltipData(
               getTooltipItem: (g, gi, rod, ri) => BarTooltipItem(
                   '${rod.toY.toInt()}m',
-                  const TextStyle(
-                      color: Colors.white, fontWeight: FontWeight.bold)),
+                  TextStyle(
+                      // fl_chart paints its tooltip on a fixed dark plate.
+                      color: DesignTokens.of(context).colors.onInverseSurface,
+                      fontWeight: FontWeight.bold)),
             ),
           ),
           titlesData: FlTitlesData(
@@ -527,13 +528,13 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
                 toY: mins,
                 gradient: LinearGradient(
                   colors: isToday
-                      ? [
-                          AppTheme.saffron,
-                          AppTheme.saffron.withValues(alpha: 0.7)
-                        ]
+                      ? DesignTokens.of(context).colors.accentGradientStops
                       : [
-                          Colors.deepPurple,
-                          Colors.deepPurple.withValues(alpha: 0.6)
+                          DesignTokens.of(context).colors.secondary,
+                          DesignTokens.of(context)
+                              .colors
+                              .secondary
+                              .withValues(alpha: 0.6)
                         ],
                   begin: Alignment.bottomCenter,
                   end: Alignment.topCenter,
@@ -617,7 +618,7 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
               (i) => BarChartGroupData(x: i, barRods: [
                     BarChartRodData(
                       toY: _parseI(last6[i]['total_duration_seconds']) / 3600.0,
-                      color: AppTheme.primary.withValues(alpha: 0.8),
+                      color: DesignTokens.of(context).colors.primary,
                       width: 28,
                       borderRadius:
                           const BorderRadius.vertical(top: Radius.circular(6)),
@@ -651,6 +652,7 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
 
   // ── Recent sessions list (last 10 only, lightweight) ──────────────────────
   Widget _buildRecentSessions() {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
@@ -669,18 +671,18 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                   decoration: BoxDecoration(
-                    color: AppTheme.primary.withValues(alpha: 0.08),
+                    color: colors.primary.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Text(context.tr('view_all'),
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppTheme.primary)),
+                            color: colors.accentText)),
                     const SizedBox(width: 2),
-                    const Icon(Icons.arrow_forward_ios_rounded,
-                        size: 11, color: AppTheme.primary),
+                    Icon(Icons.arrow_forward_ios_rounded,
+                        size: 11, color: colors.accentText),
                   ]),
                 ),
               ),
@@ -718,6 +720,7 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
   }
 
   Widget _sessionCard(Map<String, dynamic> s) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     final dur = _parseI(s['duration_seconds']);
     final stRaw = s['started_at'] as String? ?? s['start_time'] as String?;
     final notes = s['notes'] as String? ?? s['remarks'] as String?;
@@ -739,14 +742,11 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
           width: 48,
           height: 48,
           decoration: BoxDecoration(
-            gradient: LinearGradient(colors: [
-              AppTheme.saffron,
-              AppTheme.saffron.withValues(alpha: 0.7)
-            ]),
+            gradient: LinearGradient(colors: colors.accentGradientStops),
             borderRadius: BorderRadius.circular(12),
           ),
           child:
-              const Icon(Icons.self_improvement, color: Colors.white, size: 26),
+              Icon(Icons.self_improvement, color: colors.onAccent, size: 26),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -767,12 +767,12 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
           if (notes != null && notes.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(notes,
-                style: const TextStyle(fontSize: 12, color: Colors.blueGrey),
+                style: TextStyle(fontSize: 12, color: colors.onSurfaceMuted),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis),
           ],
         ])),
-        const Icon(Icons.check_circle, color: Colors.green, size: 20),
+        Icon(Icons.check_circle, color: colors.success, size: 20),
       ]),
     );
   }
@@ -810,8 +810,8 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
   }
 
   Widget _lbChip(String label, String type) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     final sel = _lbType == type;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Semantics(
       label: label,
       button: true,
@@ -825,24 +825,20 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
           margin: const EdgeInsets.only(right: 8),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
-            // Unselected previously fell back to the light-only
-            // `AppTheme.tagBg` saffron tint; dark mode falls back to the
-            // surface color instead (mirroring `home_page.dart`'s
-            // `AppTheme.tagBg` dark fallback pattern).
-            color: sel
-                ? AppTheme.primary
-                : (isDark ? _surface(context) : AppTheme.tagBg),
+            // The unselected chip used to branch on brightness between a
+            // light saffron tint and the surface. It is now the parchment
+            // panel in both palettes, which is what that tint WAS in
+            // light, and it carries parchment's own label color.
+            color: sel ? colors.accentFill : colors.parchment,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-                color: sel
-                    ? AppTheme.primary
-                    : DesignTokens.of(context).colors.divider),
+                color: sel ? colors.accentFill : colors.parchmentBorder),
           ),
           child: Text(label,
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: sel ? Colors.white : _appTextSecondary(context),
+                color: sel ? colors.onAccent : colors.onParchmentMuted,
               )),
         ),
       ),
@@ -850,6 +846,7 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
   }
 
   Widget _lbCard(Map<String, dynamic> entry, int index) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     final rank = _parseI(entry['rank'] ?? (index + 1));
     final name = entry['user_name'] as String? ?? context.tr('anonymous');
     final secs = _parseI(entry['total_duration_seconds']);
@@ -859,13 +856,17 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
     Color rankColor = _appTextSecondary(context);
     IconData? rankIcon;
     if (rank == 1) {
-      rankColor = const Color(0xFFFFD700);
+      // The podium is gold/silver/bronze by convention, so rank 1 and 3
+      // take the brand's own gold and terracotta text roles rather than
+      // raw medal hexes; rank 2 has no metallic token and reads as the
+      // neutral it already was.
+      rankColor = colors.secondaryText;
       rankIcon = Icons.emoji_events;
     } else if (rank == 2) {
-      rankColor = const Color(0xFFC0C0C0);
+      rankColor = colors.onSurfaceMuted;
       rankIcon = Icons.emoji_events;
     } else if (rank == 3) {
-      rankColor = const Color(0xFFCD7F32);
+      rankColor = colors.accentText;
       rankIcon = Icons.emoji_events;
     }
 
@@ -897,11 +898,11 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
         // Avatar — initials only, no profile picture for privacy
         CircleAvatar(
           radius: 22,
-          backgroundColor: AppTheme.primary.withValues(alpha: 0.1),
+          backgroundColor: colors.primary.withValues(alpha: 0.10),
           child: Text(
             name.isNotEmpty ? name[0].toUpperCase() : '?',
-            style: const TextStyle(
-                color: AppTheme.primary, fontWeight: FontWeight.bold),
+            style: TextStyle(
+                color: colors.accentText, fontWeight: FontWeight.bold),
           ),
         ),
         const SizedBox(width: 12),
@@ -925,14 +926,14 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(
-            color: AppTheme.primary.withValues(alpha: 0.08),
+            color: colors.primary.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Text(_fmtDur(secs),
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.primary)),
+                  color: colors.accentText)),
         ),
       ]),
     );
@@ -976,6 +977,7 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
       );
 
   Widget _lifetimeGrid() {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     final lt = _stats?['lifetime'] as Map<String, dynamic>?;
     return GridView.count(
       shrinkWrap: true,
@@ -986,23 +988,24 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
       mainAxisSpacing: 10,
       children: [
         _miniStat(context.tr('total_time'), _fmtDur(_totalSeconds),
-            Icons.timer_outlined, AppTheme.saffron),
+            Icons.timer_outlined, colors.accentText),
         _miniStat(context.tr('sessions'), '$_totalSessions',
-            Icons.self_improvement, Colors.purple),
+            Icons.self_improvement, colors.secondaryText),
         _miniStat(context.tr('days_meditated'), '$_totalDays',
-            Icons.calendar_today, Colors.green),
+            Icons.calendar_today, colors.success),
         _miniStat(
             context.tr('current_streak'),
             '$_currentStreak ${context.tr('days_label')}',
             Icons.local_fire_department,
-            Colors.orange),
+            colors.warning),
         _miniStat(
             context.tr('best_streak'),
             '$_longestStreak ${context.tr('days_label')}',
             Icons.emoji_events,
-            Colors.amber),
+            colors.warning),
         _miniStat(context.tr('first_session'),
-            _fmtDate(lt?['first_meditation_date']), Icons.flag, Colors.blue),
+            _fmtDate(lt?['first_meditation_date']), Icons.flag,
+            colors.onSurfaceMuted),
       ],
     );
   }
@@ -1047,10 +1050,10 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
           border: Border.all(color: DesignTokens.of(context).colors.divider)),
       child: Row(children: [
         Text('$year',
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: AppTheme.primary)),
+                color: DesignTokens.of(context).colors.accentText)),
         const SizedBox(width: 16),
         Expanded(
             child:
@@ -1114,10 +1117,10 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
         SizedBox(
             width: 52,
             child: Text('${monthNames[mon]}\n$year',
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.primary),
+                    color: DesignTokens.of(context).colors.accentText),
                 textAlign: TextAlign.center)),
         const SizedBox(width: 12),
         Expanded(

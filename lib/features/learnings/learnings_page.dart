@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/theme/content_screens_theme_helpers.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../core/widgets/auth_guard.dart';
@@ -171,6 +170,8 @@ class _LearningsPageState extends State<LearningsPage> {
   }
 
   Widget _buildContent(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
+
     // Show offline screen if no connection
     if (ConnectivityService().isOffline) {
       return OfflineScreen(
@@ -191,9 +192,9 @@ class _LearningsPageState extends State<LearningsPage> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(
+              Icon(
                 Icons.error_outline,
-                color: AppTheme.saffron,
+                color: colors.primary,
                 size: 60,
               ),
               const SizedBox(height: 20),
@@ -217,8 +218,8 @@ class _LearningsPageState extends State<LearningsPage> {
                 icon: const Icon(Icons.refresh),
                 label: Text(context.tr('retry')),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.saffron,
-                  foregroundColor: Colors.white,
+                  backgroundColor: colors.accentFill,
+                  foregroundColor: colors.onAccent,
                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -263,7 +264,8 @@ class _LearningsPageState extends State<LearningsPage> {
               level: context.tr('level_1'),
               title: context.tr('brahmarandhra_opening'),
               icon: Icons.looks_one,
-              color: AppTheme.saffron,
+              color: colors.primary,
+              labelColor: colors.accentText,
             ),
             _buildLevelCard(
               context,
@@ -272,7 +274,8 @@ class _LearningsPageState extends State<LearningsPage> {
               level: context.tr('level_2'),
               title: context.tr('sushumna_nadi_activation'),
               icon: Icons.looks_two,
-              color: AppTheme.gold,
+              color: colors.secondary,
+              labelColor: colors.secondaryText,
             ),
             
             // Meditation Test (between Level 2 and Level 3)
@@ -286,7 +289,8 @@ class _LearningsPageState extends State<LearningsPage> {
               level: context.tr('level_3'),
               title: context.tr('chakra_activation'),
               icon: Icons.looks_3,
-              color: AppTheme.gold,
+              color: colors.secondary,
+              labelColor: colors.secondaryText,
             ),
             _buildLevelCard(
               context,
@@ -295,7 +299,8 @@ class _LearningsPageState extends State<LearningsPage> {
               level: context.tr('level_4'),
               title: context.tr('kundalini_activation'),
               icon: Icons.looks_4,
-              color: AppTheme.saffron,
+              color: colors.primary,
+              labelColor: colors.accentText,
             ),
             
             const SizedBox(height: 32),
@@ -331,15 +336,16 @@ class _LearningsPageState extends State<LearningsPage> {
   }
   
   Widget _buildSectionHeader(String title, IconData icon) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Row(
       children: [
         Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            gradient: AppTheme.saffronGradient,
+            gradient: LinearGradient(colors: colors.accentGradientStops),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, color: Colors.white, size: 20),
+          child: Icon(icon, color: colors.onAccent, size: 20),
         ),
         const SizedBox(width: 12),
         Text(
@@ -362,7 +368,9 @@ class _LearningsPageState extends State<LearningsPage> {
     required String title,
     required IconData icon,
     required Color color,
+    required Color labelColor,
   }) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     final isUnlocked = _isLevelUnlocked(levelNumber);
     final isCompleted = _isLevelCompleted(levelNumber);
     final daysCompleted = _getDaysCompleted(levelNumber);
@@ -370,43 +378,42 @@ class _LearningsPageState extends State<LearningsPage> {
     final minutesUntilNextLevelUnlock = _getMinutesUntilNextLevelUnlock(levelNumber);
     // levelUnlockMinutes is fetched for future use (e.g. progress bar display)
 
-    // Checkpoint 32 (Requirement 14.7): the plain `Colors.white` card
-    // background becomes the active palette's `DesignTokens` surface
-    // color. The `Colors.grey.shade100/200/300/400/500/600` literals
-    // below are the card's "locked" treatment — none of them were ever
-    // `AppTheme.softGray`/`textSecondary`, so each is migrated via
-    // `contentMutedSurface`/`contentMutedIcon`/`contentMutedText`
-    // (byte-identical to the previous literal in light mode; resolved to
-    // the active palette's own divider/unselected-icon/secondary-text
-    // tone in dark mode), following the same mapping
-    // `guruji_connect_page.dart`/`notification_detail_screen.dart` already
-    // use for an identical grey-locked-state treatment.
+    // The card's "locked" treatment used to be a ladder of
+    // `Colors.grey.shade100/200/300/400/500/600` literals, which stayed
+    // light grey on the dark canvas. Each is now the role it was standing
+    // in for: `divider` for the flat/greyed fills and borders,
+    // `unselectedIconColor` for the padlock glyph and `onSurfaceMuted` for
+    // the greyed label — the same mapping the other content screens use.
+    //
+    // `color` is the level's DECORATIVE accent (the icon tile tint, the
+    // glyph, the unlocked border) and `labelColor` the text-safe member of
+    // the same role, because gold-as-text at 16px does not clear 4.5:1 on
+    // a light surface.
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: isUnlocked
             ? contentSurface(context)
-            : contentMutedSurface(
-                context, Colors.grey.shade100, DesignTokens.of(context).colors.divider),
+            : colors.divider,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isCompleted
-              ? AppTheme.saffron.withValues(alpha: 0.5)
+              ? colors.primary.withValues(alpha: 0.5)
               : isUnlocked
                   ? color.withValues(alpha: 0.3)
-                  : contentMutedSurface(
-                      context, Colors.grey.shade300, DesignTokens.of(context).colors.divider),
+                  : colors.divider,
           width: 2,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: colors.shadowColor,
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Material(
+        // token-exempt: no fill; ink paints the Container's own decoration
         color: Colors.transparent,
         child: InkWell(
           onTap: isUnlocked
@@ -429,11 +436,10 @@ class _LearningsPageState extends State<LearningsPage> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: isCompleted
-                        ? AppTheme.saffron.withValues(alpha: 0.2)
+                        ? colors.primary.withValues(alpha: 0.2)
                         : isUnlocked
                             ? color.withValues(alpha: 0.1)
-                            : contentMutedSurface(context, Colors.grey.shade200,
-                                DesignTokens.of(context).colors.divider),
+                            : colors.divider,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
@@ -443,10 +449,10 @@ class _LearningsPageState extends State<LearningsPage> {
                             ? icon
                             : Icons.lock_outline,
                     color: isCompleted
-                        ? AppTheme.saffron
+                        ? colors.primary
                         : isUnlocked
                             ? color
-                            : contentMutedIcon(context, Colors.grey.shade400),
+                            : colors.unselectedIconColor,
                     size: 32,
                   ),
                 ),
@@ -461,8 +467,8 @@ class _LearningsPageState extends State<LearningsPage> {
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                           color: isUnlocked
-                              ? color
-                              : contentMutedText(context, Colors.grey.shade600),
+                              ? labelColor
+                              : colors.onSurfaceMuted,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -472,7 +478,7 @@ class _LearningsPageState extends State<LearningsPage> {
                           fontSize: 14,
                           color: isUnlocked
                               ? contentTextPrimary(context)
-                              : contentMutedText(context, Colors.grey.shade500),
+                              : colors.onSurfaceMuted,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -484,7 +490,7 @@ class _LearningsPageState extends State<LearningsPage> {
                           children: [
                             _buildStatusBadge(
                               context.tr('completed'),
-                              AppTheme.saffron,
+                              colors.accentText,
                               Icons.check_circle,
                             ),
                             // Show unlock timing for next level
@@ -492,14 +498,14 @@ class _LearningsPageState extends State<LearningsPage> {
                               const SizedBox(height: 6),
                               _buildStatusBadge(
                                 '${context.tr('next_level_unlocks_in')} ${_formatUnlockTime(minutesUntilNextLevelUnlock, context)}',
-                                AppTheme.gold,
+                                colors.secondaryText,
                                 Icons.lock_clock,
                               ),
                             ] else if (minutesUntilNextLevelUnlock != null && minutesUntilNextLevelUnlock == 0) ...[
                               const SizedBox(height: 6),
                               _buildStatusBadge(
                                 context.tr('next_level_ready'),
-                                AppTheme.saffron,
+                                colors.accentText,
                                 Icons.lock_open,
                               ),
                             ],
@@ -508,19 +514,19 @@ class _LearningsPageState extends State<LearningsPage> {
                       else if (isUnlocked && daysCompleted > 0)
                         _buildStatusBadge(
                           '$daysCompleted/$totalDays ${context.tr('days')}',
-                          AppTheme.gold,
+                          colors.secondaryText,
                           Icons.play_circle_outline,
                         )
                       else if (isUnlocked)
                         _buildStatusBadge(
                           '3 ${context.tr('days')}',
-                          AppTheme.saffron,
+                          colors.accentText,
                           Icons.video_library,
                         )
                       else
                         _buildStatusBadge(
                           _getLockReason(levelNumber, context),
-                          contentMutedText(context, Colors.grey.shade600),
+                          colors.onSurfaceMuted,
                           Icons.lock_outline,
                         ),
                     ],
@@ -612,6 +618,7 @@ class _LearningsPageState extends State<LearningsPage> {
   }
 
   Widget _buildMeditationTestCard(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     final testPassed = _meditationTest?['passed'] == true;
 
     return Container(
@@ -622,15 +629,15 @@ class _LearningsPageState extends State<LearningsPage> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppTheme.gold.withValues(alpha: 0.2),
-            AppTheme.saffron.withValues(alpha: 0.15),
+            colors.secondary.withValues(alpha: 0.10),
+            colors.primary.withValues(alpha: 0.10),
           ],
         ),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: testPassed
-              ? AppTheme.saffron.withValues(alpha: 0.5)
-              : AppTheme.gold.withValues(alpha: 0.3),
+              ? colors.primary.withValues(alpha: 0.5)
+              : colors.secondary.withValues(alpha: 0.3),
           width: 2,
         ),
       ),
@@ -642,12 +649,12 @@ class _LearningsPageState extends State<LearningsPage> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  gradient: AppTheme.saffronGradient,
+                  gradient: LinearGradient(colors: colors.accentGradientStops),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.self_improvement,
-                  color: Colors.white,
+                  color: colors.onAccent,
                   size: 28,
                 ),
               ),
@@ -658,10 +665,10 @@ class _LearningsPageState extends State<LearningsPage> {
                   children: [
                     Text(
                       context.tr('meditation_test'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.saffron,
+                        color: colors.accentText,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -669,18 +676,18 @@ class _LearningsPageState extends State<LearningsPage> {
                       testPassed
                           ? context.tr('meditation_test_completed')
                           : context.tr('meditation_test_required'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
-                        color: AppTheme.textSecondary,
+                        color: colors.onSurfaceMuted,
                       ),
                     ),
                   ],
                 ),
               ),
               if (testPassed)
-                const Icon(
+                Icon(
                   Icons.check_circle,
-                  color: AppTheme.saffron,
+                  color: colors.primary,
                   size: 32,
                 ),
             ],
@@ -693,9 +700,10 @@ class _LearningsPageState extends State<LearningsPage> {
               child: ElevatedButton(
                 onPressed: null, // Always disabled — test is offline only
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.saffron.withValues(alpha: 0.4),
-                  disabledBackgroundColor: AppTheme.saffron.withValues(alpha: 0.3),
-                  disabledForegroundColor: Colors.white.withValues(alpha: 0.7),
+                  backgroundColor: colors.accentFill.withValues(alpha: 0.4),
+                  disabledBackgroundColor:
+                      colors.accentFill.withValues(alpha: 0.4),
+                  disabledForegroundColor: colors.onAccent,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -715,10 +723,10 @@ class _LearningsPageState extends State<LearningsPage> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppTheme.gold.withValues(alpha: 0.1),
+                color: colors.secondary.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: AppTheme.gold.withValues(alpha: 0.3),
+                  color: colors.secondary.withValues(alpha: 0.3),
                 ),
               ),
               child: Row(
@@ -727,7 +735,7 @@ class _LearningsPageState extends State<LearningsPage> {
                   Icon(
                     Icons.info_outline,
                     size: 18,
-                    color: AppTheme.gold,
+                    color: colors.secondaryText,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -735,7 +743,7 @@ class _LearningsPageState extends State<LearningsPage> {
                       context.tr('meditation_test_offline_notice'),
                       style: TextStyle(
                         fontSize: 13,
-                        color: AppTheme.textSecondary,
+                        color: colors.onSurfaceMuted,
                         height: 1.5,
                       ),
                     ),
@@ -754,6 +762,7 @@ class _LearningsPageState extends State<LearningsPage> {
     required String level,
     required String description,
   }) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(20),
@@ -762,13 +771,13 @@ class _LearningsPageState extends State<LearningsPage> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppTheme.gold.withValues(alpha: 0.15),
-            AppTheme.saffron.withValues(alpha: 0.1),
+            colors.secondary.withValues(alpha: 0.10),
+            colors.primary.withValues(alpha: 0.10),
           ],
         ),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppTheme.gold.withValues(alpha: 0.3),
+          color: colors.secondary.withValues(alpha: 0.3),
           width: 2,
         ),
       ),
@@ -777,12 +786,12 @@ class _LearningsPageState extends State<LearningsPage> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              gradient: AppTheme.saffronGradient,
+              gradient: LinearGradient(colors: colors.accentGradientStops),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.school,
-              color: Colors.white,
+              color: colors.onAccent,
               size: 28,
             ),
           ),
@@ -793,34 +802,34 @@ class _LearningsPageState extends State<LearningsPage> {
               children: [
                 Text(
                   level,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.saffron,
+                    color: colors.accentText,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   description,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
-                    color: AppTheme.textSecondary,
+                    color: colors.onSurfaceMuted,
                   ),
                 ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.event_available,
                       size: 16,
-                      color: AppTheme.gold,
+                      color: colors.secondaryText,
                     ),
                     const SizedBox(width: 6),
                     Text(
                       context.tr('apply_via_event'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppTheme.textSecondary,
+                        color: colors.onSurfaceMuted,
                         fontStyle: FontStyle.italic,
                       ),
                     ),

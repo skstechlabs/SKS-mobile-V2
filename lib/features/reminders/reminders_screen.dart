@@ -4,8 +4,8 @@ import '../../core/repositories/reminder_repository.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/services/reminder_notification_service.dart';
 import '../../core/services/reminder_storage_service.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/theme/content_screens_theme_helpers.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/utils/api_error_message.dart';
 import '../../core/widgets/auth_guard.dart';
 import 'widgets/preset_reminder_card.dart';
@@ -28,26 +28,18 @@ import 'widgets/preset_reminder_card.dart';
 IconData reminderStatusIcon(bool isActive) =>
     isActive ? Icons.alarm : Icons.alarm_off;
 
-/// Resolves a reminder row's title/time text color (Checkpoint 32
-/// follow-up, Requirement 14.7).
+/// Resolves a reminder row's title/time text color.
 ///
-/// Before this fix, the title used a literal `Colors.black`/`Colors.grey`
-/// and the time/days line used a literal `Colors.black87`/`Colors.grey` —
-/// both tuned for a light background only, so an active reminder's text
-/// rendered as near-invisible black-on-dark once the user switched to
-/// dark mode. In light mode this returns [lightActive]/[lightInactive]
-/// unchanged; in dark mode it resolves to the active palette's primary
-/// (active) or secondary (inactive) text color instead.
-Color reminderRowTextColor(
-  BuildContext context,
-  bool isActive, {
-  required Color lightActive,
-  required Color lightInactive,
-}) {
-  if (Theme.of(context).brightness != Brightness.dark) {
-    return isActive ? lightActive : lightInactive;
-  }
-  return isActive ? AppTheme.textPrimaryDark : AppTheme.textSecondaryDark;
+/// The row's title used to be a literal `Colors.black`/`Colors.grey` and
+/// its time/days line a literal `Colors.black87`/`Colors.grey`, both tuned
+/// for a light card only, so an active reminder's text rendered as
+/// near-invisible black-on-dark in dark mode. The brightness branch that
+/// replaced them is gone too: an active row is `onSurface` and an inactive
+/// one `onSurfaceMuted` in BOTH palettes, so the pair moves with the card
+/// it sits on instead of being chosen here.
+Color reminderRowTextColor(BuildContext context, bool isActive) {
+  final AppColorTokens colors = DesignTokens.of(context).colors;
+  return isActive ? colors.onSurface : colors.onSurfaceMuted;
 }
 
 /// Daily Reminders.
@@ -156,9 +148,31 @@ class _RemindersScreenState extends State<RemindersScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(context.tr('error_unknown')),
-        backgroundColor: Colors.red,
+        content: _snackContent(
+          Icons.error_outline,
+          DesignTokens.of(context).colors.error,
+          context.tr('error_unknown'),
+        ),
       ),
+    );
+  }
+
+  /// A snackbar's content row.
+  ///
+  /// The screen's snackbars used to paint their own `Colors.red`/
+  /// `Colors.green` plate, which left the themed `snackBarTheme` content
+  /// color (`onSurface`) sitting on a saturated fill. They now take the
+  /// themed plate and carry their severity in a leading [icon] tinted with
+  /// the matching status token, which is a non-color cue as well as a
+  /// token one.
+  Widget _snackContent(IconData icon, Color tint, String message) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 20, color: tint),
+        const SizedBox(width: 10),
+        Expanded(child: Text(message)),
+      ],
     );
   }
 
@@ -185,10 +199,12 @@ class _RemindersScreenState extends State<RemindersScreen> {
     // announcement (task 31.5 audit finding).
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-            context.tr(newStatus ? 'reminder_enabled' : 'reminder_disabled')),
+        content: _snackContent(
+          newStatus ? Icons.alarm_on : Icons.alarm_off,
+          DesignTokens.of(context).colors.success,
+          context.tr(newStatus ? 'reminder_enabled' : 'reminder_disabled'),
+        ),
         duration: const Duration(seconds: 2),
-        backgroundColor: Colors.green,
       ),
     );
 
@@ -211,7 +227,9 @@ class _RemindersScreenState extends State<RemindersScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            style: TextButton.styleFrom(
+              foregroundColor: DesignTokens.of(context).colors.error,
+            ),
             child: Text(context.tr('delete')),
           ),
         ],
@@ -232,8 +250,11 @@ class _RemindersScreenState extends State<RemindersScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(context.tr('reminder_deleted')),
-        backgroundColor: Colors.green,
+        content: _snackContent(
+          Icons.delete_outline,
+          DesignTokens.of(context).colors.success,
+          context.tr('reminder_deleted'),
+        ),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -314,18 +335,19 @@ class _RemindersScreenState extends State<RemindersScreen> {
   /// Cloud sync is unavailable but the feature is not: a neutral, dismissible
   /// notice with a login shortcut, never a red error.
   Widget _buildDeviceOnlyNotice() {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
       decoration: BoxDecoration(
-        color: AppTheme.primary.withValues(alpha: 0.08),
+        color: colors.primary.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.primary.withValues(alpha: 0.3)),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.3)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.cloud_off, color: AppTheme.primary, size: 22),
+          Icon(Icons.cloud_off, color: colors.primary, size: 22),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -374,7 +396,12 @@ class _RemindersScreenState extends State<RemindersScreen> {
       description:
           '${_formatTime(preset['reminderTime'] as String?)} • ${_formatDays(preset['daysOfWeek'] as List)}',
       icon: isMorning ? Icons.wb_sunny : Icons.nightlight_round,
-      color: isMorning ? Colors.orange : Colors.indigo,
+      // The two presets were told apart by a raw orange/indigo pair. They
+      // keep two distinguishable hues, now from the brand roles that are
+      // legible as text and as a tint in both palettes.
+      color: isMorning
+          ? DesignTokens.of(context).colors.secondaryText
+          : DesignTokens.of(context).colors.accentText,
       isActive: preset['isActive'] as bool,
       onToggle: () => _toggleReminder(id),
       onConfigure: () async {
@@ -391,7 +418,8 @@ class _RemindersScreenState extends State<RemindersScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(Icons.alarm_off,
-              size: 64, color: contentMutedIcon(context, Colors.grey[400]!)),
+              size: 64,
+              color: DesignTokens.of(context).colors.unselectedIconColor),
           const SizedBox(height: 16),
           Text(
             context.tr('no_reminders_yet'),
@@ -411,6 +439,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
   }
 
   Widget _buildReminderCard(Map<String, dynamic> reminder) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     final isActive = reminder['isActive'] as bool;
 
     return Card(
@@ -418,18 +447,13 @@ class _RemindersScreenState extends State<RemindersScreen> {
       child: ListTile(
         leading: Icon(
           reminderStatusIcon(isActive),
-          color: isActive ? Colors.orange : Colors.grey,
+          color: isActive ? colors.primary : colors.unselectedIconColor,
         ),
         title: Text(
           reminder['title'] as String,
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            color: reminderRowTextColor(
-              context,
-              isActive,
-              lightActive: Colors.black,
-              lightInactive: Colors.grey,
-            ),
+            color: reminderRowTextColor(context, isActive),
           ),
         ),
         subtitle: Column(
@@ -439,12 +463,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
             Text(
               '${_formatTime(reminder['reminderTime'] as String?)} • ${_formatDays(reminder['daysOfWeek'] as List)}',
               style: TextStyle(
-                color: reminderRowTextColor(
-                  context,
-                  isActive,
-                  lightActive: Colors.black87,
-                  lightInactive: Colors.grey,
-                ),
+                color: reminderRowTextColor(context, isActive),
               ),
             ),
             if (reminder['message'] != null &&
@@ -486,10 +505,10 @@ class _RemindersScreenState extends State<RemindersScreen> {
                   value: 'delete',
                   child: Row(
                     children: [
-                      const Icon(Icons.delete, size: 20, color: Colors.red),
+                      Icon(Icons.delete, size: 20, color: colors.error),
                       const SizedBox(width: 8),
                       Text(context.tr('delete'),
-                          style: const TextStyle(color: Colors.red)),
+                          style: TextStyle(color: colors.error)),
                     ],
                   ),
                 ),

@@ -6,25 +6,6 @@ import '../../core/services/wallpaper_service.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/widgets/app_image.dart';
 
-// ── Theme-aware color helpers (Checkpoint 32, Requirement 14.7) ───────────
-//
-// Mirrors the pattern already used by `home_page.dart`/`all_songs_page
-// .dart`: `AppTheme.cream` for the scaffold background becomes
-// `DesignTokens.of(context).colors.background` (a no-op in light mode —
-// `AppColorTokens.light.background` is `AppTheme.cream` — and the real
-// dark background in dark mode), while `AppTheme.textPrimary`/
-// `textSecondary` (which have no corresponding `DesignTokens` color-role
-// field) get the brightness-ternary helper instead.
-Color _appTextPrimary(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? AppTheme.textPrimaryDark
-        : AppTheme.textPrimary;
-
-Color _appTextSecondary(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? AppTheme.textSecondaryDark
-        : AppTheme.textSecondary;
-
 class WallpaperSettingsPage extends StatefulWidget {
   const WallpaperSettingsPage({Key? key}) : super(key: key);
 
@@ -81,11 +62,12 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
           return AlertDialog(
               shape:
                   RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              title: const Row(
+              title: Row(
                 children: [
-                  Icon(Icons.wallpaper, color: AppTheme.primary),
-                  SizedBox(width: 10),
-                  Text('Set Wallpaper?'),
+                  Icon(Icons.wallpaper,
+                      color: DesignTokens.of(context).colors.primary),
+                  const SizedBox(width: 10),
+                  const Text('Set Wallpaper?'),
                 ],
               ),
               content: Column(
@@ -138,8 +120,10 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
                   onPressed: () =>
                       Navigator.of(dialogContext).pop(selected),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primary,
-                    foregroundColor: Colors.white,
+                    backgroundColor:
+                        DesignTokens.of(context).colors.accentFill,
+                    foregroundColor:
+                        DesignTokens.of(context).colors.onAccent,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10)),
                   ),
@@ -171,16 +155,13 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
         if (outcome.appliedDirectly) {
           // Android — wallpaper was applied directly, same as always.
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Row(
-                children: [
-                  Icon(Icons.check_circle, color: Colors.white),
-                  SizedBox(width: 12),
-                  Text('Wallpaper set successfully!'),
-                ],
+            SnackBar(
+              content: _snackContent(
+                Icons.check_circle,
+                DesignTokens.of(context).colors.success,
+                'Wallpaper set successfully!',
               ),
-              backgroundColor: Colors.green,
-              duration: Duration(seconds: 3),
+              duration: const Duration(seconds: 3),
             ),
           );
         } else if (outcome.savedToPhotos) {
@@ -189,16 +170,13 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
           // manual "set as wallpaper" instructions tailored to the
           // chosen target.
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Row(
-                children: [
-                  Icon(Icons.check_circle, color: Colors.white),
-                  SizedBox(width: 12),
-                  Text('Wallpaper set successfully!'),
-                ],
+            SnackBar(
+              content: _snackContent(
+                Icons.check_circle,
+                DesignTokens.of(context).colors.success,
+                'Wallpaper set successfully!',
               ),
-              backgroundColor: Colors.green,
-              duration: Duration(seconds: 3),
+              duration: const Duration(seconds: 3),
             ),
           );
           _showSavedToPhotosInstructionsDialog(chosenTarget);
@@ -220,11 +198,12 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
             builder: (context) => AlertDialog(
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20)),
-              title: const Row(
+              title: Row(
                 children: [
-                  Icon(Icons.info_outline, color: Colors.blue),
-                  SizedBox(width: 12),
-                  Expanded(child: Text('Mobile Only Feature')),
+                  Icon(Icons.info_outline,
+                      color: DesignTokens.of(context).colors.primary),
+                  const SizedBox(width: 12),
+                  const Expanded(child: Text('Mobile Only Feature')),
                 ],
               ),
               content: const Text(
@@ -242,13 +221,33 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Error: ${e.toString()}'),
-              backgroundColor: Colors.red,
+              content: _snackContent(
+                Icons.error_outline,
+                DesignTokens.of(context).colors.error,
+                'Error: ${e.toString()}',
+              ),
             ),
           );
         }
       }
     }
+  }
+
+  /// A snackbar's content row.
+  ///
+  /// These used to paint their own green/red plate under the themed
+  /// `snackBarTheme` content color. They now take the themed plate and
+  /// carry their severity in a leading [icon] tinted with the matching
+  /// status token.
+  Widget _snackContent(IconData icon, Color tint, String message) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 20, color: tint),
+        const SizedBox(width: 10),
+        Expanded(child: Text(message)),
+      ],
+    );
   }
 
   /// Target-specific clause appended to the "Saved to Photos" instructions,
@@ -272,11 +271,12 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.photo_library_outlined, color: AppTheme.primary),
-            SizedBox(width: 10),
-            Text('Saved to Photos'),
+            Icon(Icons.photo_library_outlined,
+                color: DesignTokens.of(context).colors.primary),
+            const SizedBox(width: 10),
+            const Text('Saved to Photos'),
           ],
         ),
         content: Text(
@@ -303,11 +303,12 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.settings, color: AppTheme.primary),
-            SizedBox(width: 10),
-            Expanded(child: Text('Permission Required')),
+            Icon(Icons.settings,
+                color: DesignTokens.of(dialogContext).colors.primary),
+            const SizedBox(width: 10),
+            const Expanded(child: Text('Permission Required')),
           ],
         ),
         content: const Text(
@@ -333,8 +334,9 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
             icon: const Icon(Icons.open_in_new, size: 16),
             label: const Text('Open Settings'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primary,
-              foregroundColor: Colors.white,
+              backgroundColor:
+                  DesignTokens.of(dialogContext).colors.accentFill,
+              foregroundColor: DesignTokens.of(dialogContext).colors.onAccent,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8)),
             ),
@@ -346,8 +348,9 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Scaffold(
-      backgroundColor: DesignTokens.of(context).colors.background,
+      backgroundColor: colors.background,
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -357,7 +360,8 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
         title: Text(context.tr('wisdom_wallpapers_title')),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppTheme.primary))
+          ? Center(
+              child: CircularProgressIndicator(color: colors.primary))
           : RefreshIndicator(
               onRefresh: _loadStatus,
               child: SingleChildScrollView(
@@ -371,7 +375,11 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
                       margin: const EdgeInsets.all(20),
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
-                        gradient: AppTheme.primaryGradient,
+                        // Content-bearing accent gradient: the header's
+                        // label and glyph are bound to it by `onAccent`.
+                        gradient: LinearGradient(
+                          colors: colors.accentGradientStops,
+                        ),
                         borderRadius: BorderRadius.circular(20),
                         boxShadow: [AppTheme.glowShadow],
                       ),
@@ -381,17 +389,17 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
                             width: 64,
                             height: 64,
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.2),
+                              color: colors.onAccent.withValues(alpha: 0.2),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.wallpaper,
-                                color: Colors.white, size: 32),
+                            child: Icon(Icons.wallpaper,
+                                color: colors.onAccent, size: 32),
                           ),
                           const SizedBox(height: 14),
                           Text(
                             context.tr('wisdom_wallpapers_title'),
-                            style: const TextStyle(
-                                color: Colors.white,
+                            style: TextStyle(
+                                color: colors.onAccent,
                                 fontSize: 22,
                                 fontWeight: FontWeight.bold),
                           ),
@@ -399,8 +407,7 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
                           Text(
                             context.tr('tap_to_set_wallpaper'),
                             style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.9),
-                                fontSize: 13),
+                                color: colors.onAccent, fontSize: 13),
                             textAlign: TextAlign.center,
                           ),
                         ],
@@ -418,13 +425,13 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
                             style: TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
-                                color: _appTextPrimary(context)),
+                                color: colors.onBackground),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             'Tap an image to set it as your wallpaper',
                             style: TextStyle(
-                                fontSize: 13, color: _appTextSecondary(context)),
+                                fontSize: 13, color: colors.onSurfaceMuted),
                           ),
                         ],
                       ),
@@ -437,7 +444,7 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
                           padding: const EdgeInsets.all(40),
                           child: Text(
                             context.tr('no_wallpapers_available'),
-                            style: TextStyle(color: _appTextSecondary(context)),
+                            style: TextStyle(color: colors.onSurfaceMuted),
                           ),
                         ),
                       )
@@ -479,6 +486,7 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
   }
 
   Widget _buildWallpaperCard(int index) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     final imageUrl = _availableWallpapers[index];
     // Only show "Current" badge if user has explicitly set this image
     final isCurrent = _currentIndex == index;
@@ -495,12 +503,14 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isCurrent ? AppTheme.primary : AppTheme.softGray,
+            // The border IS the selection affordance, so the unselected
+            // one takes `outline` rather than the decorative hairline.
+            color: isCurrent ? colors.primary : colors.outline,
             width: isCurrent ? 3 : 1,
           ),
           boxShadow: isCurrent
               ? [BoxShadow(
-                  color: AppTheme.primary.withValues(alpha: 0.3),
+                  color: colors.primary.withValues(alpha: 0.3),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 )]
@@ -511,6 +521,11 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
           child: Stack(
             fit: StackFit.expand,
             children: [
+              // The preview is NOT wrapped in `dimmedInDark`: the user is
+              // judging the asset itself here, and dimming it would
+              // misrepresent what the wallpaper will look like on their
+              // home screen (design.md's documented exemption). The
+              // scrim below sits under the label only.
               AppImage.network(
                 imageUrl,
                 fit: BoxFit.cover,
@@ -532,17 +547,18 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: AppTheme.primary,
+                      color: colors.accentFill,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.check_circle, color: Colors.white, size: 13),
-                        SizedBox(width: 4),
+                        Icon(Icons.check_circle,
+                            color: colors.onAccent, size: 13),
+                        const SizedBox(width: 4),
                         Text('Current',
                             style: TextStyle(
-                                color: Colors.white,
+                                color: colors.onAccent,
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold)),
                       ],
@@ -559,14 +575,15 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Colors.transparent,
-                        Colors.black.withValues(alpha: 0.65),
+                        colors.scrim.withValues(alpha: 0),
+                        colors.scrim,
                       ],
                     ),
                   ),
                   child: Text(
                     'Image ${index + 1}',
                     style: const TextStyle(
+                        // token-exempt: white over the media scrim
                         color: Colors.white,
                         fontSize: 12,
                         fontWeight: FontWeight.w600),

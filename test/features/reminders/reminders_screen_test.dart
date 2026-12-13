@@ -56,12 +56,20 @@ void main() {
         ),
       );
 
-      // Mirrors the exact SnackBar `_toggleReminder` shows on success.
+      // Mirrors the SnackBar `_toggleReminder` shows on success: the themed
+      // `snackBarTheme` plate (no hand-painted backgroundColor) carrying a
+      // leading status icon.
       scaffoldKey.currentState!.showSnackBar(
         const SnackBar(
-          content: Text('Reminder enabled'),
+          content: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.alarm_on, size: 20),
+              SizedBox(width: 10),
+              Expanded(child: Text('Reminder enabled')),
+            ],
+          ),
           duration: Duration(seconds: 2),
-          backgroundColor: Colors.green,
         ),
       );
       await tester.pump();

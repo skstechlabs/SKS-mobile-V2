@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/theme/content_screens_theme_helpers.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../core/constants/app_constants.dart';
@@ -13,6 +12,7 @@ class GurujiConnectPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -20,7 +20,7 @@ class GurujiConnectPage extends StatelessWidget {
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w600,
-            color: const Color(0xFFD84315),
+            color: colors.accentText,
           ),
         ),
         leading: IconButton(
@@ -63,23 +63,18 @@ class GurujiConnectPage extends StatelessWidget {
   }
 
   Widget _buildContactFooter(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Container(
       margin: EdgeInsets.only(top: 8),
       decoration: BoxDecoration(
-        // Light-only `Colors.grey[50]/[100]` gradient — unchanged in light
-        // mode. In dark mode a near-white gradient would render as a pale
-        // sheet over dark-themed content, so it resolves to a flat
-        // gradient between the dark palette's own background/surface
-        // tones instead (matching `authBackgroundGradient`'s rationale).
+        // The footer used to fade between `Colors.grey[50]` and `[100]`,
+        // a near-white sheet that stayed near-white over dark content. It
+        // is now the canvas-to-surface step of the elevation ladder, which
+        // is the same soft lift in light and in dark.
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            contentMutedSurface(context, Colors.grey[50]!,
-                DesignTokens.of(context).colors.background),
-            contentMutedSurface(context, Colors.grey[100]!,
-                DesignTokens.of(context).colors.surface),
-          ],
+          colors: [colors.background, colors.surface],
         ),
       ),
       child: Column(
@@ -101,7 +96,7 @@ class GurujiConnectPage extends StatelessWidget {
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
-                              color: AppTheme.saffron.withValues(alpha: 0.2),
+                              color: colors.shadowColor,
                               blurRadius: 20,
                               offset: Offset(0, 4),
                             ),
@@ -115,19 +110,19 @@ class GurujiConnectPage extends StatelessWidget {
                             fit: BoxFit.cover,
                             cacheManager: SksCacheManager(),
                             placeholder: (context, url) => Container(
-                              color: AppTheme.beige,
-                              child: const Center(
+                              color: colors.surfaceElevated,
+                              child: Center(
                                 child: CircularProgressIndicator(
-                                  color: AppTheme.saffron,
+                                  color: colors.primary,
                                 ),
                               ),
                             ),
                             errorWidget: (context, url, error) => Container(
-                              color: AppTheme.beige,
-                              child: const Icon(
+                              color: colors.surfaceElevated,
+                              child: Icon(
                                 Icons.person,
                                 size: 60,
-                                color: AppTheme.primary,
+                                color: colors.primary,
                               ),
                             ),
                           ),
@@ -139,7 +134,7 @@ class GurujiConnectPage extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.saffron,
+                          color: colors.accentText,
                           letterSpacing: 0.5,
                         ),
                         textAlign: TextAlign.center,
@@ -194,12 +189,12 @@ class GurujiConnectPage extends StatelessWidget {
                         Container(
                           padding: EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: AppTheme.saffron.withValues(alpha: 0.1),
+                            color: colors.primary.withValues(alpha: 0.10),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Icon(
                             Icons.email_outlined,
-                            color: AppTheme.saffron,
+                            color: colors.primary,
                             size: 20,
                           ),
                         ),
@@ -236,12 +231,12 @@ class GurujiConnectPage extends StatelessWidget {
                         Container(
                           padding: EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: AppTheme.saffron.withValues(alpha: 0.1),
+                            color: colors.primary.withValues(alpha: 0.10),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Icon(
                             Icons.phone_outlined,
-                            color: AppTheme.saffron,
+                            color: colors.primary,
                             size: 20,
                           ),
                         ),
@@ -292,11 +287,13 @@ class GurujiConnectPage extends StatelessWidget {
                         Container(
                           padding: EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: Color(0xFF25D366).withValues(alpha: 0.1),
+                            // token-exempt: WhatsApp brand green
+                            color: Color(0xFF25D366).withValues(alpha: 0.10),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Icon(
                             Icons.chat,
+                            // token-exempt: WhatsApp brand green
                             color: Color(0xFF25D366),
                             size: 20,
                           ),
@@ -339,12 +336,12 @@ class GurujiConnectPage extends StatelessWidget {
                       Container(
                         padding: EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: AppTheme.saffron.withValues(alpha: 0.1),
+                          color: colors.primary.withValues(alpha: 0.10),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Icon(
                           Icons.location_on_outlined,
-                          color: AppTheme.saffron,
+                          color: colors.primary,
                           size: 20,
                         ),
                       ),
@@ -386,12 +383,12 @@ class GurujiConnectPage extends StatelessWidget {
                       Container(
                         padding: EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: AppTheme.saffron.withValues(alpha: 0.1),
+                          color: colors.primary.withValues(alpha: 0.10),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Icon(
                           Icons.location_on_outlined,
-                          color: AppTheme.saffron,
+                          color: colors.primary,
                           size: 20,
                         ),
                       ),
@@ -457,10 +454,12 @@ class GurujiConnectPage extends StatelessWidget {
                             child: Container(
                               padding: EdgeInsets.all(14),
                               decoration: BoxDecoration(
+                                // token-exempt: Facebook brand mark
                                 color: Color(0xFF1877F2),
                                 borderRadius: BorderRadius.circular(12),
                                 boxShadow: [
                                   BoxShadow(
+                                    // token-exempt: Facebook brand mark
                                     color: Color(0xFF1877F2).withValues(alpha: 0.3),
                                     blurRadius: 8,
                                     offset: Offset(0, 2),
@@ -469,6 +468,7 @@ class GurujiConnectPage extends StatelessWidget {
                               ),
                               child: Icon(
                                 Icons.facebook,
+                                // token-exempt: glyph of a brand mark
                                 color: Colors.white,
                                 size: 24,
                               ),
@@ -494,14 +494,18 @@ class GurujiConnectPage extends StatelessWidget {
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: [
+                                    // token-exempt: Instagram brand mark
                                     Color(0xFF833AB4),
+                                    // token-exempt: Instagram brand mark
                                     Color(0xFFC13584),
+                                    // token-exempt: Instagram brand mark
                                     Color(0xFFE1306C),
                                   ],
                                 ),
                                 borderRadius: BorderRadius.circular(12),
                                 boxShadow: [
                                   BoxShadow(
+                                    // token-exempt: Instagram brand mark
                                     color: Color(0xFFE1306C).withValues(alpha: 0.3),
                                     blurRadius: 8,
                                     offset: Offset(0, 2),
@@ -510,6 +514,7 @@ class GurujiConnectPage extends StatelessWidget {
                               ),
                               child: Icon(
                                 Icons.camera_alt,
+                                // token-exempt: glyph of a brand mark
                                 color: Colors.white,
                                 size: 24,
                               ),
@@ -533,10 +538,12 @@ class GurujiConnectPage extends StatelessWidget {
                             child: Container(
                               padding: EdgeInsets.all(14),
                               decoration: BoxDecoration(
+                                // token-exempt: YouTube brand mark
                                 color: Color(0xFFFF0000),
                                 borderRadius: BorderRadius.circular(12),
                                 boxShadow: [
                                   BoxShadow(
+                                    // token-exempt: YouTube brand mark
                                     color: Color(0xFFFF0000).withValues(alpha: 0.3),
                                     blurRadius: 8,
                                     offset: Offset(0, 2),
@@ -547,10 +554,13 @@ class GurujiConnectPage extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(Icons.play_arrow,
-                                      color: Colors.white, size: 22),
+                                      // token-exempt: glyph of a brand mark
+                                      color: Colors.white,
+                                      size: 22),
                                   SizedBox(height: 2),
                                   Text('Telugu',
                                       style: TextStyle(
+                                          // token-exempt: brand mark label
                                           color: Colors.white,
                                           fontSize: 9,
                                           fontWeight: FontWeight.bold)),
@@ -577,10 +587,12 @@ class GurujiConnectPage extends StatelessWidget {
                             child: Container(
                               padding: EdgeInsets.all(14),
                               decoration: BoxDecoration(
+                                // token-exempt: YouTube brand mark
                                 color: Color(0xFFCC0000),
                                 borderRadius: BorderRadius.circular(12),
                                 boxShadow: [
                                   BoxShadow(
+                                    // token-exempt: YouTube brand mark
                                     color: Color(0xFFCC0000).withValues(alpha: 0.3),
                                     blurRadius: 8,
                                     offset: Offset(0, 2),
@@ -591,10 +603,13 @@ class GurujiConnectPage extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(Icons.play_arrow,
-                                      color: Colors.white, size: 22),
+                                      // token-exempt: glyph of a brand mark
+                                      color: Colors.white,
+                                      size: 22),
                                   SizedBox(height: 2),
                                   Text('English',
                                       style: TextStyle(
+                                          // token-exempt: brand mark label
                                           color: Colors.white,
                                           fontSize: 9,
                                           fontWeight: FontWeight.bold)),
@@ -615,17 +630,11 @@ class GurujiConnectPage extends StatelessWidget {
           Container(
             padding: EdgeInsets.symmetric(vertical: 20),
             decoration: BoxDecoration(
-              // Light-only `Colors.grey[200]`/`[300]` bar/divider —
-              // unchanged in light mode; resolves to the active
-              // palette's own surface/divider tones in dark mode.
-              color: contentMutedSurface(
-                  context, Colors.grey[200]!, DesignTokens.of(context).colors.surface),
+              // Was a `Colors.grey[200]` bar over a `[300]` rule; now the
+              // elevated surface step with the palette's own divider.
+              color: colors.surfaceElevated,
               border: Border(
-                top: BorderSide(
-                  color: contentMutedSurface(context, Colors.grey[300]!,
-                      DesignTokens.of(context).colors.divider),
-                  width: 1,
-                ),
+                top: BorderSide(color: colors.divider, width: 1),
               ),
             ),
             child: Center(

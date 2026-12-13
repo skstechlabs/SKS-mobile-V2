@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/theme/content_screens_theme_helpers.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/localization_service.dart';
 
@@ -156,7 +156,8 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
       builder: (context) => AlertDialog(
         title: Row(
           children: [
-            const Icon(Icons.block, color: Colors.red, size: 32),
+            Icon(Icons.block,
+                color: DesignTokens.of(context).colors.error, size: 32),
             const SizedBox(width: 12),
             const Expanded(
               child: Text('Account Blocked'),
@@ -175,9 +176,17 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.red.shade50,
+                color: DesignTokens.of(context)
+                    .colors
+                    .error
+                    .withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.red.shade300),
+                border: Border.all(
+                  color: DesignTokens.of(context)
+                      .colors
+                      .error
+                      .withValues(alpha: 0.3),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -205,12 +214,12 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                     ),
                   ] else ...[
                     const SizedBox(height: 12),
-                    const Text(
+                    Text(
                       'Block Type: Permanent',
                       style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 14,
-                          color: Colors.red),
+                          color: DesignTokens.of(context).colors.error),
                     ),
                   ],
                 ],
@@ -247,7 +256,8 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
       builder: (context) => AlertDialog(
         title: Row(
           children: [
-            const Icon(Icons.warning, color: Colors.orange, size: 32),
+            Icon(Icons.warning,
+                color: DesignTokens.of(context).colors.warning, size: 32),
             const SizedBox(width: 12),
             const Expanded(
               child: Text('Access Restricted'),
@@ -266,9 +276,17 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.orange.shade50,
+                color: DesignTokens.of(context)
+                    .colors
+                    .warning
+                    .withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.orange.shade300),
+                border: Border.all(
+                  color: DesignTokens.of(context)
+                      .colors
+                      .warning
+                      .withValues(alpha: 0.3),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -339,7 +357,9 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
       builder: (context) => AlertDialog(
         title: Row(
           children: [
-            const Icon(Icons.lock_clock, color: AppTheme.gold, size: 32),
+            Icon(Icons.lock_clock,
+                color: DesignTokens.of(context).colors.secondaryText,
+                size: 32),
             const SizedBox(width: 12),
             const Expanded(
               child: Text('Level Locked'),
@@ -363,23 +383,27 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppTheme.beige.withValues(alpha: 0.3),
+                // A fixed warm inset panel, so its text comes from the
+                // panel's own bound foreground rather than the dialog's.
+                color: DesignTokens.of(context).colors.parchment,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: AppTheme.gold.withValues(alpha: 0.3),
+                  color: DesignTokens.of(context).colors.parchmentBorder,
                 ),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.access_time, color: AppTheme.gold, size: 20),
+                  Icon(Icons.access_time,
+                      color: DesignTokens.of(context).colors.secondaryText,
+                      size: 20),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Unlocks in: ${_formatUnlockTime(minutesUntilUnlock)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.darkBrown,
+                        color: DesignTokens.of(context).colors.onParchment,
                       ),
                     ),
                   ),
@@ -433,9 +457,12 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
 
       if (response['success'] == true) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Successfully enrolled! Day 1 is now unlocked.'),
-            backgroundColor: AppTheme.saffron,
+          SnackBar(
+            content: _snackContent(
+              Icons.check_circle_outline,
+              DesignTokens.of(context).colors.success,
+              'Successfully enrolled! Day 1 is now unlocked.',
+            ),
           ),
         );
         // Reload days to show unlocked status
@@ -443,8 +470,11 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(response['message'] ?? 'Enrollment failed'),
-            backgroundColor: Colors.red,
+            content: _snackContent(
+              Icons.error_outline,
+              DesignTokens.of(context).colors.error,
+              response['message'] ?? 'Enrollment failed',
+            ),
           ),
         );
       }
@@ -453,8 +483,11 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error: $e'),
-          backgroundColor: Colors.red,
+          content: _snackContent(
+            Icons.error_outline,
+            DesignTokens.of(context).colors.error,
+            'Error: $e',
+          ),
         ),
       );
     } finally {
@@ -464,8 +497,26 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
     }
   }
 
+  /// A snackbar's content row.
+  ///
+  /// These used to paint their own saffron/red plate under the themed
+  /// `snackBarTheme` content color. They now take the themed plate and
+  /// carry their severity in a leading [icon] tinted with the matching
+  /// status token.
+  Widget _snackContent(IconData icon, Color tint, String message) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 20, color: tint),
+        const SizedBox(width: 10),
+        Expanded(child: Text(message)),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -478,10 +529,10 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
           children: [
             Text(
               widget.level,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: AppTheme.primary,
+                color: colors.accentText,
               ),
             ),
             Text(
@@ -503,9 +554,9 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.error_outline,
-                          color: Colors.red,
+                          color: colors.error,
                           size: 64,
                         ),
                         const SizedBox(height: 16),
@@ -560,17 +611,17 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 colors: [
-                                  AppTheme.saffron.withValues(alpha: 0.1),
-                                  AppTheme.gold.withValues(alpha: 0.1),
+                                  colors.primary.withValues(alpha: 0.10),
+                                  colors.secondary.withValues(alpha: 0.10),
                                 ],
                               ),
                             ),
                             child: Column(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.lock_outline,
                                   size: 48,
-                                  color: AppTheme.saffron,
+                                  color: colors.primary,
                                 ),
                                 const SizedBox(height: 12),
                                 const Text(
@@ -581,37 +632,37 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 8),
-                                const Text(
+                                Text(
                                   'Get access to all video lessons',
                                   style:
-                                      TextStyle(color: AppTheme.textSecondary),
+                                      TextStyle(color: colors.onSurfaceMuted),
                                 ),
                                 const SizedBox(height: 16),
                                 ElevatedButton(
                                   onPressed:
                                       _isEnrolling ? null : _enrollInClass,
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppTheme.saffron,
+                                    backgroundColor: colors.accentFill,
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 32,
                                       vertical: 16,
                                     ),
                                   ),
                                   child: _isEnrolling
-                                      ? const SizedBox(
+                                      ? SizedBox(
                                           width: 20,
                                           height: 20,
                                           child: CircularProgressIndicator(
-                                            color: Colors.white,
+                                            color: colors.onAccent,
                                             strokeWidth: 2,
                                           ),
                                         )
-                                      : const Text(
+                                      : Text(
                                           'Enroll Now',
                                           style: TextStyle(
                                             fontSize: 16,
                                             fontWeight: FontWeight.bold,
-                                            color: Colors.white,
+                                            color: colors.onAccent,
                                           ),
                                         ),
                                 ),
@@ -636,6 +687,7 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
   }
 
   Widget _buildDayCard(Map<String, dynamic> day) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     final isUnlocked = day['isUnlocked'] == true;
     final isCompleted = day['isCompleted'] == true;
     final dayNumber = day['dayNumber'] as int? ?? 1;
@@ -663,19 +715,20 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isCompleted
-              ? AppTheme.saffron.withValues(alpha: 0.3)
+              ? colors.primary.withValues(alpha: 0.3)
               : contentDivider(context),
           width: 2,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: colors.shadowColor,
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Material(
+        // token-exempt: no fill; ink paints the Container's own decoration
         color: Colors.transparent,
         child: InkWell(
           onTap: isUnlocked
@@ -705,9 +758,9 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                   height: 56,
                   decoration: BoxDecoration(
                     color: isCompleted
-                        ? AppTheme.saffron.withValues(alpha: 0.1)
+                        ? colors.primary.withValues(alpha: 0.10)
                         : isUnlocked
-                            ? AppTheme.gold.withValues(alpha: 0.1)
+                            ? colors.secondary.withValues(alpha: 0.10)
                             : contentDivider(context).withValues(alpha: 0.3),
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -718,9 +771,9 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                             ? Icons.play_circle_outline
                             : Icons.lock_outline,
                     color: isCompleted
-                        ? AppTheme.saffron
+                        ? colors.primary
                         : isUnlocked
-                            ? AppTheme.gold
+                            ? colors.secondaryText
                             : contentTextSecondary(context),
                     size: 32,
                   ),
@@ -765,7 +818,7 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                           children: [
                             _buildStatusBadge(
                               'Completed',
-                              AppTheme.saffron,
+                              colors.accentText,
                               Icons.check_circle,
                             ),
                             if (completedAt != null) ...[
@@ -797,13 +850,13 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                             if (completionPercentage > 0)
                               _buildStatusBadge(
                                 '${completionPercentage.toStringAsFixed(0)}% watched',
-                                AppTheme.gold,
+                                colors.secondaryText,
                                 Icons.play_circle_outline,
                               )
                             else
                               _buildStatusBadge(
                                 'Start watching',
-                                AppTheme.gold,
+                                colors.secondaryText,
                                 Icons.play_circle_outline,
                               ),
                             if (startedAt != null &&
@@ -908,7 +961,9 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
       builder: (context) => AlertDialog(
         title: Row(
           children: [
-            const Icon(Icons.lock_clock, color: AppTheme.gold, size: 28),
+            Icon(Icons.lock_clock,
+                color: DesignTokens.of(context).colors.secondaryText,
+                size: 28),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -935,10 +990,12 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppTheme.beige.withValues(alpha: 0.3),
+                // Fixed warm inset panel: its text comes from the panel's
+                // own bound foreground, not the dialog's.
+                color: DesignTokens.of(context).colors.parchment,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: AppTheme.gold.withValues(alpha: 0.3),
+                  color: DesignTokens.of(context).colors.parchmentBorder,
                 ),
               ),
               child: Column(
@@ -946,15 +1003,19 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.info_outline,
-                          size: 18, color: AppTheme.gold),
+                      Icon(Icons.info_outline,
+                          size: 18,
+                          color:
+                              DesignTokens.of(context).colors.secondaryText),
                       const SizedBox(width: 8),
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Why is this locked?',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 14,
+                            color:
+                                DesignTokens.of(context).colors.onParchment,
                           ),
                         ),
                       ),
@@ -962,19 +1023,28 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                   ),
                   const SizedBox(height: 8),
                   if (dayNumber == 1)
-                    const Text(
+                    Text(
                       'Please enroll in this class to start watching videos.',
-                      style: TextStyle(fontSize: 13),
+                      style: TextStyle(
+                          fontSize: 13,
+                          color:
+                              DesignTokens.of(context).colors.onParchment),
                     )
                   else if (hoursUntilUnlock != null && hoursUntilUnlock > 0)
                     Text(
                       'This day will unlock ${_formatUnlockTime(hoursUntilUnlock * 60)} after completing Day ${dayNumber - 1}.',
-                      style: const TextStyle(fontSize: 13),
+                      style: TextStyle(
+                          fontSize: 13,
+                          color:
+                              DesignTokens.of(context).colors.onParchment),
                     )
                   else
                     Text(
                       'Complete Day ${dayNumber - 1} to unlock this day.',
-                      style: const TextStyle(fontSize: 13),
+                      style: TextStyle(
+                          fontSize: 13,
+                          color:
+                              DesignTokens.of(context).colors.onParchment),
                     ),
                 ],
               ),
@@ -986,21 +1056,25 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.blue.shade50,
+                // Informational, not a status: the raw blue plate becomes
+                // the elevated surface step with the brand icon on it.
+                color: DesignTokens.of(context).colors.surfaceElevated,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.blue.shade200),
+                border: Border.all(
+                  color: DesignTokens.of(context).colors.divider,
+                ),
               ),
               child: Row(
                 children: [
                   Icon(Icons.notifications_active,
-                      size: 20, color: Colors.blue.shade700),
+                      size: 20, color: DesignTokens.of(context).colors.primary),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       'You\'ll receive a push notification when this day unlocks!',
                       style: TextStyle(
                         fontSize: 13,
-                        color: Colors.blue.shade900,
+                        color: DesignTokens.of(context).colors.onSurface,
                         fontWeight: FontWeight.w500,
                       ),
                     ),

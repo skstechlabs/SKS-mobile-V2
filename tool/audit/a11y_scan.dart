@@ -25,6 +25,10 @@ import 'dart:io';
 // for the task that owns it.
 import 'models/audit_finding.dart';
 import 'models/enums.dart' show FindingCategory;
+// The parenthesis-balance primitives this scan used to declare privately.
+// They are shared with `theme_token_scan.dart`, which needs the same
+// balanced-span notion for its co-occurrence rule.
+import 'source_spans.dart';
 
 /// One heuristic accessibility hit found within a single file's source text.
 ///
@@ -79,7 +83,7 @@ final RegExp _tooltipPattern = RegExp(r'\btooltip\s*:');
 /// an over-flag. Findings are candidates for manual review, not a
 /// guaranteed-accurate defect list.
 List<AccessibilityHit> scanAccessibility(String content) {
-  final semanticsSpans = _balancedSpans(content, _semanticsPattern);
+  final semanticsSpans = balancedSpans(content, _semanticsPattern);
   final hits = <AccessibilityHit>[];
 
   void checkPattern(
@@ -90,7 +94,7 @@ List<AccessibilityHit> scanAccessibility(String content) {
   }) {
     for (final match in pattern.allMatches(content)) {
       final openParen = match.end - 1;
-      final closeParen = _matchingParenEnd(content, openParen);
+      final closeParen = matchingParenEnd(content, openParen);
       if (closeParen == -1) {
         // Unbalanced parentheses (most likely inside a string/comment, or a
         // regex-only false match) — skip rather than risk a bogus location.
@@ -102,11 +106,11 @@ List<AccessibilityHit> scanAccessibility(String content) {
           semanticLabelSatisfies && _semanticLabelPattern.hasMatch(block);
       final hasTooltip = tooltipSatisfies && _tooltipPattern.hasMatch(block);
       final wrappedInSemantics =
-          semanticsSpans.any((s) => match.start > s.start && match.start < s.end);
+          semanticsSpans.any((s) => s.containsStrictly(match.start));
 
       if (!hasSemanticLabel && !hasTooltip && !wrappedInSemantics) {
         hits.add(AccessibilityHit(
-          line: _lineNumber(content, match.start),
+          line: lineNumber(content, match.start),
           widgetType: widgetType,
           description: '$widgetType has no semanticLabel/tooltip and is not '
               'wrapped in Semantics(...) — screen readers cannot describe '
@@ -123,49 +127,6 @@ List<AccessibilityHit> scanAccessibility(String content) {
 
   hits.sort((a, b) => a.line.compareTo(b.line));
   return hits;
-}
-
-class _Span {
-  final int start;
-  final int end;
-  const _Span(this.start, this.end);
-}
-
-List<_Span> _balancedSpans(String content, RegExp startPattern) {
-  final spans = <_Span>[];
-  for (final match in startPattern.allMatches(content)) {
-    final openParen = match.end - 1;
-    final closeParen = _matchingParenEnd(content, openParen);
-    if (closeParen != -1) {
-      spans.add(_Span(match.start, closeParen));
-    }
-  }
-  return spans;
-}
-
-/// Returns the index of the `)` that matches the `(` at [openParenIndex] by
-/// simple depth counting, or -1 if the parentheses never balance out within
-/// [content] (treated as "give up on this match" by callers).
-int _matchingParenEnd(String content, int openParenIndex) {
-  var depth = 0;
-  for (var i = openParenIndex; i < content.length; i++) {
-    final char = content[i];
-    if (char == '(') {
-      depth++;
-    } else if (char == ')') {
-      depth--;
-      if (depth == 0) return i;
-    }
-  }
-  return -1;
-}
-
-int _lineNumber(String content, int offset) {
-  var line = 1;
-  for (var i = 0; i < offset && i < content.length; i++) {
-    if (content[i] == '\n') line++;
-  }
-  return line;
 }
 
 /// Renders the accumulated [findings] as the Phase 1 Accessibility_Report.

@@ -337,6 +337,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               onTap: _openEditProfile,
             ),
             _MenuItem(
+              icon: Icons.brightness_6_outlined,
+              label: context.tr('appearance'),
+              subtitle: context.tr('appearance_subtitle'),
+              onTap: () => context.push('/settings/theme'),
+            ),
+            _MenuItem(
               icon: Icons.language_outlined,
               label: context.tr('change_language'),
               subtitle: context.tr('app_language_preferences'),

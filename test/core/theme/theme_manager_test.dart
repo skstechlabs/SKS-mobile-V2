@@ -10,6 +10,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:spiritual_app/core/services/secure_storage_service.dart';
 import 'package:spiritual_app/core/theme/design_tokens.dart';
 import 'package:spiritual_app/core/theme/theme_manager.dart';
@@ -35,8 +36,14 @@ void main() {
   // that any `ThemeManager.setPreference` call — including in the
   // resolvedBrightness/onSystemBrightnessChanged groups, which call it only
   // to set up state and don't assert on persistence — round-trips through
-  // an in-memory fake instead of hitting the missing platform plugin.
-  setUp(installFakeSecureStorage);
+  // an in-memory store instead of hitting the missing platform plugin.
+  // The preference now lives in `SharedPreferences`; the secure-storage fake
+  // is still needed for the one `migrateFromSecureStorage` case, which reads
+  // the legacy key an older build wrote.
+  setUp(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    installFakeSecureStorage();
+  });
   tearDown(uninstallFakeSecureStorage);
 
   final themeManager = ThemeManager();
@@ -395,6 +402,7 @@ void main() {
   group('ThemeManager preference persistence (Requirement 14.3)', () {
     test('setPreference persists the preference and notifies listeners',
         () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
       final manager = ThemeManager();
       var notified = false;
       manager.addListener(() => notified = true);
@@ -403,53 +411,130 @@ void main() {
 
       expect(manager.preference, ThemePreference.dark);
       expect(notified, isTrue);
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(ThemeManager.preferenceStorageKey), 'dark');
+    });
+
+    test('loadFromPrefs restores a previously-saved preference', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        ThemeManager.preferenceStorageKey: 'dark',
+      });
+
+      final manager = ThemeManager();
+      await manager.loadFromPrefs();
+
+      expect(manager.preference, ThemePreference.dark);
+      expect(manager.hasStoredPreference, isTrue);
+    });
+
+    test('loadFromPrefs defaults to system when nothing was saved', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+
+      final manager = ThemeManager();
+      await manager.loadFromPrefs();
+
+      expect(manager.preference, ThemePreference.system);
+      // Nothing stored, so the one-time secure-storage migration is still
+      // allowed to run.
+      expect(manager.hasStoredPreference, isFalse);
+    });
+
+    test('loadFromPrefs defaults to system for an unparseable stored value',
+        () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        ThemeManager.preferenceStorageKey: 'not-a-real-preference',
+      });
+
+      final manager = ThemeManager();
+      await manager.loadFromPrefs();
+
+      expect(manager.preference, ThemePreference.system);
+      // The value IS stored, however unparseable, so the migration must not
+      // run — and the stored bytes are left untouched for a re-upgrade.
+      expect(manager.hasStoredPreference, isTrue);
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
       expect(
-        await SecureStorageService()
-            .read(ThemeManager.preferenceStorageKey),
-        'dark',
+        prefs.getString(ThemeManager.preferenceStorageKey),
+        'not-a-real-preference',
       );
     });
 
-    test('loadPersistedPreference restores a previously-saved preference',
-        () async {
-      await SecureStorageService()
-          .write(ThemeManager.preferenceStorageKey, 'dark');
-
-      final manager = ThemeManager();
-      await manager.loadPersistedPreference();
-
-      expect(manager.preference, ThemePreference.dark);
-    });
-
-    test('loadPersistedPreference defaults to system when nothing was saved',
-        () async {
-      final manager = ThemeManager();
-      await manager.loadPersistedPreference();
-
-      expect(manager.preference, ThemePreference.system);
-    });
-
     test(
-        'loadPersistedPreference defaults to system for an unparseable '
-        'stored value', () async {
-      await SecureStorageService()
-          .write(ThemeManager.preferenceStorageKey, 'not-a-real-preference');
-
-      final manager = ThemeManager();
-      await manager.loadPersistedPreference();
-
-      expect(manager.preference, ThemePreference.system);
-    });
-
-    test('a persisted preference survives across a new ThemeManager instance '
+        'a persisted preference survives across a new ThemeManager instance '
         '(simulating an app restart)', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
       final first = ThemeManager();
       await first.setPreference(ThemePreference.light);
 
       final second = ThemeManager();
-      await second.loadPersistedPreference();
+      await second.loadFromPrefs();
 
       expect(second.preference, ThemePreference.light);
+    });
+
+    test('a read that lands past the budget is recorded but not applied',
+        () async {
+      // What makes the late path deterministic here is the second half of
+      // the window rule — `loadFromPrefs` closes the window for good once it
+      // returns — rather than the `Duration.zero` budget on its own: the
+      // in-memory mock store completes its read in a microtask, and
+      // microtasks run before a zero-duration timer, so on this store the
+      // first read is never actually late. On a device the read crosses a
+      // real platform channel and a zero budget always is.
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final manager = ThemeManager();
+      await manager.loadFromPrefs();
+      expect(manager.preference, ThemePreference.system);
+
+      // The value shows up after the window has closed.
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        ThemeManager.preferenceStorageKey: 'dark',
+      });
+      var notified = false;
+      manager.addListener(() => notified = true);
+
+      await manager.loadFromPrefs(budget: Duration.zero);
+
+      // The palette for this launch stays on what was decided before the
+      // first frame, and nothing notifies — a notification here would reach
+      // `_SpiritualAppState._onThemeChanged` as a post-first-frame setState,
+      // i.e. exactly the mid-session flip this is documented not to do...
+      expect(manager.preference, ThemePreference.system);
+      expect(notified, isFalse);
+      // ...but `hasStoredPreference` is assigned from the value itself,
+      // BEFORE the window check, so the post-frame migration does not run on
+      // a device that already has a prefs value.
+      expect(manager.hasStoredPreference, isTrue);
+    });
+
+    test(
+        'migrateFromSecureStorage restores a value written by an older '
+        'build, writes prefs and drops the secure key', () async {
+      // The upgrade launch, end to end: the only copy of the user's choice
+      // lives in secure storage.
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      await SecureStorageService()
+          .write(ThemeManager.preferenceStorageKey, 'dark');
+
+      final manager = ThemeManager();
+      var notified = false;
+      manager.addListener(() => notified = true);
+
+      await manager.loadFromPrefs();
+      expect(manager.preference, ThemePreference.system);
+      expect(manager.hasStoredPreference, isFalse);
+
+      await manager.migrateFromSecureStorage();
+
+      expect(manager.preference, ThemePreference.dark);
+      expect(manager.hasStoredPreference, isTrue);
+      expect(notified, isTrue);
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(ThemeManager.preferenceStorageKey), 'dark');
+      expect(
+        await SecureStorageService().read(ThemeManager.preferenceStorageKey),
+        isNull,
+      );
     });
   });
 }

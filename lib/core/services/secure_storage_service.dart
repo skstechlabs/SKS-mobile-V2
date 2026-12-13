@@ -267,6 +267,20 @@ class SecureStorageService {
     }
   }
 
+  /// Deletes a single [key] written via [write].
+  ///
+  /// Needed so a caller can retire one generic key without reaching for
+  /// [clearAll], which would also wipe the auth tokens. Used by
+  /// `ThemeManager.migrateFromSecureStorage` to drop the legacy
+  /// `theme_preference` key once it has been copied to `SharedPreferences`.
+  Future<void> delete(String key) async {
+    try {
+      await _store.delete(key: key);
+    } catch (e) {
+      debugPrint('❌ Error deleting $key: $e');
+    }
+  }
+
   // ── Clear All ─────────────────────────────────────────────────────────────
 
   Future<void> clearAll() async {

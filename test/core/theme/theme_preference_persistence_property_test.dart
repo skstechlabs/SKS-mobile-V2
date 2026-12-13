@@ -21,14 +21,14 @@
 // zone-local `package:test` declarer, so mixing them this way works.)
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glados/glados.dart' as glados;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:spiritual_app/core/theme/theme_manager.dart';
 
-import 'fake_secure_storage_channel.dart';
-
 void main() {
-  setUp(installFakeSecureStorage);
-  tearDown(uninstallFakeSecureStorage);
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
 
   glados.Glados<ThemePreference>(glados.any.choose(ThemePreference.values))
       .test(
@@ -42,7 +42,7 @@ void main() {
       // persisted preference, simulating an app restart reading back
       // whatever was persisted before the process ended.
       final ThemeManager afterRestart = ThemeManager();
-      await afterRestart.loadPersistedPreference();
+      await afterRestart.loadFromPrefs();
 
       expect(afterRestart.preference, preference);
     },

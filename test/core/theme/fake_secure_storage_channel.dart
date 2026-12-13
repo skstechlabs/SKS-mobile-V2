@@ -5,10 +5,12 @@
 // here once a second test file (`theme_preference_persistence_property_test
 // .dart`, task 19.4) needed the exact same setup, so both can call
 // [installFakeSecureStorage]/[uninstallFakeSecureStorage] from `setUp`/
-// `tearDown` instead of duplicating the handler.
+// `tearDown` instead of duplicating the handler. The theme preference has
+// since moved to `SharedPreferences`, so for `ThemeManager` this is now only
+// the legacy store `migrateFromSecureStorage` reads once.
 //
-// Any test exercising `ThemeManager.setPreference`/`.loadPersistedPreference`
-// (or anything else backed by `SecureStorageService`) needs this, since
+// Any test exercising `ThemeManager.migrateFromSecureStorage` (or anything
+// else backed by `SecureStorageService`) needs this, since
 // `SecureStorageService` talks to the real `flutter_secure_storage` plugin,
 // which has no platform implementation available under `flutter test` and
 // would otherwise throw a `MissingPluginException`.

@@ -30,6 +30,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:spiritual_app/core/icons/icon_system.dart';
 import 'package:spiritual_app/core/theme/design_tokens.dart';
@@ -141,7 +142,14 @@ class _AtomicThemeHarnessState extends State<_AtomicThemeHarness> {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(installFakeSecureStorage);
+  setUp(() {
+    // `setPreference` persists to `SharedPreferences`, and inside
+    // `testWidgets`' fake-async zone an unmocked store would send a real
+    // platform message that never completes — so the in-memory store has to
+    // be installed before the first `setPreference` below.
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    installFakeSecureStorage();
+  });
   tearDown(uninstallFakeSecureStorage);
 
   testWidgets(

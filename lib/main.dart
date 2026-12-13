@@ -9,6 +9,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'dart:developer' as developer;
 import 'core/theme/app_theme.dart';
+import 'core/theme/system_overlay.dart';
 import 'core/theme/theme_manager.dart';
 import 'core/icons/app_icon_registry_init.dart';
 import 'core/router.dart';
@@ -48,6 +49,15 @@ Future<void> _safe(String label, Future<void> Function() fn) async {
     StartupTrace.mark(label, sw.elapsedMilliseconds, span);
   }
 }
+
+/// The single [ThemeManager] driving `MaterialApp.router`'s `theme`/
+/// `darkTheme`/`themeMode` for the entire app lifetime (Requirement 14.5).
+///
+/// Top-level rather than a field on `_SpiritualAppState`, following the same
+/// singleton-by-convention shape as [appRouter], because both `main()`'s
+/// pre-`runApp` restore step and `ThemeSettingsPage` need to reach it and
+/// this app has no provider package.
+final ThemeManager themeManager = ThemeManager();
 
 void main() async {
   // First statement: everything after this is measured against it, because
@@ -336,6 +346,21 @@ Future<void> _runInitialization() async {
   StartupFutures.auth =
       _safe('AuthState (background)', () => AuthState().initialize());
 
+  // ── 4b. Theme preference — seed, then restore, then chrome ───────────────
+  // Seeding first is what makes `resolvedBrightness` correct for the default
+  // `system` preference on an OS-dark device before the first frame exists:
+  // `ThemeManager._systemBrightness` defaults to `Brightness.light`, so
+  // without this the step-6 chrome call below would paint a light status bar
+  // on a dark canvas.
+  // (3rd and last legal platform-brightness read; main.dart only.)
+  themeManager.onSystemBrightnessChanged(
+      WidgetsBinding.instance.platformDispatcher.platformBrightness);
+  // Prefs only, and the 300 ms budget lives inside loadFromPrefs so there is
+  // one deadline rather than two racing ones — no caller-side `.timeout`.
+  // The secure-storage migration is NOT on this path — see
+  // `_SpiritualAppState.initState`.
+  await _safe('ThemePreference', () => themeManager.loadFromPrefs());
+
   // ── 5. Localization — bounded at 1s ──────────────────────────────────────
   // Kept pre-runApp because every user-facing string goes through
   // `context.tr()`; bounded because `_SpiritualAppState.initState` already
@@ -348,21 +373,12 @@ Future<void> _runInitialization() async {
 
   // ── 6. System UI — fire-and-forget, as before ────────────────────────────
   _safe('SystemChrome', () async {
-    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-      systemNavigationBarColor: AppTheme.white,
-      systemNavigationBarIconBrightness: Brightness.dark,
-      // Android 15+ (targetSdk 36) ignores systemNavigationBarColor and
-      // forces edge-to-edge, which otherwise makes the OS paint its own
-      // translucent contrast scrim over the real nav-bar inset — showing
-      // as a cream Scaffold-background-colored strip below our white
-      // footer under 3-button navigation. This is the one Flutter-level
-      // switch (per flutter/engine PlatformPlugin's own edge-to-edge
-      // comment) that actually turns that scrim off on every Android
-      // version/nav mode, unlike the native WindowCompat call alone.
-      systemNavigationBarContrastEnforced: false,
-    ));
+    // The app's single overlay-style producer, so this pre-runApp chrome
+    // call and the `AnnotatedRegion` below cannot disagree. Step 4b has
+    // already seeded the system brightness, so `resolvedBrightness` is the
+    // real one even before the first frame.
+    SystemChrome.setSystemUIOverlayStyle(
+        overlayStyleFor(themeManager.resolvedBrightness));
     await SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
       DeviceOrientation.portraitDown,
@@ -397,13 +413,6 @@ class _SpiritualAppState extends State<SpiritualApp>
     with WidgetsBindingObserver {
   final LocalizationService _locSvc = LocalizationService();
 
-  // Task 19.5 (Requirement 14.5): the single ThemeManager instance driving
-  // `MaterialApp.router`'s `theme`/`darkTheme`/`themeMode` for the entire
-  // app lifetime. Held here rather than re-created per build, following the
-  // same singleton-field-on-the-root-State convention already used for
-  // `_locSvc` above.
-  final ThemeManager _themeManager = ThemeManager();
-
   /// Guards against overlapping timezone reconciliations — resume can fire
   /// again while the previous cancel-and-reschedule pass is still running.
   bool _reconcilingZone = false;
@@ -413,16 +422,25 @@ class _SpiritualAppState extends State<SpiritualApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
 
-    // Seed ThemeManager with the device's current system brightness before
-    // the first build, then restore any persisted explicit preference.
-    // Both paths call notifyListeners(), which _onThemeChanged below turns
-    // into a setState — safe even before the listener is attached, since a
-    // notify with no listeners is a no-op.
-    _themeManager.onSystemBrightnessChanged(
+    // Re-seed ThemeManager with the device's current system brightness:
+    // idempotent (step 4b already seeded it pre-runApp), and it covers a
+    // brightness change between runApp and this first initState.
+    themeManager.onSystemBrightnessChanged(
       WidgetsBinding.instance.platformDispatcher.platformBrightness,
     );
-    _themeManager.addListener(_onThemeChanged);
-    _themeManager.loadPersistedPreference();
+    themeManager.addListener(_onThemeChanged);
+    // The preference itself was restored in step 4b — loading it again here
+    // would load it twice per launch, the second time after the first frame.
+
+    // One-time upgrade path: an older build persisted this preference to
+    // secure storage. That read has a KeyStore round-trip and so is NOT on
+    // the pre-runApp path; it runs once, off the first frame, and only when
+    // prefs had nothing. On that single launch the theme flips once.
+    if (!themeManager.hasStoredPreference) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => themeManager.migrateFromSecureStorage(),
+      );
+    }
 
     _locSvc.addListener(_onLocaleChanged);
     // If translations weren't ready during main() (e.g. rootBundle wasn't
@@ -437,7 +455,7 @@ class _SpiritualAppState extends State<SpiritualApp>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _themeManager.removeListener(_onThemeChanged);
+    themeManager.removeListener(_onThemeChanged);
     _locSvc.removeListener(_onLocaleChanged);
     super.dispose();
   }
@@ -465,7 +483,7 @@ class _SpiritualAppState extends State<SpiritualApp>
     // ThemeManager so a `system`-following preference switches palettes
     // promptly (ThemeManager notifies listeners synchronously, well within
     // the 1-second budget).
-    _themeManager.onSystemBrightnessChanged(
+    themeManager.onSystemBrightnessChanged(
       WidgetsBinding.instance.platformDispatcher.platformBrightness,
     );
   }
@@ -483,7 +501,7 @@ class _SpiritualAppState extends State<SpiritualApp>
   /// `darkTheme:` stays in lockstep with [ThemeManager.resolvedBrightness]
   /// (used below for the status bar/navigation bar overlay style).
   ThemeMode get _themeMode {
-    switch (_themeManager.preference) {
+    switch (themeManager.preference) {
       case ThemePreference.light:
         return ThemeMode.light;
       case ThemePreference.dark:
@@ -493,34 +511,13 @@ class _SpiritualAppState extends State<SpiritualApp>
     }
   }
 
-  /// The status bar / navigation bar overlay style matching [brightness],
-  /// sourced from the corresponding [ThemeManager] palette's
-  /// `scaffoldBackgroundColor` rather than a literal color.
-  SystemUiOverlayStyle _overlayStyleFor(Brightness brightness) {
-    final ThemeData palette =
-        brightness == Brightness.dark ? _themeManager.dark : _themeManager.light;
-    // Android (`statusBarIconBrightness`/`systemNavigationBarIconBrightness`)
-    // wants the *icon's* brightness — the inverse of the background.
-    final Brightness iconBrightness =
-        brightness == Brightness.dark ? Brightness.light : Brightness.dark;
-    return SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: iconBrightness,
-      // iOS (`statusBarBrightness`) wants the *background's* brightness.
-      statusBarBrightness: brightness,
-      systemNavigationBarColor: palette.scaffoldBackgroundColor,
-      systemNavigationBarIconBrightness: iconBrightness,
-      systemNavigationBarDividerColor: Colors.transparent,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
       title: 'SKS',
       debugShowCheckedModeBanner: false,
-      theme: _themeManager.light,
-      darkTheme: _themeManager.dark,
+      theme: themeManager.light,
+      darkTheme: themeManager.dark,
       themeMode: _themeMode,
       // Task 19.6 (Requirement 14.6): `MaterialApp`'s default
       // `themeAnimationDuration` (`kThemeAnimationDuration`, 200ms) wraps
@@ -592,7 +589,7 @@ class _SpiritualAppState extends State<SpiritualApp>
         // overlay style updates on the very next frame, well within the
         // 100ms budget.
         return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: _overlayStyleFor(_themeManager.resolvedBrightness),
+          value: overlayStyleFor(themeManager.resolvedBrightness),
           child: MediaQuery(
             data: MediaQuery.of(context).copyWith(
               textScaler: MediaQuery.of(context).textScaler.clamp(

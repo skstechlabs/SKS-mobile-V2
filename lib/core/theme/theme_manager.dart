@@ -5,9 +5,14 @@
 // `_buildThemeData(Brightness)` + the `light`/`dark` getters that use them.
 //
 // Scope of task 19.2 (THIS task): the `ThemePreference` enum, preference
-// persistence (`setPreference`/`loadPersistedPreference`) via
-// `SecureStorageService`, and the system-brightness listener
-// (`onSystemBrightnessChanged`/`resolvedBrightness`).
+// persistence (`setPreference`/`loadFromPrefs`) via `SharedPreferences`,
+// and the system-brightness listener (`onSystemBrightnessChanged`/
+// `resolvedBrightness`). The dark-theme overhaul moved this preference off
+// `SecureStorageService` — which is the token store, with a KeyStore
+// round-trip probe too slow and too failure-prone for a value the first
+// frame depends on — onto `SharedPreferences`, the home
+// `LocalizationService` already uses for user UI preferences.
+// `migrateFromSecureStorage` carries a pre-existing value across, once.
 //
 // The dark-theme overhaul (`.agents/tasks/dark-theme-overhaul/design.md`)
 // replaced the generated `ColorScheme` with one written out field by field
@@ -38,8 +43,11 @@
 // tasks 19.5/19.6 respectively.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/secure_storage_service.dart';
 import 'design_tokens.dart';
@@ -48,8 +56,8 @@ import 'design_tokens.dart';
 /// the device's system theme.
 ///
 /// [name] (the enum member's identifier, e.g. `'light'`) is used as the
-/// persisted storage value — see [ThemeManager.setPreference] and
-/// [ThemeManager.loadPersistedPreference].
+/// persisted storage value — see [ThemeManager.setPreference],
+/// [ThemeManager.loadFromPrefs] and [ThemeManager.parsePreference].
 enum ThemePreference {
   light,
   dark,
@@ -118,14 +126,27 @@ class DesignTokensThemeExtension
 /// TODO(task 19.6): verify atomic theme-color application across the
 /// Icon_System, buttons, cards, and dialogs.
 class ThemeManager extends ChangeNotifier {
-  /// Storage key [setPreference]/[loadPersistedPreference] use via
-  /// [SecureStorageService] (Requirement 14.3).
+  /// Storage key [setPreference]/[loadFromPrefs] use via
+  /// [SharedPreferences] (Requirement 14.3).
+  ///
+  /// [migrateFromSecureStorage] reads and deletes this same key out of
+  /// [SecureStorageService] exactly once, on the first launch after the
+  /// upgrade: the migration is key-for-key, only the store changed.
   @visibleForTesting
   static const String preferenceStorageKey = 'theme_preference';
 
   /// The user's current theme choice. Defaults to [ThemePreference.system]
-  /// until [loadPersistedPreference] restores a previously-saved value.
+  /// until [loadFromPrefs] restores a previously-saved value.
   ThemePreference _preference = ThemePreference.system;
+
+  /// Whether [loadFromPrefs] found a stored value — including on the
+  /// discarded late path, so the one-time migration cannot run on a device
+  /// that already has a prefs value.
+  bool _hasStoredPreference = false;
+
+  /// Closed by [loadFromPrefs]'s own [Timer] once the budget elapses, and
+  /// unconditionally once the method returns.
+  bool _loadWindowClosed = false;
 
   /// The device's current system brightness, as last reported via
   /// [onSystemBrightnessChanged]. Defaults to [Brightness.light] until the
@@ -135,6 +156,29 @@ class ThemeManager extends ChangeNotifier {
   /// The user's current theme choice.
   ThemePreference get preference => _preference;
 
+  /// Whether [SharedPreferences] already holds a theme preference.
+  ///
+  /// The guard `main.dart` uses to decide whether to run the one-time
+  /// [migrateFromSecureStorage] after the first frame.
+  bool get hasStoredPreference => _hasStoredPreference;
+
+  /// The single point where a stored string becomes a [ThemePreference].
+  ///
+  /// An exact-name match with an `orElse` of [ThemePreference.system]
+  /// rejects everything that is not one of the three enum names — including
+  /// a value written by a future build and then downgraded onto — so no
+  /// separate validation is needed at any call site.
+  static ThemePreference parsePreference(String? v) =>
+      ThemePreference.values.firstWhere(
+        (ThemePreference p) => p.name == v,
+        orElse: () {
+          if (v != null) {
+            debugPrint('⚠️ Unknown theme_preference "$v" — using system');
+          }
+          return ThemePreference.system;
+        },
+      );
+
   /// The [Brightness] that should actually be applied right now: the
   /// explicit preference's brightness, or the live system brightness when
   /// [preference] is [ThemePreference.system].
@@ -142,29 +186,100 @@ class ThemeManager extends ChangeNotifier {
       ? _systemBrightness
       : _preference.brightness;
 
-  /// Sets the user's theme preference, persists it via
-  /// [SecureStorageService] so it survives App restarts (Requirement 14.3),
-  /// and notifies listeners so the active theme updates immediately.
+  /// Sets the user's theme preference, persists it to [SharedPreferences]
+  /// so it survives App restarts (Requirement 14.3), and notifies listeners
+  /// so the active theme updates immediately.
+  ///
+  /// [notifyListeners] runs BEFORE the write is awaited, so the repaint is
+  /// not gated on disk I/O. A failed write therefore cannot roll the UI
+  /// back: the selection stays applied for the session and silently reverts
+  /// on the next launch, which is better than a toast on a theme tap.
   Future<void> setPreference(ThemePreference pref) async {
     _preference = pref;
-    await SecureStorageService().write(preferenceStorageKey, pref.name);
     notifyListeners();
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.setString(preferenceStorageKey, pref.name);
+    } catch (e) {
+      debugPrint('⚠️ Failed to persist theme preference: $e');
+    }
   }
 
-  /// Restores a previously-persisted theme preference (Requirement 14.3).
+  /// Restores a previously-persisted theme preference from
+  /// [SharedPreferences] (Requirement 14.3), bounded at [budget].
   ///
-  /// Falls back to [ThemePreference.system] if nothing was ever persisted,
-  /// or if the persisted value can't be parsed back into a
-  /// [ThemePreference] (e.g. a future app version persisted an unknown
-  /// value). Called explicitly by the app's startup sequence rather than
-  /// from a constructor, so callers (and tests) can await it.
-  Future<void> loadPersistedPreference() async {
+  /// Awaited before `runApp`, so the palette for the whole launch is decided
+  /// before the first frame exists. **The deadline is owned by this method,
+  /// not by the caller**: `Future.timeout` at the call site would not cancel
+  /// the underlying read, so the read would still complete, still run the
+  /// completion path, and still `notifyListeners()` — which, with
+  /// `_SpiritualAppState._onThemeChanged` attached, is exactly the
+  /// post-first-frame theme flip this is documented not to do. So a late
+  /// result records [hasStoredPreference] (the migration guard stays honest)
+  /// and is otherwise discarded: no assignment, no notification, and the
+  /// stored value applies from the next launch.
+  ///
+  /// Falls back to [ThemePreference.system] if nothing was ever persisted or
+  /// the stored value is unparseable; the stored bytes are left untouched,
+  /// so a re-upgrade still honors them.
+  Future<void> loadFromPrefs({
+    Duration budget = const Duration(milliseconds: 300),
+  }) async {
+    final Timer timer = Timer(budget, () => _loadWindowClosed = true);
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final String? value = prefs.getString(preferenceStorageKey);
+      // The read happened, whatever the clock says: record it so the
+      // post-frame migration does not run on a device that already has a
+      // prefs value.
+      _hasStoredPreference = value != null;
+      if (_loadWindowClosed) {
+        debugPrint('⚠️ theme_preference read missed the $budget window — '
+            'applying next launch');
+        return; // late: applied next launch, not this one — and no notify
+      }
+      _preference = parsePreference(value);
+      notifyListeners();
+    } finally {
+      timer.cancel();
+      _loadWindowClosed = true; // the window is closed either way once we return
+    }
+  }
+
+  /// Carries a theme preference written by an older build's secure-storage
+  /// persistence across to [SharedPreferences], exactly once.
+  ///
+  /// Unbounded and scheduled in a post-frame callback, never on the
+  /// pre-`runApp` path: [SecureStorageService] has a KeyStore round-trip
+  /// probe and a broken-KeyStore fallback, so bounding this read is what
+  /// would drop the saved choice on the single launch it exists for. If it
+  /// lands, the theme flips once after the first frame, on that launch only.
+  ///
+  /// **The order is load-bearing**: the secure key is deleted only after the
+  /// prefs write has succeeded. Deleting first — or unconditionally — loses
+  /// the user's choice permanently on a device where the write fails; with
+  /// this order the secure value survives and the migration simply retries
+  /// on the next launch.
+  Future<void> migrateFromSecureStorage() async {
     final String? stored =
         await SecureStorageService().read(preferenceStorageKey);
-    _preference = ThemePreference.values.firstWhere(
-      (ThemePreference p) => p.name == stored,
-      orElse: () => ThemePreference.system,
-    );
+    if (stored == null) return;
+
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.setString(preferenceStorageKey, stored);
+    } catch (e) {
+      debugPrint('⚠️ Theme migration write failed, keeping secure key: $e');
+      return;
+    }
+
+    await SecureStorageService().delete(preferenceStorageKey);
+    _hasStoredPreference = true;
+    debugPrint('↻ Migrated theme_preference to prefs');
+
+    final ThemePreference migrated = parsePreference(stored);
+    if (migrated == _preference) return;
+    _preference = migrated;
     notifyListeners();
   }
 

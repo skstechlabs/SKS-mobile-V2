@@ -1,0 +1,104 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "id": 1,
+      "severity": "HIGH",
+      "title": "Deleting PlaylistConfig.accentColor/bgColor requires editing the sealed kalpataru_page.dart, and tokenizing youtube_playlist_section.dart makes a sealed screen theme-dependent, so the specified kalpataru_page_test.dart cross-theme invariance assertion cannot pass",
+      "location": "design.md \"Per-card accent hues\", \"Sealed fixed-palette screens\", \"Tests that change\", scan rule 6; code: lib/features/kalpataru/kalpataru_page.dart:1940-1947, lib/features/home/widgets/youtube_playlist_section.dart:19-27",
+      "fix": "Either keep both PlaylistConfig fields and add a fixedPalette flag the Kalpataru call site passes (restating the invariance assertion accordingly), or explicitly un-seal kalpataru_page.dart for this edit, drop its invariance assertion, and add its slide 7 to the six-combination checklist as a tokenized screen. Extend rule 6 to cover sealed files that instantiate theme-reading child widgets."
+    },
+    {
+      "id": 2,
+      "severity": "HIGH",
+      "title": "\"Restore the themed overlay style in dispose()\" has no implementable mechanism: _overlayStyleFor stays library-private, rule 6 bans Theme.of(context) in the sealed now_playing_screen.dart, rule 3 bans Theme.of(context).brightness in onboarding_screen.dart, and Theme.of(context) is unsafe in dispose()",
+      "location": "design.md \"Flutter-side overlay style\" and its rule, scan rules 3/5/6; code: lib/main.dart:499, lib/features/audio/now_playing_screen.dart:66-72 and :123, lib/features/onboarding/onboarding_screen.dart:253",
+      "fix": "Move _overlayStyleFor into lib/core/theme/system_overlay.dart as a public top-level overlayStyleFor(Brightness), have main.dart import it, and have both screens capture overlayStyleFor(themeManager.resolvedBrightness) in initState and replay it in dispose(). State that reading the top-level themeManager is permitted inside a sealed file."
+    },
+    {
+      "id": 3,
+      "severity": "MEDIUM",
+      "title": "Three AppTheme.tagBg fills in home_page.dart (:1318, :1566, :1677) have no assigned destination though rules 1 and 3 force them to change; the :1318 days-left chip pairs an accent tint with AppTheme.primary used as text at 3.53:1 (3.62:1 on the capped 0.10 tint), below the 4.5 floor and unmeasured",
+      "location": "design.md \"Re-expressing the broken screens -> home_page.dart\" migration table; code: lib/features/home/home_page.dart:1314-1334, :1562-1569, :1673-1680",
+      "fix": "Add three rows: :1318/:1323 -> colors.parchment/colors.parchmentBorder (or colors.primary@0.10/@0.30 when isVeryClose); :1326-1334 label -> isVeryClose ? colors.accentText : colors.onParchmentMuted (4.60/7.48 and 5.97/7.44, both already measured); :1566 and :1677 fills -> colors.parchment with their _appTextPrimary/_appTextSecondary children bound to onParchment/onParchmentMuted. Note that light pixels do not move (tagBg and parchment light are both #FFF3E8)."
+    },
+    {
+      "id": 4,
+      "severity": "MEDIUM",
+      "title": "The youtube_playlist_section.dart :658-665 row quotes 3.62/5.18, which are the 0.10-tint ratios, for a fill the design leaves at 0.15 alpha; recomputed 3.40/4.74 on surface and 3.05/4.09 as actually composited inside the CTA box's own 0.10 tint",
+      "location": "design.md \"Per-card accent hues\" role table and the \"accent tint <= 0.10 alpha\" invariant; code: lib/features/home/widgets/youtube_playlist_section.dart:658-665 nested in :643-649",
+      "fix": "Extend the cap to any accent tint, not only text-bearing ones; change :658 from alpha 0.15 to 0.10 and restate the row against the nested composite background, adding one matrix pair for accent-on-(tint-over-tint) at the cap."
+    },
+    {
+      "id": 5,
+      "severity": "MEDIUM",
+      "title": "offline_banner.dart is assigned \"tokenize (warning token)\" but the file paints a fixed dark toast plate (#FF323232) with white text and a filled saffron Retry chip; no inverse-surface plate token and no onWarning/onError/onSuccess exist, and neither pair is measured",
+      "location": "design.md migration queue row for lib/core/widgets/offline_banner.dart, \"Lines, icons, status\", \"Field signatures\"; code: lib/core/widgets/offline_banner.dart:56-58, :65, :71, :87, :95-102, :189, :196-197",
+      "fix": "Add an inverseSurface/onInverseSurface token pair (light #323232/#FFFFFF, dark #3A332C/#E8E3DC) with its measured row, restate the queue entry as plate -> colors.inverseSurface, body/icon -> colors.onInverseSurface, Retry chip -> colors.accentFill + colors.onAccent. If a warning-colored bar is intended instead, say so and add onWarning with its row."
+    },
+    {
+      "id": 6,
+      "severity": "MEDIUM",
+      "title": "The hand-written ColorScheme has no field-to-token mapping, so the fields the design criticises flex_color_scheme for deriving remain unspecified and unmeasured; the SDK's own fallbacks (outline ?? onBackground, surfaceTint ?? primary) would give a near-white outline and an accent surface tint in dark",
+      "location": "design.md \"Technology stack\", \"Why flex_color_scheme goes away\", \"Architecture\"; verified in /Applications/Flutter/flutter/packages/flutter/lib/src/material/color_scheme.dart:1050-1338 (only 9 required constructor fields)",
+      "fix": "Add a ColorScheme field-to-token table covering at least outline, outlineVariant, onSurfaceVariant, surfaceContainerHighest/High, surfaceTint, errorContainer/onErrorContainer, inversePrimary, tertiary/onTertiary, scrim and shadow, and add the resulting pairs (onSurfaceVariant | surfaceContainerHighest, outline | surface) as matrix rows."
+    },
+    {
+      "id": 7,
+      "severity": "MEDIUM",
+      "title": "loadFromPrefs's 300 ms caller-side Future.timeout cannot deliver the documented \"late-arriving value is ignored for this launch (no flip mid-session)\" behavior, because timeout does not cancel the read and the listener attached at main.dart:424 turns any later notify into a setState",
+      "location": "design.md \"main.dart wiring\" step 4b and the error-handling table timeout row; code: lib/main.dart:424",
+      "fix": "Move the deadline inside ThemeManager.loadFromPrefs via a Timer-set _loadWindowClosed flag that makes a late completion a no-op, and drop the caller's .timeout so there is one deadline. State how hasStoredPreference behaves on the discarded path so migrateFromSecureStorage does not re-run and re-notify."
+    },
+    {
+      "id": 8,
+      "severity": "NIT",
+      "title": "Three line-number citations are off, one contradicting a snippet in the same document: resolveIconColor is :135-143 not :136-146; _buildColorScheme is :192-232 not 191-230; response #8's \"loadPersistedPreference() at main.dart:424\" is :425 while the wiring snippet correctly says :424+1",
+      "location": "design.md \"Other confirmed instances\", \"Why flex_color_scheme goes away\", response #8",
+      "fix": "Correct the three citations and reconcile response #8 with the wiring snippet."
+    },
+    {
+      "id": 9,
+      "severity": "NIT",
+      "title": "The playlist header title/subtitle (:357, :367) are said to be \"on _surface cards\"; they sit on the page canvas, so the quoted |surface ratios name the wrong background (the numbers are still covered by the onBackground|background and onSurfaceMuted|background rows)",
+      "location": "design.md \"Per-card accent hues\" role table, last row; code: lib/features/home/widgets/youtube_playlist_section.dart:347-372 vs :555-562",
+      "fix": "Split the row: :357/:367 -> colors.onBackground / colors.onSurfaceMuted on background (16.22/14.61 and 6.26/7.60); :561 -> colors.onSurface on surface (16.86/13.54)."
+    },
+    {
+      "id": 10,
+      "severity": "NIT",
+      "title": "profile_screen.dart:311's teal #00897B -> success #2E7D32 text change is unquantified; the row's single delta-L/ratio pair (0.028/1.031, which reproduces) describes only the #E0F2F1 -> surfaceElevated fill change",
+      "location": "design.md \"Exactly what changes in the light theme - widget fills\", profile_screen row; code: lib/features/profile/profile_screen.dart:308-311",
+      "fix": "Split into two allowlist rows, one for the chip fill and one for valueColor, with the latter's delta-L and its ratio against surfaceElevated (4.57, already measured)."
+    },
+    {
+      "id": 11,
+      "severity": "NIT",
+      "title": "migrateFromSecureStorage() never names the legacy secure-storage key it reads and deletes; it is in fact the same ThemeManager.preferenceStorageKey = 'theme_preference', whose doc comment still points at SecureStorageService/loadPersistedPreference",
+      "location": "design.md \"Persistence\", \"ThemeManager changes\"; code: lib/core/theme/theme_manager.dart:8-10, :50-51, :120-123",
+      "fix": "State that the legacy secure key is the same preferenceStorageKey constant, that the constant is retained with its doc comment retargeted to SharedPreferences, and that the stale loadPersistedPreference references in the file's doc comments are updated."
+    },
+    {
+      "id": 12,
+      "severity": "NIT",
+      "title": "resolveIconColor is said to stay \"as the pure, unit-tested function it is\" but the specified call-site rewrite inlines the ternary, leaving the function with no production caller in lib/",
+      "location": "design.md \"Other confirmed instances -> icon_registry.dart\"; code: lib/core/icons/icon_registry.dart:135-143, :294-295",
+      "fix": "Either have the new call site delegate to a pure resolveIconColorFrom(AppColorTokens, bool?) that keeps the selected == null -> null fall-through, or state plainly that the function becomes test-only and why it is kept."
+    },
+    {
+      "id": 13,
+      "severity": "NIT",
+      "title": "The new theme_mode string is added to both locales but no section of the design uses it; ThemeSettingsPage's AppBar title is unspecified",
+      "location": "design.md \"Strings\" table, \"Where it lives\"",
+      "fix": "Specify AppBar(title: Text(context.tr('theme_mode'))) on ThemeSettingsPage, or drop the key."
+    },
+    {
+      "id": 14,
+      "severity": "NIT",
+      "title": "The error-handling table has no row for prefs.setString failing inside migrateFromSecureStorage, so the load-bearing ordering (secure delete only after a successful prefs write) is not written down",
+      "location": "design.md \"Error handling\" table",
+      "fix": "Add a row: migration prefs write fails -> recoverable, the secure key is not deleted and the migration retries next launch, debugPrint only; and state that the delete is strictly conditional on the write succeeding."
+    }
+  ],
+  "reviewDoc": "/Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/dark-theme/.agents/tasks/dark-theme-overhaul/design-review.md"
+}

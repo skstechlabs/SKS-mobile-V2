@@ -5,7 +5,6 @@ import 'package:just_audio/just_audio.dart';
 import 'package:go_router/go_router.dart';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../core/icons/icon_system.dart';
 import '../../core/services/localization_service.dart';
@@ -26,14 +25,15 @@ import '../../core/widgets/press_scale.dart';
 Color _surface(BuildContext context) => DesignTokens.of(context).colors.surface;
 
 Color _appTextPrimary(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? AppTheme.textPrimaryDark
-        : AppTheme.textPrimary;
+    DesignTokens.of(context).colors.onSurface;
 
 Color _appTextSecondary(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? AppTheme.textSecondaryDark
-        : AppTheme.textSecondary;
+    DesignTokens.of(context).colors.onSurfaceMuted;
+
+/// What a [_RingtoneSettingsPageState._snack] message is reporting. The
+/// severity picks both the leading icon and its status token, so no call
+/// site names a color.
+enum _SnackSeverity { success, warning, error }
 
 class RingtoneSettingsPage extends StatefulWidget {
   const RingtoneSettingsPage({super.key});
@@ -135,7 +135,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
       });
     } catch (e) {
       if (mounted) setState(() => _isPlaying = false);
-      _snack('Could not play preview', Colors.orange);
+      _snack('Could not play preview', _SnackSeverity.warning);
     }
   }
 
@@ -213,11 +213,12 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
       context: context,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.info_outline, color: AppTheme.saffron),
-            SizedBox(width: 10),
-            Text('Not Available on iOS'),
+            Icon(Icons.info_outline,
+                color: DesignTokens.of(dialogContext).colors.primary),
+            const SizedBox(width: 10),
+            const Text('Not Available on iOS'),
           ],
         ),
         content: Column(
@@ -233,7 +234,10 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppTheme.saffron.withValues(alpha: 0.08),
+                color: DesignTokens.of(dialogContext)
+                    .colors
+                    .primary
+                    .withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Column(
@@ -258,8 +262,9 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
           ElevatedButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.saffron,
-              foregroundColor: Colors.white,
+              backgroundColor:
+                  DesignTokens.of(dialogContext).colors.accentFill,
+              foregroundColor: DesignTokens.of(dialogContext).colors.onAccent,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8)),
             ),
@@ -287,12 +292,12 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
 
       if (ok) {
         await _checkAllStates();
-        _snack('Sivoham set successfully ✓', Colors.green);
+        _snack('Sivoham set successfully ✓', _SnackSeverity.success);
       } else {
-        _snack('Failed to set. Please try again.', Colors.red);
+        _snack('Failed to set. Please try again.', _SnackSeverity.error);
       }
     } catch (e) {
-      _snack('Error: $e', Colors.red);
+      _snack('Error: $e', _SnackSeverity.error);
     } finally {
       if (mounted) setState(() => _loadingType = null);
     }
@@ -326,12 +331,12 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
       final ok = await _channel.invokeMethod<bool>(methodMap[type]!) ?? false;
       if (ok) {
         await _checkAllStates();
-        _snack('Reset to system default', Colors.orange);
+        _snack('Reset to system default', _SnackSeverity.warning);
       } else {
-        _snack('Failed to reset. Please try again.', Colors.red);
+        _snack('Failed to reset. Please try again.', _SnackSeverity.error);
       }
     } catch (e) {
-      _snack('Error: $e', Colors.red);
+      _snack('Error: $e', _SnackSeverity.error);
     } finally {
       if (mounted) setState(() => _loadingType = null);
     }
@@ -352,11 +357,12 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
       barrierDismissible: false, // prevent accidental dismiss
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.settings, color: AppTheme.saffron),
-            SizedBox(width: 10),
-            Text('Permission Required'),
+            Icon(Icons.settings,
+                color: DesignTokens.of(dialogContext).colors.primary),
+            const SizedBox(width: 10),
+            const Text('Permission Required'),
           ],
         ),
         content: Column(
@@ -372,7 +378,10 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppTheme.saffron.withValues(alpha: 0.08),
+                color: DesignTokens.of(dialogContext)
+                    .colors
+                    .primary
+                    .withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Platform.isAndroid
@@ -432,8 +441,9 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
             icon: const Icon(Icons.open_in_new, size: 16),
             label: const Text('Open Settings'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.saffron,
-              foregroundColor: Colors.white,
+              backgroundColor:
+                  DesignTokens.of(dialogContext).colors.accentFill,
+              foregroundColor: DesignTokens.of(dialogContext).colors.onAccent,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8)),
             ),
@@ -472,8 +482,11 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
               _disable(type);
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red.shade400,
-              foregroundColor: Colors.white,
+              // A destructive fill: `onAccent` is the contract's
+              // plate-foreground, near-black in dark and white in light,
+              // so it clears 4.5:1 on `error` in both palettes.
+              backgroundColor: DesignTokens.of(dialogContext).colors.error,
+              foregroundColor: DesignTokens.of(dialogContext).colors.onAccent,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8)),
             ),
@@ -486,11 +499,39 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
 
   // ── Snackbar ───────────────────────────────────────────────────────────────
 
-  void _snack(String msg, Color color) {
+  /// Shows [msg] on the themed snackbar plate.
+  ///
+  /// These snackbars used to paint their own orange/green/red
+  /// `backgroundColor` under the themed `snackBarTheme` content color,
+  /// which left dark-on-saturated text in light mode and a bright bar in
+  /// dark mode. The plate now comes from the theme and the severity is
+  /// carried by the leading [icon], tinted with its status token — a
+  /// non-color cue as well as a token one.
+  void _snack(String msg, _SnackSeverity severity) {
     if (!mounted) return;
+    final AppColorTokens colors = DesignTokens.of(context).colors;
+    final IconData icon;
+    final Color tint;
+    switch (severity) {
+      case _SnackSeverity.success:
+        icon = Icons.check_circle_outline;
+        tint = colors.success;
+      case _SnackSeverity.warning:
+        icon = Icons.warning_amber_rounded;
+        tint = colors.warning;
+      case _SnackSeverity.error:
+        icon = Icons.error_outline;
+        tint = colors.error;
+    }
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg),
-      backgroundColor: color,
+      content: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 20, color: tint),
+          const SizedBox(width: 10),
+          Expanded(child: Text(msg)),
+        ],
+      ),
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       duration: const Duration(seconds: 3),
@@ -501,6 +542,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Scaffold(
       backgroundColor: _surface(context),
       appBar: AppBar(
@@ -527,15 +569,12 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [
-                        AppTheme.saffron,
-                        AppTheme.saffron.withValues(alpha: 0.8)
-                      ],
+                      colors: colors.accentGradientStops,
                     ),
                     borderRadius: BorderRadius.circular(20),
                     boxShadow: [
                       BoxShadow(
-                        color: AppTheme.saffron.withValues(alpha: 0.3),
+                        color: colors.shadowColor,
                         blurRadius: 20,
                         offset: const Offset(0, 10),
                       ),
@@ -547,26 +586,24 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
                         width: 80,
                         height: 80,
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
+                          color: colors.onAccent.withValues(alpha: 0.2),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.music_note,
-                            color: Colors.white, size: 40),
+                        child: Icon(Icons.music_note,
+                            color: colors.onAccent, size: 40),
                       ),
                       const SizedBox(height: 16),
                       Text(
                         context.tr('sivoham_ringtone_page_title'),
-                        style: const TextStyle(
-                            color: Colors.white,
+                        style: TextStyle(
+                            color: colors.onAccent,
                             fontSize: 24,
                             fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 8),
                       Text(
                         context.tr('sacred_mantra_device'),
-                        style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.9),
-                            fontSize: 14),
+                        style: TextStyle(color: colors.onAccent, fontSize: 14),
                       ),
                       const SizedBox(height: 20),
                       SizedBox(
@@ -580,8 +617,10 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
                               ? context.tr('stop_preview')
                               : context.tr('play_preview')),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.cream,
-                            foregroundColor: AppTheme.saffron,
+                            // A surface plate sitting ON the accent card,
+                            // with the accent as its label.
+                            backgroundColor: colors.surface,
+                            foregroundColor: colors.accentText,
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 24, vertical: 12),
                             shape: RoundedRectangleBorder(
@@ -630,7 +669,11 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
                   iconId: 'settings.phone-ringtone',
                   title: context.tr('phone_ringtone'),
                   description: context.tr('set_default_ringtone'),
-                  color: Colors.blue,
+                  // The two cards were told apart by a raw blue/purple
+                  // pair. They keep two distinguishable hues, now from the
+                  // brand roles, each of which carries `onAccent` as its
+                  // plate foreground.
+                  color: colors.accentFill,
                   type: 'ringtone',
                   isEnabled: _ringtoneEnabled,
                   isAvailableOnPlatform: Platform.isAndroid,
@@ -641,7 +684,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
                   iconId: 'action.notification-bell',
                   title: context.tr('app_notification_sound'),
                   description: context.tr('set_app_notification_only'),
-                  color: Colors.purple,
+                  color: colors.secondaryText,
                   type: 'appNotification',
                   isEnabled: _appNotificationEnabled,
                   isRecommended: true,
@@ -653,16 +696,17 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
                   margin: const EdgeInsets.all(20),
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.blue.withValues(alpha: 0.08),
+                    // Informational, not a status: the elevated surface
+                    // step with the palette's own divider around it.
+                    color: colors.surfaceElevated,
                     borderRadius: BorderRadius.circular(12),
-                    border:
-                        Border.all(color: Colors.blue.withValues(alpha: 0.25)),
+                    border: Border.all(color: colors.divider),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.info_outline,
-                          color: Colors.blue, size: 20),
+                      Icon(Icons.info_outline,
+                          color: colors.primary, size: 20),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
@@ -674,7 +718,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
                               .textTheme
                               .bodySmall
                               ?.copyWith(
-                                  color: Colors.blue.shade700, height: 1.4),
+                                  color: colors.onSurface, height: 1.4),
                         ),
                       ),
                     ],
@@ -704,23 +748,24 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
     if (_ringtoneEnabled) activeNames.add('Ringtone');
     if (_appNotificationEnabled) activeNames.add('App Notification');
 
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Container(
       margin: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.green.withValues(alpha: 0.08),
+        color: colors.success.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
+        border: Border.all(color: colors.success.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.check_circle, color: Colors.green, size: 20),
+          Icon(Icons.check_circle, color: colors.success, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               'Sivoham active for: ${activeNames.join(', ')}',
-              style: const TextStyle(
-                color: Colors.green,
+              style: TextStyle(
+                color: colors.success,
                 fontWeight: FontWeight.w600,
                 fontSize: 13,
               ),
@@ -798,18 +843,19 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
     required bool isLoading,
     bool isAvailableOnPlatform = true,
   }) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
         color: isEnabled ? color.withValues(alpha: 0.06) : _surface(context),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isEnabled ? color : Colors.grey.shade200,
+          color: isEnabled ? color : colors.divider,
           width: isEnabled ? 1.5 : 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: colors.shadowColor,
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -917,20 +963,22 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
                         padding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 7),
                         decoration: BoxDecoration(
-                          color: Colors.grey.shade200,
+                          color: colors.surfaceElevated,
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: Colors.grey.shade400),
+                          // The pill's border is its only edge, so the
+                          // user has to be able to see it: `outline`.
+                          border: Border.all(color: colors.outline),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(Icons.info_outline,
-                                color: Colors.grey.shade600, size: 16),
+                                color: colors.onSurfaceMuted, size: 16),
                             const SizedBox(width: 5),
                             Text(
                               'N/A',
                               style: TextStyle(
-                                color: Colors.grey.shade600,
+                                color: colors.onSurfaceMuted,
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -1010,17 +1058,16 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 7),
                         decoration: BoxDecoration(
-                          color: _loadingType != null
-                              ? Colors.grey.shade300
-                              : color,
+                          color:
+                              _loadingType != null ? colors.divider : color,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
                           'SET',
                           style: TextStyle(
                             color: _loadingType != null
-                                ? Colors.grey.shade600
-                                : Colors.white,
+                                ? colors.onSurfaceMuted
+                                : colors.onAccent,
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                           ),

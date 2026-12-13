@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/theme/content_screens_theme_helpers.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../core/services/notification_storage_service.dart';
@@ -80,17 +79,20 @@ class _NotificationsPageState extends State<NotificationsPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
+            // The themed snackbar plate, with the severity carried by the
+            // leading icon instead of a hand-painted background.
             content: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.check_circle, color: Colors.white),
-                SizedBox(width: 12),
+                Icon(Icons.check_circle,
+                    size: 20, color: DesignTokens.of(context).colors.success),
+                const SizedBox(width: 10),
                 Expanded(
                     child: Text(context.tr('notifications_enabled_success'))),
               ],
             ),
-            backgroundColor: AppTheme.primary,
             behavior: SnackBarBehavior.floating,
-            duration: Duration(seconds: 3),
+            duration: const Duration(seconds: 3),
           ),
         );
       }
@@ -112,10 +114,14 @@ class _NotificationsPageState extends State<NotificationsPage> {
             Container(
               padding: EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: AppTheme.primary.withValues(alpha: 0.1),
+                color: DesignTokens.of(context)
+                    .colors
+                    .primary
+                    .withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Icon(Icons.notifications_active, color: AppTheme.primary),
+              child: Icon(Icons.notifications_active,
+                  color: DesignTokens.of(context).colors.primary),
             ),
             SizedBox(width: 12),
             Expanded(child: Text(context.tr('enable_notifications'))),
@@ -133,21 +139,30 @@ class _NotificationsPageState extends State<NotificationsPage> {
             Container(
               padding: EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.orange.shade50,
+                color: DesignTokens.of(context)
+                    .colors
+                    .warning
+                    .withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.orange.shade200),
+                border: Border.all(
+                  color: DesignTokens.of(context)
+                      .colors
+                      .warning
+                      .withValues(alpha: 0.3),
+                ),
               ),
               child: Row(
                 children: [
                   Icon(Icons.info_outline,
-                      color: Colors.orange.shade700, size: 20),
+                      color: DesignTokens.of(context).colors.warning,
+                      size: 20),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       context.tr('settings_path_guide'),
                       style: TextStyle(
                         fontSize: 13,
-                        color: Colors.orange.shade900,
+                        color: contentTextPrimary(context),
                       ),
                     ),
                   ),
@@ -170,8 +185,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
             icon: Icon(Icons.settings),
             label: Text(context.tr('open_settings')),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primary,
-              foregroundColor: Colors.white,
+              backgroundColor: DesignTokens.of(context).colors.accentFill,
+              foregroundColor: DesignTokens.of(context).colors.onAccent,
             ),
           ),
         ],
@@ -186,7 +201,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
           children: [
-            Icon(Icons.notifications_off, color: Colors.orange),
+            Icon(Icons.notifications_off,
+                color: DesignTokens.of(context).colors.warning),
             SizedBox(width: 12),
             Expanded(child: Text(context.tr('notifications_disabled'))),
           ],
@@ -222,8 +238,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
               _requestNotificationPermission();
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primary,
-              foregroundColor: Colors.white,
+              backgroundColor: DesignTokens.of(context).colors.accentFill,
+              foregroundColor: DesignTokens.of(context).colors.onAccent,
             ),
             child: Text(context.tr('enable_now')),
           ),
@@ -238,10 +254,14 @@ class _NotificationsPageState extends State<NotificationsPage> {
         Container(
           padding: EdgeInsets.all(6),
           decoration: BoxDecoration(
-            color: AppTheme.primary.withValues(alpha: 0.1),
+            color: DesignTokens.of(context)
+                .colors
+                .primary
+                .withValues(alpha: 0.10),
             borderRadius: BorderRadius.circular(6),
           ),
-          child: Icon(icon, size: 16, color: AppTheme.primary),
+          child: Icon(icon,
+              size: 16, color: DesignTokens.of(context).colors.primary),
         ),
         SizedBox(width: 10),
         Expanded(
@@ -307,7 +327,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             child: Text(context.tr('clear_all'),
-                style: const TextStyle(color: Colors.red)),
+                style:
+                    TextStyle(color: DesignTokens.of(context).colors.error)),
           ),
         ],
       ),
@@ -337,6 +358,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     final hasNotifications = _notifications.isNotEmpty;
 
     return Scaffold(
@@ -364,13 +386,13 @@ class _NotificationsPageState extends State<NotificationsPage> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppTheme.primary,
+                  color: colors.badge,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
                   '$_unreadCount',
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: colors.onBadge,
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
                   ),
@@ -453,16 +475,19 @@ class _NotificationsPageState extends State<NotificationsPage> {
   }
 
   Widget _buildPermissionBanner() {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Container(
+      // Was a pale orange sheet (`Colors.orange.shade50/100`) that stayed
+      // pale over the dark canvas. It is now a `warning` tint over the
+      // page surface, so the bar's weight is the same in both palettes
+      // and its text comes from the surface roles.
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Colors.orange.shade50, Colors.orange.shade100],
-        ),
+        color: colors.warning.withValues(alpha: 0.10),
         boxShadow: [
           BoxShadow(
-            color: Colors.orange.withValues(alpha: 0.1),
+            color: colors.shadowColor,
             blurRadius: 4,
-            offset: Offset(0, 2),
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -474,21 +499,15 @@ class _NotificationsPageState extends State<NotificationsPage> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Colors.orange.shade100, Colors.orange.shade200],
-                  ),
+                  color: colors.warning.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.orange.withValues(alpha: 0.3),
-                      blurRadius: 8,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
+                  border: Border.all(
+                    color: colors.warning.withValues(alpha: 0.3),
+                  ),
                 ),
                 child: Icon(
                   Icons.notifications_active,
-                  color: Colors.orange.shade700,
+                  color: colors.warning,
                   size: 28,
                 ),
               ),
@@ -502,7 +521,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: Colors.orange.shade900,
+                        color: colors.onSurface,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -510,7 +529,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       context.tr('enable_notifications_message'),
                       style: TextStyle(
                         fontSize: 13,
-                        color: Colors.orange.shade800,
+                        color: colors.onSurfaceMuted,
                         height: 1.3,
                       ),
                     ),
@@ -528,8 +547,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   icon: Icon(Icons.info_outline, size: 18),
                   label: Text(context.tr('learn_more')),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.orange.shade700,
-                    side: BorderSide(color: Colors.orange.shade300),
+                    foregroundColor: colors.accentText,
+                    // The outline IS the button's edge, so it takes the
+                    // role a user has to be able to see.
+                    side: BorderSide(color: colors.outline),
                     padding: EdgeInsets.symmetric(vertical: 12),
                   ),
                 ),
@@ -541,8 +562,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   icon: Icon(Icons.notifications_active, size: 18),
                   label: Text(context.tr('enable_now')),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primary,
-                    foregroundColor: Colors.white,
+                    backgroundColor: colors.accentFill,
+                    foregroundColor: colors.onAccent,
                     padding: EdgeInsets.symmetric(vertical: 12),
                     elevation: 2,
                   ),
@@ -566,11 +587,12 @@ class _NotificationsPageState extends State<NotificationsPage> {
               padding: EdgeInsets.all(10),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [AppTheme.primary, AppTheme.saffron],
+                  colors: DesignTokens.of(context).colors.accentGradientStops,
                 ),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(Icons.auto_awesome, color: Colors.white, size: 24),
+              child: Icon(Icons.auto_awesome,
+                  color: DesignTokens.of(context).colors.onAccent, size: 24),
             ),
             SizedBox(width: 12),
             Expanded(
@@ -595,42 +617,49 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 Icons.event,
                 context.tr('benefit_events_title'),
                 context.tr('benefit_events_desc'),
-                Colors.blue,
+                DesignTokens.of(context).colors.primary,
               ),
               SizedBox(height: 16),
               _buildDetailedBenefit(
                 Icons.auto_awesome,
                 context.tr('benefit_content_title'),
                 context.tr('benefit_content_desc'),
-                Colors.purple,
+                DesignTokens.of(context).colors.secondaryText,
               ),
               SizedBox(height: 16),
               _buildDetailedBenefit(
                 Icons.celebration,
                 context.tr('benefit_achievements_title'),
                 context.tr('benefit_achievements_desc'),
-                Colors.orange,
+                DesignTokens.of(context).colors.warning,
               ),
               SizedBox(height: 16),
               _buildDetailedBenefit(
                 Icons.schedule,
                 context.tr('benefit_reminders_title'),
                 context.tr('benefit_reminders_desc'),
-                Colors.green,
+                DesignTokens.of(context).colors.success,
               ),
               SizedBox(height: 20),
               Container(
                 padding: EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppTheme.primary.withValues(alpha: 0.1),
+                  color: DesignTokens.of(context)
+                      .colors
+                      .primary
+                      .withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                      color: AppTheme.primary.withValues(alpha: 0.3)),
+                      color: DesignTokens.of(context)
+                          .colors
+                          .primary
+                          .withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   children: [
                     Icon(Icons.privacy_tip_outlined,
-                        color: AppTheme.primary, size: 20),
+                        color: DesignTokens.of(context).colors.primary,
+                        size: 20),
                     SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -658,8 +687,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
             icon: Icon(Icons.notifications_active),
             label: Text(context.tr('enable_notifications')),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primary,
-              foregroundColor: Colors.white,
+              backgroundColor: DesignTokens.of(context).colors.accentFill,
+              foregroundColor: DesignTokens.of(context).colors.onAccent,
               padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             ),
           ),
@@ -711,14 +740,17 @@ class _NotificationsPageState extends State<NotificationsPage> {
   }
 
   Widget _buildNotificationItem(NotificationModel notification) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Dismissible(
       key: Key(notification.id),
       direction: DismissDirection.endToStart,
       background: Container(
-        color: Colors.red,
+        // A destructive plate: `onAccent` is the contract's plate
+        // foreground, so the glyph clears 4.5:1 on `error` in both themes.
+        color: colors.error,
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
-        child: const Icon(Icons.delete, color: Colors.white),
+        child: Icon(Icons.delete, color: colors.onAccent),
       ),
       onDismissed: (direction) {
         _deleteNotification(notification.id);
@@ -737,7 +769,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
         child: Container(
           color: notification.isRead
               ? contentSurface(context)
-              : AppTheme.primary.withValues(alpha: 0.05),
+              : colors.primary.withValues(alpha: 0.08),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -745,12 +777,12 @@ class _NotificationsPageState extends State<NotificationsPage> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppTheme.primary.withValues(alpha: 0.1),
+                  color: colors.primary.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   Icons.notifications,
-                  color: AppTheme.primary,
+                  color: colors.primary,
                   size: 24,
                 ),
               ),
@@ -777,7 +809,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                             width: 8,
                             height: 8,
                             decoration: BoxDecoration(
-                              color: AppTheme.primary,
+                              color: colors.primary,
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -813,13 +845,14 @@ class _NotificationsPageState extends State<NotificationsPage> {
   }
 
   Widget _buildEmptyState(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Center(
       child: Column(
         children: [
-          const Icon(
+          Icon(
             Icons.notifications_off_outlined,
             size: 80,
-            color: AppTheme.softGray,
+            color: colors.unselectedIconColor,
           ),
           const SizedBox(height: 24),
           Text(
@@ -851,13 +884,13 @@ class _NotificationsPageState extends State<NotificationsPage> {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    AppTheme.primary.withValues(alpha: 0.1),
-                    AppTheme.saffron.withValues(alpha: 0.1),
+                    colors.primary.withValues(alpha: 0.10),
+                    colors.secondary.withValues(alpha: 0.10),
                   ],
                 ),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: AppTheme.primary.withValues(alpha: 0.3),
+                  color: colors.primary.withValues(alpha: 0.3),
                   width: 2,
                 ),
               ),
@@ -866,7 +899,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   Icon(
                     Icons.notifications_active,
                     size: 48,
-                    color: AppTheme.primary,
+                    color: colors.primary,
                   ),
                   SizedBox(height: 12),
                   Text(
@@ -894,8 +927,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     icon: Icon(Icons.notifications_active),
                     label: Text(context.tr('enable_notifications')),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.primary,
-                      foregroundColor: Colors.white,
+                      backgroundColor: colors.accentFill,
+                      foregroundColor: colors.onAccent,
                       padding:
                           EdgeInsets.symmetric(horizontal: 32, vertical: 16),
                       shape: RoundedRectangleBorder(
@@ -910,7 +943,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     icon: Icon(Icons.info_outline, size: 18),
                     label: Text(context.tr('why_enable')),
                     style: TextButton.styleFrom(
-                      foregroundColor: AppTheme.primary,
+                      foregroundColor: colors.accentText,
                     ),
                   ),
                 ],
@@ -948,11 +981,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
     required String title,
     required String description,
   }) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: contentMutedSurface(
-            context, Colors.grey[50]!, DesignTokens.of(context).colors.surface),
+        color: colors.surface,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -960,12 +993,12 @@ class _NotificationsPageState extends State<NotificationsPage> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppTheme.primary.withValues(alpha: 0.1),
+              color: colors.primary.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
               icon,
-              color: AppTheme.primary,
+              color: colors.primary,
               size: 24,
             ),
           ),

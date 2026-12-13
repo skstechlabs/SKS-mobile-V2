@@ -4,31 +4,29 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/services/enhanced_audio_player_service.dart';
 import '../auth/auth_state.dart';
 
-/// Theming exception — documented per the UI Modernization & Production
-/// Readiness initiative (Requirement 14.7, Checkpoint 32 follow-up).
+/// Controls over media, and dialogs over the theme.
 ///
-/// Unlike its sibling meditation screens (`meditation_sessions_page.dart`,
-/// `meditation_journey_page.dart`, `meditation_history_page.dart`), this
-/// page is NOT migrated to `DesignTokens.of(context)`/light-dark-aware
-/// colors. It is a fixed-palette-by-design immersive view: both the idle
-/// and running states are a full-bleed `Image.asset('Guruji_Meditation
-/// .PNG')` background (see `_buildHomeView`/`_buildTimerView`) with a
-/// translucent white control pill (`Colors.white.withValues(alpha: 0.70)`)
-/// and white timer text deliberately overlaid on top of the photo — not a
-/// `Scaffold`/card background or body text that should track the app's
-/// light/dark theme. The `AppTheme.cream` `Scaffold.backgroundColor` is
-/// never actually visible (the image fills the screen behind a
-/// transparent `AppBar` via `extendBodyBehindAppBar`); the saffron icon
-/// color and white pill/text are chosen for contrast against the
-/// photograph in both app theme modes, not against a themable surface.
-/// Forcing these into `DesignTokens` would change the always-on-image
-/// visual design this screen intentionally keeps constant.
+/// Both the idle and the running state are a full-bleed
+/// `Image.asset('Guruji_Meditation.PNG')` with the controls floating on
+/// top of it, so the control pill and the round buttons are painted with
+/// the contract's MEDIA pair — `colors.mediaControlPlate` and the glyph
+/// colour bound to it, `colors.onMediaControl`. Those two have the same
+/// value in both palettes on purpose: what the plate has to stand out
+/// against is a photograph, not a theme surface, so neither half of the
+/// pair may flip while the other does not.
+///
+/// Everything that is NOT over the photo — the save/journal/duration
+/// dialogs, their chips and snackbars — is ordinary themed chrome and
+/// reads the surface roles like any other screen. This page used to
+/// declare a blanket fixed-palette exception covering both, which is what
+/// left `AppTheme.cream`, `AppTheme.saffron` and `AppTheme.textSecondary`
+/// inside dialogs that render on the themed canvas.
 class MeditationTimerPage extends StatefulWidget {
   const MeditationTimerPage({Key? key}) : super(key: key);
 
@@ -368,7 +366,9 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
           title: Row(
             children: [
               Icon(completed ? Icons.check_circle : Icons.stop_circle,
-                  color: completed ? Colors.green : AppTheme.saffron),
+                  color: completed
+                      ? DesignTokens.of(context).colors.success
+                      : DesignTokens.of(context).colors.primary),
               const SizedBox(width: 12),
               Expanded(child: Text(title)),
             ],
@@ -384,8 +384,8 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
             ElevatedButton(
               onPressed: () => Navigator.pop(context, true),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.saffron,
-                foregroundColor: Colors.white,
+                backgroundColor: DesignTokens.of(context).colors.accentFill,
+                foregroundColor: DesignTokens.of(context).colors.onAccent,
               ),
               child: const Text('Save'),
             ),
@@ -404,7 +404,9 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
           title: Row(
             children: [
               Icon(completed ? Icons.check_circle : Icons.info_outline,
-                  color: completed ? Colors.green : AppTheme.saffron),
+                  color: completed
+                      ? DesignTokens.of(context).colors.success
+                      : DesignTokens.of(context).colors.primary),
               const SizedBox(width: 12),
               Expanded(child: Text(title)),
             ],
@@ -421,8 +423,8 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
             ElevatedButton(
               onPressed: () => Navigator.pop(context, true),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.saffron,
-                foregroundColor: Colors.white,
+                backgroundColor: DesignTokens.of(context).colors.accentFill,
+                foregroundColor: DesignTokens.of(context).colors.onAccent,
               ),
               child: const Text('Login'),
             ),
@@ -468,7 +470,8 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                   borderRadius: BorderRadius.circular(20)),
               title: Row(
                 children: [
-                  Icon(Icons.edit_note, color: AppTheme.saffron),
+                  Icon(Icons.edit_note,
+                      color: DesignTokens.of(context).colors.primary),
                   const SizedBox(width: 12),
                   const Expanded(child: Text('Your Experiences')),
                 ],
@@ -481,7 +484,7 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                     'How was your meditation? Share your thoughts, feelings, or insights.',
                     style: TextStyle(
                       fontSize: 14,
-                      color: AppTheme.textSecondary,
+                      color: DesignTokens.of(context).colors.onSurfaceMuted,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -496,8 +499,9 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide:
-                            BorderSide(color: AppTheme.saffron, width: 2),
+                        borderSide: BorderSide(
+                            color: DesignTokens.of(context).colors.primary,
+                            width: 2),
                       ),
                     ),
                     autofocus: true,
@@ -513,8 +517,8 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                   onPressed: () =>
                       Navigator.pop(context, controller.text.trim()),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.saffron,
-                    foregroundColor: Colors.white,
+                    backgroundColor: DesignTokens.of(context).colors.accentFill,
+                    foregroundColor: DesignTokens.of(context).colors.onAccent,
                   ),
                   child: const Text('Save'),
                 ),
@@ -535,9 +539,12 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
 
       if (response['success'] == true && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Meditation session saved successfully!'),
-            backgroundColor: Colors.green,
+          SnackBar(
+            content: _snackContent(
+              Icons.check_circle_outline,
+              DesignTokens.of(context).colors.success,
+              'Meditation session saved successfully!',
+            ),
           ),
         );
       } else if (mounted) {
@@ -545,8 +552,11 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
         debugPrint('❌ Meditation save failed: $errorMsg');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(errorMsg),
-            backgroundColor: Colors.orange,
+            content: _snackContent(
+              Icons.warning_amber_rounded,
+              DesignTokens.of(context).colors.warning,
+              errorMsg,
+            ),
             duration: const Duration(seconds: 4),
           ),
         );
@@ -556,14 +566,34 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-                'Could not save session: ${e.toString().length > 50 ? 'Network error' : e.toString()}'),
-            backgroundColor: Colors.orange,
+            content: _snackContent(
+              Icons.warning_amber_rounded,
+              DesignTokens.of(context).colors.warning,
+              'Could not save session: '
+                  '${e.toString().length > 50 ? 'Network error' : e.toString()}',
+            ),
             duration: const Duration(seconds: 4),
           ),
         );
       }
     }
+  }
+
+  /// A snackbar's content row.
+  ///
+  /// These used to paint their own green/orange plate under the themed
+  /// `snackBarTheme` content color. They now take the themed plate and
+  /// carry their severity in a leading [icon] tinted with the matching
+  /// status token.
+  Widget _snackContent(IconData icon, Color tint, String message) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 20, color: tint),
+        const SizedBox(width: 10),
+        Expanded(child: Text(message)),
+      ],
+    );
   }
 
   String _formatDuration(int seconds) {
@@ -649,18 +679,24 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                             width: 60,
                             padding: const EdgeInsets.symmetric(vertical: 12),
                             decoration: BoxDecoration(
-                              color: AppTheme.saffron.withValues(alpha: 0.1),
+                              color: DesignTokens.of(context)
+                                  .colors
+                                  .primary
+                                  .withValues(alpha: 0.10),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                  color:
-                                      AppTheme.saffron.withValues(alpha: 0.3)),
+                                  color: DesignTokens.of(context)
+                                      .colors
+                                      .primary
+                                      .withValues(alpha: 0.3)),
                             ),
                             child: Text(
                               selectedHours.toString().padLeft(2, '0'),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 24,
                                 fontWeight: FontWeight.bold,
-                                color: AppTheme.saffron,
+                                color:
+                                    DesignTokens.of(context).colors.accentText,
                               ),
                               textAlign: TextAlign.center,
                             ),
@@ -699,18 +735,24 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                             width: 60,
                             padding: const EdgeInsets.symmetric(vertical: 12),
                             decoration: BoxDecoration(
-                              color: AppTheme.saffron.withValues(alpha: 0.1),
+                              color: DesignTokens.of(context)
+                                  .colors
+                                  .primary
+                                  .withValues(alpha: 0.10),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                  color:
-                                      AppTheme.saffron.withValues(alpha: 0.3)),
+                                  color: DesignTokens.of(context)
+                                      .colors
+                                      .primary
+                                      .withValues(alpha: 0.3)),
                             ),
                             child: Text(
                               selectedMinutes.toString().padLeft(2, '0'),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 24,
                                 fontWeight: FontWeight.bold,
-                                color: AppTheme.saffron,
+                                color:
+                                    DesignTokens.of(context).colors.accentText,
                               ),
                               textAlign: TextAlign.center,
                             ),
@@ -742,10 +784,13 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                   onPressed: () {
                     if (selectedHours == 0 && selectedMinutes == 0) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Please select at least 1 minute'),
-                          backgroundColor: Colors.orange,
-                          duration: Duration(seconds: 2),
+                        SnackBar(
+                          content: _snackContent(
+                            Icons.warning_amber_rounded,
+                            DesignTokens.of(context).colors.warning,
+                            'Please select at least 1 minute',
+                          ),
+                          duration: const Duration(seconds: 2),
                         ),
                       );
                       return;
@@ -756,8 +801,8 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                     });
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.saffron,
-                    foregroundColor: Colors.white,
+                    backgroundColor: DesignTokens.of(context).colors.accentFill,
+                    foregroundColor: DesignTokens.of(context).colors.onAccent,
                   ),
                   child: const Text('Set'),
                 ),
@@ -783,19 +828,20 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
       int currentMinutes,
       StateSetter setDialogState,
       BuildContext dialogContext) {
+    final AppColorTokens colors = DesignTokens.of(dialogContext).colors;
     final isSelected = currentHours == hours && currentMinutes == minutes;
     return ActionChip(
       label: Text(label),
       backgroundColor: isSelected
-          ? AppTheme.saffron.withValues(alpha: 0.2)
-          : Colors.grey.withValues(alpha: 0.1),
+          ? colors.primary.withValues(alpha: 0.10)
+          : colors.surfaceElevated,
       side: BorderSide(
-        color:
-            isSelected ? AppTheme.saffron : Colors.grey.withValues(alpha: 0.3),
+        // The chip's edge is how an unselected preset reads as tappable.
+        color: isSelected ? colors.primary : colors.outline,
         width: isSelected ? 2 : 1,
       ),
       labelStyle: TextStyle(
-        color: isSelected ? AppTheme.saffron : AppTheme.textSecondary,
+        color: isSelected ? colors.accentText : colors.onSurfaceMuted,
         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
       ),
       onPressed: () {
@@ -819,9 +865,11 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
     final showTimer =
         _hasStarted || _isRunning || _seconds > 0 || _targetSeconds > 0;
 
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Scaffold(
-      backgroundColor: AppTheme.cream,
+      backgroundColor: colors.background,
       appBar: AppBar(
+        // token-exempt: the photo fills the screen behind this app bar
         backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -830,11 +878,17 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
           child: Container(
             margin: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.25),
+              // The back disc floats on the photograph, so it takes the
+              // scrim (identical in both palettes — it has to beat the
+              // image, not the theme) with a white glyph on it.
+              color: colors.scrim,
               shape: BoxShape.circle,
             ),
             child: IconButton(
-              icon: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
+              icon: const Icon(Icons.arrow_back,
+                  // token-exempt: white glyph on the media scrim
+                  color: Colors.white,
+                  size: 20),
               tooltip: 'Back',
               onPressed: () => context.go('/'),
             ),
@@ -914,9 +968,11 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                     style: TextStyle(
                       fontSize: timerFontSize,
                       fontWeight: FontWeight.w700,
+                      // token-exempt: the clock reads over the photograph
                       color: Colors.white,
                       letterSpacing: 2,
                       shadows: const [
+                        // token-exempt: shadow that lifts it off the photo
                         Shadow(color: Colors.black54, blurRadius: 10),
                       ],
                     ),
@@ -937,9 +993,11 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
 
   /// Shared footer panel — timer on top, icons row at bottom, light transparent bg
   Widget _buildFooterPanel(bool isSmall, {required bool isTimerView}) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Container(
+      // No fill: the footer is a layout shell over the photograph. The
+      // control pill below is what carries the media plate.
       decoration: const BoxDecoration(
-        color: Colors.transparent,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: SafeArea(
@@ -971,8 +1029,8 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                             _buildRoundBtn(
                               Icons.stop_rounded,
                               _isRunning ? _stopTimer : _resetTimer,
-                              bg: Colors.white,
-                              iconColor: AppTheme.saffron,
+                              bg: colors.mediaControlPlate,
+                              iconColor: colors.onMediaControl,
                               size: small,
                               label: _isRunning ? 'Stop' : 'Reset',
                             ),
@@ -985,8 +1043,8 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                             _soundsLoading && !_isRunning
                                 ? () {}
                                 : (_isRunning ? _pauseTimer : _startTimer),
-                            bg: Colors.white,
-                            iconColor: AppTheme.saffron,
+                            bg: colors.mediaControlPlate,
+                            iconColor: colors.onMediaControl,
                             size: large,
                             label: _isRunning ? 'Pause' : 'Start meditation',
                           ),
@@ -995,8 +1053,8 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                             _buildRoundBtn(
                               Icons.timer_outlined,
                               _showDurationPicker,
-                              bg: Colors.white,
-                              iconColor: AppTheme.saffron,
+                              bg: colors.mediaControlPlate,
+                              iconColor: colors.onMediaControl,
                               size: small,
                               label: 'Set duration',
                             ),
@@ -1009,8 +1067,8 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                           _buildRoundBtn(
                             Icons.timer_outlined,
                             _showDurationPicker,
-                            bg: Colors.white,
-                            iconColor: AppTheme.saffron,
+                            bg: colors.mediaControlPlate,
+                            iconColor: colors.onMediaControl,
                             size: small,
                             label: 'Set duration',
                           ),
@@ -1018,8 +1076,8 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                           _buildRoundBtn(
                             Icons.play_arrow_rounded,
                             _soundsLoading ? () {} : _startTimer,
-                            bg: Colors.white,
-                            iconColor: AppTheme.saffron,
+                            bg: colors.mediaControlPlate,
+                            iconColor: colors.onMediaControl,
                             size: large,
                             label: 'Start meditation',
                           ),
@@ -1027,8 +1085,8 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                           _buildRoundBtn(
                             Icons.bar_chart_rounded,
                             () => context.push('/meditation/history'),
-                            bg: Colors.white,
-                            iconColor: AppTheme.saffron,
+                            bg: colors.mediaControlPlate,
+                            iconColor: colors.onMediaControl,
                             size: small,
                             label: 'Meditation history',
                           ),
@@ -1039,10 +1097,13 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                   padding: EdgeInsets.symmetric(
                       horizontal: screenW * 0.05, vertical: isSmall ? 6 : 8),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.70),
+                    // The pill sits ON the photograph: media plate, not a
+                    // theme surface, and the same in both palettes.
+                    color: colors.mediaControlPlate.withValues(alpha: 0.70),
                     borderRadius: BorderRadius.circular(40),
                     border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.60), width: 1),
+                        color: colors.mediaControlPlate.withValues(alpha: 0.60),
+                        width: 1),
                   ),
                   child: iconRow,
                 );
@@ -1054,7 +1115,9 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                   width: 18,
                   height: 18,
                   child: CircularProgressIndicator(
-                      strokeWidth: 2, color: Colors.white),
+                      strokeWidth: 2,
+                      // token-exempt: spinner over the photograph
+                      color: Colors.white),
                 ),
               ],
             ],
@@ -1088,12 +1151,12 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
             shape: BoxShape.circle,
             color: bg,
             border: Border.all(
-              color: AppTheme.saffron.withValues(alpha: 0.35),
+              color: iconColor.withValues(alpha: 0.35),
               width: (size * 0.025).clamp(1.2, 2.0),
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.28),
+                color: DesignTokens.of(context).colors.scrim,
                 blurRadius: size * 0.22,
                 offset: Offset(0, size * 0.08),
               ),

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/onesignal_service.dart';
 import 'profile_model.dart';
@@ -164,8 +164,20 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
 
   void _showError(String message) {
     if (mounted) {
+      // Takes the themed `snackBarTheme` plate and carries its severity in
+      // a leading icon rather than painting its own red one.
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message), backgroundColor: Colors.red),
+        SnackBar(
+          content: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.error_outline,
+                  size: 20, color: DesignTokens.of(context).colors.error),
+              const SizedBox(width: 10),
+              Expanded(child: Text(message)),
+            ],
+          ),
+        ),
       );
     }
   }
@@ -208,9 +220,19 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
                 
                 if (result['success'] == true && mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Profile created successfully'),
-                      backgroundColor: Colors.green,
+                    SnackBar(
+                      content: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.check_circle_outline,
+                              size: 20,
+                              color:
+                                  DesignTokens.of(context).colors.success),
+                          const SizedBox(width: 10),
+                          const Expanded(
+                              child: Text('Profile created successfully')),
+                        ],
+                      ),
                     ),
                   );
                   _loadProfiles();
@@ -232,6 +254,7 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
@@ -249,7 +272,7 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
                       'Who\'s Meditating?',
                       style: Theme.of(context).textTheme.displayMedium?.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.primary,
+                            color: colors.accentText,
                             fontSize: 28,
                           ),
                       textAlign: TextAlign.center,
@@ -299,6 +322,7 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
   }
 
   Widget _buildProfileCard(ProfileModel profile) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Semantics(
       label: 'Select profile ${profile.profileName}',
       button: true,
@@ -309,14 +333,14 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
           color: profileSurface(context),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: profile.isPrimary 
-                ? AppTheme.saffron 
+            color: profile.isPrimary
+                ? colors.primary
                 : profileDivider(context),
             width: profile.isPrimary ? 2 : 1,
           ),
           boxShadow: [
             BoxShadow(
-              color: AppTheme.saffron.withValues(alpha: 0.1),
+              color: colors.shadowColor,
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -332,14 +356,11 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: LinearGradient(
-                  colors: [
-                    AppTheme.saffron,
-                    AppTheme.saffron.withValues(alpha: 0.7),
-                  ],
+                  colors: colors.accentGradientStops,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: AppTheme.saffron.withValues(alpha: 0.3),
+                    color: colors.accentFill.withValues(alpha: 0.3),
                     blurRadius: 15,
                     offset: const Offset(0, 5),
                   ),
@@ -348,8 +369,8 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
               child: Center(
                 child: Text(
                   profile.avatarInitials,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: colors.onAccent,
                     fontSize: 36,
                     fontWeight: FontWeight.bold,
                   ),
@@ -381,14 +402,14 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppTheme.saffron.withValues(alpha: 0.1),
+                  color: colors.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
                   'Primary',
                   style: TextStyle(
                     fontSize: 11,
-                    color: AppTheme.saffron,
+                    color: colors.accentText,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -401,6 +422,7 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
   }
 
   Widget _buildAddProfileCard() {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Semantics(
       label: 'Add new profile',
       button: true,
@@ -411,13 +433,13 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
           color: profileSurface(context),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: AppTheme.saffron,
+            color: colors.primary,
             width: 2,
             style: BorderStyle.solid,
           ),
           boxShadow: [
             BoxShadow(
-              color: AppTheme.saffron.withValues(alpha: 0.1),
+              color: colors.shadowColor,
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -431,16 +453,16 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
               height: 90,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppTheme.saffron.withValues(alpha: 0.1),
+                color: colors.primary.withValues(alpha: 0.1),
                 border: Border.all(
-                  color: AppTheme.saffron.withValues(alpha: 0.5),
+                  color: colors.primary.withValues(alpha: 0.5),
                   width: 2,
                 ),
               ),
               child: Icon(
                 Icons.add,
                 size: 45,
-                color: AppTheme.saffron,
+                color: colors.primary,
               ),
             ),
             
@@ -451,7 +473,7 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: AppTheme.saffron,
+                color: colors.accentText,
               ),
             ),
           ],

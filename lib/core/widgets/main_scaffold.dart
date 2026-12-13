@@ -3,7 +3,6 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
-import '../theme/app_theme.dart';
 import '../theme/design_tokens.dart';
 import '../icons/icon_system.dart';
 import '../services/audio_bootstrap.dart';
@@ -20,6 +19,7 @@ import 'press_scale.dart';
 /// since this is a one-off visual treatment specific to this single badge,
 /// not a reusable color role.
 Color _darkenForBadge(Color color, [double amount = 0.22]) =>
+    // token-exempt: lerp endpoint, not a painted color — [color] is the token
     Color.lerp(color, Colors.black, amount) ?? color;
 
 class MainScaffold extends StatefulWidget {
@@ -409,7 +409,7 @@ class _MainScaffoldState extends State<MainScaffold> {
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: AppTheme.textPrimary.withValues(alpha: 0.10),
+                        color: colors.shadowColor,
                         blurRadius: 20,
                         offset: const Offset(0, -4),
                       ),
@@ -491,8 +491,7 @@ class _MainScaffoldState extends State<MainScaffold> {
                                 color: _darkenForBadge(colors.primary),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: AppTheme.textPrimary
-                                        .withValues(alpha: 0.18),
+                                    color: colors.shadowColor,
                                     blurRadius: 10,
                                     offset: const Offset(0, 3),
                                   ),
@@ -503,10 +502,14 @@ class _MainScaffoldState extends State<MainScaffold> {
                                   'nav.meditation',
                                   selected: widget.currentIndex == 2,
                                   // Always white: this icon sits on the
-                                  // fixed dark-primary badge circle above,
-                                  // not the bar background, so the normal
-                                  // grey unselected token color has no
-                                  // contrast against it.
+                                  // darkened-primary badge circle above, not
+                                  // the bar background. The disc is a dark
+                                  // terracotta in BOTH palettes (4.5:1
+                                  // against white), while `onAccent` is
+                                  // near-black in dark and would vanish on
+                                  // it — the same bound-pair reasoning as
+                                  // the media-control plate.
+                                  // token-exempt: fixed glyph on a disc that is dark in both palettes
                                   color: Colors.white,
                                 ),
                               ),

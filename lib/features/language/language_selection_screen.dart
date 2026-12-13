@@ -4,22 +4,16 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../core/services/localization_service.dart';
 
-// ── Theme-aware color helpers (Checkpoint 32, Requirement 14.7) ───────────
+// ── Token lookups ─────────────────────────────────────────────────────────
 //
-// This screen previously read the literal `AppTheme.cream`/
-// `AppTheme.textPrimary`/`AppTheme.textSecondary`/`Colors.white`/
-// `Colors.black` constants directly, so it stayed light-colored
-// (near-unreadable against a dark background/surface) when the user
-// switched to dark mode. `_appBackground`/`_appSurface` resolve the
-// page's `AppTheme.cream` scaffold/app-bar background and `Colors.white`
-// language-option-card background to `DesignTokens.of(context).colors
-// .background`/`.surface` — in light mode these are byte-identical to
-// the previous literals (`AppColorTokens.light.background` is
-// `AppTheme.cream`; `AppColorTokens.light.surface` is `AppTheme
-// .cardSurface`, i.e. exactly `Colors.white`), so light mode is
-// unchanged. `_appTextPrimary`/`_appTextSecondary` mirror the identical
-// pattern already used by `home_page.dart`/`all_songs_page.dart` for the
-// `AppTheme.textPrimary`/`textSecondary` literals.
+// This screen read the literal `AppTheme.cream`/`textPrimary`/
+// `textSecondary`/`Colors.white`/`Colors.black` constants directly, so it
+// stayed light-colored on a dark canvas. The first fix wrapped the text
+// roles in a `Theme.of(context).brightness` branch, which only moved the
+// problem: a branch here and a fixed fill at the call site is the pairing
+// the field report hit. All four are now PURE token lookups — one role in,
+// one `AppColorTokens` field out, no brightness read in this file — so the
+// light/dark pair lives where the contrast matrix can measure it.
 Color _appBackground(BuildContext context) =>
     DesignTokens.of(context).colors.background;
 
@@ -27,14 +21,10 @@ Color _appSurface(BuildContext context) =>
     DesignTokens.of(context).colors.surface;
 
 Color _appTextPrimary(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? AppTheme.textPrimaryDark
-        : AppTheme.textPrimary;
+    DesignTokens.of(context).colors.onSurface;
 
 Color _appTextSecondary(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? AppTheme.textSecondaryDark
-        : AppTheme.textSecondary;
+    DesignTokens.of(context).colors.onSurfaceMuted;
 
 class LanguageSelectionScreen extends StatefulWidget {
   final bool isFromSettings;
@@ -116,6 +106,7 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Scaffold(
       backgroundColor: _appBackground(context),
       appBar: widget.isFromSettings
@@ -125,9 +116,7 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
               leading: IconButton(
                 icon: Icon(
                   Icons.arrow_back,
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? AppTheme.textPrimaryDark
-                      : Colors.black,
+                  color: _appTextPrimary(context),
                 ),
                 tooltip: 'Back',
                 onPressed: () => context.pop(),
@@ -163,7 +152,7 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
-                              color: AppTheme.saffron.withValues(alpha: 0.2),
+                              color: colors.primary.withValues(alpha: 0.2),
                               blurRadius: 20,
                               spreadRadius: 5,
                             ),
@@ -175,14 +164,14 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) {
                               return Container(
-                                decoration: const BoxDecoration(
+                                decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: AppTheme.beige,
+                                  color: colors.surfaceElevated,
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.person,
                                   size: 60,
-                                  color: AppTheme.primary,
+                                  color: colors.primary,
                                 ),
                               );
                             },
@@ -245,22 +234,22 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
                         ? _handleLanguageSelection
                         : null,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.saffron,
-                      foregroundColor: Colors.white,
+                      backgroundColor: colors.accentFill,
+                      foregroundColor: colors.onAccent,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                       elevation: 2,
                       disabledBackgroundColor:
-                          AppTheme.textSecondary.withValues(alpha: 0.3),
+                          colors.onSurfaceMuted.withValues(alpha: 0.3),
                     ),
                     child: _isChanging
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 22,
                             height: 22,
                             child: CircularProgressIndicator(
-                              color: Colors.white,
+                              color: colors.onAccent,
                               strokeWidth: 2.5,
                             ),
                           )
@@ -288,6 +277,7 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
     required String languageName,
     required String icon,
   }) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     final isSelected = _selectedLanguage == languageCode;
 
     return InkWell(
@@ -302,19 +292,19 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: isSelected
-              ? AppTheme.saffron.withValues(alpha: 0.1)
+              ? colors.primary.withValues(alpha: 0.1)
               : _appSurface(context),
           borderRadius: BorderRadius.circular(16),
+          // `outline` on the unselected card: that border is the option's
+          // only affordance, so the user has to see it to pick one.
           border: Border.all(
-            color: isSelected
-                ? AppTheme.saffron
-                : _appTextSecondary(context).withValues(alpha: 0.2),
+            color: isSelected ? colors.primary : colors.outline,
             width: isSelected ? 2 : 1,
           ),
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: AppTheme.saffron.withValues(alpha: 0.2),
+                    color: colors.primary.withValues(alpha: 0.2),
                     blurRadius: 12,
                     spreadRadius: 2,
                   ),
@@ -329,10 +319,8 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
               height: 50,
               decoration: BoxDecoration(
                 color: isSelected
-                    ? AppTheme.saffron.withValues(alpha: 0.1)
-                    : (Theme.of(context).brightness == Brightness.dark
-                        ? _appSurface(context)
-                        : AppTheme.beige.withValues(alpha: 0.3)),
+                    ? colors.primary.withValues(alpha: 0.1)
+                    : colors.surfaceElevated,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Center(
@@ -353,7 +341,7 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
                   fontSize: 18,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                   color: isSelected
-                      ? AppTheme.saffron
+                      ? colors.accentText
                       : _appTextPrimary(context),
                 ),
               ),
@@ -364,12 +352,12 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
               Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: AppTheme.saffron,
+                  color: colors.accentFill,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.check,
-                  color: Colors.white,
+                  color: colors.onAccent,
                   size: 20,
                 ),
               ),

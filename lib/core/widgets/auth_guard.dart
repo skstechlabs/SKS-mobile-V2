@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../theme/app_theme.dart';
+import '../theme/design_tokens.dart';
 import '../../features/auth/auth_state.dart';
 import 'login_gate.dart';
 
@@ -78,8 +78,9 @@ class _AuthGuardState extends State<AuthGuard> {
 
   // ── Blocked ────────────────────────────────────────────────────────────────
   Widget _buildBlockedScreen(BuildContext context, String? reason) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: colors.background,
       body: SafeArea(
         child: Center(
           child: Padding(
@@ -92,16 +93,16 @@ class _AuthGuardState extends State<AuthGuard> {
                   height: 120,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.red.withValues(alpha: 0.1),
+                    color: colors.error.withValues(alpha: 0.1),
                   ),
-                  child: const Icon(Icons.block, size: 60, color: Colors.red),
+                  child: Icon(Icons.block, size: 60, color: colors.error),
                 ),
                 const SizedBox(height: 32),
                 Text(
                   'Access Restricted',
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: Colors.red.shade700,
+                        color: colors.error,
                       ),
                   textAlign: TextAlign.center,
                 ),
@@ -109,7 +110,7 @@ class _AuthGuardState extends State<AuthGuard> {
                 Text(
                   'Your account has been restricted from accessing classes and course content.',
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: AppTheme.textSecondary,
+                        color: colors.onSurfaceMuted,
                         height: 1.5,
                       ),
                   textAlign: TextAlign.center,
@@ -119,20 +120,21 @@ class _AuthGuardState extends State<AuthGuard> {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.red.withValues(alpha: 0.05),
+                      color: colors.error.withValues(alpha: 0.05),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.red.withValues(alpha: 0.2)),
+                      border:
+                          Border.all(color: colors.error.withValues(alpha: 0.2)),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.info_outline, color: Colors.red, size: 20),
+                        Icon(Icons.info_outline, color: colors.error, size: 20),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             reason,
                             style: TextStyle(
-                              color: Colors.red.shade700,
+                              color: colors.error,
                               fontSize: 14,
                               height: 1.4,
                             ),
@@ -146,7 +148,7 @@ class _AuthGuardState extends State<AuthGuard> {
                 Text(
                   'Please contact support if you believe this is a mistake.',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppTheme.textSecondary,
+                        color: colors.onSurfaceMuted,
                       ),
                   textAlign: TextAlign.center,
                 ),
@@ -157,16 +159,17 @@ class _AuthGuardState extends State<AuthGuard> {
                   child: ElevatedButton(
                     onPressed: () => context.go('/'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.primary,
+                      backgroundColor: colors.accentFill,
+                      foregroundColor: colors.onAccent,
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16)),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Go to Home',
                       style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
-                          color: Colors.white),
+                          color: colors.onAccent),
                     ),
                   ),
                 ),

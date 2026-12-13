@@ -21,7 +21,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:spiritual_app/main.dart' show themeManager;
 import 'package:spiritual_app/features/kalpataru/kalpataru_page.dart';
+
+import '../../../tool/audit/source_spans.dart'
+    show lineNumber, matchingParenEnd;
 
 void main() {
   const pathProviderChannel =
@@ -43,6 +47,67 @@ void main() {
   });
 
   Widget buildApp() => const MaterialApp(home: KalpataruPage());
+
+  /// The same screen under an explicit palette, for the seal
+  /// assertion below. `darkTheme` is deliberately left unset: with a
+  /// single `theme`, `MaterialApp` uses it for either platform
+  /// brightness, so the palette under test is unambiguous.
+  Widget buildThemedApp(ThemeData theme) =>
+      MaterialApp(theme: theme, home: const KalpataruPage());
+
+  /// Every color the screen EXPLICITLY paints, in deterministic tree order:
+  /// `Container`/`DecoratedBox` fills, gradient stops, border colors,
+  /// non-null `Icon` tints, and the non-null half of every `Text` style.
+  ///
+  /// Colors a widget merely INHERITS (a bare `Text` picking up the ambient
+  /// `DefaultTextStyle`, an `Icon` with `color: null` picking up
+  /// `IconTheme`, the `Scaffold`'s own canvas behind the screen's fixed
+  /// backdrop) are deliberately excluded: the seal is a claim about what
+  /// this screen paints, not about the `ThemeData` wrapped around it.
+  List<String> paintedColors(WidgetTester tester) {
+    final painted = <String>[];
+    void add(String slot, Color? color) {
+      if (color != null) painted.add('$slot=${color.toARGB32()}');
+    }
+
+    for (final Widget widget in tester.allWidgets) {
+      Decoration? decoration;
+      if (widget is Container) {
+        decoration = widget.decoration;
+        add('container', widget.color);
+      } else if (widget is DecoratedBox) {
+        decoration = widget.decoration;
+      } else if (widget is Icon) {
+        add('icon', widget.color);
+      } else if (widget is Text) {
+        add('text', widget.style?.color);
+      }
+      if (decoration is BoxDecoration) {
+        add('fill', decoration.color);
+        final Gradient? gradient = decoration.gradient;
+        if (gradient != null) {
+          for (final Color stop in gradient.colors) {
+            add('gradient', stop);
+          }
+        }
+        final BoxBorder? border = decoration.border;
+        if (border is Border) add('border', border.top.color);
+      }
+    }
+    return painted;
+  }
+
+  Future<List<String>> paintedUnder(
+    WidgetTester tester,
+    ThemeData theme,
+  ) async {
+    await tester.pumpWidget(buildThemedApp(theme));
+    await tester.pump(const Duration(seconds: 6));
+    final List<String> painted = paintedColors(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    return painted;
+  }
 
   group(
       'KalpataruPage responsive layout: no overflow across the supported '
@@ -119,4 +184,87 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
   });
+
+  // ── The seal, expressed as a widget test ────────────────────────────────
+  //
+  // `KalpataruPage` is one of the seven sealed fixed-palette screens
+  // (design.md > "Intentionally fixed"): a fixed backdrop under full-bleed
+  // photography, deliberately theme-independent. `theme_token_scan.dart`'s
+  // rule 6 asserts that from the SOURCE side (no theme read in the file);
+  // this asserts it from the RENDERED side, which is the half a source scan
+  // cannot see.
+  // Unlike its three sibling sealed screens, this page is NOT self-
+  // contained: slide 7 hosts `YouTubePlaylistSection`, which does read the
+  // theme. The invariance below therefore holds only because that one call
+  // site passes `fixedPalette: true`, so the second case pins that argument
+  // directly — without it the first assertion would still pass today (the
+  // guest is built lazily, off-screen on slide 1) while the shipped screen
+  // flipped.
+  group('KalpataruPage is sealed: identical pixels in both palettes', () {
+    testWidgets('paints the same colors under themeManager.light and .dark',
+        (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final List<String> light = await paintedUnder(tester, themeManager.light);
+      final List<String> dark = await paintedUnder(tester, themeManager.dark);
+
+      expect(light, isNotEmpty,
+          reason: 'the fixture painted nothing, so the comparison below '
+              'would pass vacuously');
+      expect(dark, light,
+          reason: 'a sealed screen must render identically in both palettes, '
+              'with its YouTubePlaylistSection guest on fixedPalette: true — '
+              'a color that moved means one half of a fixed pair started '
+              'following the theme while the other half did not, which is '
+              'the reported defect.');
+    });
+
+    test('every PlaylistConfig this page builds passes fixedPalette: true',
+        () {
+      final File source = File('${_findRepoRoot().path}/lib/features/'
+          'kalpataru/kalpataru_page.dart');
+      expect(source.existsSync(), isTrue);
+      final String text = source.readAsStringSync();
+
+      final Iterable<Match> configs =
+          RegExp(r'PlaylistConfig\s*\(').allMatches(text);
+      expect(configs, isNotEmpty,
+          reason: 'the sealed host stopped building a PlaylistConfig at all, '
+              'so this case no longer guards anything — either restore it or '
+              'drop YouTubePlaylistSection from sealedHostGuests');
+
+      for (final Match config in configs) {
+        final int open = text.indexOf('(', config.start);
+        final int close = matchingParenEnd(text, open);
+        expect(close, isNot(-1));
+        expect(
+          RegExp(r'fixedPalette\s*:\s*true')
+              .hasMatch(text.substring(open, close + 1)),
+          isTrue,
+          reason: 'the PlaylistConfig at line ${lineNumber(text, config.start)} '
+              'does not pass fixedPalette: true, so the guest would paint the '
+              'theme instead of this sealed host\'s fixed palette. That one '
+              'argument is what makes the invariance assertion above true.',
+        );
+      }
+    });
+  });
+}
+
+/// Walks upward from the test runner's working directory until a
+/// `pubspec.yaml` is found, so the source assertion above behaves the same
+/// regardless of which directory `flutter test` is invoked from.
+Directory _findRepoRoot() {
+  var dir = Directory.current;
+  while (true) {
+    if (File('${dir.path}/pubspec.yaml').existsSync()) return dir;
+    final parent = dir.parent;
+    if (parent.path == dir.path) {
+      throw StateError('kalpataru_page_test: could not locate pubspec.yaml '
+          'above ${Directory.current.path}');
+    }
+    dir = parent;
+  }
 }

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 import 'package:cometchat_chat_uikit/cometchat_chat_uikit.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/design_tokens.dart';
 import '../services/chat_service.dart';
 import '../theme/chat_theme.dart';
@@ -85,9 +84,13 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-              'Group created, but ${result.unaddedMembers.length} member(s) could not be added. You can retry from the group\'s member list.'),
-          backgroundColor: AppTheme.primary,
+          content: _snackContent(
+            Icons.warning_amber_rounded,
+            DesignTokens.of(context).colors.warning,
+            'Group created, but ${result.unaddedMembers.length} member(s) '
+                'could not be added. You can retry from the group\'s member '
+                'list.',
+          ),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -101,9 +104,27 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
         .pushReplacement('/chat/conversation', extra: {'group': result.group});
   }
 
+  /// A snackbar's content row.
+  ///
+  /// These used to paint their own saffron plate under the themed
+  /// `snackBarTheme` content color. They now take the themed plate and
+  /// carry their severity in a leading [icon] tinted with the matching
+  /// status token.
+  Widget _snackContent(IconData icon, Color tint, String message) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 20, color: tint),
+        const SizedBox(width: 10),
+        Expanded(child: Text(message)),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final backgroundColor = DesignTokens.of(context).colors.background;
+    final AppColorTokens colors = DesignTokens.of(context).colors;
+    final Color backgroundColor = colors.background;
     final textColor = chatScreenTextPrimary(context);
     return Scaffold(
       backgroundColor: backgroundColor,
@@ -130,7 +151,7 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
                   decoration: InputDecoration(
                     labelText: 'Group name',
                     filled: true,
-                    fillColor: DesignTokens.of(context).colors.inputFillColor,
+                    fillColor: colors.inputFillColor,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide.none,
@@ -140,7 +161,7 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
                 if (_errorMessage != null) ...[
                   const SizedBox(height: 8),
                   Text(_errorMessage!,
-                      style: const TextStyle(color: Colors.red, fontSize: 13)),
+                      style: TextStyle(color: colors.error, fontSize: 13)),
                 ],
                 const SizedBox(height: 12),
                 Text('Add members (optional)',
@@ -166,20 +187,21 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
                 child: ElevatedButton(
                   onPressed: _creating ? null : _createGroup,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primary,
+                    backgroundColor: colors.accentFill,
+                    foregroundColor: colors.onAccent,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12)),
                   ),
                   child: _creating
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 22,
                           height: 22,
                           child: CircularProgressIndicator(
-                              color: Colors.white, strokeWidth: 2.5),
+                              color: colors.onAccent, strokeWidth: 2.5),
                         )
-                      : const Text('Create group',
+                      : Text('Create group',
                           style: TextStyle(
-                              color: Colors.white,
+                              color: colors.onAccent,
                               fontWeight: FontWeight.w600)),
                 ),
               ),

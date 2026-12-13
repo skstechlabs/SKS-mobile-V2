@@ -75,15 +75,6 @@ CometChatColorPalette buildAppCometChatColorPalette(BuildContext context) {
 Color chatScreenTextPrimary(BuildContext context) =>
     DesignTokens.of(context).colors.onSurface;
 
-/// Secondary/muted text or icon color for the same bare-`Scaffold` chat
-/// screens (e.g. [ChatErrorView]'s message/icon).
-///
-/// [light] is the grey literal the call site used to pass and is ignored;
-/// the color is `onSurfaceMuted` in both themes. The parameter stays so
-/// those call sites keep compiling until they read the token directly.
-Color chatScreenTextSecondary(BuildContext context, {required Color light}) =>
-    DesignTokens.of(context).colors.onSurfaceMuted;
-
 /// Wraps [child] with a [Theme] that merges [buildAppCometChatColorPalette]
 /// into the ambient theme's extensions.
 ///

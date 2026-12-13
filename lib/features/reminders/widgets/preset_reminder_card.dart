@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/design_tokens.dart';
+
 class PresetReminderCard extends StatelessWidget {
   final String title;
   final String description;
@@ -22,6 +24,7 @@ class PresetReminderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
@@ -47,6 +50,7 @@ class PresetReminderCard extends StatelessWidget {
         ],
       ),
       child: Material(
+        // token-exempt: no fill at all — the Container above paints the card
         color: Colors.transparent,
         child: InkWell(
           onTap: onConfigure,
@@ -75,8 +79,11 @@ class PresetReminderCard extends StatelessWidget {
                     ],
                   ),
                   child: Icon(
+                    // `onAccent`, not white: [color] is a text-safe accent
+                    // that is LIGHT in the dark palette, so a white glyph on
+                    // it would disappear.
                     icon,
-                    color: Colors.white,
+                    color: colors.onAccent,
                     size: 28,
                   ),
                 ),
@@ -88,18 +95,18 @@ class PresetReminderCard extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: Colors.black87,
+                          color: colors.onSurface,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         description,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: Colors.black54,
+                          color: colors.onSurfaceMuted,
                           height: 1.3,
                         ),
                         maxLines: 2,
@@ -115,10 +122,10 @@ class PresetReminderCard extends StatelessWidget {
                   child: Switch(
                     value: isActive,
                     onChanged: (_) => onToggle(),
-                    activeThumbColor: Colors.white,
+                    activeThumbColor: colors.onAccent,
                     activeTrackColor: color,
-                    inactiveThumbColor: Colors.white,
-                    inactiveTrackColor: Colors.grey.shade300,
+                    inactiveThumbColor: colors.outline,
+                    inactiveTrackColor: colors.divider,
                   ),
                 ),
               ],

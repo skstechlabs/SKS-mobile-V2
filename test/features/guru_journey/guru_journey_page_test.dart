@@ -21,6 +21,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:spiritual_app/main.dart' show themeManager;
 import 'package:spiritual_app/features/guru_journey/guru_journey_page.dart';
 
 void main() {
@@ -43,6 +44,67 @@ void main() {
   });
 
   Widget buildApp() => const MaterialApp(home: GuruJourneyPage());
+
+  /// The same screen under an explicit palette, for the seal
+  /// assertion below. `darkTheme` is deliberately left unset: with a
+  /// single `theme`, `MaterialApp` uses it for either platform
+  /// brightness, so the palette under test is unambiguous.
+  Widget buildThemedApp(ThemeData theme) =>
+      MaterialApp(theme: theme, home: const GuruJourneyPage());
+
+  /// Every color the screen EXPLICITLY paints, in deterministic tree order:
+  /// `Container`/`DecoratedBox` fills, gradient stops, border colors,
+  /// non-null `Icon` tints, and the non-null half of every `Text` style.
+  ///
+  /// Colors a widget merely INHERITS (a bare `Text` picking up the ambient
+  /// `DefaultTextStyle`, an `Icon` with `color: null` picking up
+  /// `IconTheme`, the `Scaffold`'s own canvas behind the screen's fixed
+  /// backdrop) are deliberately excluded: the seal is a claim about what
+  /// this screen paints, not about the `ThemeData` wrapped around it.
+  List<String> paintedColors(WidgetTester tester) {
+    final painted = <String>[];
+    void add(String slot, Color? color) {
+      if (color != null) painted.add('$slot=${color.toARGB32()}');
+    }
+
+    for (final Widget widget in tester.allWidgets) {
+      Decoration? decoration;
+      if (widget is Container) {
+        decoration = widget.decoration;
+        add('container', widget.color);
+      } else if (widget is DecoratedBox) {
+        decoration = widget.decoration;
+      } else if (widget is Icon) {
+        add('icon', widget.color);
+      } else if (widget is Text) {
+        add('text', widget.style?.color);
+      }
+      if (decoration is BoxDecoration) {
+        add('fill', decoration.color);
+        final Gradient? gradient = decoration.gradient;
+        if (gradient != null) {
+          for (final Color stop in gradient.colors) {
+            add('gradient', stop);
+          }
+        }
+        final BoxBorder? border = decoration.border;
+        if (border is Border) add('border', border.top.color);
+      }
+    }
+    return painted;
+  }
+
+  Future<List<String>> paintedUnder(
+    WidgetTester tester,
+    ThemeData theme,
+  ) async {
+    await tester.pumpWidget(buildThemedApp(theme));
+    await tester.pump(const Duration(seconds: 6));
+    final List<String> painted = paintedColors(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    return painted;
+  }
 
   group(
       'GuruJourneyPage responsive layout: no overflow across the '
@@ -117,6 +179,35 @@ void main() {
               'simulated bottom (home-indicator) inset');
 
       await tester.pumpWidget(const SizedBox.shrink());
+    });
+  });
+
+  // ── The seal, expressed as a widget test ────────────────────────────────
+  //
+  // `GuruJourneyPage` is one of the seven sealed fixed-palette screens
+  // (design.md > "Intentionally fixed"): a fixed backdrop under full-bleed
+  // photography, deliberately theme-independent. `theme_token_scan.dart`'s
+  // rule 6 asserts that from the SOURCE side (no theme read in the file);
+  // this asserts it from the RENDERED side, which is the half a source scan
+  // cannot see.
+  group('GuruJourneyPage is sealed: identical pixels in both palettes', () {
+    testWidgets('paints the same colors under themeManager.light and .dark',
+        (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final List<String> light = await paintedUnder(tester, themeManager.light);
+      final List<String> dark = await paintedUnder(tester, themeManager.dark);
+
+      expect(light, isNotEmpty,
+          reason: 'the fixture painted nothing, so the comparison below '
+              'would pass vacuously');
+      expect(dark, light,
+          reason: 'a sealed screen must render identically in both '
+              'palettes — a color that moved means one half of '
+              'a fixed pair started following the theme while the other '
+              'half did not, which is the reported defect.');
     });
   });
 }

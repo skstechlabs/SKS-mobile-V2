@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/onesignal_service.dart';
 import '../../core/services/localization_service.dart';
@@ -386,10 +387,19 @@ class _LoginScreenState extends State<LoginScreen>
 
   void _showSnackBar(String message) {
     if (!mounted) return;
+    // Takes the themed `snackBarTheme` plate rather than painting its own
+    // saffron one, and carries its severity in a leading icon.
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message),
-        backgroundColor: AppTheme.primary,
+        content: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.info_outline,
+                size: 20, color: DesignTokens.of(context).colors.primary),
+            const SizedBox(width: 10),
+            Expanded(child: Text(message)),
+          ],
+        ),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
@@ -399,6 +409,7 @@ class _LoginScreenState extends State<LoginScreen>
   // ── Build ──────────────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Scaffold(
       resizeToAvoidBottomInset: true,
       body: Container(
@@ -435,9 +446,9 @@ class _LoginScreenState extends State<LoginScreen>
                                   'assets/images/Guruji_logo.JPG',
                                   fit: BoxFit.cover,
                                   errorBuilder: (_, __, ___) => Container(
-                                    color: AppTheme.beige,
-                                    child: const Icon(Icons.person,
-                                        size: 50, color: AppTheme.primary),
+                                    color: colors.surfaceElevated,
+                                    child: Icon(Icons.person,
+                                        size: 50, color: colors.primary),
                                   ),
                                 ),
                               ),
@@ -452,7 +463,7 @@ class _LoginScreenState extends State<LoginScreen>
                                   .displayMedium
                                   ?.copyWith(
                                     fontWeight: FontWeight.bold,
-                                    color: AppTheme.primary,
+                                    color: colors.accentText,
                                   ),
                             ),
 
@@ -548,6 +559,7 @@ class _LoginScreenState extends State<LoginScreen>
 
   // ── Step 1: Phone number input ─────────────────────────────────────────────
   Widget _buildPhoneInputStep() {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Column(
       key: const ValueKey('phone_step'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -606,25 +618,26 @@ class _LoginScreenState extends State<LoginScreen>
             child: ElevatedButton(
               onPressed: _isLoading ? null : _sendOtp,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.primary,
+                backgroundColor: colors.accentFill,
+                foregroundColor: colors.onAccent,
                 disabledBackgroundColor:
-                    AppTheme.primary.withValues(alpha: 0.5),
+                    colors.accentFill.withValues(alpha: 0.5),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12)),
               ),
               child: _isLoading
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(
-                          color: Colors.white, strokeWidth: 2.5),
+                          color: colors.onAccent, strokeWidth: 2.5),
                     )
-                  : const Text(
+                  : Text(
                       'Send OTP',
                       style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
-                          color: Colors.white),
+                          color: colors.onAccent),
                     ),
             ),
           ),
@@ -635,6 +648,7 @@ class _LoginScreenState extends State<LoginScreen>
 
   // ── Step 2: OTP input ──────────────────────────────────────────────────────
   Widget _buildOtpInputStep() {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Column(
       key: const ValueKey('otp_step'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -658,8 +672,8 @@ class _LoginScreenState extends State<LoginScreen>
                           _resendCooldown = 0;
                         });
                       },
-                child: const Icon(Icons.arrow_back_ios,
-                    size: 18, color: Colors.black87),
+                child: Icon(Icons.arrow_back_ios,
+                    size: 18, color: colors.onSurface),
               ),
             ),
             const SizedBox(width: 8),
@@ -724,25 +738,26 @@ class _LoginScreenState extends State<LoginScreen>
             child: ElevatedButton(
               onPressed: _isLoading ? null : _verifyOtp,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.primary,
+                backgroundColor: colors.accentFill,
+                foregroundColor: colors.onAccent,
                 disabledBackgroundColor:
-                    AppTheme.primary.withValues(alpha: 0.5),
+                    colors.accentFill.withValues(alpha: 0.5),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12)),
               ),
               child: _isLoading
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(
-                          color: Colors.white, strokeWidth: 2.5),
+                          color: colors.onAccent, strokeWidth: 2.5),
                     )
-                  : const Text(
+                  : Text(
                       'Verify OTP',
                       style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
-                          color: Colors.white),
+                          color: colors.onAccent),
                     ),
             ),
           ),
@@ -777,7 +792,7 @@ class _LoginScreenState extends State<LoginScreen>
                     fontWeight: FontWeight.w600,
                     color: (_resendCooldown > 0 || _isResending || _isLoading)
                         ? authTextSecondary(context)
-                        : AppTheme.primary,
+                        : colors.accentText,
                   ),
                 ),
               ),
@@ -828,6 +843,7 @@ class _LoginScreenState extends State<LoginScreen>
                       style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
+                          // token-exempt: Google brand mark on the sign-in button
                           color: Colors.red)),
                 ),
               ),

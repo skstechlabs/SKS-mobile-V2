@@ -4,41 +4,33 @@ import 'package:cached_network_image/cached_network_image.dart';
 import '../../core/services/enhanced_audio_player_service.dart';
 import '../../core/models/audio_model.dart';
 import '../../core/services/sks_cache_manager.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../core/widgets/sks_loader.dart';
 import '../../core/utils/audio_navigation.dart';
 
-// ── Theme-aware color helpers (Checkpoint 32, Requirement 14.7) ───────────
+// ── Token lookups ─────────────────────────────────────────────────────────
 //
-// This screen previously painted its body background with
-// `AppTheme.spiritualGradient` (an alias for `AppTheme.bgGradient`, the
-// light cream/parchment gradient) unconditionally, and its empty-state
-// icon/text with a plain `Colors.grey`, so both stayed light-colored
-// (low-contrast against a dark surface) when the user switched to dark
-// mode. `_bodyBackground`/`_bodyGradient` mirror the gradient/dark-surface
-// -fallback ternary pattern already used by `home_page.dart`'s cards
-// (render the existing light gradient unchanged in light mode; fall back
-// to `DesignTokens.of(context).colors.background` in dark mode).
-// `_emptyStateColor` mirrors `home_page.dart`/`all_songs_page.dart`'s
-// `_appTextSecondary` pattern. The `Card`/`ListTile` default text/surface
-// colors (left as `null` throughout this file) already come from the
-// ambient `Theme.of(context)` wired up by `ThemeManager`, so they do not
-// need a separate helper here.
-LinearGradient? _bodyGradient(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? null
-        : AppTheme.spiritualGradient;
-
-Color? _bodyBackground(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? DesignTokens.of(context).colors.background
-        : null;
+// This screen painted its body with `AppTheme.spiritualGradient` (the light
+// cream wash) and its empty state with a plain `Colors.grey`, so both
+// stayed light-colored on a dark canvas. The first fix wrapped them in a
+// `Theme.of(context).brightness` branch, which only moved the problem — a
+// branch here and a fixed fill at the call site is the pairing the field
+// report hit. Both are now PURE token lookups: one role in, one
+// `AppColorTokens` field out, no brightness read in this file. The
+// `Card`/`ListTile` default text/surface colors (left as `null` throughout)
+// already come from the ambient `Theme.of(context)` wired up by
+// `ThemeManager`.
+LinearGradient _bodyGradient(BuildContext context) {
+  final AppColorTokens colors = DesignTokens.of(context).colors;
+  return LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: <Color>[colors.surface, colors.background],
+  );
+}
 
 Color _emptyStateColor(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? AppTheme.textSecondaryDark
-        : Colors.grey;
+    DesignTokens.of(context).colors.onSurfaceMuted;
 
 ImageProvider _getImageProvider(String imageUrl) {
   if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
@@ -90,11 +82,12 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.title),
-        backgroundColor: AppTheme.saffron,
-        foregroundColor: Colors.white,
+        backgroundColor: colors.accentFill,
+        foregroundColor: colors.onAccent,
         actions: [
           IconButton(
             icon: const Icon(Icons.play_circle_filled),
@@ -111,7 +104,6 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
       body: Container(
         decoration: BoxDecoration(
           gradient: _bodyGradient(context),
-          color: _bodyBackground(context),
         ),
         child: widget.songs.isEmpty
             ? Center(
@@ -143,7 +135,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                     margin: const EdgeInsets.only(bottom: 8),
                     elevation: isCurrentSong ? 8 : 2,
                     color: isCurrentSong
-                        ? AppTheme.saffron.withValues(alpha: 0.1)
+                        ? colors.primary.withValues(alpha: 0.1)
                         : null,
                     child: ListTile(
                       leading: Container(
@@ -158,11 +150,15 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                                 )
                               : null,
                           gradient: song.thumbnailUrl == null
-                              ? AppTheme.saffronGradient
+                              ? LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: colors.accentGradientStops,
+                                )
                               : null,
                         ),
                         child: song.thumbnailUrl == null
-                            ? const Icon(Icons.music_note, color: Colors.white)
+                            ? Icon(Icons.music_note, color: colors.onAccent)
                             : null,
                       ),
                       title: Text(
@@ -171,7 +167,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                           fontWeight: isCurrentSong
                               ? FontWeight.bold
                               : FontWeight.normal,
-                          color: isCurrentSong ? AppTheme.saffron : null,
+                          color: isCurrentSong ? colors.accentText : null,
                         ),
                       ),
                       subtitle: Column(
@@ -187,7 +183,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                             '${song.durationSeconds ~/ 60}:${(song.durationSeconds % 60).toString().padLeft(2, '0')}',
                             style:
                                 Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      color: AppTheme.saffron,
+                                      color: colors.accentText,
                                     ),
                           ),
                         ],
@@ -203,7 +199,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                                 isCurrentSong && _audioService.isPlaying
                                     ? Icons.pause_circle_filled
                                     : Icons.play_circle_filled,
-                                color: AppTheme.saffron,
+                                color: colors.primary,
                               ),
                               tooltip: isCurrentSong && _audioService.isPlaying
                                   ? 'Pause ${song.title}'

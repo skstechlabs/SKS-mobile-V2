@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/theme/content_screens_theme_helpers.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/services/sks_cache_manager.dart';
@@ -11,6 +11,7 @@ class BenefitsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Scaffold(
       backgroundColor: contentBackground(context),
       appBar: AppBar(
@@ -45,13 +46,14 @@ class BenefitsPage extends StatelessWidget {
                 fit: BoxFit.cover,
                 cacheManager: SksCacheManager(),
                 placeholder: (context, url) => Container(
-                  color: AppTheme.softGray,
-                  child: const Center(
-                    child: CircularProgressIndicator(color: AppTheme.saffron),
+                  color: colors.divider,
+                  child: Center(
+                    child:
+                        CircularProgressIndicator(color: colors.primary),
                   ),
                 ),
                 errorWidget: (context, url, error) => Container(
-                  color: AppTheme.softGray,
+                  color: colors.divider,
                   child: const Icon(Icons.image_not_supported, size: 48),
                 ),
               ),
@@ -126,13 +128,17 @@ class BenefitsPage extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 24, vertical: 12),
                       decoration: BoxDecoration(
-                        gradient: AppTheme.saffronGradient,
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: colors.accentGradientStops,
+                        ),
                         borderRadius: BorderRadius.circular(30),
                       ),
                       child: Text(
                         context.tr('transform_your_life'),
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: colors.onAccent,
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
@@ -156,14 +162,15 @@ class BenefitsPage extends StatelessWidget {
     required String title,
     required String description,
   }) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Container(
       margin: EdgeInsets.only(bottom: 20),
       padding: EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppTheme.beige.withValues(alpha: 0.3),
+        color: colors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppTheme.saffron.withValues(alpha: 0.2),
+          color: colors.divider,
           width: 1,
         ),
       ),
@@ -173,12 +180,16 @@ class BenefitsPage extends StatelessWidget {
           Container(
             padding: EdgeInsets.all(12),
             decoration: BoxDecoration(
-              gradient: AppTheme.saffronGradient,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: colors.accentGradientStops,
+              ),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
               icon,
-              color: Colors.white,
+              color: colors.onAccent,
               size: 24,
             ),
           ),

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cometchat_chat_uikit/cometchat_chat_uikit.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/design_tokens.dart';
 import '../services/chat_service.dart';
 import '../theme/chat_theme.dart';
@@ -85,8 +84,11 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
         ],
       ),
       body: _checking
-          ? const Center(
-              child: CircularProgressIndicator(color: AppTheme.primary))
+          ? Center(
+              child: CircularProgressIndicator(
+                color: DesignTokens.of(context).colors.primary,
+              ),
+            )
           : !_ready
               ? ChatErrorView(
                   message: 'Chat is unavailable right now.',

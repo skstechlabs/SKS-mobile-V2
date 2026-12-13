@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:io' show Platform;
 
+import '../../../core/theme/design_tokens.dart';
+
 /// A wrapper widget that provides screen recording and screenshot protection
 /// for sensitive content like video classes
 class SecureScreenWrapper extends StatefulWidget {
@@ -99,6 +101,7 @@ class _SecureScreenWrapperState extends State<SecureScreenWrapper> with WidgetsB
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Stack(
       children: [
         widget.child,
@@ -111,12 +114,13 @@ class _SecureScreenWrapperState extends State<SecureScreenWrapper> with WidgetsB
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.5),
+                color: colors.scrim,
                 borderRadius: BorderRadius.circular(4),
               ),
               child: const Text(
                 '© Protected Content',
                 style: TextStyle(
+                  // token-exempt: watermark over protected media, white on the scrim in both themes
                   color: Colors.white,
                   fontSize: 10,
                   fontWeight: FontWeight.bold,

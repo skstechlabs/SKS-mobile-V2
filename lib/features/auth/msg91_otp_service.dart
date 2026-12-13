@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../../core/constants/app_env.dart';
+import '../../core/theme/design_tokens.dart';
 
 /// Launches the MSG91 OTP widget in a bottom sheet WebView.
 /// On success returns { success: true, access_token: '...' }.
@@ -25,6 +26,7 @@ class Msg91OtpService {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      // token-exempt: no fill at all — the sheet's own Container paints
       backgroundColor: Colors.transparent,
       isDismissible: true,
       builder: (_) => _Msg91WebViewSheet(
@@ -207,11 +209,12 @@ class _Msg91WebViewSheetState extends State<_Msg91WebViewSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Container(
       height: MediaQuery.of(context).size.height * 0.75,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      decoration: BoxDecoration(
+        color: colors.surfaceElevated,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: Column(
         children: [
@@ -221,7 +224,7 @@ class _Msg91WebViewSheetState extends State<_Msg91WebViewSheet> {
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: Colors.grey[300],
+              color: colors.divider,
               borderRadius: BorderRadius.circular(2),
             ),
           ),

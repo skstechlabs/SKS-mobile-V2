@@ -59,6 +59,7 @@ class _OfflineBannerState extends State<OfflineBanner> {
             left: 0,
             right: 0,
             child: Material(
+              // token-exempt: no fill at all — the banner Container paints
               color: Colors.transparent,
               child: Container(
                 width: double.infinity,

@@ -439,7 +439,7 @@ class _HomePageState extends State<HomePage>
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Colors.transparent,
+                      colors.background.withValues(alpha: 0),
                       colors.background.withValues(alpha: 0.85),
                     ],
                     stops: const [0.5, 1.0],
@@ -464,7 +464,7 @@ class _HomePageState extends State<HomePage>
                     height: 1.5,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(colors: [
-                        Colors.transparent,
+                        colors.secondary.withValues(alpha: 0),
                         colors.secondary.withValues(alpha: 0.5),
                       ]),
                     ),
@@ -481,7 +481,7 @@ class _HomePageState extends State<HomePage>
                     decoration: BoxDecoration(
                       gradient: LinearGradient(colors: [
                         colors.secondary.withValues(alpha: 0.5),
-                        Colors.transparent,
+                        colors.secondary.withValues(alpha: 0),
                       ]),
                     ),
                   ),
@@ -526,7 +526,7 @@ class _HomePageState extends State<HomePage>
                     height: 1.5,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(colors: [
-                        Colors.transparent,
+                        colors.secondary.withValues(alpha: 0),
                         colors.secondary.withValues(alpha: 0.5),
                       ]),
                     ),
@@ -543,7 +543,7 @@ class _HomePageState extends State<HomePage>
                     decoration: BoxDecoration(
                       gradient: LinearGradient(colors: [
                         colors.secondary.withValues(alpha: 0.5),
-                        Colors.transparent,
+                        colors.secondary.withValues(alpha: 0),
                       ]),
                     ),
                   ),
@@ -796,7 +796,7 @@ class _HomePageState extends State<HomePage>
                       colors.parchment.withValues(alpha: 0.933),
                       colors.parchment.withValues(alpha: 0.800),
                       colors.parchment.withValues(alpha: 0.267),
-                      Colors.transparent,
+                      colors.parchment.withValues(alpha: 0),
                     ],
                     stops: const [0.0, 0.35, 0.55, 0.75],
                   ),
@@ -1790,7 +1790,9 @@ class _HomePageState extends State<HomePage>
             title: 'Energy and Aura',
             subtitle: 'Pictures of Pujya Gurudev',
             playlistId: 'PL5n5gvsTFZLyL154q7-4Bp51EnACr2Kcr',
+            // token-exempt: PlaylistConfig data, unused on the fixedPalette: false path
             accentColor: Color(0xFFE65100),
+            // token-exempt: PlaylistConfig data, unused on the fixedPalette: false path
             bgColor: Color(0xFFFFF3EE),
           ),
         ),
@@ -1800,7 +1802,9 @@ class _HomePageState extends State<HomePage>
             title: 'Journeys of Transformation',
             subtitle: 'Stories of spiritual awakening',
             playlistId: 'PL5n5gvsTFZLxNeqKLWpTPYfdWBU84zKzE',
+            // token-exempt: PlaylistConfig data, unused on the fixedPalette: false path
             accentColor: Color(0xFF6A1B9A),
+            // token-exempt: PlaylistConfig data, unused on the fixedPalette: false path
             bgColor: Color(0xFFFAF4FF),
           ),
         ),
@@ -1904,6 +1908,7 @@ class _HomePageState extends State<HomePage>
               // reported defect: inheriting the theme's body color here
               // put near-white text on a near-white plate (1.86:1) in
               // dark mode. The two typography properties are unchanged.
+              // token-exempt: typography reuse only, the colour is overridden below
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     height: 1.7,
                     letterSpacing: 0.2,
@@ -2113,7 +2118,7 @@ class _HomePageState extends State<HomePage>
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          Colors.transparent,
+                          colors.scrim.withValues(alpha: 0),
                           // The measured scrim: white text over it clears
                           // 4.74:1 even on a blown-out highlight.
                           colors.scrim,
@@ -2180,6 +2185,7 @@ class _HomePageState extends State<HomePage>
                                     .textTheme
                                     .titleLarge
                                     ?.copyWith(
+                                      // token-exempt: text over the measured media scrim, white in both themes
                                       color: Colors.white,
                                       fontWeight: FontWeight.bold,
                                       fontSize: 20,
@@ -2195,6 +2201,7 @@ class _HomePageState extends State<HomePage>
                                     .textTheme
                                     .bodyLarge
                                     ?.copyWith(
+                                      // token-exempt: text over the measured media scrim, white in both themes
                                       color: Colors.white,
                                       fontWeight: FontWeight.w500,
                                     ),
@@ -2383,7 +2390,7 @@ class _HomePageState extends State<HomePage>
                                       begin: Alignment.topCenter,
                                       end: Alignment.bottomCenter,
                                       colors: [
-                                        Colors.transparent,
+                                        colors.scrim.withValues(alpha: 0),
                                         colors.scrim.withValues(alpha: 0.30),
                                       ],
                                     ),

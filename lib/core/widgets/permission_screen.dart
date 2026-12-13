@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:go_router/go_router.dart';
-import '../theme/app_theme.dart';
+import '../theme/design_tokens.dart';
 
 
 class PermissionScreen extends StatefulWidget {
@@ -59,9 +59,19 @@ class _PermissionScreenState extends State<PermissionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Scaffold(
       body: Container(
-        decoration: BoxDecoration(gradient: AppTheme.spiritualGradient),
+        decoration: BoxDecoration(
+          // Was AppTheme.spiritualGradient, a fixed cream wash that stayed
+          // light under the dark palette. One flat step from the card
+          // surface to the canvas, which reads the same way in either.
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[colors.surface, colors.background],
+          ),
+        ),
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -75,13 +85,17 @@ class _PermissionScreenState extends State<PermissionScreen> {
                   width: MediaQuery.of(context).size.width > 600 ? 100 : 80,
                   height: MediaQuery.of(context).size.width > 600 ? 100 : 80,
                   decoration: BoxDecoration(
-                    gradient: AppTheme.saffronGradient,
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: colors.accentGradientStops,
+                    ),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    Icons.security, 
-                    size: MediaQuery.of(context).size.width > 600 ? 50 : 40, 
-                    color: Colors.white
+                    Icons.security,
+                    size: MediaQuery.of(context).size.width > 600 ? 50 : 40,
+                    color: colors.onAccent,
                   ),
                 ),
                 SizedBox(height: MediaQuery.of(context).size.height > 700 ? 24 : 16),
@@ -135,7 +149,7 @@ class _PermissionScreenState extends State<PermissionScreen> {
                     onPressed: _isLoading ? null : _skipPermissions,
                     style: TextButton.styleFrom(
                       padding: EdgeInsets.symmetric(vertical: 16),
-                      foregroundColor: AppTheme.saffron,
+                      foregroundColor: colors.accentText,
                     ),
                     child: Text(
                       'Skip Permissions', 
@@ -155,6 +169,7 @@ class _PermissionScreenState extends State<PermissionScreen> {
   }
 
   Widget _buildPermissionItem(IconData icon, String title, String description) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Padding(
       padding: EdgeInsets.symmetric(
         vertical: MediaQuery.of(context).size.height > 700 ? 6 : 4,
@@ -165,12 +180,12 @@ class _PermissionScreenState extends State<PermissionScreen> {
             width: MediaQuery.of(context).size.width > 600 ? 48 : 40,
             height: MediaQuery.of(context).size.width > 600 ? 48 : 40,
             decoration: BoxDecoration(
-              color: AppTheme.saffron.withValues(alpha: 0.1),
+              color: colors.accentFill.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
-              icon, 
-              color: AppTheme.saffron,
+              icon,
+              color: colors.primary,
               size: MediaQuery.of(context).size.width > 600 ? 24 : 20,
             ),
           ),

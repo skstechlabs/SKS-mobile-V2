@@ -16,6 +16,7 @@ void openNowPlaying(BuildContext context) {
   Navigator.of(context, rootNavigator: false).push(
     PageRouteBuilder(
       opaque: false,                       // allows blur/overlay effect
+      // token-exempt: no fill at all, the route barrier is see-through
       barrierColor: Colors.transparent,
       pageBuilder: (_, __, ___) => const NowPlayingScreen(),
       transitionsBuilder: (_, anim, __, child) => SlideTransition(

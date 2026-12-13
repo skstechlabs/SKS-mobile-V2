@@ -147,18 +147,18 @@ class _SectionPalette {
         accentLabel: cfg.accentColor,
         accentIcon: cfg.accentColor,
         accentPlate: cfg.accentColor,
-        onAccentPlate: Colors.white,
-        headerTitle: AppTheme.textPrimary,
-        bodyMuted: AppTheme.textSecondary,
-        cardTitle: AppTheme.textPrimary,
-        cardSurface: Colors.white,
+        onAccentPlate: Colors.white, // token-exempt: fixedPalette path, pinned to the sealed host's pixels
+        headerTitle: AppTheme.textPrimary, // token-exempt: fixedPalette path, pinned to the sealed host's pixels
+        bodyMuted: AppTheme.textSecondary, // token-exempt: fixedPalette path, pinned to the sealed host's pixels
+        cardTitle: AppTheme.textPrimary, // token-exempt: fixedPalette path, pinned to the sealed host's pixels
+        cardSurface: Colors.white, // token-exempt: fixedPalette path, pinned to the sealed host's pixels
         cardShadow: cfg.accentColor.withValues(alpha: 0.1),
         // The section's own hue, NOT `thumbnailPlaceholderBase`: that
         // token is a light/dark pair, and a sealed host's pixels may not
         // move with the theme.
         placeholderBase: cfg.accentColor,
-        skeletonBase: Colors.grey,
-        skeletonShadow: Colors.black.withValues(alpha: 0.04),
+        skeletonBase: Colors.grey, // token-exempt: fixedPalette path, pinned to the sealed host's pixels
+        skeletonShadow: Colors.black.withValues(alpha: 0.04), // token-exempt: fixedPalette path, pinned to the sealed host's pixels
         chipTintAlpha: 0.10,
         ctaTintStrong: 0.12,
         ctaTintSoft: 0.06,
@@ -648,7 +648,8 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
                             colors: [
-                              Colors.transparent,
+                              _SectionPalette.vignette(context)
+                                  .withValues(alpha: 0),
                               _SectionPalette.vignette(context)
                             ],
                             stops: const [0.4, 1.0],
@@ -688,6 +689,7 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                           ),
                           child: const Text('YouTube',
                               style: TextStyle(
+                                  // token-exempt: third-party brand mark over a thumbnail
                                   color: Colors.white,
                                   fontSize: 7,
                                   fontWeight: FontWeight.bold)),

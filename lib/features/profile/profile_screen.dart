@@ -444,6 +444,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: GestureDetector(
       onTap: item.onTap,
       child: Container(
+        // token-exempt: no fill at all — a transparent hit-test surface
         color: Colors.transparent,
         padding: const EdgeInsets.symmetric(
             horizontal: 16, vertical: 14),

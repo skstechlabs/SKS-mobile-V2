@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_theme.dart';
-import '../theme/chat_theme.dart';
+import '../../../core/theme/design_tokens.dart';
 
 /// Inline error + retry view, matching the convention used by
 /// `events_page.dart` elsewhere in this app (no crashes, no dialogs —
@@ -17,6 +16,7 @@ class ChatErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -26,21 +26,24 @@ class ChatErrorView extends StatelessWidget {
             Icon(
               Icons.chat_bubble_outline,
               size: 64,
-              color: chatScreenTextSecondary(context, light: Colors.grey[400]!),
+              color: colors.unselectedIconColor,
             ),
             const SizedBox(height: 16),
             Text(
               message,
               style: TextStyle(
                 fontSize: 16,
-                color: chatScreenTextSecondary(context, light: Colors.grey[600]!),
+                color: colors.onSurfaceMuted,
               ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: onRetry,
-              style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primary),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: colors.accentFill,
+                foregroundColor: colors.onAccent,
+              ),
               child: const Text('Retry'),
             ),
           ],

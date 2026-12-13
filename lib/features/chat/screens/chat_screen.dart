@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cometchat_chat_uikit/cometchat_chat_uikit.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/design_tokens.dart';
 import '../theme/chat_theme.dart';
 
@@ -15,6 +14,23 @@ class ChatScreen extends StatelessWidget {
 
   const ChatScreen({super.key, this.user, this.group});
 
+  /// A snackbar's content row.
+  ///
+  /// These used to paint their own saffron/red plate under the themed
+  /// `snackBarTheme` content color. They now take the themed plate and
+  /// carry their severity in a leading [icon] tinted with the matching
+  /// status token.
+  Widget _snackContent(IconData icon, Color tint, String message) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 20, color: tint),
+        const SizedBox(width: 10),
+        Expanded(child: Text(message)),
+      ],
+    );
+  }
+
   Future<void> _blockUser(BuildContext context, User target) async {
     await CometChat.blockUser(
       [target.uid],
@@ -22,8 +38,11 @@ class ChatScreen extends StatelessWidget {
         if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${target.name} blocked'),
-            backgroundColor: AppTheme.primary,
+            content: _snackContent(
+              Icons.check_circle_outline,
+              DesignTokens.of(context).colors.success,
+              '${target.name} blocked',
+            ),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -33,9 +52,11 @@ class ChatScreen extends StatelessWidget {
         if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content:
-                Text('Could not block ${target.name}: ${e.message ?? e.code}'),
-            backgroundColor: Colors.red,
+            content: _snackContent(
+              Icons.error_outline,
+              DesignTokens.of(context).colors.error,
+              'Could not block ${target.name}: ${e.message ?? e.code}',
+            ),
             behavior: SnackBarBehavior.floating,
           ),
         );

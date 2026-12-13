@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/services/api_service.dart';
 import 'auth_state.dart';
 import 'auth_theme_helpers.dart';
@@ -78,12 +79,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
       initialDate: DateTime(1990),
       firstDate: DateTime(1920),
       lastDate: DateTime.now().subtract(const Duration(days: 365 * 5)),
-      builder: (context, child) => Theme(
-        data: Theme.of(context).copyWith(
-          colorScheme: ColorScheme.light(primary: AppTheme.primary),
-        ),
-        child: child!,
-      ),
+      // The picker already inherits the app ThemeData, which carries the
+      // right ColorScheme for the active palette — overriding it with a
+      // light scheme is what put a light picker on the dark canvas.
+      builder: (context, child) => child!,
     );
     if (picked != null) {
       _dobController.text =
@@ -163,9 +162,18 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
   }
 
   void _showSnackBar(String msg) {
+    // Takes the themed `snackBarTheme` plate rather than painting its own
+    // saffron one, and carries its severity in a leading icon.
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg),
-      backgroundColor: AppTheme.primary,
+      content: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.info_outline,
+              size: 20, color: DesignTokens.of(context).colors.primary),
+          const SizedBox(width: 10),
+          Expanded(child: Text(msg)),
+        ],
+      ),
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     ));
@@ -173,6 +181,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
@@ -194,14 +203,15 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                           width: 72, height: 72,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: AppTheme.primary.withValues(alpha: 0.1),
+                            color: colors.primary.withValues(alpha: 0.1),
                           ),
-                          child: Icon(Icons.person_outline, size: 36, color: AppTheme.primary),
+                          child: Icon(Icons.person_outline,
+                              size: 36, color: colors.primary),
                         ),
                         const SizedBox(height: 16),
                         Text('Complete Your Profile',
                           style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                            fontWeight: FontWeight.bold, color: AppTheme.primary,
+                            fontWeight: FontWeight.bold, color: colors.accentText,
                           )),
                         const SizedBox(height: 6),
                         Text('Tell us a little about yourself',
@@ -294,16 +304,17 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                               child: ElevatedButton(
                                 onPressed: _isLoading ? null : _submit,
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppTheme.primary,
+                                  backgroundColor: colors.accentFill,
+                                  foregroundColor: colors.onAccent,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(16),
                                   ),
                                 ),
                                 child: _isLoading
-                                    ? const SizedBox(width: 22, height: 22,
-                                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5))
-                                    : const Text('Continue',
-                                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white)),
+                                    ? SizedBox(width: 22, height: 22,
+                                        child: CircularProgressIndicator(color: colors.onAccent, strokeWidth: 2.5))
+                                    : Text('Continue',
+                                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: colors.onAccent)),
                               ),
                             ),
                             const SizedBox(height: 24),
@@ -348,7 +359,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
         validator: validator,
         decoration: InputDecoration(
           labelText: label,
-          prefixIcon: Icon(icon, color: AppTheme.primary, size: 22),
+          prefixIcon: Icon(icon,
+              color: DesignTokens.of(context).colors.primary, size: 22),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
             borderSide: BorderSide.none,
@@ -379,7 +391,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
         onChanged: onChanged,
         decoration: InputDecoration(
           labelText: label,
-          prefixIcon: Icon(icon, color: AppTheme.primary, size: 22),
+          prefixIcon: Icon(icon,
+              color: DesignTokens.of(context).colors.primary, size: 22),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
             borderSide: BorderSide.none,

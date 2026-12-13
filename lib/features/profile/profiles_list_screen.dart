@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/services/api_service.dart';
 import 'profile_model.dart';
 import 'profile_theme_helpers.dart';
@@ -98,14 +99,27 @@ class _ProfilesListScreenState extends State<ProfilesListScreen> {
 
   void _showError(String message) {
     if (mounted) {
+      // Takes the themed `snackBarTheme` plate and carries its severity in
+      // a leading icon rather than painting its own red one.
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message), backgroundColor: Colors.red),
+        SnackBar(
+          content: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.error_outline,
+                  size: 20, color: DesignTokens.of(context).colors.error),
+              const SizedBox(width: 10),
+              Expanded(child: Text(message)),
+            ],
+          ),
+        ),
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Scaffold(
       backgroundColor: profileBackground(context),
       appBar: AppBar(
@@ -114,9 +128,7 @@ class _ProfilesListScreenState extends State<ProfilesListScreen> {
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back,
-            color: Theme.of(context).brightness == Brightness.dark
-                ? profileTextPrimary(context)
-                : Colors.black,
+            color: profileTextPrimary(context),
           ),
           tooltip: 'Back',
           onPressed: () => context.pop(),
@@ -141,17 +153,17 @@ class _ProfilesListScreenState extends State<ProfilesListScreen> {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppTheme.saffron.withValues(alpha: 0.1),
+                      color: colors.primary.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: AppTheme.saffron.withValues(alpha: 0.3),
+                        color: colors.primary.withValues(alpha: 0.3),
                       ),
                     ),
                     child: Row(
                       children: [
                         Icon(
                           Icons.info_outline,
-                          color: AppTheme.saffron,
+                          color: colors.primary,
                           size: 24,
                         ),
                         const SizedBox(width: 12),
@@ -202,13 +214,14 @@ class _ProfilesListScreenState extends State<ProfilesListScreen> {
   }
 
   Widget _buildProfileCard(ProfileModel profile) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: profileSurface(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppTheme.saffron,
+          color: colors.primary,
           width: 2,
         ),
         boxShadow: [AppTheme.softShadow],
@@ -223,17 +236,14 @@ class _ProfilesListScreenState extends State<ProfilesListScreen> {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: LinearGradient(
-                colors: [
-                  AppTheme.saffron,
-                  AppTheme.saffron.withValues(alpha: 0.7),
-                ],
+                colors: colors.accentGradientStops,
               ),
             ),
             child: Center(
               child: Text(
                 profile.avatarInitials,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: colors.onAccent,
                   fontSize: 40,
                   fontWeight: FontWeight.bold,
                 ),
@@ -259,14 +269,14 @@ class _ProfilesListScreenState extends State<ProfilesListScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(
-              color: AppTheme.saffron.withValues(alpha: 0.1),
+              color: colors.primary.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
               'Primary Profile',
               style: TextStyle(
                 fontSize: 12,
-                color: AppTheme.saffron,
+                color: colors.accentText,
                 fontWeight: FontWeight.w600,
               ),
             ),

@@ -5,6 +5,7 @@ import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/services/onesignal_service.dart';
 import '../../core/services/api_service.dart';
 import 'auth_state.dart';
@@ -210,11 +211,12 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
       barrierDismissible: true,
       builder: (_) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.notifications_off, color: Colors.orange, size: 28),
-            SizedBox(width: 12),
-            Expanded(child: Text('Enable Notifications')),
+            Icon(Icons.notifications_off,
+                color: DesignTokens.of(context).colors.warning, size: 28),
+            const SizedBox(width: 12),
+            const Expanded(child: Text('Enable Notifications')),
           ],
         ),
         content: const Text(
@@ -259,11 +261,12 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
       barrierDismissible: false,
       builder: (_) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.settings, color: AppTheme.primary, size: 28),
-            SizedBox(width: 12),
-            Expanded(child: Text('Enable Notifications')),
+            Icon(Icons.settings,
+                color: DesignTokens.of(context).colors.primary, size: 28),
+            const SizedBox(width: 12),
+            const Expanded(child: Text('Enable Notifications')),
           ],
         ),
         content: const Text(
@@ -277,12 +280,15 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primary),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: DesignTokens.of(context).colors.accentFill,
+              foregroundColor: DesignTokens.of(context).colors.onAccent,
+            ),
             onPressed: () {
               Navigator.pop(context);
               openAppSettings();
             },
-            child: const Text('Open Settings', style: TextStyle(color: Colors.white)),
+            child: const Text('Open Settings'),
           ),
         ],
       ),
@@ -291,6 +297,7 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return PopScope(
       canPop: true,
       onPopInvokedWithResult: (didPop, _) {
@@ -316,9 +323,10 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
                       height: 120,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: AppTheme.primary.withValues(alpha: 0.1),
+                        color: colors.primary.withValues(alpha: 0.1),
                       ),
-                      child: const Icon(Icons.notifications_active_outlined, size: 60, color: AppTheme.primary),
+                      child: Icon(Icons.notifications_active_outlined,
+                          size: 60, color: colors.primary),
                     ),
 
                     const SizedBox(height: 32),
@@ -327,7 +335,7 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
                       'Stay Connected',
                       style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.primary,
+                        color: colors.accentText,
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -354,9 +362,9 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
                         boxShadow: [AppTheme.softShadow],
                         border: Border.all(
                           color: _notificationGranted
-                              ? Colors.green.shade200
+                              ? colors.success
                               : _notificationPermanentlyDenied
-                                  ? Colors.red.shade200
+                                  ? colors.error
                                   : authDivider(context),
                           width: 1.5,
                         ),
@@ -369,10 +377,10 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: _notificationGranted
-                                  ? Colors.green.shade50
+                                  ? colors.success.withValues(alpha: 0.1)
                                   : _notificationPermanentlyDenied
-                                      ? Colors.red.shade50
-                                      : AppTheme.primary.withValues(alpha: 0.1),
+                                      ? colors.error.withValues(alpha: 0.1)
+                                      : colors.primary.withValues(alpha: 0.1),
                             ),
                             child: Icon(
                               _notificationGranted
@@ -381,10 +389,10 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
                                       ? Icons.block
                                       : Icons.notifications_outlined,
                               color: _notificationGranted
-                                  ? Colors.green.shade600
+                                  ? colors.success
                                   : _notificationPermanentlyDenied
-                                      ? Colors.red.shade600
-                                      : AppTheme.primary,
+                                      ? colors.error
+                                      : colors.primary,
                               size: 28,
                             ),
                           ),
@@ -404,9 +412,9 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
                                   style: TextStyle(
                                     fontSize: 13,
                                     color: _notificationGranted
-                                        ? Colors.green.shade700
+                                        ? colors.success
                                         : _notificationPermanentlyDenied
-                                            ? Colors.red.shade700
+                                            ? colors.error
                                             : authTextSecondary(context),
                                   ),
                                 ),
@@ -414,7 +422,8 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
                             ),
                           ),
                           if (_notificationGranted)
-                            Icon(Icons.check_circle, color: Colors.green.shade600, size: 22),
+                            Icon(Icons.check_circle,
+                                color: colors.success, size: 22),
                         ],
                       ),
                     ),
@@ -428,14 +437,15 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
                       child: ElevatedButton(
                         onPressed: _isLoading ? null : _requestPermission,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.primary,
+                          backgroundColor: colors.accentFill,
+                          foregroundColor: colors.onAccent,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                           elevation: 2,
                         ),
                         child: _isLoading
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 22, height: 22,
-                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                                child: CircularProgressIndicator(color: colors.onAccent, strokeWidth: 2.5),
                               )
                             : Text(
                                 _notificationPermanentlyDenied
@@ -443,7 +453,7 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
                                     : _notificationGranted
                                         ? 'Continue'
                                         : 'Allow Notifications',
-                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white),
+                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: colors.onAccent),
                               ),
                       ),
                     ),

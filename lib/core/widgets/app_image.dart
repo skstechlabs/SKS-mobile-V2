@@ -399,15 +399,26 @@ class _SvgAppImageBody extends StatelessWidget {
 }
 
 /// Default "still loading" box, matching `CachedImage._buildDefaultPlaceholder`.
+///
+/// Deliberately fixed-palette rather than tokenized. It occupies the space
+/// a photograph is about to fill — media, which is neither light nor dark —
+/// and, more decisively, [AppImage] is instantiated by all five sealed
+/// immersive screens: a `DesignTokens.of(context)` read anywhere in this
+/// library would make `AppImage` a theme-reading guest and break scan rule
+/// 6b's seal on every one of them (see design.md, "Sealed fixed-palette
+/// screens"). The two literals below therefore carry line-level
+/// `token-exempt` suppressions.
 class _AppImageLoadingBox extends StatelessWidget {
   const _AppImageLoadingBox();
 
   @override
   Widget build(BuildContext context) {
     return Container(
+      // token-exempt: fixed so AppImage reads no theme and rule 6b's seal holds
       color: AppTheme.softGray,
       alignment: Alignment.center,
       child: const CircularProgressIndicator(
+        // token-exempt: fixed so AppImage reads no theme (rule 6b seal)
         color: AppTheme.saffron,
         strokeWidth: 2,
       ),

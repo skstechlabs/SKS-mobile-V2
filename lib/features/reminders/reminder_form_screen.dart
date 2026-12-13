@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/repositories/reminder_repository.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/services/reminder_storage_service.dart';
 import '../../core/widgets/form/app_form_field.dart';
@@ -73,8 +74,9 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
       setState(() => _isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.tr('error_unknown')),
-          backgroundColor: Colors.red,
+          content: _snackContent(Icons.error_outline,
+              DesignTokens.of(context).colors.error,
+              context.tr('error_unknown')),
         ),
       );
       context.pop();
@@ -130,9 +132,10 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
 
     if (!_selectedDays.contains(true)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please select at least one day'),
-          backgroundColor: Colors.orange,
+        SnackBar(
+          content: _snackContent(Icons.warning_amber_rounded,
+              DesignTokens.of(context).colors.warning,
+              'Please select at least one day'),
         ),
       );
       return;
@@ -177,8 +180,9 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
       if (mutation.reminder == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(context.tr('error_unknown')),
-            backgroundColor: Colors.red,
+            content: _snackContent(Icons.error_outline,
+                DesignTokens.of(context).colors.error,
+                context.tr('error_unknown')),
           ),
         );
         return;
@@ -186,9 +190,12 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.tr(
-              widget.reminderId == null ? 'reminder_created' : 'reminder_updated')),
-          backgroundColor: Colors.green,
+          content: _snackContent(
+              Icons.check_circle_outline,
+              DesignTokens.of(context).colors.success,
+              context.tr(widget.reminderId == null
+                  ? 'reminder_created'
+                  : 'reminder_updated')),
         ),
       );
       context.pop(true); // Return true to indicate success
@@ -198,16 +205,35 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
         setState(() => _isSaving = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(context.tr('error_unknown')),
-            backgroundColor: Colors.red,
+            content: _snackContent(Icons.error_outline,
+                DesignTokens.of(context).colors.error,
+                context.tr('error_unknown')),
           ),
         );
       }
     }
   }
 
+  /// A snackbar's content row.
+  ///
+  /// These used to paint their own red/orange/green plate under the themed
+  /// `snackBarTheme` content color. They now take the themed plate and
+  /// carry their severity in a leading [icon] tinted with the matching
+  /// status token.
+  Widget _snackContent(IconData icon, Color tint, String message) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 20, color: tint),
+        const SizedBox(width: 10),
+        Expanded(child: Text(message)),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -269,23 +295,30 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
+                          // `outline`, not `divider`: this border is the
+                          // time field's only affordance, so the user has
+                          // to see it in order to tap it.
                           border: Border.all(
                               color: _isSaving
-                                  ? Colors.grey
-                                  : Colors.grey.shade400),
+                                  ? colors.divider
+                                  : colors.outline),
                           borderRadius: BorderRadius.circular(4),
-                          color: _isSaving ? Colors.grey.shade100 : null,
+                          color: _isSaving ? colors.surfaceElevated : null,
                         ),
                         child: Row(
                           children: [
                             Icon(Icons.access_time,
-                                color: _isSaving ? Colors.grey : null),
+                                color: _isSaving
+                                    ? colors.onSurfaceMuted
+                                    : colors.onSurface),
                             const SizedBox(width: 16),
                             Text(
                               _selectedTime.format(context),
                               style: TextStyle(
                                 fontSize: 16,
-                                color: _isSaving ? Colors.grey : null,
+                                color: _isSaving
+                                    ? colors.onSurfaceMuted
+                                    : colors.onSurface,
                               ),
                             ),
                           ],

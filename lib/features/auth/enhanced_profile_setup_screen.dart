@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/widgets/form/app_dropdown_field.dart';
@@ -272,9 +272,18 @@ class _EnhancedProfileSetupScreenState
   }
 
   void _snack(String msg) {
+    // Takes the themed `snackBarTheme` plate rather than painting its own
+    // saffron one, and carries its severity in a leading icon.
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg),
-      backgroundColor: AppTheme.primary,
+      content: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.info_outline,
+              size: 20, color: DesignTokens.of(context).colors.primary),
+          const SizedBox(width: 10),
+          Expanded(child: Text(msg)),
+        ],
+      ),
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
     ));
@@ -282,6 +291,7 @@ class _EnhancedProfileSetupScreenState
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Scaffold(
       backgroundColor: authBackground(context),
       appBar: AppBar(
@@ -298,8 +308,8 @@ class _EnhancedProfileSetupScreenState
           widget.isEditMode
               ? context.tr('edit_profile')
               : context.tr('create_profile'),
-          style: const TextStyle(
-              color: AppTheme.primary,
+          style: TextStyle(
+              color: colors.accentText,
               fontSize: 20,
               fontWeight: FontWeight.bold),
         ),
@@ -322,7 +332,7 @@ class _EnhancedProfileSetupScreenState
                         height: 4,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(2),
-                          color: done ? AppTheme.primary : authDivider(context),
+                          color: done ? colors.primary : authDivider(context),
                         ),
                       ),
                     );
@@ -392,28 +402,32 @@ class _EnhancedProfileSetupScreenState
                     width: double.infinity,
                     height: 52,
                     decoration: BoxDecoration(
-                      gradient: AppTheme.primaryGradient,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: colors.accentGradientStops,
+                      ),
                       borderRadius: BorderRadius.circular(14),
                       boxShadow: [
                         BoxShadow(
-                            color: AppTheme.primary.withValues(alpha: 0.35),
+                            color: colors.accentFill.withValues(alpha: 0.35),
                             blurRadius: 14,
                             offset: const Offset(0, 5)),
                       ],
                     ),
                     child: Center(
                       child: _isLoading
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 22,
                               height: 22,
                               child: CircularProgressIndicator(
-                                  color: Colors.white, strokeWidth: 2.5))
+                                  color: colors.onAccent, strokeWidth: 2.5))
                           : Text(
                               _step == _totalSteps - 1
                                   ? context.tr('save_profile')
                                   : context.tr('continue'),
-                              style: const TextStyle(
-                                  color: Colors.white,
+                              style: TextStyle(
+                                  color: colors.onAccent,
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700)),
                     ),
@@ -448,6 +462,7 @@ class _EnhancedProfileSetupScreenState
 
   // ── Step 1: Name, Gender, Photo ────────────────────────────────────────────
   Widget _buildStep1() {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -475,15 +490,16 @@ class _EnhancedProfileSetupScreenState
                     height: 90,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppTheme.tagBg,
-                      border: Border.all(color: AppTheme.tagBorder, width: 2),
+                      color: colors.parchment,
+                      border:
+                          Border.all(color: colors.parchmentBorder, width: 2),
                     ),
                     child: _profileImage != null
                         ? ClipOval(
                             child:
                                 Image.file(_profileImage!, fit: BoxFit.cover))
-                        : const Icon(Icons.person_rounded,
-                            size: 46, color: AppTheme.primary),
+                        : Icon(Icons.person_rounded,
+                            size: 46, color: colors.primary),
                   ),
                   Positioned(
                     bottom: 0,
@@ -492,11 +508,12 @@ class _EnhancedProfileSetupScreenState
                       width: 28,
                       height: 28,
                       decoration: BoxDecoration(
-                          color: AppTheme.primary,
+                          color: colors.accentFill,
                           shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2)),
-                      child: const Icon(Icons.camera_alt_rounded,
-                          size: 14, color: Colors.white),
+                          border:
+                              Border.all(color: colors.surface, width: 2)),
+                      child: Icon(Icons.camera_alt_rounded,
+                          size: 14, color: colors.onAccent),
                     ),
                   ),
                 ],
@@ -548,15 +565,17 @@ class _EnhancedProfileSetupScreenState
                     margin: EdgeInsets.only(right: g != 'Other' ? 8 : 0),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     decoration: BoxDecoration(
-                      color: sel ? AppTheme.primary : authSurface(context),
+                      color: sel ? colors.accentFill : authSurface(context),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                          color: sel ? AppTheme.primary : authDivider(context)),
+                          color: sel ? colors.accentFill : colors.outline),
                     ),
                     child: Text(g,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                            color: sel ? Colors.white : authTextSecondary(context),
+                            color: sel
+                                ? colors.onAccent
+                                : authTextSecondary(context),
                             fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
                             fontSize: 13)),
                   ),

@@ -45,7 +45,7 @@ import '../features/chat/screens/chat_screen.dart';
 import '../features/chat/screens/group_info_screen.dart';
 import '../features/chat/theme/chat_theme.dart';
 import 'widgets/main_scaffold.dart';
-import 'theme/app_theme.dart';
+import 'theme/design_tokens.dart';
 import 'package:cometchat_chat_uikit/cometchat_chat_uikit.dart' show User, Group;
 
 final GoRouter appRouter = GoRouter(
@@ -56,9 +56,10 @@ final GoRouter appRouter = GoRouter(
   // The SpiritualApp setState is enough to propagate new locale strings.
   // Error handling for navigation issues
   errorBuilder: (context, state) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Scaffold(
       body: Container(
-        color: Colors.white,
+        color: colors.background,
         child: Center(
           child: Padding(
             padding: const EdgeInsets.all(20),
@@ -67,7 +68,7 @@ final GoRouter appRouter = GoRouter(
               children: [
                 Icon(
                   Icons.error_outline,
-                  color: AppTheme.saffron,
+                  color: colors.primary,
                   size: 60,
                 ),
                 const SizedBox(height: 20),
@@ -76,7 +77,7 @@ final GoRouter appRouter = GoRouter(
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
+                    color: colors.onBackground,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -84,7 +85,7 @@ final GoRouter appRouter = GoRouter(
                   'The page you are looking for does not exist',
                   style: TextStyle(
                     fontSize: 14,
-                    color: AppTheme.textSecondary,
+                    color: colors.onSurfaceMuted,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -92,15 +93,16 @@ final GoRouter appRouter = GoRouter(
                 ElevatedButton(
                   onPressed: () => context.go('/'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.saffron,
+                    backgroundColor: colors.accentFill,
+                    foregroundColor: colors.onAccent,
                     padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Go to Home',
-                    style: TextStyle(color: Colors.white),
+                    style: TextStyle(color: colors.onAccent),
                   ),
                 ),
               ],

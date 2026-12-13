@@ -220,10 +220,12 @@ class _DefaultErrorState extends StatelessWidget {
 /// real content arrives, while staying a reasonable default for any `T`.
 ///
 /// Follows this codebase's existing shimmer convention (see
-/// `lib/core/widgets/shimmer_loading.dart` and `CachedImage`'s shimmer
-/// placeholder): `Colors.grey[300]` base / `Colors.grey[100]` highlight.
-/// A single [Shimmer] wraps every placeholder box, per the `shimmer`
-/// package's own guidance, rather than one [Shimmer] per box.
+/// `lib/core/widgets/shimmer_loading.dart`): `colors.surfaceElevated` base
+/// / `colors.parchment` highlight — the one step of the surface ladder
+/// that goes lighter in BOTH palettes, so the sweep does not invert into a
+/// dark pulse on the dark canvas. A single [Shimmer] wraps every
+/// placeholder box, per the `shimmer` package's own guidance, rather than
+/// one [Shimmer] per box.
 class _DefaultSkeleton extends StatelessWidget {
   const _DefaultSkeleton();
 
@@ -231,9 +233,10 @@ class _DefaultSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Shimmer.fromColors(
-      baseColor: Colors.grey[300]!,
-      highlightColor: Colors.grey[100]!,
+      baseColor: colors.surfaceElevated,
+      highlightColor: colors.parchment,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -241,7 +244,7 @@ class _DefaultSkeleton extends StatelessWidget {
             for (var i = 0; i < _rowCount; i++)
               Padding(
                 padding: EdgeInsets.only(bottom: i == _rowCount - 1 ? 0 : 20),
-                child: const _SkeletonRow(),
+                child: _SkeletonRow(fill: colors.surfaceElevated),
               ),
           ],
         ),
@@ -253,7 +256,11 @@ class _DefaultSkeleton extends StatelessWidget {
 /// A single list-item-shaped row of the [_DefaultSkeleton]: a leading
 /// avatar-sized circle plus two lines of text of differing widths.
 class _SkeletonRow extends StatelessWidget {
-  const _SkeletonRow();
+  const _SkeletonRow({required this.fill});
+
+  /// The placeholder block color, passed down from [_DefaultSkeleton] so
+  /// the whole skeleton resolves the token once.
+  final Color fill;
 
   @override
   Widget build(BuildContext context) {
@@ -285,7 +292,7 @@ class _SkeletonRow extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: fill,
         shape: shape,
         borderRadius: shape == BoxShape.circle ? null : BorderRadius.circular(4),
       ),

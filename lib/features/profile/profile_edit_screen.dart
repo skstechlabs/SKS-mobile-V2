@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/widgets/auth_guard.dart';
@@ -81,12 +81,12 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             SnackBar(
               content: Row(
                 children: [
-                  const Icon(Icons.check_circle, color: Colors.white),
+                  Icon(Icons.check_circle,
+                      color: DesignTokens.of(context).colors.success),
                   const SizedBox(width: 12),
                   Text(context.tr('profile_updated')),
                 ],
               ),
-              backgroundColor: Colors.green,
               behavior: SnackBarBehavior.floating,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -99,14 +99,14 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             SnackBar(
               content: Row(
                 children: [
-                  const Icon(Icons.error, color: Colors.white),
+                  Icon(Icons.error,
+                      color: DesignTokens.of(context).colors.error),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(response['message'] ?? context.tr('failed_update_profile')),
                   ),
                 ],
               ),
-              backgroundColor: Colors.red,
               behavior: SnackBarBehavior.floating,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -121,14 +121,14 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
           SnackBar(
             content: Row(
               children: [
-                const Icon(Icons.wifi_off, color: Colors.white),
+                Icon(Icons.wifi_off,
+                    color: DesignTokens.of(context).colors.error),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(context.tr('network_error_check_connection')),
                 ),
               ],
             ),
-            backgroundColor: Colors.red,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
@@ -153,6 +153,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return AuthGuard(
       child: Scaffold(
         backgroundColor: profileMutedSurface(context),
@@ -180,8 +181,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                   icon: const Icon(Icons.check, size: 20),
                   label: Text(context.tr('save')),
                   style: TextButton.styleFrom(
-                    foregroundColor: AppTheme.saffron,
-                    backgroundColor: AppTheme.saffron.withValues(alpha: 0.1),
+                    foregroundColor: colors.accentText,
+                    backgroundColor: colors.primary.withValues(alpha: 0.1),
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
@@ -192,9 +193,9 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
           ],
         ),
         body: _isLoading
-            ? const Center(
+            ? Center(
                 child: CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(AppTheme.saffron),
+                  valueColor: AlwaysStoppedAnimation<Color>(colors.primary),
                 ),
               )
             : SingleChildScrollView(
@@ -207,7 +208,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                         color: profileSurface(context),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.05),
+                            color: colors.shadowColor,
                             blurRadius: 10,
                             offset: const Offset(0, 2),
                           ),
@@ -224,15 +225,13 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                               gradient: LinearGradient(
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
-                                colors: [
-                                  AppTheme.saffron,
-                                  AppTheme.saffron.withValues(alpha: 0.7),
-                                ],
+                                colors: colors.accentGradientStops,
                               ),
                               shape: BoxShape.circle,
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppTheme.saffron.withValues(alpha: 0.3),
+                                  color: colors.accentFill
+                                      .withValues(alpha: 0.3),
                                   blurRadius: 20,
                                   offset: const Offset(0, 8),
                                 ),
@@ -241,10 +240,10 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                             child: Center(
                               child: Text(
                                 _userInitials,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 36,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.white,
+                                  color: colors.onAccent,
                                   letterSpacing: 1,
                                 ),
                               ),
@@ -300,7 +299,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                   hintText: context.tr('enter_full_name'),
                                   prefixIcon: Icon(
                                     Icons.person_outline,
-                                    color: AppTheme.saffron.withValues(alpha: 0.7),
+                                    color: colors.primary,
                                   ),
                                   border: InputBorder.none,
                                   enabledBorder: InputBorder.none,
@@ -311,14 +310,14 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                     horizontal: 16,
                                     vertical: 16,
                                   ),
-                                  floatingLabelStyle: const TextStyle(
-                                    color: AppTheme.saffron,
+                                  floatingLabelStyle: TextStyle(
+                                    color: colors.accentText,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 16,
-                                  color: AppTheme.darkBrown,
+                                  color: colors.onSurface,
                                 ),
                                 validator: (value) {
                                   if (value == null || value.trim().isEmpty) {
@@ -428,10 +427,10 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                         color: profileTextSecondary(context).withValues(alpha: 0.1),
                                         borderRadius: BorderRadius.circular(8),
                                       ),
-                                      child: const Icon(
+                                      child: Icon(
                                         Icons.verified,
                                         size: 16,
-                                        color: Colors.green,
+                                        color: colors.success,
                                       ),
                                     ),
                                     border: InputBorder.none,
@@ -457,7 +456,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                     Icon(
                                       Icons.check_circle,
                                       size: 14,
-                                      color: Colors.green.withValues(alpha: 0.7),
+                                      color: colors.success,
                                     ),
                                     const SizedBox(width: 6),
                                     Expanded(
@@ -465,7 +464,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                         context.tr('email_verified'),
                                         style: TextStyle(
                                           fontSize: 12,
-                                          color: Colors.green.withValues(alpha: 0.8),
+                                          color: colors.success,
                                         ),
                                       ),
                                     ),
@@ -483,38 +482,39 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                               child: ElevatedButton(
                                 onPressed: _isSaving ? null : _saveProfile,
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppTheme.saffron,
-                                  disabledBackgroundColor: AppTheme.saffron.withValues(alpha: 0.5),
+                                  backgroundColor: colors.accentFill,
+                                  foregroundColor: colors.onAccent,
+                                  disabledBackgroundColor: colors.accentFill.withValues(alpha: 0.5),
                                   elevation: 0,
-                                  shadowColor: AppTheme.saffron.withValues(alpha: 0.4),
+                                  shadowColor: colors.shadowColor,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(16),
                                   ),
                                 ),
                                 child: _isSaving
-                                    ? const SizedBox(
+                                    ? SizedBox(
                                         height: 24,
                                         width: 24,
                                         child: CircularProgressIndicator(
                                           strokeWidth: 2.5,
-                                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                          valueColor: AlwaysStoppedAnimation<Color>(colors.onAccent),
                                         ),
                                       )
                                     : Row(
                                         mainAxisAlignment: MainAxisAlignment.center,
                                         children: [
-                                          const Icon(
+                                          Icon(
                                             Icons.check_circle_outline,
-                                            color: Colors.white,
+                                            color: colors.onAccent,
                                             size: 22,
                                           ),
                                           const SizedBox(width: 12),
                                           Text(
                                             context.tr('save_changes'),
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 17,
                                               fontWeight: FontWeight.bold,
-                                              color: Colors.white,
+                                              color: colors.onAccent,
                                               letterSpacing: 0.5,
                                             ),
                                           ),
@@ -536,6 +536,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   }
   
   Widget _buildSectionHeader(String title, IconData icon) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Row(
       children: [
         Container(
@@ -543,8 +544,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                AppTheme.saffron.withValues(alpha: 0.2),
-                AppTheme.saffron.withValues(alpha: 0.1),
+                colors.primary.withValues(alpha: 0.2),
+                colors.primary.withValues(alpha: 0.1),
               ],
             ),
             borderRadius: BorderRadius.circular(10),
@@ -552,7 +553,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
           child: Icon(
             icon,
             size: 20,
-            color: AppTheme.saffron,
+            color: colors.primary,
           ),
         ),
         const SizedBox(width: 12),
@@ -587,7 +588,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             ? null
             : [
                 BoxShadow(
-                  color: AppTheme.saffron.withValues(alpha: 0.05),
+                  color: DesignTokens.of(context).colors.shadowColor,
                   blurRadius: 8,
                   offset: const Offset(0, 2),
                 ),

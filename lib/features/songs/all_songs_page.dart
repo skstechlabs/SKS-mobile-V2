@@ -5,41 +5,27 @@ import '../../core/providers/audio_provider.dart';
 import '../../core/services/enhanced_audio_player_service.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/services/sks_cache_manager.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../core/utils/audio_navigation.dart';
 
-// ── Theme-aware color helpers (Checkpoint 32, Requirement 14.7) ───────────
+// ── Token lookups ─────────────────────────────────────────────────────────
 //
-// This page previously read `AppTheme.cream`/`AppTheme.textPrimary`/
-// `AppTheme.textSecondary`/`Colors.white`/`Colors.black87` literally, so it
-// stayed light-colored (near-unreadable against a dark background/surface)
-// when the user switched to dark mode. `_surface` resolves the page's
-// "white card" literal to `DesignTokens.of(context).colors.surface` —
-// `AppColorTokens.light.surface` is `AppTheme.cardSurface`
-// (`0xFFFFFFFF`), i.e. exactly `Colors.white`, so this is a no-op in light
-// mode while resolving to the dark palette's real surface color in dark
-// mode. `_appTextPrimary`/`_appTextSecondary` mirror the same pattern
-// already used by `home_page.dart` for the `AppTheme.textPrimary`/
-// `textSecondary` literals. `_titleText` applies the identical pattern to
-// the one spot that used the plain `Colors.black87` literal instead of
-// `AppTheme.textPrimary` for a title color.
+// This page read `AppTheme.cream`/`textPrimary`/`textSecondary`/
+// `Colors.white`/`Colors.black87` literally, so it stayed light-colored on
+// a dark canvas. The first fix wrapped the text roles in a
+// `Theme.of(context).brightness` branch, which only moved the problem: a
+// branch here and a fixed fill at the call site is the pairing the field
+// report hit. All of them are now PURE token lookups — one role in, one
+// `AppColorTokens` field out, no brightness read in this file — so the
+// light/dark pair lives where the contrast matrix can measure it.
+// `_titleText` collapses into `_appTextPrimary`: `onSurface` is the one
+// primary-text role on a card in either palette.
 Color _surface(BuildContext context) => DesignTokens.of(context).colors.surface;
-
 Color _appTextPrimary(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? AppTheme.textPrimaryDark
-        : AppTheme.textPrimary;
-
+    DesignTokens.of(context).colors.onSurface;
 Color _appTextSecondary(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? AppTheme.textSecondaryDark
-        : AppTheme.textSecondary;
-
-Color _titleText(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? AppTheme.textPrimaryDark
-        : Colors.black87;
+    DesignTokens.of(context).colors.onSurfaceMuted;
+Color _titleText(BuildContext context) => _appTextPrimary(context);
 
 ImageProvider _imgProvider(String url) {
   if (url.startsWith('http://') || url.startsWith('https://')) {
@@ -147,8 +133,8 @@ class _AllSongsPageState extends State<AllSongsPage> {
             if (!_isLoading && _songs.isNotEmpty)
               Text(
                 '${_songs.length} ${context.tr('songs').toLowerCase()}',
-                style: const TextStyle(
-                  color: Colors.grey,
+                style: TextStyle(
+                  color: _appTextSecondary(context),
                   fontSize: 12,
                   fontWeight: FontWeight.normal,
                 ),
@@ -164,8 +150,9 @@ class _AllSongsPageState extends State<AllSongsPage> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.error_outline,
-                          size: 48, color: Colors.red),
+                      Icon(Icons.error_outline,
+                          size: 48,
+                          color: DesignTokens.of(context).colors.error),
                       const SizedBox(height: 16),
                       Text(_error!, textAlign: TextAlign.center),
                       const SizedBox(height: 16),
@@ -199,8 +186,12 @@ class _AllSongsPageState extends State<AllSongsPage> {
                                     ),
                                   ),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppTheme.primary,
-                                    foregroundColor: Colors.white,
+                                    backgroundColor: DesignTokens.of(context)
+                                        .colors
+                                        .accentFill,
+                                    foregroundColor: DesignTokens.of(context)
+                                        .colors
+                                        .onAccent,
                                     padding: const EdgeInsets.symmetric(
                                         vertical: 14),
                                     shape: RoundedRectangleBorder(
@@ -226,9 +217,14 @@ class _AllSongsPageState extends State<AllSongsPage> {
                                     ),
                                   ),
                                   style: OutlinedButton.styleFrom(
-                                    foregroundColor: AppTheme.primary,
-                                    side: const BorderSide(
-                                        color: AppTheme.primary, width: 1.5),
+                                    foregroundColor: DesignTokens.of(context)
+                                        .colors
+                                        .accentText,
+                                    side: BorderSide(
+                                        color: DesignTokens.of(context)
+                                            .colors
+                                            .outline,
+                                        width: 1.5),
                                     padding: const EdgeInsets.symmetric(
                                         vertical: 14),
                                     shape: RoundedRectangleBorder(
@@ -303,6 +299,7 @@ class _SongTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     final isCur = _isCurrent;
     final isPlay = _isPlaying;
 
@@ -326,16 +323,15 @@ class _SongTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: isCur
-              ? AppTheme.saffron.withValues(alpha: 0.08)
+              ? colors.primary.withValues(alpha: 0.08)
               : _surface(context),
           borderRadius: BorderRadius.circular(16),
           border: isCur
-              ? Border.all(
-                  color: AppTheme.saffron.withValues(alpha: 0.5), width: 1.5)
-              : Border.all(color: const Color(0xFFF0F0F0)),
+              ? Border.all(color: colors.primary, width: 1.5)
+              : Border.all(color: colors.divider),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
+              color: colors.shadowColor,
               blurRadius: 6,
               offset: const Offset(0, 2),
             ),
@@ -347,8 +343,7 @@ class _SongTile extends StatelessWidget {
             SizedBox(
               width: 28,
               child: isCur
-                  ? Icon(Icons.graphic_eq,
-                      color: AppTheme.saffron, size: 20)
+                  ? Icon(Icons.graphic_eq, color: colors.primary, size: 20)
                   : Text(
                       '${index + 1}',
                       style: TextStyle(
@@ -383,10 +378,11 @@ class _SongTile extends StatelessWidget {
                     height: 54,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(12),
-                      color: Colors.black.withValues(alpha: 0.4),
+                      color: colors.scrim,
                     ),
                     child: Icon(
                       isPlay ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                      // token-exempt: glyph on the scrim over album art, white in both themes
                       color: Colors.white,
                       size: 28,
                     ),
@@ -405,7 +401,7 @@ class _SongTile extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: isCur ? AppTheme.saffron : _titleText(context),
+                      color: isCur ? colors.accentText : _titleText(context),
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -434,7 +430,7 @@ class _SongTile extends StatelessWidget {
             // Play / pause icon
             Icon(
               isPlay ? Icons.pause_rounded : Icons.play_arrow_rounded,
-              color: isCur ? AppTheme.saffron : AppTheme.primary,
+              color: colors.primary,
               size: 26,
             ),
           ],

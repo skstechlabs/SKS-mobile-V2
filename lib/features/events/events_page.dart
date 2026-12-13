@@ -4,6 +4,7 @@ import '../../core/services/api_service.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/content_screens_theme_helpers.dart';
+import '../../core/theme/design_tokens.dart';
 
 class EventsPage extends StatefulWidget {
   const EventsPage({super.key});
@@ -75,26 +76,45 @@ class _EventsPageState extends State<EventsPage> {
     final response = await _apiService.registerForEvent(eventId);
 
     if (response['success'] == true && mounted) {
+      // Takes the themed `snackBarTheme` plate and carries its severity in
+      // a leading icon rather than painting its own green/red one.
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.tr('successfully_registered')),
-          backgroundColor: Colors.green,
+          content: _snackContent(
+              Icons.check_circle_outline,
+              DesignTokens.of(context).colors.success,
+              context.tr('successfully_registered')),
         ),
       );
       _loadEvents(forceRefresh: true); // Force refresh after registration
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content:
-              Text(response['message'] ?? context.tr('failed_to_register')),
-          backgroundColor: Colors.red,
+          content: _snackContent(
+              Icons.error_outline,
+              DesignTokens.of(context).colors.error,
+              response['message'] ?? context.tr('failed_to_register')),
         ),
       );
     }
   }
 
+  /// A snackbar's content row: the themed plate plus a leading [icon]
+  /// tinted with the matching status token.
+  Widget _snackContent(IconData icon, Color tint, String message) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 20, color: tint),
+        const SizedBox(width: 10),
+        Expanded(child: Text(message)),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -105,13 +125,11 @@ class _EventsPageState extends State<EventsPage> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(Icons.error_outline,
-                size: 64, color: contentMutedIcon(context, Colors.grey[400]!)),
+                size: 64, color: colors.unselectedIconColor),
             const SizedBox(height: 16),
             Text(
               _errorMessage!,
-              style: TextStyle(
-                  fontSize: 16,
-                  color: contentMutedText(context, Colors.grey[600]!)),
+              style: TextStyle(fontSize: 16, color: colors.onSurfaceMuted),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -130,18 +148,16 @@ class _EventsPageState extends State<EventsPage> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(Icons.event_busy,
-                size: 64, color: contentMutedIcon(context, Colors.grey[400]!)),
+                size: 64, color: colors.unselectedIconColor),
             const SizedBox(height: 16),
             Text(
               context.tr('no_upcoming_events'),
-              style: TextStyle(
-                  fontSize: 18,
-                  color: contentMutedText(context, Colors.grey[600]!)),
+              style: TextStyle(fontSize: 18, color: colors.onSurfaceMuted),
             ),
             const SizedBox(height: 8),
             Text(
               context.tr('check_back_later'),
-              style: TextStyle(color: contentMutedText(context, Colors.grey[500]!)),
+              style: TextStyle(color: colors.onSurfaceMuted),
             ),
           ],
         ),
@@ -156,7 +172,7 @@ class _EventsPageState extends State<EventsPage> {
     // renders as item 0 so it scrolls away with the list exactly as it did
     // inside the original `Column`, with no visual change.
     return RefreshIndicator(
-      color: AppTheme.primary,
+      color: colors.primary,
       onRefresh: () => _loadEvents(forceRefresh: true),
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -192,6 +208,7 @@ class _EventsPageState extends State<EventsPage> {
   }
 
   Widget _buildEventCard(Map<String, dynamic> event) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     final eventId = event['id'] as int;
     final title = event['title'] as String;
     final description = event['description'] as String?;
@@ -248,16 +265,17 @@ class _EventsPageState extends State<EventsPage> {
                 children: [
                   // Saffron gradient — always visible even if image fails
                   Container(
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [AppTheme.primary, AppTheme.lightSaffron],
+                        colors: colors.accentGradientStops,
                       ),
                     ),
-                    child: const Center(
+                    child: Center(
                       child: Icon(Icons.event_rounded,
-                          size: 52, color: Colors.white54),
+                          size: 52,
+                          color: colors.onAccent.withValues(alpha: 0.5)),
                     ),
                   ),
                   // Network image on top — loads silently, shows when available
@@ -318,7 +336,7 @@ class _EventsPageState extends State<EventsPage> {
                   children: [
                     if (displayDate.isNotEmpty)
                       _metaChip(Icons.calendar_today_rounded, displayDate,
-                          AppTheme.primary),
+                          colors.accentText),
                     if (eventTime != null && eventTime.isNotEmpty)
                       _metaChip(Icons.access_time_rounded, eventTime,
                           contentTextSecondary(context)),
@@ -337,22 +355,23 @@ class _EventsPageState extends State<EventsPage> {
                       ? Container(
                           padding: const EdgeInsets.symmetric(vertical: 11),
                           decoration: BoxDecoration(
-                            color: Colors.green.shade50,
+                            color: colors.success.withValues(alpha: 0.10),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.green.shade200),
+                            border: Border.all(
+                                color: colors.success.withValues(alpha: 0.4)),
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(Icons.check_circle,
-                                  size: 16, color: Colors.green.shade600),
+                                  size: 16, color: colors.success),
                               const SizedBox(width: 6),
                               Text(
                                 context.tr('already_registered'),
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
-                                  color: Colors.green.shade700,
+                                  color: colors.onSurface,
                                 ),
                               ),
                             ],
@@ -375,11 +394,15 @@ class _EventsPageState extends State<EventsPage> {
                             child: Container(
                               padding: const EdgeInsets.symmetric(vertical: 12),
                               decoration: BoxDecoration(
-                                gradient: AppTheme.primaryGradient,
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: colors.accentGradientStops,
+                                ),
                                 borderRadius: BorderRadius.circular(12),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: AppTheme.primary
+                                    color: colors.accentFill
                                         .withValues(alpha: 0.28),
                                     blurRadius: 10,
                                     offset: const Offset(0, 4),
@@ -389,15 +412,15 @@ class _EventsPageState extends State<EventsPage> {
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  const Icon(Icons.how_to_reg_rounded,
-                                      color: Colors.white, size: 17),
+                                  Icon(Icons.how_to_reg_rounded,
+                                      color: colors.onAccent, size: 17),
                                   const SizedBox(width: 6),
                                   Text(
                                     context.tr('register_now'),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w700,
-                                      color: Colors.white,
+                                      color: colors.onAccent,
                                       letterSpacing: 0.3,
                                     ),
                                   ),

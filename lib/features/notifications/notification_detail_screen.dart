@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/theme/content_screens_theme_helpers.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../core/services/notification_storage_service.dart';
@@ -112,6 +111,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     if (_notification == null) {
       return Scaffold(
         appBar: AppBar(
@@ -161,8 +161,8 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
                 : 'Watch Video',
           ),
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.saffron,
-            foregroundColor: Colors.white,
+            backgroundColor: colors.accentFill,
+            foregroundColor: colors.onAccent,
             minimumSize: const Size(double.infinity, 52),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
@@ -188,8 +188,8 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
             level != null ? 'Go to $level' : 'Go to Classes',
           ),
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.saffron,
-            foregroundColor: Colors.white,
+            backgroundColor: colors.accentFill,
+            foregroundColor: colors.onAccent,
             minimumSize: const Size(double.infinity, 52),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
@@ -238,11 +238,9 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: AppTheme.primary.withValues(alpha: 0.05),
+                color: colors.primary.withValues(alpha: 0.05),
                 border: Border(
-                  bottom: BorderSide(
-                      color: contentMutedSurface(context, Colors.grey.shade200,
-                          DesignTokens.of(context).colors.divider)),
+                  bottom: BorderSide(color: colors.divider),
                 ),
               ),
               child: Row(
@@ -250,12 +248,12 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppTheme.primary.withValues(alpha: 0.1),
+                      color: colors.primary.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
                       Icons.notifications_active,
-                      color: AppTheme.primary,
+                      color: colors.primary,
                       size: 28,
                     ),
                   ),
@@ -371,8 +369,8 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
                         icon: const Icon(Icons.open_in_new, size: 20),
                         label: Text(buttonText ?? 'Open Link'),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.primary,
-                          foregroundColor: Colors.white,
+                          backgroundColor: colors.accentFill,
+                          foregroundColor: colors.onAccent,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
@@ -387,7 +385,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
                           icon: const Icon(Icons.link, size: 20),
                           label: const Text('Open Additional Link'),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: AppTheme.primary,
+                            foregroundColor: colors.accentText,
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
@@ -422,16 +420,16 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
                             child: Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: Colors.blue.shade50,
+                                color: colors.surfaceElevated,
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: Colors.blue.shade200),
+                                border: Border.all(color: colors.divider),
                               ),
                               child: Row(
                                 children: [
                                   Icon(
                                     Icons.link,
                                     size: 18,
-                                    color: Colors.blue.shade700,
+                                    color: colors.primary,
                                   ),
                                   const SizedBox(width: 8),
                                   Expanded(
@@ -439,7 +437,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
                                       url,
                                       style: TextStyle(
                                         fontSize: 13,
-                                        color: Colors.blue.shade700,
+                                        color: colors.accentText,
                                         decoration: TextDecoration.underline,
                                       ),
                                       maxLines: 1,
@@ -449,7 +447,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
                                   Icon(
                                     Icons.open_in_new,
                                     size: 16,
-                                    color: Colors.blue.shade700,
+                                    color: colors.primary,
                                   ),
                                 ],
                               ),
@@ -479,8 +477,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: contentMutedSurface(context, Colors.grey.shade50,
-                            DesignTokens.of(context).colors.surface),
+                        color: colors.surfaceElevated,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Column(

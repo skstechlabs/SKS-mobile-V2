@@ -1,35 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../core/services/api_service.dart';
 import '../../core/widgets/login_gate.dart';
 import '../auth/auth_state.dart';
 
-// Theme-responsive helpers (UI Modernization & Production Readiness,
-// Requirement 14.7). This page previously read `AppTheme.cream`/
-// `AppTheme.textPrimary`/`AppTheme.textSecondary`/`Colors.white` literally,
-// so it stayed light-colored (unreadable against a dark background/surface)
-// when the user switched to dark mode. These mirror the exact pattern
-// already used by `home_page.dart` and `all_songs_page.dart`:
-// `_appTextPrimary`/`_appTextSecondary` resolve to the same
-// `AppTheme.textPrimary`/`textSecondary` values in light mode (no-op) and
-// to `AppTheme.textPrimaryDark`/`textSecondaryDark` in dark mode.
-// `_surface` replaces a literal `Colors.white` card/filter-bar background
-// with `DesignTokens.of(context).colors.surface` — in light mode
-// `AppColorTokens.light.surface` is `AppTheme.cardSurface` (`0xFFFFFFFF`),
-// i.e. exactly `Colors.white`, so this is also a no-op in light mode while
-// resolving to the dark palette's real card-surface color in dark mode.
+// Token lookups (dark-theme overhaul,
+// `.agents/tasks/dark-theme-overhaul/design.md`). This page read
+// `AppTheme.cream`/`textPrimary`/`textSecondary`/`Colors.white` literally,
+// so it stayed light-colored on a dark canvas. The first fix wrapped the
+// text roles in a `Theme.of(context).brightness` branch, which only moved
+// the problem: a branch here and a fixed fill at the call site is the
+// pairing the field report hit. All three are now PURE token lookups — one
+// role in, one `AppColorTokens` field out, no brightness read in this file
+// — so the light/dark pair lives where the contrast matrix measures it.
 Color _appTextPrimary(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? AppTheme.textPrimaryDark
-        : AppTheme.textPrimary;
+    DesignTokens.of(context).colors.onSurface;
 
 Color _appTextSecondary(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? AppTheme.textSecondaryDark
-        : AppTheme.textSecondary;
+    DesignTokens.of(context).colors.onSurfaceMuted;
 
 Color _surface(BuildContext context) =>
     DesignTokens.of(context).colors.surface;
@@ -211,9 +201,9 @@ class _MeditationSessionsPageState extends State<MeditationSessionsPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('My Sessions',
+            Text('My Sessions',
                 style: TextStyle(
-                    color: AppTheme.primary,
+                    color: DesignTokens.of(context).colors.accentText,
                     fontSize: 18,
                     fontWeight: FontWeight.bold)),
             if (_total > 0)
@@ -296,20 +286,19 @@ class _MeditationSessionsPageState extends State<MeditationSessionsPage> {
     required ValueChanged<T?>? onChanged,
     bool enabled = true,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        // Disabled state previously fell back to the light-only
-        // `AppTheme.tagBg` saffron tint; in dark mode that tint reads as an
-        // out-of-place light patch, so it falls back to the surface color
-        // instead (mirroring `home_page.dart`'s `AppTheme.tagBg` dark
-        // fallback pattern).
-        color: enabled
-            ? _surface(context)
-            : (isDark ? _surface(context) : AppTheme.tagBg),
+        // The disabled state used to fall back to the light-only
+        // `AppTheme.tagBg` saffron tint, then to a brightness branch around
+        // it. `surfaceElevated` is the one role that reads as "a step off
+        // the card, not interactive" in BOTH palettes.
+        color: enabled ? _surface(context) : colors.surfaceElevated,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: DesignTokens.of(context).colors.divider),
+        // `outline`, not `divider`: this border is the dropdown's only
+        // affordance, so the user has to see it to operate the control.
+        border: Border.all(color: enabled ? colors.outline : colors.divider),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<T>(
@@ -402,14 +391,12 @@ class _MeditationSessionsPageState extends State<MeditationSessionsPage> {
           width: 46,
           height: 46,
           decoration: BoxDecoration(
-            gradient: LinearGradient(colors: [
-              AppTheme.saffron,
-              AppTheme.saffron.withValues(alpha: 0.7)
-            ]),
+            gradient: LinearGradient(
+                colors: DesignTokens.of(context).colors.accentGradientStops),
             borderRadius: BorderRadius.circular(12),
           ),
-          child:
-              const Icon(Icons.self_improvement, color: Colors.white, size: 24),
+          child: Icon(Icons.self_improvement,
+              color: DesignTokens.of(context).colors.onAccent, size: 24),
         ),
         title: Text(_fmtDur(dur),
             style: TextStyle(
@@ -425,11 +412,11 @@ class _MeditationSessionsPageState extends State<MeditationSessionsPage> {
         trailing: notes != null && notes.isNotEmpty
             ? Tooltip(
                 message: notes,
-                child: const Icon(Icons.edit_note_rounded,
-                    color: Colors.blueGrey, size: 20),
+                child: Icon(Icons.edit_note_rounded,
+                    color: DesignTokens.of(context).colors.primary, size: 20),
               )
-            : const Icon(Icons.check_circle_outline,
-                color: Colors.green, size: 20),
+            : Icon(Icons.check_circle_outline,
+                color: DesignTokens.of(context).colors.success, size: 20),
         onTap: notes != null && notes.isNotEmpty
             ? () => _showNotes(dt, dur, notes)
             : null,
@@ -453,14 +440,15 @@ class _MeditationSessionsPageState extends State<MeditationSessionsPage> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: [
-                      AppTheme.saffron,
-                      AppTheme.saffron.withValues(alpha: 0.7)
-                    ]),
+                    gradient: LinearGradient(
+                        colors: DesignTokens.of(context)
+                            .colors
+                            .accentGradientStops),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.self_improvement,
-                      color: Colors.white, size: 20),
+                  child: Icon(Icons.self_improvement,
+                      color: DesignTokens.of(context).colors.onAccent,
+                      size: 20),
                 ),
                 const SizedBox(width: 12),
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -476,22 +464,24 @@ class _MeditationSessionsPageState extends State<MeditationSessionsPage> {
               const SizedBox(height: 16),
               const Divider(),
               const SizedBox(height: 12),
-              const Row(children: [
-                Icon(Icons.edit_note_rounded, color: Colors.blueGrey, size: 18),
-                SizedBox(width: 8),
+              Row(children: [
+                Icon(Icons.edit_note_rounded,
+                    color: DesignTokens.of(context).colors.primary, size: 18),
+                const SizedBox(width: 8),
                 Text('Journal Entry',
                     style: TextStyle(
-                        fontWeight: FontWeight.bold, color: Colors.blueGrey)),
+                        fontWeight: FontWeight.bold,
+                        color: DesignTokens.of(context).colors.onSurface)),
               ]),
               const SizedBox(height: 10),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: Colors.blue.withValues(alpha: 0.05),
+                  color: DesignTokens.of(context).colors.surfaceElevated,
                   borderRadius: BorderRadius.circular(10),
-                  border:
-                      Border.all(color: Colors.blue.withValues(alpha: 0.15)),
+                  border: Border.all(
+                      color: DesignTokens.of(context).colors.divider),
                 ),
                 child: Text(notes,
                     style: const TextStyle(fontSize: 14, height: 1.5)),

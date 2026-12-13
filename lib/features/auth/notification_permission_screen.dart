@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/services/onesignal_service.dart';
 import '../../core/services/api_service.dart';
 import 'auth_state.dart';
@@ -188,7 +189,8 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
           children: [
-            Icon(Icons.check_circle, color: Colors.green, size: 28),
+            Icon(Icons.check_circle,
+                color: DesignTokens.of(context).colors.success, size: 28),
             const SizedBox(width: 12),
             const Text('Already Enabled'),
           ],
@@ -217,9 +219,9 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
               }
               if (context.mounted) context.go('/');
             },
-            child: Text('Continue', 
+            child: Text('Continue',
               style: TextStyle(
-                color: AppTheme.primary,
+                color: DesignTokens.of(context).colors.accentText,
                 fontWeight: FontWeight.w600,
                 fontSize: 15,
               )),
@@ -237,7 +239,8 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 28),
+            Icon(Icons.warning_amber_rounded,
+                color: DesignTokens.of(context).colors.warning, size: 28),
             const SizedBox(width: 12),
             const Text('Permission Required'),
           ],
@@ -253,9 +256,9 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
               Navigator.pop(context);
               _requestPermission();
             },
-            child: Text('Allow Notifications', 
+            child: Text('Allow Notifications',
               style: TextStyle(
-                color: AppTheme.primary,
+                color: DesignTokens.of(context).colors.accentText,
                 fontWeight: FontWeight.w600,
                 fontSize: 15,
               )),
@@ -283,7 +286,9 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
               Navigator.pop(context);
               _requestPermission(); // Retry
             },
-            child: Text('Retry', style: TextStyle(color: AppTheme.primary)),
+            child: Text('Retry',
+                style: TextStyle(
+                    color: DesignTokens.of(context).colors.accentText)),
           ),
         ],
       ),
@@ -292,6 +297,7 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return PopScope(
       canPop: false, // Prevent back navigation
       child: Scaffold(
@@ -324,10 +330,11 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
                                   height: 120,
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
-                                    color: AppTheme.primary.withValues(alpha: 0.1),
+                                    color: colors.primary.withValues(alpha: 0.1),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: AppTheme.primary.withValues(alpha: 0.2),
+                                        color: colors.primary
+                                            .withValues(alpha: 0.2),
                                         blurRadius: 30,
                                         spreadRadius: 5,
                                       ),
@@ -336,7 +343,7 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
                                   child: Icon(
                                     Icons.notifications_active_outlined,
                                     size: 60,
-                                    color: AppTheme.primary,
+                                    color: colors.primary,
                                   ),
                                 ),
                               ),
@@ -348,7 +355,7 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
                                 'Stay Connected with Gurudev',
                                 style: Theme.of(context).textTheme.displayMedium?.copyWith(
                                       fontWeight: FontWeight.bold,
-                                      color: AppTheme.primary,
+                                      color: colors.accentText,
                                     ),
                                 textAlign: TextAlign.center,
                               ),
@@ -393,19 +400,22 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
                               Container(
                                 padding: const EdgeInsets.all(16),
                                 decoration: BoxDecoration(
-                                  color: Colors.orange.shade50,
+                                  color: colors.warning.withValues(alpha: 0.10),
                                   borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: Colors.orange.shade200),
+                                  border: Border.all(
+                                      color:
+                                          colors.warning.withValues(alpha: 0.4)),
                                 ),
                                 child: Row(
                                   children: [
-                                    Icon(Icons.info_outline, color: Colors.orange.shade700, size: 24),
+                                    Icon(Icons.info_outline,
+                                        color: colors.warning, size: 24),
                                     const SizedBox(width: 12),
                                     Expanded(
                                       child: Text(
                                         'Notifications are mandatory to use this app',
                                         style: TextStyle(
-                                          color: Colors.orange.shade900,
+                                          color: colors.onSurface,
                                           fontWeight: FontWeight.w600,
                                           fontSize: 14,
                                         ),
@@ -424,17 +434,18 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
                                 child: ElevatedButton(
                                   onPressed: _isLoading ? null : _requestPermission,
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppTheme.primary,
+                                    backgroundColor: colors.accentFill,
+                                    foregroundColor: colors.onAccent,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(16),
                                     ),
                                   ),
                                   child: _isLoading
-                                      ? const SizedBox(
+                                      ? SizedBox(
                                           width: 22,
                                           height: 22,
                                           child: CircularProgressIndicator(
-                                            color: Colors.white,
+                                            color: colors.onAccent,
                                             strokeWidth: 2.5,
                                           ),
                                         )
@@ -442,10 +453,10 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
                                           _permissionAlreadyGranted 
                                               ? 'Continue (Already Enabled)' 
                                               : 'Allow Notifications',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 16,
                                             fontWeight: FontWeight.w600,
-                                            color: Colors.white,
+                                            color: colors.onAccent,
                                           ),
                                         ),
                                 ),
@@ -458,7 +469,7 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
                                 Text(
                                   'Notifications are already enabled',
                                   style: TextStyle(
-                                    color: Colors.green.shade700,
+                                    color: colors.success,
                                     fontSize: 13,
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -482,6 +493,7 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
   }
 
   Widget _buildBenefitItem(IconData icon, String title, String description) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -496,9 +508,9 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
             height: 48,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppTheme.primary.withValues(alpha: 0.1),
+              color: colors.primary.withValues(alpha: 0.1),
             ),
-            child: Icon(icon, color: AppTheme.primary, size: 24),
+            child: Icon(icon, color: colors.primary, size: 24),
           ),
           const SizedBox(width: 16),
           Expanded(

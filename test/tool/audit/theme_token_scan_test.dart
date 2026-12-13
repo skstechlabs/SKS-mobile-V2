@@ -9,15 +9,84 @@
 // pattern and the legacy `AppTheme.tagBg` one, which is the only rule still
 // biting inside an allowlisted file) and rule 6 in both of its clauses.
 //
-// The live lib/-wide zero-hit assertion is deliberately NOT here: the tail
-// of the migration is still outstanding (see FEAT-006), and a gate that
-// cannot pass yet is a red suite rather than a gate.
+// The LIVE lib/-wide gate is the last group in this file: it scans every
+// file under lib/ and asserts zero non-allowlisted, non-suppressed hits for
+// rules 1-6, plus that every suppression states a reason and that the total
+// suppression count still equals the committed number. That pair is what
+// stops the defect class — a fixed light fill paired with a theme-derived
+// foreground — from coming back, and what stops the exemptions from
+// quietly multiplying instead of being fixed.
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../tool/audit/theme_token_scan.dart';
 
 /// A migrating feature file — no allowlist entry, no seal.
 const String _featurePath = 'lib/features/learnings/learnings_page.dart';
+
+/// The committed number of line-level `// token-exempt:` suppressions under
+/// `lib/`.
+///
+/// Deliberately an exact equality rather than a ceiling: a suppression is an
+/// exemption from the token contract, so adding one has to be a visible,
+/// reviewed edit to this constant rather than something that rides along
+/// with a feature. The current set, with a reason per site, is listed in
+/// `.agents/tasks/dark-theme-overhaul/theme-token-scan.md`'s "Suppressions"
+/// section, which `dart run tool/audit/theme_token_scan.dart` regenerates.
+const int kExpectedSuppressionCount = 82;
+
+/// Walks upward from the test runner's working directory until a
+/// `pubspec.yaml` is found, so the live gate behaves the same regardless of
+/// which directory `flutter test` is invoked from. Mirrors
+/// `tool/audit/theme_token_scan.dart`'s own `_findRepoRoot`.
+Directory _findRepoRoot() {
+  var dir = Directory.current;
+  while (true) {
+    if (File('${dir.path}/pubspec.yaml').existsSync()) return dir;
+    final parent = dir.parent;
+    if (parent.path == dir.path) {
+      throw StateError('theme_token_scan_test: could not locate pubspec.yaml '
+          'above ${Directory.current.path}');
+    }
+    dir = parent;
+  }
+}
+
+/// Every `lib/**/*.dart` file, keyed by its repo-relative forward-slashed
+/// path — the same corpus `main()` scans, read fresh from disk.
+Map<String, String> _readLibSources() {
+  final Directory repoRoot = _findRepoRoot();
+  final String prefix = '${repoRoot.path}${Platform.pathSeparator}';
+  final sources = <String, String>{};
+  for (final entry
+      in Directory('${repoRoot.path}/lib').listSync(recursive: true)) {
+    if (entry is! File || !entry.path.endsWith('.dart')) continue;
+    final String relative = entry.path.startsWith(prefix)
+        ? entry.path.substring(prefix.length)
+        : entry.path;
+    sources[relative.replaceAll(r'\', '/')] = entry.readAsStringSync();
+  }
+  return sources;
+}
+
+/// The live scan of `lib/`, as [ThemeTokenFileResult]s in path order.
+List<ThemeTokenFileResult> _scanLib() {
+  final Map<String, String> sources = _readLibSources();
+  final Set<String> themeReadingClasses = collectThemeReadingClasses(sources);
+  final results = <ThemeTokenFileResult>[];
+  for (final path in sources.keys.toList()..sort()) {
+    results.add(ThemeTokenFileResult(
+      path: path,
+      hits: scanThemeTokens(
+        sources[path]!,
+        path: path,
+        themeReadingClasses: themeReadingClasses,
+      ),
+    ));
+  }
+  return results;
+}
 
 List<ThemeTokenHit> _blocking(
   String source, {
@@ -731,6 +800,63 @@ final b = 2;
 
       expect(stripped, contains('https://example.com'));
       expect(stripped, contains('final c = 1;'));
+    });
+  });
+
+  // ── The live gate ──────────────────────────────────────────────────────
+  //
+  // Everything above tests the scan. These two test the APP: they run the
+  // real scan over the real lib/ tree, so a new fixed color, brightness
+  // branch, stray overlay style or broken seal fails the suite at the
+  // commit that introduces it rather than in a field report.
+  group('live scan of lib/', () {
+    late final List<ThemeTokenFileResult> results = _scanLib();
+
+    test('has ZERO non-allowlisted, non-suppressed hits for rules 1-6', () {
+      final blocking = <String>[
+        for (final result in results)
+          for (final hit in result.blocking)
+            '${result.path}:${hit.line}  ${hit.rule.name}  ${hit.snippet}',
+      ];
+
+      expect(
+        blocking,
+        isEmpty,
+        reason: 'Every color decision in lib/ must come from AppColorTokens, '
+            'read through DesignTokens.of(context).colors, so it has a light '
+            'AND a dark value. Fix the site, add the file to '
+            'themeTokenAllowlist with a reason, or suppress the single line '
+            'with `// token-exempt: <reason>` (and bump '
+            'kExpectedSuppressionCount). Run '
+            '`dart run tool/audit/theme_token_scan.dart` for the full report.'
+            '\n${blocking.join('\n')}',
+      );
+    });
+
+    test('every suppression states a reason, and the count is unchanged', () {
+      final suppressions = <ThemeTokenHit>[
+        for (final result in results) ...result.suppressions,
+      ];
+
+      // `_suppressionReason` returns null for an empty reason, so an
+      // unreasoned `// token-exempt:` does not suppress at all — it shows up
+      // in the zero-hit test above. This asserts the invariant directly so
+      // the intent is stated where a reader looks for it.
+      for (final hit in suppressions) {
+        expect(hit.suppressionReason, isNotNull);
+        expect(hit.suppressionReason!.trim(), isNotEmpty);
+      }
+
+      expect(
+        suppressions.length,
+        kExpectedSuppressionCount,
+        reason: 'The number of `// token-exempt:` suppressions under lib/ '
+            'changed. Each one is an exemption from the token contract, so '
+            'this is a reviewed edit: confirm the new site genuinely cannot '
+            'take a token (a third-party brand mark, player chrome over '
+            'video, a foreground on a fill that does not flip), then update '
+            'kExpectedSuppressionCount.',
+      );
     });
   });
 }

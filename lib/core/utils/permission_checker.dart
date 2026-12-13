@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:go_router/go_router.dart';
+import '../theme/design_tokens.dart';
 import '../widgets/sks_loader.dart';
 
 
@@ -63,6 +64,7 @@ class _PermissionCheckerState extends State<PermissionChecker> {
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
@@ -70,8 +72,8 @@ class _PermissionCheckerState extends State<PermissionChecker> {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              Colors.orange.shade50,
-              Colors.amber.shade50,
+              colors.surface,
+              colors.background,
             ],
           ),
         ),

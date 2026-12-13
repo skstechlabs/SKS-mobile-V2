@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/design_tokens.dart';
 
 class OtpInputWidget extends StatefulWidget {
   final Function(String) onCompleted;
@@ -92,6 +93,7 @@ class _OtpInputWidgetState extends State<OtpInputWidget>
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return ScaleTransition(
       scale: _scaleAnim,
       child: Row(
@@ -106,10 +108,14 @@ class _OtpInputWidgetState extends State<OtpInputWidget>
               width: 48,
               height: 58,
               decoration: BoxDecoration(
-                color: isFocused ? AppTheme.primary.withValues(alpha: 0.05) : Colors.white,
+                color: isFocused
+                    ? colors.primary.withValues(alpha: 0.05)
+                    : colors.inputFillColor,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: isFocused ? AppTheme.primary : AppTheme.softGray,
+                  // `outline`, not `divider`: this border IS the field, so
+                  // the user has to be able to see it in order to type.
+                  color: isFocused ? colors.primary : colors.outline,
                   width: isFocused ? 2 : 1.5,
                 ),
                 boxShadow: isFocused ? [AppTheme.glowShadow] : [],
@@ -123,7 +129,7 @@ class _OtpInputWidgetState extends State<OtpInputWidget>
                 style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
+                  color: colors.onSurface,
                 ),
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: const InputDecoration(

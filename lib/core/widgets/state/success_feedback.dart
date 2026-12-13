@@ -196,16 +196,17 @@ class _SuccessFeedbackBodyState extends State<_SuccessFeedbackBody> {
         ),
         child: Row(
           children: [
-            const Icon(Icons.check_circle, color: Colors.white),
+            Icon(Icons.check_circle, color: tokens.colors.onAccent),
             SizedBox(width: tokens.spacing[1]),
             Expanded(
               child: Text(
                 widget.message,
-                style: tokens.typography.body.copyWith(color: Colors.white),
+                style: tokens.typography.body
+                    .copyWith(color: tokens.colors.onAccent),
               ),
             ),
             IconButton(
-              icon: const Icon(Icons.close, color: Colors.white),
+              icon: Icon(Icons.close, color: tokens.colors.onAccent),
               tooltip: MaterialLocalizations.of(context).closeButtonLabel,
               onPressed: _handleManualDismiss,
             ),

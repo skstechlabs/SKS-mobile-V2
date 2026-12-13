@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/enhanced_audio_player_service.dart';
 import '../services/now_playing_state.dart';
-import '../theme/app_theme.dart';
+import '../theme/design_tokens.dart';
 import '../utils/audio_navigation.dart';
 
 class MiniAudioPlayer extends StatefulWidget {
@@ -54,6 +54,7 @@ class _MiniAudioPlayerState extends State<MiniAudioPlayer> {
       return const SizedBox.shrink();
     }
 
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     final String title = song.title;
     final String artist = song.artist ?? song.description ?? 'Divine Chants';
 
@@ -67,10 +68,18 @@ class _MiniAudioPlayerState extends State<MiniAudioPlayer> {
         child: Container(
           height: 64,
           decoration: BoxDecoration(
-            gradient: AppTheme.saffronGradient,
+            // The accent gradient is a content-bearing plate, so every
+            // foreground below is `onAccent` — the one color the contract
+            // measures against it, and the one that stays legible when the
+            // plate itself moves with the palette.
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: colors.accentGradientStops,
+            ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.12),
+                color: colors.shadowColor,
                 blurRadius: 10,
                 offset: const Offset(0, -3),
               ),
@@ -93,9 +102,10 @@ class _MiniAudioPlayerState extends State<MiniAudioPlayer> {
                         : 0.0;
                     return LinearProgressIndicator(
                       value: ratio,
-                      backgroundColor: Colors.white.withValues(alpha: 0.25),
+                      backgroundColor:
+                          colors.onAccent.withValues(alpha: 0.25),
                       valueColor:
-                          const AlwaysStoppedAnimation<Color>(Colors.white),
+                          AlwaysStoppedAnimation<Color>(colors.onAccent),
                     );
                   },
                 ),
@@ -115,8 +125,8 @@ class _MiniAudioPlayerState extends State<MiniAudioPlayer> {
                           children: [
                             Text(
                               title,
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: colors.onAccent,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 13,
                               ),
@@ -126,7 +136,8 @@ class _MiniAudioPlayerState extends State<MiniAudioPlayer> {
                             Text(
                               artist,
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.75),
+                                color:
+                                    colors.onAccent.withValues(alpha: 0.75),
                                 fontSize: 11,
                               ),
                               maxLines: 1,
@@ -141,8 +152,8 @@ class _MiniAudioPlayerState extends State<MiniAudioPlayer> {
                         padding: EdgeInsets.zero,
                         constraints:
                             const BoxConstraints(minWidth: 36, minHeight: 36),
-                        icon: const Icon(Icons.skip_previous_rounded,
-                            color: Colors.white, size: 26),
+                        icon: Icon(Icons.skip_previous_rounded,
+                            color: colors.onAccent, size: 26),
                         tooltip: 'Previous song',
                         onPressed: () => _service.previousSong(),
                       ),
@@ -152,14 +163,14 @@ class _MiniAudioPlayerState extends State<MiniAudioPlayer> {
                         width: 36,
                         height: 36,
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
+                          color: colors.onAccent.withValues(alpha: 0.2),
                           shape: BoxShape.circle,
                         ),
                         child: _service.isLoading
-                            ? const Padding(
-                                padding: EdgeInsets.all(9),
+                            ? Padding(
+                                padding: const EdgeInsets.all(9),
                                 child: CircularProgressIndicator(
-                                  color: Colors.white,
+                                  color: colors.onAccent,
                                   strokeWidth: 2,
                                 ),
                               )
@@ -169,7 +180,7 @@ class _MiniAudioPlayerState extends State<MiniAudioPlayer> {
                                   _service.isPlaying
                                       ? Icons.pause_rounded
                                       : Icons.play_arrow_rounded,
-                                  color: Colors.white,
+                                  color: colors.onAccent,
                                   size: 24,
                                 ),
                                 tooltip: _service.isPlaying ? 'Pause' : 'Play',
@@ -188,8 +199,8 @@ class _MiniAudioPlayerState extends State<MiniAudioPlayer> {
                         padding: EdgeInsets.zero,
                         constraints:
                             const BoxConstraints(minWidth: 36, minHeight: 36),
-                        icon: const Icon(Icons.skip_next_rounded,
-                            color: Colors.white, size: 26),
+                        icon: Icon(Icons.skip_next_rounded,
+                            color: colors.onAccent, size: 26),
                         tooltip: 'Next song',
                         onPressed: () => _service.nextSong(),
                       ),
@@ -201,7 +212,7 @@ class _MiniAudioPlayerState extends State<MiniAudioPlayer> {
                         constraints:
                             const BoxConstraints(minWidth: 32, minHeight: 32),
                         icon: Icon(Icons.close,
-                            color: Colors.white.withValues(alpha: 0.7),
+                            color: colors.onAccent.withValues(alpha: 0.7),
                             size: 20),
                         tooltip: 'Stop playback',
                         onPressed: () => _service.stop(),

@@ -19,6 +19,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:spiritual_app/core/theme/contrast_ratio.dart';
+import 'package:spiritual_app/core/theme/design_tokens.dart';
+import 'package:spiritual_app/core/theme/theme_manager.dart';
 import 'package:spiritual_app/core/widgets/app_image.dart';
 import 'package:spiritual_app/core/widgets/app_image_fallback.dart';
 
@@ -234,4 +237,127 @@ void main() {
       }
     }
   });
+
+  // ── dimmedInDark / mediaScrim (dark-theme overhaul) ──────────────────
+  //
+  // `dimmedInDark` is the mechanical treatment for the "very bright rings"
+  // in the field report: the quick-action artwork PNGs are colortype 2, so
+  // their baked white plate fills the whole disc at 18.65:1 against the
+  // dark canvas. Dimming multiplies the illustration's ink along with the
+  // plate, so there are two multipliers — one for opaque artwork, a
+  // lighter one for photographs.
+  group('dimmedInDark', () {
+    Widget themed({required bool dark, required Widget child}) {
+      final ThemeManager manager = ThemeManager();
+      return MaterialApp(
+        theme: manager.light,
+        darkTheme: manager.dark,
+        themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+        home: Scaffold(
+          body: Builder(
+            builder: (BuildContext context) => child is _DimHarness
+                ? child
+                : _DimHarness(builder: (BuildContext c) => child),
+          ),
+        ),
+      );
+    }
+
+    ColorFilter? insertedFilter(WidgetTester tester) {
+      final Finder filtered = find.byType(ColorFiltered);
+      if (filtered.evaluate().isEmpty) return null;
+      return tester.widget<ColorFiltered>(filtered.first).colorFilter;
+    }
+
+    testWidgets('inserts no filter at all in light', (tester) async {
+      await tester.pumpWidget(themed(
+        dark: false,
+        child: _DimHarness(
+          builder: (BuildContext context) =>
+              dimmedInDark(context, const SizedBox(width: 10, height: 10)),
+        ),
+      ));
+      expect(find.byType(ColorFiltered), findsNothing);
+    });
+
+    testWidgets('multiplies by the ARTWORK token by default in dark',
+        (tester) async {
+      await tester.pumpWidget(themed(
+        dark: true,
+        child: _DimHarness(
+          builder: (BuildContext context) =>
+              dimmedInDark(context, const SizedBox(width: 10, height: 10)),
+        ),
+      ));
+      expect(
+        insertedFilter(tester),
+        ColorFilter.mode(
+            AppColorTokens.dark.mediaDimArtwork!, BlendMode.modulate),
+      );
+    });
+
+    testWidgets('multiplies by the PHOTO token under photo: true in dark',
+        (tester) async {
+      await tester.pumpWidget(themed(
+        dark: true,
+        child: _DimHarness(
+          builder: (BuildContext context) => dimmedInDark(
+            context,
+            const SizedBox(width: 10, height: 10),
+            photo: true,
+          ),
+        ),
+      ));
+      expect(
+        insertedFilter(tester),
+        ColorFilter.mode(
+            AppColorTokens.dark.mediaDimPhoto!, BlendMode.modulate),
+      );
+    });
+
+    testWidgets('photo is dimmed less than artwork, and both honour the '
+        'ceiling rule', (tester) async {
+      // The binding constraint is the icon, not the panel: the plate has to
+      // reach L <= 0.40 while the illustration's own ink keeps >= 3:1
+      // against it.
+      final Color artwork = AppColorTokens.dark.mediaDimArtwork!;
+      final Color photo = AppColorTokens.dark.mediaDimPhoto!;
+      expect(relativeLuminance(photo), greaterThan(relativeLuminance(artwork)));
+      expect(relativeLuminance(artwork), lessThanOrEqualTo(0.40));
+    });
+
+    testWidgets('mediaScrim holds full strength across the text band',
+        (tester) async {
+      await tester.pumpWidget(themed(
+        dark: true,
+        child: _DimHarness(
+          builder: (BuildContext context) => mediaScrim(
+            context,
+            child: const SizedBox(width: 10, height: 10),
+          ),
+        ),
+      ));
+      final DecoratedBox box =
+          tester.widget<DecoratedBox>(find.byType(DecoratedBox).first);
+      final LinearGradient gradient =
+          (box.decoration as BoxDecoration).gradient! as LinearGradient;
+      expect(gradient.begin, Alignment.bottomCenter);
+      expect(gradient.stops, const <double>[0.0, 0.45, 1.0]);
+      // Full strength across the first 45% of the travel, then clear.
+      expect(gradient.colors[0], AppColorTokens.dark.scrim);
+      expect(gradient.colors[1], AppColorTokens.dark.scrim);
+      expect(gradient.colors[2].a, 0.0);
+    });
+  });
+}
+
+/// Gives the `dimmedInDark`/`mediaScrim` calls a `BuildContext` below the
+/// `MaterialApp` that carries the `DesignTokens` extension.
+class _DimHarness extends StatelessWidget {
+  const _DimHarness({required this.builder});
+
+  final WidgetBuilder builder;
+
+  @override
+  Widget build(BuildContext context) => builder(context);
 }

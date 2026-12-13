@@ -27,9 +27,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:spiritual_app/core/theme/contrast_ratio.dart';
+import 'package:spiritual_app/core/theme/design_tokens.dart';
+import 'package:spiritual_app/core/theme/theme_manager.dart';
 import 'package:spiritual_app/features/auth/auth_state.dart';
 import 'package:spiritual_app/features/auth/user_model.dart';
 import 'package:spiritual_app/features/profile/profile_screen.dart';
+
+import '../../core/theme/fake_secure_storage_channel.dart';
+import '../../core/theme/rendered_contrast.dart';
 
 void main() {
   const pathProviderChannel =
@@ -65,6 +71,28 @@ void main() {
       ],
     );
     return MaterialApp.router(routerConfig: router);
+  }
+
+  /// The same app, pinned to one of `ThemeManager`'s two real
+  /// `ThemeData`s — which is what carries the `DesignTokens` extension.
+  Widget buildThemedApp({required bool dark}) {
+    final ThemeManager manager = ThemeManager();
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(path: '/', builder: (context, state) => const ProfileScreen()),
+        GoRoute(
+          path: '/login',
+          builder: (context, state) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    return MaterialApp.router(
+      theme: manager.light,
+      darkTheme: manager.dark,
+      themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+      routerConfig: router,
+    );
   }
 
   group(
@@ -130,6 +158,106 @@ void main() {
         expect(tester.takeException(), isNull,
             reason:
                 'ProfileScreen (logged in) overflowed at ${width}lp width');
+      });
+    }
+  });
+
+  // ── Dark-theme overhaul: token expectations, measured ────────────────
+  //
+  // `ProfileScreen` painted `AppTheme.cream`/`cardSurface`/`tagBg` and two
+  // bespoke stat-chip hexes, with text colors from the theme on top of
+  // them. This file previously asserted no colors at all, so these cases
+  // are additions rather than edits: each pumps the screen in BOTH themes
+  // and measures the rendered pair.
+  group('ProfileScreen color roles in both themes', () {
+    const testUser = UserModel(
+      uid: 'test-uid',
+      mobile: '+919876543210',
+      name: 'Test Sadhak',
+      authProvider: 'phone',
+      isProfileComplete: true,
+    );
+
+    setUp(() {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      // `ProfileScreen._loadProfile()` reaches `ApiService.getProfile()`,
+      // which reads the JWT from secure storage; with no platform
+      // implementation that read throws a `MissingPluginException` instead
+      // of resolving, and the screen never leaves its loading state.
+      installFakeSecureStorage();
+    });
+    tearDown(uninstallFakeSecureStorage);
+
+    Future<void> pumpThemed(WidgetTester tester, {required bool dark}) async {
+      await AuthState().setUser(testUser);
+      addTearDown(() => AuthState().logout());
+      await tester.pumpWidget(buildThemedApp(dark: dark));
+      // `_loadProfile()` awaits a real `ApiService.getProfile()` call,
+      // which the test binding answers with a 400; the authenticated
+      // branch only appears once that round trip has failed over to the
+      // `AuthState` user primed above, so this needs more than the
+      // layout tests' handful of frames.
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('my_journey'), findsOneWidget,
+          reason: 'these cases measure the authenticated screen, not the '
+              'LoginGate fallback');
+    }
+
+    for (final bool dark in <bool>[false, true]) {
+      final String theme = dark ? 'dark' : 'light';
+      final AppColorTokens tokens =
+          dark ? AppColorTokens.dark : AppColorTokens.light;
+
+      testWidgets('menu rows bind to the card they sit on in $theme',
+          (tester) async {
+        await pumpThemed(tester, dark: dark);
+        final Finder label = find.text('my_journey');
+        expect(label, findsOneWidget);
+        final Color fg = renderedTextColor(tester, label);
+        final Color bg = requireFlatBackground(tester, label);
+        expect(fg, tokens.onSurface);
+        expect(bg, tokens.surface);
+        expect(contrastRatio(fg, bg), greaterThanOrEqualTo(4.5));
+      });
+
+      testWidgets('the avatar ring is the parchment plate in $theme',
+          (tester) async {
+        await pumpThemed(tester, dark: dark);
+        final Iterable<Color?> fills = tester
+            .widgetList<Container>(find.byType(Container))
+            .map((Container c) {
+          final Decoration? d = c.decoration;
+          return d is BoxDecoration ? d.color : c.color;
+        });
+        expect(fills, contains(tokens.parchment));
+        expect(fills, isNot(contains(const Color(0xFFFFF3E0))),
+            reason: 'the bespoke stat-chip hex consolidates onto parchment');
+        expect(fills, isNot(contains(const Color(0xFFE0F2F1))),
+            reason: 'teal is not a role in this palette');
+      });
+
+      testWidgets('the meditation-time value is the success green in $theme',
+          (tester) async {
+        await pumpThemed(tester, dark: dark);
+        final Finder value = find.textContaining('h ', findRichText: false);
+        expect(value, findsWidgets);
+        final Color fg = renderedTextColor(tester, value.first);
+        expect(fg, tokens.success);
+        expect(contrastRatio(fg, tokens.surface), greaterThanOrEqualTo(4.5));
+      });
+
+      testWidgets('the logout row is the error role, not raw red, in $theme',
+          (tester) async {
+        await pumpThemed(tester, dark: dark);
+        final Finder logout = find.text('logout');
+        expect(logout, findsOneWidget);
+        final Color fg = renderedTextColor(tester, logout);
+        final Color bg = requireFlatBackground(tester, logout);
+        expect(fg, tokens.error);
+        expect(bg, tokens.surface);
+        expect(contrastRatio(fg, bg), greaterThanOrEqualTo(4.5));
       });
     }
   });

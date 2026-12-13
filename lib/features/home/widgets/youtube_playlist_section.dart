@@ -4,38 +4,32 @@ import 'package:http/http.dart' as http;
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/design_tokens.dart';
 
-// ── Theme-aware color helpers (Checkpoint 32, Requirement 14.7) ───────────
-//
-// Mirrors the pattern already used by `home_page.dart` (which this widget
-// is embedded in) and the other Checkpoint 32 follow-up files. `_surface`
-// replaces this widget's literal `Colors.white` video-card/skeleton-card
-// backgrounds with `DesignTokens.of(context).colors.surface` —
-// `AppColorTokens.light.surface` is `AppTheme.cardSurface`
-// (`0xFFFFFFFF`), i.e. exactly `Colors.white`, so this is a no-op in light
-// mode while resolving to the dark palette's real surface color in dark
-// mode. `_appTextPrimary`/`_appTextSecondary` cover the `AppTheme
-// .textPrimary`/`textSecondary` literals, which have no corresponding
-// `DesignTokens` color-role field.
-Color _surface(BuildContext context) => DesignTokens.of(context).colors.surface;
-
-Color _appTextPrimary(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? AppTheme.textPrimaryDark
-        : AppTheme.textPrimary;
-
-Color _appTextSecondary(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? AppTheme.textSecondaryDark
-        : AppTheme.textSecondary;
-
 /// A single playlist entry shown on the home page.
 class PlaylistConfig {
   final String title;
   final String subtitle;
   final String playlistId;
+
+  /// The section's own hue. Read ONLY when [fixedPalette] is true; the
+  /// tokenized path resolves every accent to a role token instead.
   final Color accentColor;
+
+  /// Dead data, retained: nothing reads it. Deleting a `required` field
+  /// would force an edit to the sealed `kalpataru_page.dart` call site.
   final Color bgColor;
   final String? emoji;
+
+  /// Selects the FIXED palette — the literal colors this widget painted
+  /// before the dark-theme overhaul.
+  ///
+  /// `YouTubePlaylistSection` renders inside a sealed immersive host
+  /// (`kalpataru_page.dart`'s slide 7: a fixed white card on a fixed
+  /// `#1A1208` backdrop). Making the widget unconditionally
+  /// theme-dependent would put a flipping subtree inside a fixed plate —
+  /// the same defect class the parchment pair exists to prevent — so the
+  /// CALLER picks the palette instead of the ambient theme. This is the
+  /// app's one documented "renders inside a sealed host" carve-out.
+  final bool fixedPalette;
 
   const PlaylistConfig({
     required this.title,
@@ -44,7 +38,145 @@ class PlaylistConfig {
     required this.accentColor,
     required this.bgColor,
     this.emoji,
+    this.fixedPalette = false,
   });
+}
+
+/// Every color this widget paints, resolved once per build.
+///
+/// Two palettes, one widget: [_SectionPalette.tokenized] reads role tokens
+/// off the context, [_SectionPalette.fixed] paints the section's own hue
+/// and the literal text/card colors, so a sealed host keeps byte-identical
+/// pixels in both themes. The alphas differ between the two only where the
+/// contract caps an accent tint at 0.10.
+@immutable
+class _SectionPalette {
+  const _SectionPalette({
+    required this.accentDecor,
+    required this.accentLabel,
+    required this.accentIcon,
+    required this.accentPlate,
+    required this.onAccentPlate,
+    required this.headerTitle,
+    required this.bodyMuted,
+    required this.cardTitle,
+    required this.cardSurface,
+    required this.cardShadow,
+    required this.placeholderBase,
+    required this.skeletonBase,
+    required this.skeletonShadow,
+    required this.chipTintAlpha,
+    required this.ctaTintStrong,
+    required this.ctaTintSoft,
+    required this.ctaTileAlpha,
+  });
+
+  /// Gradients, tints and rings — decoration with no content on it.
+  final Color accentDecor;
+
+  /// Accent used AS TEXT (the chip label, the CTA title).
+  final Color accentLabel;
+
+  /// Accent used as a meaning-bearing icon.
+  final Color accentIcon;
+
+  /// A filled accent plate, and the only legal glyph color on it.
+  final Color accentPlate;
+  final Color onAccentPlate;
+
+  /// Section header title — on the page canvas, not on a card.
+  final Color headerTitle;
+
+  /// Header subtitle and CTA subtitle.
+  final Color bodyMuted;
+
+  /// Video-card title — on a card surface.
+  final Color cardTitle;
+  final Color cardSurface;
+  final Color cardShadow;
+
+  /// HSL base the per-video placeholder gradient is rotated from.
+  final Color placeholderBase;
+
+  /// Loading skeleton block (its own animated alpha is applied on top).
+  final Color skeletonBase;
+  final Color skeletonShadow;
+
+  /// The "View All" chip's tint alpha.
+  final double chipTintAlpha;
+
+  /// CTA-box gradient alphas and its nested icon-tile alpha. The tokenized
+  /// path caps every accent tint at 0.10, because `accentText` on a 0.12
+  /// tint measures 4.49 — 0.01 under the body-text floor — and the tile
+  /// sits nested inside the box's own tint.
+  final double ctaTintStrong;
+  final double ctaTintSoft;
+  final double ctaTileAlpha;
+
+  factory _SectionPalette.of(BuildContext context, PlaylistConfig cfg) =>
+      cfg.fixedPalette
+          ? _SectionPalette.fixed(cfg)
+          : _SectionPalette.tokenized(context);
+
+  factory _SectionPalette.tokenized(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
+    return _SectionPalette(
+      accentDecor: colors.primary,
+      accentLabel: colors.accentText,
+      accentIcon: colors.primary,
+      accentPlate: colors.accentFill,
+      onAccentPlate: colors.onAccent,
+      headerTitle: colors.onBackground,
+      bodyMuted: colors.onSurfaceMuted,
+      cardTitle: colors.onSurface,
+      cardSurface: colors.surface,
+      cardShadow: colors.shadowColor,
+      placeholderBase: colors.thumbnailPlaceholderBase,
+      skeletonBase: colors.divider,
+      skeletonShadow: colors.shadowColor,
+      chipTintAlpha: 0.08,
+      ctaTintStrong: 0.10,
+      ctaTintSoft: 0.05,
+      ctaTileAlpha: 0.10,
+    );
+  }
+
+  factory _SectionPalette.fixed(PlaylistConfig cfg) =>
+      _SectionPalette(
+        accentDecor: cfg.accentColor,
+        accentLabel: cfg.accentColor,
+        accentIcon: cfg.accentColor,
+        accentPlate: cfg.accentColor,
+        onAccentPlate: Colors.white,
+        headerTitle: AppTheme.textPrimary,
+        bodyMuted: AppTheme.textSecondary,
+        cardTitle: AppTheme.textPrimary,
+        cardSurface: Colors.white,
+        cardShadow: cfg.accentColor.withValues(alpha: 0.1),
+        // The section's own hue, NOT `thumbnailPlaceholderBase`: that
+        // token is a light/dark pair, and a sealed host's pixels may not
+        // move with the theme.
+        placeholderBase: cfg.accentColor,
+        skeletonBase: Colors.grey,
+        skeletonShadow: Colors.black.withValues(alpha: 0.04),
+        chipTintAlpha: 0.10,
+        ctaTintStrong: 0.12,
+        ctaTintSoft: 0.06,
+        ctaTileAlpha: 0.15,
+      );
+
+  /// The control plate over a thumbnail and the vignette above it are the
+  /// SAME on both paths: a thumbnail is neither light nor dark, so neither
+  /// the plate nor the glyph bound to it may flip. Both tokens carry one
+  /// value in both palettes.
+  static Color playPlate(BuildContext context) =>
+      DesignTokens.of(context).colors.mediaControlPlate;
+
+  static Color playGlyph(BuildContext context) =>
+      DesignTokens.of(context).colors.onMediaControl;
+
+  static Color vignette(BuildContext context) =>
+      DesignTokens.of(context).colors.scrim;
 }
 
 /// ── Static fallback data (from RSS, updated 2026-07) ─────────────────────────
@@ -313,6 +445,7 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
   @override
   Widget build(BuildContext context) {
     final cfg = widget.config;
+    final palette = _SectionPalette.of(context, cfg);
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 0),
       child: Column(
@@ -331,8 +464,8 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      cfg.accentColor,
-                      cfg.accentColor.withValues(alpha: 0.4)
+                      palette.accentDecor,
+                      palette.accentDecor.withValues(alpha: 0.4)
                     ],
                   ),
                   borderRadius: BorderRadius.circular(2),
@@ -354,7 +487,7 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
-                        color: _appTextPrimary(context),
+                        color: palette.headerTitle,
                         height: 1.25,
                       ),
                       maxLines: 2,
@@ -364,7 +497,7 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                       cfg.subtitle,
                       style: TextStyle(
                         fontSize: 11,
-                        color: _appTextSecondary(context),
+                        color: palette.bodyMuted,
                         fontStyle: FontStyle.italic,
                       ),
                       maxLines: 1,
@@ -384,10 +517,17 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
-                      color: cfg.accentColor.withValues(alpha: 0.1),
+                      // 0.08, not the 0.10 cap: this chip sits in the
+                      // section header on the PAGE CANVAS rather than on a
+                      // card, and `accentText` on a 0.10 primary tint over
+                      // `background` measures 4.446 — just under the body
+                      // floor. Contrast against an accent tint rises as the
+                      // alpha falls; 0.08 gives 4.55.
+                      color: palette.accentDecor
+                          .withValues(alpha: palette.chipTintAlpha),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                          color: cfg.accentColor.withValues(alpha: 0.3)),
+                          color: palette.accentDecor.withValues(alpha: 0.3)),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -397,12 +537,12 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: cfg.accentColor,
+                            color: palette.accentLabel,
                           ),
                         ),
                         const SizedBox(width: 2),
                         Icon(Icons.chevron_right,
-                            size: 14, color: cfg.accentColor),
+                            size: 14, color: palette.accentIcon),
                       ],
                     ),
                   ),
@@ -417,11 +557,11 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
             future: _future,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
-                return _buildLoadingRow();
+                return _buildLoadingRow(palette);
               }
               final videos = snapshot.data ?? [];
               if (videos.isEmpty) {
-                return _buildEmptyState(cfg);
+                return _buildEmptyState(palette);
               }
               return SizedBox(
                 height: 200,
@@ -429,7 +569,8 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.only(right: 4),
                   itemCount: videos.length,
-                  itemBuilder: (ctx, i) => _buildVideoCard(videos[i], cfg),
+                  itemBuilder: (ctx, i) =>
+                      _buildVideoCard(videos[i], palette),
                 ),
               );
             },
@@ -439,10 +580,12 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
     );
   }
 
-  Widget _buildVideoCard(PlaylistVideo video, PlaylistConfig cfg) {
-    // Unique hue shift per card so each thumbnail area looks distinct
+  Widget _buildVideoCard(PlaylistVideo video, _SectionPalette palette) {
+    // Unique hue shift per card so each thumbnail area looks distinct.
+    // Rotating a LIGHT terracotta in dark mode is what produced the bright
+    // blocks behind the thumbnails, so the base itself is a token pair.
     final shift = video.videoId.codeUnits.fold(0, (a, b) => a + b) % 40 - 20;
-    final base = HSLColor.fromColor(cfg.accentColor);
+    final base = HSLColor.fromColor(palette.placeholderBase);
     final c1 = HSLColor.fromAHSL(
             1, (base.hue + shift) % 360, base.saturation, base.lightness)
         .toColor();
@@ -459,11 +602,11 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
           width: 200,
           margin: const EdgeInsets.only(right: 12),
           decoration: BoxDecoration(
-            color: _surface(context),
+            color: palette.cardSurface,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                  color: cfg.accentColor.withValues(alpha: 0.1),
+                  color: palette.cardShadow,
                   blurRadius: 12,
                   offset: const Offset(0, 4)),
             ],
@@ -506,7 +649,7 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                             end: Alignment.bottomCenter,
                             colors: [
                               Colors.transparent,
-                              Colors.black.withValues(alpha: 0.5)
+                              _SectionPalette.vignette(context)
                             ],
                             stops: const [0.4, 1.0],
                           ),
@@ -518,16 +661,17 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                           width: 42,
                           height: 42,
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.92),
+                            color: _SectionPalette.playPlate(context),
                             shape: BoxShape.circle,
                             boxShadow: [
                               BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.25),
+                                  color: _SectionPalette.vignette(context),
                                   blurRadius: 8)
                             ],
                           ),
                           child: Icon(Icons.play_arrow_rounded,
-                              color: cfg.accentColor, size: 26),
+                              color: _SectionPalette.playGlyph(context),
+                              size: 26),
                         ),
                       ),
                       // YouTube badge
@@ -538,6 +682,7 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 5, vertical: 2),
                           decoration: BoxDecoration(
+                            // token-exempt: third-party brand mark over a thumbnail
                             color: Colors.red.shade700,
                             borderRadius: BorderRadius.circular(3),
                           ),
@@ -558,7 +703,7 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                     style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
-                        color: _appTextPrimary(context),
+                        color: palette.cardTitle,
                         height: 1.3),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis),
@@ -570,7 +715,7 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
     );
   }
 
-  Widget _buildLoadingRow() {
+  Widget _buildLoadingRow(_SectionPalette palette) {
     return SizedBox(
       height: 200,
       child: ListView.builder(
@@ -580,16 +725,15 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
           width: 220,
           margin: const EdgeInsets.only(right: 14),
           decoration: BoxDecoration(
-            color: _surface(context),
+            color: palette.cardSurface,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
-              BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04), blurRadius: 8)
+              BoxShadow(color: palette.skeletonShadow, blurRadius: 8)
             ],
           ),
           child: Column(
             children: [
-              _shimmer(220, 124,
+              _shimmer(palette, 220, 124,
                   borderRadius:
                       const BorderRadius.vertical(top: Radius.circular(16))),
               const SizedBox(height: 10),
@@ -598,9 +742,9 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _shimmer(180, 12),
+                    _shimmer(palette, 180, 12),
                     const SizedBox(height: 6),
-                    _shimmer(130, 12),
+                    _shimmer(palette, 130, 12),
                   ],
                 ),
               ),
@@ -611,7 +755,7 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
     );
   }
 
-  Widget _shimmer(double w, double h,
+  Widget _shimmer(_SectionPalette palette, double w, double h,
       {BorderRadius borderRadius = BorderRadius.zero}) {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0.3, end: 0.7),
@@ -620,14 +764,14 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
         width: w,
         height: h,
         decoration: BoxDecoration(
-          color: Colors.grey.withValues(alpha: v),
+          color: palette.skeletonBase.withValues(alpha: v),
           borderRadius: borderRadius,
         ),
       ),
     );
   }
 
-  Widget _buildEmptyState(PlaylistConfig cfg) {
+  Widget _buildEmptyState(_SectionPalette palette) {
     return Semantics(
       label: 'Watch playlist',
       button: true,
@@ -640,13 +784,14 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                cfg.accentColor.withValues(alpha: 0.12),
-                cfg.accentColor.withValues(alpha: 0.06),
+                palette.accentDecor.withValues(alpha: palette.ctaTintStrong),
+                palette.accentDecor.withValues(alpha: palette.ctaTintSoft),
               ],
             ),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-                color: cfg.accentColor.withValues(alpha: 0.25), width: 1.5),
+                color: palette.accentDecor.withValues(alpha: 0.25),
+                width: 1.5),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -655,14 +800,17 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                 width: 56,
                 height: 56,
                 decoration: BoxDecoration(
-                  color: cfg.accentColor.withValues(alpha: 0.15),
+                  // Nested inside the box's own tint above, so it is
+                  // measured against the tint-over-tint composite.
+                  color:
+                      palette.accentDecor.withValues(alpha: palette.ctaTileAlpha),
                   shape: BoxShape.circle,
                   border: Border.all(
-                      color: cfg.accentColor.withValues(alpha: 0.4),
+                      color: palette.accentDecor.withValues(alpha: 0.4),
                       width: 1.5),
                 ),
                 child: Icon(Icons.play_arrow_rounded,
-                    color: cfg.accentColor, size: 32),
+                    color: palette.accentIcon, size: 32),
               ),
               const SizedBox(width: 16),
               Column(
@@ -673,7 +821,7 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                     'Watch Playlist',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      color: cfg.accentColor,
+                      color: palette.accentLabel,
                       fontSize: 16,
                       letterSpacing: 0.3,
                     ),
@@ -683,7 +831,7 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                     'Opens in YouTube app',
                     style: TextStyle(
                       fontSize: 12,
-                      color: _appTextSecondary(context),
+                      color: palette.bodyMuted,
                     ),
                   ),
                 ],
@@ -692,11 +840,11 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: cfg.accentColor,
+                  color: palette.accentPlate,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.chevron_right,
-                    color: Colors.white, size: 18),
+                child: Icon(Icons.chevron_right,
+                    color: palette.onAccentPlate, size: 18),
               ),
             ],
           ),

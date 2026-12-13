@@ -4,6 +4,25 @@ import '../../core/constants/app_constants.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/services/sks_cache_manager.dart';
 
+// Checkpoint 32 (Requirement 14.7) — intentional fixed-palette exception.
+//
+// `ChakraDetailPage` is a full-bleed, swipeable "story" experience: one
+// saturated chakra backdrop per slide (`_bgColors`) with its own accent
+// (`_accentColors`) and a fixed white card over it — the same immersive
+// treatment as the sibling slideshows `ChakraLandingPage`,
+// `KalpataruPage`, `GuruJourneyPage` and `KundaliniSciencePage`. The seven
+// hues ARE the content: they are what identifies each chakra, so this is a
+// deliberate brand/content presentation rather than themeable app chrome,
+// and it does not track the user's light/dark preference.
+//
+// The seal is what grants that exemption: no widget in this file reads
+// `DesignTokens.of(context)` or `Theme.of(context).brightness`, and none
+// instantiates a child that does, so the whole screen renders identically
+// in both themes. The dark-theme overhaul
+// (`.agents/tasks/dark-theme-overhaul/design.md`, "Sealed fixed-palette
+// screens") leaves it unchanged for exactly that reason; re-measuring
+// these fixed-palette contrasts is a separate, approver-gated change.
+
 class ChakraDetailPage extends StatefulWidget {
   final int initialIndex;
   const ChakraDetailPage({Key? key, this.initialIndex = 0}) : super(key: key);

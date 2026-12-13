@@ -1945,6 +1945,9 @@ class _KalpataruPageState extends State<KalpataruPage>
             accentColor: Color(0xFFC4622D),
             bgColor: Color(0xFFFFF3EE),
             emoji: '🙏',
+            // This page is a sealed fixed-palette screen, so its children
+            // may not flip with the theme either.
+            fixedPalette: true,
           ),
         ),
         const SizedBox(height: 100),

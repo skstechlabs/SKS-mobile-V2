@@ -30,11 +30,17 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:spiritual_app/core/icons/app_icon_registry_init.dart';
 import 'package:spiritual_app/core/icons/icon_system.dart';
+import 'package:spiritual_app/core/theme/contrast_ratio.dart';
+import 'package:spiritual_app/core/theme/design_tokens.dart';
+import 'package:spiritual_app/core/theme/theme_manager.dart';
 import 'package:spiritual_app/features/home/home_page.dart';
+
+import '../../core/theme/rendered_contrast.dart';
 
 void main() {
   /// Builds a minimal real `GoRouter` because every quick-action /
@@ -72,6 +78,25 @@ void main() {
       ],
     );
     return MaterialApp.router(routerConfig: router);
+  }
+
+  /// The same app, pinned to one of `ThemeManager`'s two real
+  /// `ThemeData`s — which is what carries the `DesignTokens` extension, so
+  /// every widget below resolves exactly the tokens the running app would.
+  Widget buildThemedApp({required bool dark}) {
+    final ThemeManager manager = ThemeManager();
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(path: '/', builder: (context, state) => const HomePage()),
+      ],
+    );
+    return MaterialApp.router(
+      theme: manager.light,
+      darkTheme: manager.dark,
+      themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+      routerConfig: router,
+    );
   }
 
   /// `HomePage` drives a repeating (`repeat(reverse: true)`) glow
@@ -490,5 +515,184 @@ void main() {
         await unmount(tester);
       });
     }
+  });
+
+  // ── The regression the field report would have caught ────────────────
+  //
+  // Each case below pumps the SAME widget twice — once under
+  // `ThemeManager.light`, once under `ThemeManager.dark` — then reads the
+  // rendered foreground and the rendered background out of the tree and
+  // computes a live `contrastRatio()`. It deliberately does not re-assert
+  // the token table: the defect was a fixed light panel paired with a
+  // theme-derived text color, and every token involved measured fine on
+  // its own.
+  //
+  // Measured on `main` for reference: the info-card body was 1.86:1, the
+  // value labels 1.06:1 and the quote 1.00:1 in dark mode.
+  group('HomePage dark/light rendered contrast (the reported defect)', () {
+    const double bodyFloor = 4.5;
+
+    Future<void> pumpThemed(WidgetTester tester, {required bool dark}) async {
+      await tester.pumpWidget(buildThemedApp(dark: dark));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    for (final bool dark in <bool>[false, true]) {
+      final String theme = dark ? 'dark' : 'light';
+      final AppColorTokens tokens =
+          dark ? AppColorTokens.dark : AppColorTokens.light;
+
+      testWidgets(
+          '_buildInfoCard body text clears 4.5:1 on its own panel in $theme',
+          (tester) async {
+        await pumpThemed(tester, dark: dark);
+        // `LocalizationService` is not initialized in these tests, so
+        // `context.tr(key)` returns the key itself — that is what is on
+        // screen.
+        for (final String key in <String>['vision_text', 'mission_text']) {
+          final Finder body = find.text(key);
+          expect(body, findsOneWidget);
+          final Color fg = renderedTextColor(tester, body);
+          final Color bg = requireFlatBackground(tester, body);
+          expect(bg, tokens.parchment,
+              reason: '$key must sit on the parchment panel, which is the '
+                  'panel its text color is bound to');
+          expect(contrastRatio(fg, bg), greaterThanOrEqualTo(bodyFloor),
+              reason: '$key measured '
+                  '${contrastRatio(fg, bg).toStringAsFixed(2)}:1 in $theme');
+        }
+        await unmount(tester);
+      });
+
+      testWidgets(
+          '_buildOurValues labels clear 4.5:1 on their own panel in $theme',
+          (tester) async {
+        await pumpThemed(tester, dark: dark);
+        const List<String> valueKeys = <String>[
+          'value_surrenderance',
+          'value_practice',
+          'value_service',
+          'value_gratitude',
+          'value_acceptance_forgiveness',
+        ];
+        for (final String key in valueKeys) {
+          final Finder label = find.text(key);
+          expect(label, findsOneWidget);
+          final Color fg = renderedTextColor(tester, label);
+          final Color bg = requireFlatBackground(tester, label);
+          expect(bg, tokens.parchment);
+          expect(contrastRatio(fg, bg), greaterThanOrEqualTo(bodyFloor),
+              reason: '$key measured '
+                  '${contrastRatio(fg, bg).toStringAsFixed(2)}:1 in $theme');
+        }
+        await unmount(tester);
+      });
+
+      testWidgets(
+          'the quick-action label clears 4.5:1 against the page canvas in '
+          '$theme', (tester) async {
+        await pumpThemed(tester, dark: dark);
+        final Finder label = find.text('quick_about_guruji');
+        expect(label, findsOneWidget);
+        final Color fg = renderedTextColor(tester, label);
+        // The label sits on the scaffold canvas, not on the disc above it.
+        expect(nearestFlatBackground(tester, label), isNot(tokens.parchment));
+        expect(contrastRatio(fg, tokens.background),
+            greaterThanOrEqualTo(bodyFloor),
+            reason: 'the quick-action label measured '
+                '${contrastRatio(fg, tokens.background).toStringAsFixed(2)}'
+                ':1 on the canvas in $theme');
+        await unmount(tester);
+      });
+
+      testWidgets(
+          'the quick-action disc is a parchment plate, and its opaque '
+          'artwork is dimmed only in dark ($theme)', (tester) async {
+        await pumpThemed(tester, dark: dark);
+        final Finder artwork =
+            findQuickActionIcon(quickActionImagePaths['home.guruji']!);
+        expect(artwork, findsOneWidget);
+        expect(requireFlatBackground(tester, artwork), tokens.parchment,
+            reason: 'the disc is the fixed warm plate in both themes, so it '
+                'can never be the bright white ring the field report '
+                'described');
+        // Three of the four PNGs have no alpha channel, so dark mode has to
+        // dim them; light mode must not insert a filter at all.
+        final Finder filtered = find.ancestor(
+          of: artwork,
+          matching: find.byType(ColorFiltered),
+        );
+        if (dark) {
+          expect(filtered, findsWidgets);
+        } else {
+          expect(filtered, findsNothing);
+        }
+        await unmount(tester);
+      });
+
+      testWidgets(
+          "_QuoteRotatorWidget text clears 4.5:1 across the wash's "
+          'full-strength band in $theme', (tester) async {
+        await pumpThemed(tester, dark: dark);
+        // The quote card paints a translucent parchment wash over a
+        // photograph, so the quote has no flat background: it is measured
+        // against that wash composited over the worst-case image pixels
+        // design.md states (a blown highlight, a bright warm region and a
+        // mid-tone).
+        final Finder quote = find.descendant(
+          of: find.byType(AnimatedSwitcher),
+          matching: find.byType(Text),
+        );
+        expect(quote, findsOneWidget);
+        final Color fg = renderedTextColor(tester, quote);
+        expect(fg, tokens.onParchment,
+            reason: 'the quote sits on the parchment wash, so it must take '
+                "that panel's bound text color");
+        // The wash is a sibling layer of the text inside the card's
+        // Stack, not an ancestor of it, so it is read off the same card
+        // rather than by walking up from the text.
+        final Finder card =
+            find.ancestor(of: quote, matching: find.byType(Stack)).last;
+        final LinearGradient wash = tester
+            .widgetList<DecoratedBox>(
+                find.descendant(of: card, matching: find.byType(DecoratedBox)))
+            .map((DecoratedBox box) => box.decoration)
+            .whereType<BoxDecoration>()
+            .map((BoxDecoration decoration) => decoration.gradient)
+            .whereType<LinearGradient>()
+            .first;
+        final List<Color> bands = wash.colors;
+        // The quote block is laid out inside the first two stops' band.
+        for (final Color band in <Color>[bands[0], bands[1]]) {
+          for (final Color imagePixel in <Color>[
+            const Color(0xFFFFFFFF),
+            const Color(0xFFC8C2BA),
+            const Color(0xFF767270),
+          ]) {
+            final Color composited = Color.alphaBlend(band, imagePixel);
+            final double ratio = contrastRatio(fg, composited);
+            expect(ratio, greaterThanOrEqualTo(bodyFloor),
+                reason: 'the quote measured ${ratio.toStringAsFixed(2)}:1 '
+                    'over ${imagePixel.toARGB32().toRadixString(16)} in '
+                    '$theme');
+          }
+        }
+        await unmount(tester);
+      });
+    }
+
+    testWidgets(
+        "the info-card body keeps its typography while gaining the panel's "
+        'own text color', (tester) async {
+      await pumpThemed(tester, dark: true);
+      final RenderParagraph paragraph =
+          tester.renderObject<RenderParagraph>(find.text('vision_text'));
+      expect(paragraph.text.style?.height, 1.7);
+      expect(paragraph.text.style?.letterSpacing, 0.2);
+      expect(paragraph.text.style?.color, AppColorTokens.dark.onParchmentMuted);
+      await unmount(tester);
+    });
   });
 }

@@ -22,38 +22,23 @@ import '../../core/widgets/press_scale.dart';
 import 'widgets/youtube_playlist_section.dart';
 import '../../core/utils/audio_navigation.dart';
 
-// ── Theme-aware color helpers (Checkpoint 32, Requirement 14.7) ───────────
+// Color roles on this screen (dark-theme overhaul,
+// `.agents/tasks/dark-theme-overhaul/design.md`).
 //
-// `HomePage` previously read the literal `AppTheme.textPrimary`/
-// `AppTheme.textSecondary` constants directly wherever a `Text`'s style
-// wasn't already derived from `Theme.of(context).textTheme` — those two
-// constants are tuned for the light palette only, so they stayed
-// light-colored (near-unreadable against a dark background/surface) when
-// the user switched to dark mode. These helpers resolve to the
-// already-defined, contrast-vetted dark counterparts
-// (`AppTheme.textPrimaryDark`/`textSecondaryDark` — see `app_theme.dart`'s
-// task-31.2 doc comments and `theme_manager.dart`'s `_buildThemeData`,
-// which already uses this exact ternary) whenever the active theme is
-// dark, and are otherwise byte-identical to the previous literal, so
-// light mode is unchanged.
+// This file is the primary defect site the field report named: the
+// vision/mission/values bodies and the daily-quote card painted a FIXED
+// light panel (the old warm tag-background constant) and then asked the
+// theme for their text color, so in dark mode the text resolved to a
+// near-white on a near-white plate — 1.86:1 for the info-card body and
+// 1.06:1 for the value labels.
 //
-// `_surface` similarly replaces a literal `AppTheme.cardSurface`/
-// `Colors.white` card background with `DesignTokens.of(context).colors
-// .surface` — in light mode `AppColorTokens.light.surface` is
-// `AppTheme.cardSurface` (`0xFFFFFFFF`), i.e. exactly `Colors.white`, so
-// this is also a no-op in light mode while resolving to the dark palette's
-// real card-surface color in dark mode.
-Color _appTextPrimary(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? AppTheme.textPrimaryDark
-        : AppTheme.textPrimary;
-
-Color _appTextSecondary(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? AppTheme.textSecondaryDark
-        : AppTheme.textSecondary;
-
-Color _surface(BuildContext context) => DesignTokens.of(context).colors.surface;
+// There are no local color helpers any more. Every widget below reads
+// `DesignTokens.of(context).colors` and takes the role bound to the
+// surface it actually sits on: `onBackground` on the page canvas,
+// `onSurface`/`onSurfaceMuted` on a card, and `onParchment`/
+// `onParchmentMuted` inside a parchment panel. The panel and its text come
+// from the same bound pair, which is what makes the defect
+// unrepresentable rather than merely fixed.
 
 class HomePage extends StatefulWidget {
   const HomePage({Key? key}) : super(key: key);
@@ -430,6 +415,7 @@ class _HomePageState extends State<HomePage>
 
   // ── Guruji image + name section (exactly as before) ───────────────────────
   Widget _buildGurujiHeaderSection() {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Column(
       children: [
         // Full-width Guruji image
@@ -439,9 +425,13 @@ class _HomePageState extends State<HomePage>
           child: Stack(
             fit: StackFit.expand,
             children: [
-              const AppImage.network(
-                CdnImages.homeHeroImage,
-                fit: BoxFit.cover,
+              dimmedInDark(
+                context,
+                const AppImage.network(
+                  CdnImages.homeHeroImage,
+                  fit: BoxFit.cover,
+                ),
+                photo: true,
               ),
               Container(
                 decoration: BoxDecoration(
@@ -450,7 +440,7 @@ class _HomePageState extends State<HomePage>
                     end: Alignment.bottomCenter,
                     colors: [
                       Colors.transparent,
-                      AppTheme.cream.withValues(alpha: 0.85),
+                      colors.background.withValues(alpha: 0.85),
                     ],
                     stops: const [0.5, 1.0],
                   ),
@@ -475,21 +465,22 @@ class _HomePageState extends State<HomePage>
                     decoration: BoxDecoration(
                       gradient: LinearGradient(colors: [
                         Colors.transparent,
-                        AppTheme.gold.withValues(alpha: 0.5),
+                        colors.secondary.withValues(alpha: 0.5),
                       ]),
                     ),
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     child: Icon(Icons.auto_awesome,
-                        size: 13, color: AppTheme.gold.withValues(alpha: 0.7)),
+                        size: 13,
+                        color: colors.secondary.withValues(alpha: 0.7)),
                   ),
                   Container(
                     width: 30,
                     height: 1.5,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(colors: [
-                        AppTheme.gold.withValues(alpha: 0.5),
+                        colors.secondary.withValues(alpha: 0.5),
                         Colors.transparent,
                       ]),
                     ),
@@ -503,7 +494,9 @@ class _HomePageState extends State<HomePage>
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: AppTheme.primary.withValues(alpha: 0.8),
+                  // Accent used AS TEXT, at full alpha: the previous 0.8
+                  // put this 11px label under the body floor.
+                  color: colors.accentText,
                   letterSpacing: 2.5,
                 ),
                 textAlign: TextAlign.center,
@@ -517,7 +510,7 @@ class _HomePageState extends State<HomePage>
               Text(
                 context.tr('sri_jeeveswara_yogi'),
                 style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                      color: AppTheme.primary,
+                      color: colors.accentText,
                       letterSpacing: 0.5,
                       height: 1.2,
                     ),
@@ -534,21 +527,22 @@ class _HomePageState extends State<HomePage>
                     decoration: BoxDecoration(
                       gradient: LinearGradient(colors: [
                         Colors.transparent,
-                        AppTheme.gold.withValues(alpha: 0.5),
+                        colors.secondary.withValues(alpha: 0.5),
                       ]),
                     ),
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     child: Icon(Icons.auto_awesome,
-                        size: 13, color: AppTheme.gold.withValues(alpha: 0.7)),
+                        size: 13,
+                        color: colors.secondary.withValues(alpha: 0.7)),
                   ),
                   Container(
                     width: 30,
                     height: 1.5,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(colors: [
-                        AppTheme.gold.withValues(alpha: 0.5),
+                        colors.secondary.withValues(alpha: 0.5),
                         Colors.transparent,
                       ]),
                     ),
@@ -617,6 +611,7 @@ class _HomePageState extends State<HomePage>
   static const double _quickActionLabelLineHeight = 1.3;
 
   Widget _buildQuickActionItem(_QuickAction action, int index) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return PressScale(
       child: Semantics(
         label: action.label,
@@ -638,12 +633,13 @@ class _HomePageState extends State<HomePage>
                   width: 80,
                   height: 80,
                   decoration: BoxDecoration(
-                    color: AppTheme.tagBg,
+                    color: colors.parchment,
                     shape: BoxShape.circle,
-                    border: Border.all(color: AppTheme.tagBorder, width: 1),
+                    border:
+                        Border.all(color: colors.parchmentBorder, width: 1),
                     boxShadow: [
                       BoxShadow(
-                        color: AppTheme.primary.withValues(alpha: 0.07),
+                        color: colors.primary.withValues(alpha: 0.07),
                         blurRadius: 8,
                         offset: const Offset(0, 3),
                       ),
@@ -659,12 +655,19 @@ class _HomePageState extends State<HomePage>
                       // of its own source aspect ratio (e.g. the narrower
                       // kundalini-icon.png vs the square others), so none
                       // renders larger/smaller than its neighbors.
+                      // Three of the four PNGs are colortype 2 — no alpha,
+                      // so their baked white plate fills the whole disc at
+                      // 18.65:1 against the dark canvas. These are the
+                      // "very bright rings" from the field report.
                       child: action.imageAssetPath != null
-                          ? Image.asset(
-                              action.imageAssetPath!,
-                              width: 80,
-                              height: 80,
-                              fit: BoxFit.contain,
+                          ? dimmedInDark(
+                              context,
+                              Image.asset(
+                                action.imageAssetPath!,
+                                width: 80,
+                                height: 80,
+                                fit: BoxFit.contain,
+                              ),
                             )
                           : AppIcon(
                               action.iconId,
@@ -698,7 +701,8 @@ class _HomePageState extends State<HomePage>
                       fontSize: _quickActionLabelFontSize,
                       fontWeight: FontWeight.w600,
                       height: _quickActionLabelLineHeight,
-                      color: _appTextPrimary(context),
+                      // On the page canvas, not on the disc above.
+                      color: colors.onBackground,
                     ),
                     textAlign: TextAlign.center,
                     maxLines: 2,
@@ -755,6 +759,7 @@ class _HomePageState extends State<HomePage>
     // Prefer API quotes (already language-filtered by QuotesService).
     // Only fall back when _quotes is genuinely empty (API + cache both failed).
     final quotes = _quotes.isNotEmpty ? _quotes : fallbackQuotes;
+    final AppColorTokens colors = DesignTokens.of(context).colors;
 
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -767,25 +772,33 @@ class _HomePageState extends State<HomePage>
         child: Stack(
           children: [
             // Full-width Guruji image — natural size, no crop
-            Image.asset(
-              'assets/images/Guruji-quotes.png',
-              width: double.infinity,
-              fit: BoxFit.fitWidth,
+            dimmedInDark(
+              context,
+              Image.asset(
+                'assets/images/Guruji-quotes.png',
+                width: double.infinity,
+                fit: BoxFit.fitWidth,
+              ),
+              photo: true,
             ),
-            // Left-side gradient so quotes are readable without covering Guruji
+            // Left-side readability wash, now built from the parchment
+            // token at the same alphas, so the quote text below can be
+            // bound to `onParchment` instead of flipping on top of a
+            // fixed cream panel. The quote block is laid out in the 0.93
+            // and 0.80 band, whose worst measured case is 7.66:1.
             Positioned.fill(
               child: Container(
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
                     colors: [
-                      Color(0xEEF5EDE2), // strong warm cream on left
-                      Color(0xCCF5EDE2), // slightly transparent mid
-                      Color(0x44F5EDE2), // very light toward Guruji
-                      Colors.transparent, // fully clear on right (Guruji side)
+                      colors.parchment.withValues(alpha: 0.933),
+                      colors.parchment.withValues(alpha: 0.800),
+                      colors.parchment.withValues(alpha: 0.267),
+                      Colors.transparent,
                     ],
-                    stops: [0.0, 0.35, 0.55, 0.75],
+                    stops: const [0.0, 0.35, 0.55, 0.75],
                   ),
                 ),
               ),
@@ -806,7 +819,9 @@ class _HomePageState extends State<HomePage>
                     style: TextStyle(
                       fontSize: 36,
                       height: 0.8,
-                      color: AppTheme.primary.withValues(alpha: 0.6),
+                      // Full alpha: composited, the previous 0.6 measured
+                      // 2.06:1 — under even the large-text floor.
+                      color: colors.accentText,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -823,6 +838,7 @@ class _HomePageState extends State<HomePage>
   }
 
   Widget _buildMeditationTimer() {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Column(
@@ -845,27 +861,12 @@ class _HomePageState extends State<HomePage>
                   // scale (unchanged from before) and grows only when the
                   // text actually needs it.
                   decoration: BoxDecoration(
-                    // Checkpoint 32 (Requirement 14.7): this warm-cream
-                    // gradient is the Daily Sadhana card's light-palette
-                    // design — kept byte-identical when light. It has no
-                    // dark-palette equivalent gradient, so dark mode falls
-                    // back to the plain `colors.surface` card color
-                    // instead of floating a light cream card over a dark
-                    // background.
-                    gradient: Theme.of(context).brightness == Brightness.dark
-                        ? null
-                        : const LinearGradient(
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                            colors: [
-                              Color(0xFFF5EDE2),
-                              Color(0xFFF8F2EA),
-                              Color(0xFFF0EAE4),
-                            ],
-                          ),
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? _surface(context)
-                        : null,
+                    // One flat warm panel in both themes: the three
+                    // hand-mixed creams this used to blend became a single
+                    // parchment token, which is what lets the text on it
+                    // be bound rather than theme-derived. The brightness
+                    // branch is gone with them.
+                    color: colors.parchment,
                     borderRadius: BorderRadius.circular(20),
                     boxShadow: [AppTheme.softShadow],
                   ),
@@ -877,11 +878,15 @@ class _HomePageState extends State<HomePage>
                         ClipRRect(
                           borderRadius: const BorderRadius.horizontal(
                               left: Radius.circular(20)),
-                          child: Image.asset(
-                            'assets/images/icons/Guruji_Thratakam-icon.png',
-                            width: 155,
-                            fit: BoxFit.cover,
-                            alignment: Alignment.topCenter,
+                          child: dimmedInDark(
+                            context,
+                            Image.asset(
+                              'assets/images/icons/Guruji_Thratakam-icon.png',
+                              width: 155,
+                              fit: BoxFit.cover,
+                              alignment: Alignment.topCenter,
+                            ),
+                            photo: true,
                           ),
                         ),
                         // ── Right: text + button ──────────────────────────
@@ -910,6 +915,7 @@ class _HomePageState extends State<HomePage>
                                           .headlineMedium
                                           ?.copyWith(
                                               fontWeight: FontWeight.bold,
+                                              color: colors.onParchment,
                                               height: 1.2),
                                     ),
                                     const SizedBox(height: 8),
@@ -919,7 +925,7 @@ class _HomePageState extends State<HomePage>
                                           .textTheme
                                           .bodySmall
                                           ?.copyWith(
-                                            color: _appTextSecondary(context),
+                                            color: colors.onParchmentMuted,
                                             height: 1.4,
                                           ),
                                     ),
@@ -930,13 +936,14 @@ class _HomePageState extends State<HomePage>
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 16, vertical: 11),
                                   decoration: BoxDecoration(
-                                    gradient: AppTheme.primaryGradient,
+                                    gradient: LinearGradient(
+                                        colors: colors.accentGradientStops),
                                     borderRadius: BorderRadius.circular(30),
                                   ),
                                   child: Text(
                                     context.tr('meditation_start'),
-                                    style: const TextStyle(
-                                      color: Colors.white,
+                                    style: TextStyle(
+                                      color: colors.onAccent,
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
                                     ),
@@ -967,16 +974,17 @@ class _HomePageState extends State<HomePage>
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 13),
                   decoration: BoxDecoration(
-                    color: _surface(context),
+                    color: colors.surface,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppTheme.tagBorder, width: 1.5),
+                    border:
+                        Border.all(color: colors.parchmentBorder, width: 1.5),
                     boxShadow: [AppTheme.softShadow],
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.bar_chart_rounded,
-                          color: AppTheme.primary, size: 18),
+                      Icon(Icons.bar_chart_rounded,
+                          color: colors.primary, size: 18),
                       const SizedBox(width: 8),
                       // Task 30.1 (Requirement 12.1): wrapped in Flexible with a
                       // visible ellipsis — at narrow phone widths (360–390lp)
@@ -985,8 +993,8 @@ class _HomePageState extends State<HomePage>
                       Flexible(
                         child: Text(
                           context.tr('view_meditation_journey'),
-                          style: const TextStyle(
-                            color: AppTheme.primary,
+                          style: TextStyle(
+                            color: colors.accentText,
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                           ),
@@ -1015,7 +1023,7 @@ class _HomePageState extends State<HomePage>
             e.date.isBefore(now.add(const Duration(days: 30))))
         .toList()
       ..sort((a, b) => a.date.compareTo(b.date));
-
+    final AppColorTokens colors = DesignTokens.of(context).colors;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
@@ -1029,7 +1037,7 @@ class _HomePageState extends State<HomePage>
                 width: 4,
                 height: 22,
                 decoration: BoxDecoration(
-                  color: AppTheme.gold,
+                  color: colors.secondary,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -1039,7 +1047,7 @@ class _HomePageState extends State<HomePage>
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
-                  color: _appTextPrimary(context),
+                  color: colors.onBackground,
                 ),
               ),
             ],
@@ -1050,22 +1058,13 @@ class _HomePageState extends State<HomePage>
           Container(
             width: double.infinity,
             decoration: BoxDecoration(
-              // Checkpoint 32 (Requirement 14.7): same light-only
-              // gradient / dark-surface-fallback pattern as the Daily
-              // Sadhana card above — see its comment for rationale.
-              gradient: Theme.of(context).brightness == Brightness.dark
-                  ? null
-                  : const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFFFFF8EE), Color(0xFFFFF3DC)],
-                    ),
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? _surface(context)
-                  : null,
+              // Flat parchment in both themes — see the Daily Sadhana
+              // card above; the two-cream gradient and its brightness
+              // branch are gone.
+              color: colors.parchment,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                  color: AppTheme.gold.withValues(alpha: 0.40), width: 1.5),
+                  color: colors.secondary.withValues(alpha: 0.40), width: 1.5),
               boxShadow: [AppTheme.softShadow],
             ),
             child: Column(
@@ -1090,8 +1089,9 @@ class _HomePageState extends State<HomePage>
                       Flexible(
                         child: Text(
                           '${_t('నేడు', 'Today')} · ${_formatDate(now)}',
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            // Bound to the gold plate it sits on.
+                            color: colors.onAccent,
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
                           ),
@@ -1120,21 +1120,20 @@ class _HomePageState extends State<HomePage>
                           width: double.infinity,
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: AppTheme.primary.withValues(alpha: 0.08),
+                            color: colors.primary.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                                color:
-                                    AppTheme.primary.withValues(alpha: 0.20)),
+                                color: colors.primary.withValues(alpha: 0.20)),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 '🎊  ${_t('నేటి విశేషాలు', "Today's Events")}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
-                                  color: AppTheme.primary,
+                                  color: colors.accentText,
                                 ),
                               ),
                               const SizedBox(height: 6),
@@ -1151,7 +1150,7 @@ class _HomePageState extends State<HomePage>
                                             e.titleTe,
                                             style: TextStyle(
                                               fontSize: 13,
-                                              color: _appTextPrimary(context),
+                                              color: colors.onParchment,
                                               fontWeight: FontWeight.w500,
                                             ),
                                           ),
@@ -1174,9 +1173,9 @@ class _HomePageState extends State<HomePage>
           // ── Upcoming events list ─────────────────────────────────────
           Container(
             decoration: BoxDecoration(
-              color: _surface(context),
+              color: colors.surface,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppTheme.tagBorder),
+              border: Border.all(color: colors.parchmentBorder),
               boxShadow: [AppTheme.softShadow],
             ),
             child: Column(
@@ -1204,7 +1203,7 @@ class _HomePageState extends State<HomePage>
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
-                            color: _appTextPrimary(context),
+                            color: colors.onSurface,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -1215,24 +1214,22 @@ class _HomePageState extends State<HomePage>
                         _t('30 రోజులు', '30 days'),
                         style: TextStyle(
                           fontSize: 11,
-                          color: _appTextSecondary(context),
+                          color: colors.onSurfaceMuted,
                         ),
                       ),
                     ],
                   ),
                 ),
-                // Intentionally the accent tag-border color (not the
-                // generic divider token) to match this card's saffron-tag
-                // styling — named via AppTheme.tagBorder instead of a raw
-                // hex literal.
-                const Divider(height: 1, color: AppTheme.tagBorder),
+                // A list rule, so it takes the decorative hairline token
+                // rather than the parchment panel border.
+                Divider(height: 1, color: colors.divider),
                 if (upcomingEvents.isEmpty)
                   Padding(
                     padding: const EdgeInsets.all(16),
                     child: Text(
                       _t('రాబోయే ఈవెంట్లు లేవు', 'No upcoming events'),
-                      style: TextStyle(
-                          color: _appTextSecondary(context), fontSize: 13),
+                      style:
+                          TextStyle(color: colors.onSurfaceMuted, fontSize: 13),
                     ),
                   )
                 else
@@ -1250,12 +1247,13 @@ class _HomePageState extends State<HomePage>
   Widget _buildEventRow(_SpiritualEvent event, DateTime now) {
     final daysLeft = event.date.difference(now).inDays;
     final isVeryClose = daysLeft <= 3;
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
       decoration: BoxDecoration(
         border: Border(
             bottom: BorderSide(
-                color: const Color(0xFFEDD5BC).withValues(alpha: 0.50))),
+                color: colors.parchmentBorder.withValues(alpha: 0.50))),
       ),
       child: Row(
         children: [
@@ -1299,13 +1297,13 @@ class _HomePageState extends State<HomePage>
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: _appTextPrimary(context),
+                      color: colors.onSurface,
                     )),
                 const SizedBox(height: 2),
                 Text(
                   _formatDate(event.date),
-                  style: TextStyle(
-                      fontSize: 11, color: _appTextSecondary(context)),
+                  style:
+                      TextStyle(fontSize: 11, color: colors.onSurfaceMuted),
                 ),
               ],
             ),
@@ -1313,14 +1311,16 @@ class _HomePageState extends State<HomePage>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
+              // The accent tint is capped at 0.10: `accentText` on a 0.12
+              // tint measures 4.49 — 0.01 under the body-text floor.
               color: isVeryClose
-                  ? AppTheme.primary.withValues(alpha: 0.12)
-                  : AppTheme.tagBg,
+                  ? colors.primary.withValues(alpha: 0.10)
+                  : colors.parchment,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: isVeryClose
-                    ? AppTheme.primary.withValues(alpha: 0.30)
-                    : AppTheme.tagBorder,
+                    ? colors.primary.withValues(alpha: 0.30)
+                    : colors.parchmentBorder,
               ),
             ),
             child: Text(
@@ -1330,7 +1330,9 @@ class _HomePageState extends State<HomePage>
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
-                color: isVeryClose ? AppTheme.primary : _appTextSecondary(context),
+                color: isVeryClose
+                    ? colors.accentText
+                    : colors.onParchmentMuted,
               ),
             ),
           ),
@@ -1422,19 +1424,28 @@ class _HomePageState extends State<HomePage>
     return events;
   }
 
-  /// Parse a hex color string like '#C4622D' into a Flutter Color.
+  /// Parses a backend event's `colorHex` — an optional `#?` plus exactly
+  /// SIX hex digits, case-insensitive.
+  ///
+  /// The 6-digit check is explicit so a 3-digit (`#C62`) or
+  /// alpha-carrying (`#80C4622D`) value is rejected rather than coerced
+  /// into a transparent or wrong-channel tint. The hue is only ever
+  /// painted at 0.12 and 0.30 alpha behind an emoji, so a rejected value
+  /// costs the row its wash, not its meaning.
   Color _parseColor(String? hex) {
-    if (hex == null || hex.isEmpty) return AppTheme.primary;
-    try {
-      final clean = hex.replaceFirst('#', '');
-      return Color(int.parse('FF$clean', radix: 16));
-    } catch (_) {
-      return AppTheme.primary;
+    final Color fallback = DesignTokens.of(context).colors.primary;
+    if (hex == null || hex.isEmpty) return fallback;
+    final String clean = hex.replaceFirst('#', '');
+    if (!RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(clean)) {
+      debugPrint('⚠️ Unparseable event colorHex "$hex"');
+      return fallback;
     }
+    return Color(int.parse('FF$clean', radix: 16));
   }
 
 
   Widget _buildRingtoneSettings() {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
       child: Semantics(
@@ -1446,14 +1457,12 @@ class _HomePageState extends State<HomePage>
             // No fixed height — let content determine size
             constraints: const BoxConstraints(minHeight: 88),
             decoration: BoxDecoration(
-              // Checkpoint 32 (Requirement 14.7): light-only pastel
-              // tint — see the Daily Sadhana card's comment above for
-              // the dark-fallback rationale.
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? _surface(context)
-                  : const Color(0xFFFFF8F0),
+              // The warm inset panel, in both themes — the hand-mixed
+              // light tint and its brightness branch are gone, and the
+              // text below is bound to this panel's own pair.
+              color: colors.parchment,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppTheme.tagBorder),
+              border: Border.all(color: colors.parchmentBorder),
               boxShadow: [AppTheme.softShadow],
             ),
             child: Stack(
@@ -1467,7 +1476,7 @@ class _HomePageState extends State<HomePage>
                     height: 120,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppTheme.primary.withValues(alpha: 0.07),
+                      color: colors.primary.withValues(alpha: 0.07),
                     ),
                   ),
                 ),
@@ -1495,7 +1504,7 @@ class _HomePageState extends State<HomePage>
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
-                                color: _appTextPrimary(context),
+                                color: colors.onParchment,
                                 height: 1.3,
                               ),
                               maxLines: 2,
@@ -1506,7 +1515,7 @@ class _HomePageState extends State<HomePage>
                               context.tr('set_as_ringtone'),
                               style: TextStyle(
                                 fontSize: 13,
-                                color: _appTextSecondary(context),
+                                color: colors.onParchmentMuted,
                                 height: 1.3,
                               ),
                               maxLines: 2,
@@ -1520,13 +1529,15 @@ class _HomePageState extends State<HomePage>
                         padding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 7),
                         decoration: BoxDecoration(
-                          gradient: AppTheme.primaryGradient,
+                          gradient:
+                              LinearGradient(colors: colors.accentGradientStops),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
                           context.tr('set_now'),
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            // Bound to the filled plate it sits on.
+                            color: colors.onAccent,
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                           ),
@@ -1547,6 +1558,7 @@ class _HomePageState extends State<HomePage>
   }
 
   Widget _buildWallpaperSettings() {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
       child: Semantics(
@@ -1558,14 +1570,12 @@ class _HomePageState extends State<HomePage>
             // No fixed height — let content determine size
             constraints: const BoxConstraints(minHeight: 88),
             decoration: BoxDecoration(
-              // Checkpoint 32 (Requirement 14.7): light-only pastel
-              // tint — see the Daily Sadhana card's comment above for
-              // the dark-fallback rationale.
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? _surface(context)
-                  : AppTheme.tagBg,
+              // The warm inset panel, in both themes — the brightness
+              // branch is gone and the text below is bound to this
+              // panel's own pair.
+              color: colors.parchment,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppTheme.tagBorder),
+              border: Border.all(color: colors.parchmentBorder),
               boxShadow: [AppTheme.softShadow],
             ),
             child: Stack(
@@ -1579,7 +1589,7 @@ class _HomePageState extends State<HomePage>
                     height: 120,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppTheme.gold.withValues(alpha: 0.10),
+                      color: colors.secondary.withValues(alpha: 0.10),
                     ),
                   ),
                 ),
@@ -1607,7 +1617,7 @@ class _HomePageState extends State<HomePage>
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
-                                color: _appTextPrimary(context),
+                                color: colors.onParchment,
                                 height: 1.3,
                               ),
                               maxLines: 2,
@@ -1618,7 +1628,7 @@ class _HomePageState extends State<HomePage>
                               context.tr('set_daily_wallpaper'),
                               style: TextStyle(
                                 fontSize: 13,
-                                color: _appTextSecondary(context),
+                                color: colors.onParchmentMuted,
                                 height: 1.3,
                               ),
                               maxLines: 2,
@@ -1637,8 +1647,9 @@ class _HomePageState extends State<HomePage>
                         ),
                         child: Text(
                           context.tr('set_now'),
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            // Bound to the filled plate it sits on.
+                            color: colors.onAccent,
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                           ),
@@ -1659,6 +1670,7 @@ class _HomePageState extends State<HomePage>
   }
 
   Widget _buildDailyReminders() {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
       child: Semantics(
@@ -1669,14 +1681,12 @@ class _HomePageState extends State<HomePage>
           child: Container(
             constraints: const BoxConstraints(minHeight: 88),
             decoration: BoxDecoration(
-              // Checkpoint 32 (Requirement 14.7): light-only pastel
-              // tint — see the Daily Sadhana card's comment above for
-              // the dark-fallback rationale.
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? _surface(context)
-                  : AppTheme.tagBg,
+              // The warm inset panel, in both themes — the brightness
+              // branch is gone and the text below is bound to this
+              // panel's own pair.
+              color: colors.parchment,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppTheme.tagBorder),
+              border: Border.all(color: colors.parchmentBorder),
               boxShadow: [AppTheme.softShadow],
             ),
             child: Stack(
@@ -1690,7 +1700,7 @@ class _HomePageState extends State<HomePage>
                     height: 120,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppTheme.primary.withValues(alpha: 0.07),
+                      color: colors.primary.withValues(alpha: 0.07),
                     ),
                   ),
                 ),
@@ -1718,7 +1728,7 @@ class _HomePageState extends State<HomePage>
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
-                                color: _appTextPrimary(context),
+                                color: colors.onParchment,
                                 height: 1.3,
                               ),
                               maxLines: 2,
@@ -1729,7 +1739,7 @@ class _HomePageState extends State<HomePage>
                               context.tr('enable_reminders_subtitle'),
                               style: TextStyle(
                                 fontSize: 13,
-                                color: _appTextSecondary(context),
+                                color: colors.onParchmentMuted,
                                 height: 1.3,
                               ),
                               maxLines: 2,
@@ -1743,13 +1753,14 @@ class _HomePageState extends State<HomePage>
                         padding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 7),
                         decoration: BoxDecoration(
-                          gradient: AppTheme.primaryGradient,
+                          gradient:
+                              LinearGradient(colors: colors.accentGradientStops),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
                           context.tr('manage'),
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: colors.onAccent,
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                           ),
@@ -1825,11 +1836,12 @@ class _HomePageState extends State<HomePage>
     required String title,
     required String body,
   }) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Container(
       decoration: BoxDecoration(
-        color: _surface(context),
+        color: colors.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.tagBorder, width: 1),
+        border: Border.all(color: colors.parchmentBorder, width: 1),
         boxShadow: [AppTheme.softShadow],
       ),
       padding: const EdgeInsets.all(20),
@@ -1842,7 +1854,7 @@ class _HomePageState extends State<HomePage>
                 width: 72,
                 height: 72,
                 decoration: BoxDecoration(
-                  color: AppTheme.primary.withValues(alpha: 0.05),
+                  color: colors.primary.withValues(alpha: 0.05),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Padding(
@@ -1862,7 +1874,7 @@ class _HomePageState extends State<HomePage>
                         style:
                             Theme.of(context).textTheme.headlineSmall?.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: AppTheme.primary,
+                                  color: colors.accentText,
                                 )),
                     const SizedBox(height: 3),
                     Container(
@@ -1882,17 +1894,20 @@ class _HomePageState extends State<HomePage>
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppTheme.tagBg,
+              color: colors.parchment,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
               body,
-              // Body role (`bodyMedium`, 14/normal) — sourced from the
-              // typography scale (Requirement 7.4) instead of a
-              // duplicated literal.
+              // Body role (`bodyMedium`, 14/normal) from the typography
+              // scale, with the panel's OWN muted text color. This is the
+              // reported defect: inheriting the theme's body color here
+              // put near-white text on a near-white plate (1.86:1) in
+              // dark mode. The two typography properties are unchanged.
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     height: 1.7,
                     letterSpacing: 0.2,
+                    color: colors.onParchmentMuted,
                   ),
               textAlign: TextAlign.justify,
             ),
@@ -1903,12 +1918,13 @@ class _HomePageState extends State<HomePage>
   }
 
   Widget _buildOurValues() {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
-        color: _surface(context),
+        color: colors.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.tagBorder, width: 1),
+        border: Border.all(color: colors.parchmentBorder, width: 1),
         boxShadow: [AppTheme.softShadow],
       ),
       padding: const EdgeInsets.all(20),
@@ -1922,7 +1938,7 @@ class _HomePageState extends State<HomePage>
                 width: 72,
                 height: 72,
                 decoration: BoxDecoration(
-                  color: AppTheme.gold.withValues(alpha: 0.06),
+                  color: colors.secondary.withValues(alpha: 0.06),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: const Padding(
@@ -1942,7 +1958,7 @@ class _HomePageState extends State<HomePage>
                         style:
                             Theme.of(context).textTheme.headlineSmall?.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: AppTheme.primary,
+                                  color: colors.accentText,
                                 )),
                     const SizedBox(height: 3),
                     Container(
@@ -1963,7 +1979,7 @@ class _HomePageState extends State<HomePage>
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppTheme.tagBg,
+              color: colors.parchment,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Column(
@@ -1991,16 +2007,19 @@ class _HomePageState extends State<HomePage>
   }
 
   Widget _buildValueItem(String title, IconData icon) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Row(
       children: [
         Container(
           width: 36,
           height: 36,
           decoration: BoxDecoration(
-            gradient: AppTheme.primaryGradient,
+            // A content-bearing accent gradient, so it takes the gradient
+            // token and the one foreground legal on it.
+            gradient: LinearGradient(colors: colors.accentGradientStops),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, color: Colors.white, size: 18),
+          child: Icon(icon, color: colors.onAccent, size: 18),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -2009,7 +2028,9 @@ class _HomePageState extends State<HomePage>
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w600,
-              color: _appTextPrimary(context),
+              // These labels sit INSIDE the parchment panel above — this
+              // is the 1.06:1 pair from the field report.
+              color: colors.onParchment,
             ),
           ),
         ),
@@ -2019,6 +2040,7 @@ class _HomePageState extends State<HomePage>
 
   Widget _buildMeditationMusic() {
     final firstMeditation = _firstMeditation;
+    final AppColorTokens colors = DesignTokens.of(context).colors;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2074,10 +2096,14 @@ class _HomePageState extends State<HomePage>
             child: Stack(
               children: [
                 // Full image — no cropping, card height adapts to image
-                Image.asset(
-                  'assets/images/sivoham chanting.png',
-                  width: double.infinity,
-                  fit: BoxFit.fitWidth,
+                dimmedInDark(
+                  context,
+                  Image.asset(
+                    'assets/images/sivoham chanting.png',
+                    width: double.infinity,
+                    fit: BoxFit.fitWidth,
+                  ),
+                  photo: true,
                 ),
                 // Overlay: play button + title
                 Positioned.fill(
@@ -2088,7 +2114,9 @@ class _HomePageState extends State<HomePage>
                         end: Alignment.bottomCenter,
                         colors: [
                           Colors.transparent,
-                          Colors.black.withValues(alpha: 0.65),
+                          // The measured scrim: white text over it clears
+                          // 4.74:1 even on a blown-out highlight.
+                          colors.scrim,
                         ],
                         stops: const [0.5, 1.0],
                       ),
@@ -2100,7 +2128,7 @@ class _HomePageState extends State<HomePage>
                             currentSong.id == firstMeditation.id &&
                                 _audioService.isPlaying;
                         return isPlaying
-                            ? Border.all(color: AppTheme.primary, width: 3)
+                            ? Border.all(color: colors.primary, width: 3)
                             : null;
                       }(),
                     ),
@@ -2113,8 +2141,8 @@ class _HomePageState extends State<HomePage>
                           child: Container(
                             width: 56,
                             height: 56,
-                            decoration: const BoxDecoration(
-                              color: AppTheme.primary,
+                            decoration: BoxDecoration(
+                              color: colors.accentFill,
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
@@ -2130,7 +2158,7 @@ class _HomePageState extends State<HomePage>
                                     ? Icons.pause
                                     : Icons.play_arrow;
                               }(),
-                              color: Colors.white,
+                              color: colors.onAccent,
                               size: 32,
                             ),
                           ),
@@ -2186,12 +2214,13 @@ class _HomePageState extends State<HomePage>
   }
 
   Widget _buildRecentGatherings() {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     // Show loading state
     if (_isLoadingGatherings) {
-      return const Padding(
-        padding: EdgeInsets.all(20),
+      return Padding(
+        padding: const EdgeInsets.all(20),
         child: Center(
-          child: CircularProgressIndicator(color: AppTheme.saffron),
+          child: CircularProgressIndicator(color: colors.primary),
         ),
       );
     }
@@ -2260,14 +2289,11 @@ class _HomePageState extends State<HomePage>
                   width: 300,
                   margin: const EdgeInsets.only(right: 16),
                   decoration: BoxDecoration(
-                    // Checkpoint 32 (Requirement 14.7): `colors.surface`
-                    // is exactly `Colors.white` in the light palette —
-                    // see the panchang mini-tile's comment above.
-                    color: _surface(context),
+                    color: colors.surface,
                     borderRadius: BorderRadius.circular(20),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.08),
+                        color: colors.shadowColor,
                         blurRadius: 10,
                         offset: const Offset(0, 4),
                       ),
@@ -2294,9 +2320,10 @@ class _HomePageState extends State<HomePage>
                                         begin: Alignment.topLeft,
                                         end: Alignment.bottomRight,
                                         colors: [
-                                          AppTheme.saffron
+                                          colors.primary
                                               .withValues(alpha: 0.85),
-                                          AppTheme.gold.withValues(alpha: 0.6),
+                                          colors.secondary
+                                              .withValues(alpha: 0.6),
                                         ],
                                       ),
                                     ),
@@ -2357,7 +2384,7 @@ class _HomePageState extends State<HomePage>
                                       end: Alignment.bottomCenter,
                                       colors: [
                                         Colors.transparent,
-                                        Colors.black.withValues(alpha: 0.3),
+                                        colors.scrim.withValues(alpha: 0.30),
                                       ],
                                     ),
                                   ),
@@ -2365,13 +2392,13 @@ class _HomePageState extends State<HomePage>
                                     child: Container(
                                       padding: const EdgeInsets.all(12),
                                       decoration: BoxDecoration(
-                                        color: AppTheme.saffron
+                                        color: colors.accentFill
                                             .withValues(alpha: 0.9),
                                         shape: BoxShape.circle,
                                       ),
-                                      child: const Icon(
+                                      child: Icon(
                                         Icons.play_arrow,
-                                        color: Colors.white,
+                                        color: colors.onAccent,
                                         size: 32,
                                       ),
                                     ),
@@ -2402,10 +2429,10 @@ class _HomePageState extends State<HomePage>
                               const SizedBox(height: 8),
                               Row(
                                 children: [
-                                  const Icon(
+                                  Icon(
                                     Icons.calendar_today,
                                     size: 14,
-                                    color: AppTheme.primary,
+                                    color: colors.primary,
                                   ),
                                   const SizedBox(width: 6),
                                   Expanded(
@@ -2415,7 +2442,7 @@ class _HomePageState extends State<HomePage>
                                           .textTheme
                                           .bodyMedium
                                           ?.copyWith(
-                                            color: AppTheme.primary,
+                                            color: colors.accentText,
                                             fontWeight: FontWeight.w500,
                                             fontSize: 12,
                                           ),
@@ -2431,7 +2458,7 @@ class _HomePageState extends State<HomePage>
                                     Icon(
                                       Icons.people,
                                       size: 14,
-                                      color: _appTextSecondary(context),
+                                      color: colors.onSurfaceMuted,
                                     ),
                                     const SizedBox(width: 6),
                                     Expanded(
@@ -2441,7 +2468,7 @@ class _HomePageState extends State<HomePage>
                                             .textTheme
                                             .bodyMedium
                                             ?.copyWith(
-                                              color: _appTextSecondary(context),
+                                              color: colors.onSurfaceMuted,
                                               fontSize: 12,
                                             ),
                                       ),
@@ -2457,7 +2484,7 @@ class _HomePageState extends State<HomePage>
                                       .textTheme
                                       .bodyMedium
                                       ?.copyWith(
-                                        color: _appTextSecondary(context),
+                                        color: colors.onSurfaceMuted,
                                         fontSize: 12,
                                         height: 1.3,
                                       ),
@@ -2518,6 +2545,7 @@ class _HomePageState extends State<HomePage>
 
     // Format ISO date to readable string
     final displayDate = _formatEventDate(rawDate);
+    final AppColorTokens colors = DesignTokens.of(context).colors;
 
     return Semantics(
       label: 'View $title event details',
@@ -2527,7 +2555,7 @@ class _HomePageState extends State<HomePage>
         child: Container(
           margin: const EdgeInsets.only(bottom: 16),
           decoration: BoxDecoration(
-            color: _surface(context),
+            color: colors.surface,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [AppTheme.cardShadow],
           ),
@@ -2550,14 +2578,13 @@ class _HomePageState extends State<HomePage>
                           fit: BoxFit.cover,
                         )
                       : Container(
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             gradient: LinearGradient(
-                              colors: [AppTheme.primary, AppTheme.lightSaffron],
-                            ),
+                                colors: colors.accentGradientStops),
                           ),
-                          child: const Center(
+                          child: Center(
                             child: Icon(Icons.event_rounded,
-                                size: 56, color: Colors.white),
+                                size: 56, color: colors.onAccent),
                           ),
                         ),
                 ),
@@ -2574,7 +2601,7 @@ class _HomePageState extends State<HomePage>
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
-                        color: _appTextPrimary(context),
+                        color: colors.onSurface,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -2583,14 +2610,14 @@ class _HomePageState extends State<HomePage>
                       const SizedBox(height: 8),
                       Row(
                         children: [
-                          const Icon(Icons.calendar_today_rounded,
-                              size: 14, color: AppTheme.primary),
+                          Icon(Icons.calendar_today_rounded,
+                              size: 14, color: colors.primary),
                           const SizedBox(width: 6),
                           Text(
                             displayDate,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
-                              color: AppTheme.primary,
+                              color: colors.accentText,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -2602,14 +2629,14 @@ class _HomePageState extends State<HomePage>
                       Row(
                         children: [
                           Icon(Icons.location_on_rounded,
-                              size: 14, color: _appTextSecondary(context)),
+                              size: 14, color: colors.onSurfaceMuted),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
                               location,
                               style: TextStyle(
                                 fontSize: 13,
-                                color: _appTextSecondary(context),
+                                color: colors.onSurfaceMuted,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -2739,7 +2766,9 @@ class _QuoteRotatorWidgetState extends State<_QuoteRotatorWidget> {
         style: TextStyle(
           fontSize: 13,
           height: 1.6,
-          color: _appTextPrimary(context),
+          // The quote sits on the parchment wash of the quote card, so it
+          // takes that panel's bound text color — not the theme's.
+          color: DesignTokens.of(context).colors.onParchment,
           fontWeight: FontWeight.w500,
           letterSpacing: 0.2,
           fontStyle: FontStyle.italic,

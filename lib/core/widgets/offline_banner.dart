@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/connectivity_service.dart';
-import '../theme/app_theme.dart';
+import '../theme/design_tokens.dart';
 
 /// Wraps [child] and shows a persistent offline banner at the top when offline.
 /// The banner has a "Retry" button that re-checks connectivity.
@@ -41,6 +41,13 @@ class _OfflineBannerState extends State<OfflineBanner> {
 
   @override
   Widget build(BuildContext context) {
+    // The banner is a PLATE, not a status-colored bar: it is deliberately
+    // the opposite polarity of the page (the way a Material snackbar is),
+    // so a transient connectivity message reads as an overlay rather than
+    // as page content. `inverseSurface`/`onInverseSurface` is the bound
+    // pair for exactly that role — routing it to a page surface would make
+    // it cream-on-cream in light mode and invisible.
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     // Use a Stack-based approach so the banner overlays the content
     // without disrupting the layout tree (no nested Expanded issues).
     return Stack(
@@ -55,20 +62,21 @@ class _OfflineBannerState extends State<OfflineBanner> {
               color: Colors.transparent,
               child: Container(
                 width: double.infinity,
-                color: const Color(0xFF323232),
+                color: colors.inverseSurface,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: SafeArea(
                   bottom: false,
                   child: Row(
                     children: [
-                      const Icon(Icons.wifi_off, color: Colors.white, size: 18),
+                      Icon(Icons.wifi_off,
+                          color: colors.onInverseSurface, size: 18),
                       const SizedBox(width: 10),
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'You are offline. Some features require internet.',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: colors.onInverseSurface,
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
                           ),
@@ -84,22 +92,25 @@ class _OfflineBannerState extends State<OfflineBanner> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
-                              color: AppTheme.saffron,
+                              // A filled accent chip inside the plate, so
+                              // it takes the accent pair rather than
+                              // anything from the status group.
+                              color: colors.accentFill,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: _isRetrying
-                                ? const SizedBox(
+                                ? SizedBox(
                                     width: 14,
                                     height: 14,
                                     child: CircularProgressIndicator(
-                                      color: Colors.white,
+                                      color: colors.onAccent,
                                       strokeWidth: 2,
                                     ),
                                   )
-                                : const Text(
+                                : Text(
                                     'Retry',
                                     style: TextStyle(
-                                      color: Colors.white,
+                                      color: colors.onAccent,
                                       fontSize: 12,
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -150,6 +161,7 @@ class _OfflineScreenState extends State<OfflineScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -159,21 +171,21 @@ class _OfflineScreenState extends State<OfflineScreen> {
             Icon(
               Icons.wifi_off_rounded,
               size: 72,
-              color: Colors.grey.shade400,
+              color: colors.unselectedIconColor,
             ),
             const SizedBox(height: 24),
             Text(
               'You are offline',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
+                    color: colors.onBackground,
                   ),
             ),
             const SizedBox(height: 12),
             Text(
               widget.message,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.textSecondary,
+                    color: colors.onSurfaceMuted,
                     height: 1.5,
                   ),
               textAlign: TextAlign.center,
@@ -182,19 +194,19 @@ class _OfflineScreenState extends State<OfflineScreen> {
             ElevatedButton.icon(
               onPressed: _isRetrying ? null : _retry,
               icon: _isRetrying
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
-                        color: Colors.white,
+                        color: colors.onAccent,
                         strokeWidth: 2,
                       ),
                     )
                   : const Icon(Icons.refresh),
               label: Text(_isRetrying ? 'Checking...' : 'Retry'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.saffron,
-                foregroundColor: Colors.white,
+                backgroundColor: colors.accentFill,
+                foregroundColor: colors.onAccent,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
                 shape: RoundedRectangleBorder(

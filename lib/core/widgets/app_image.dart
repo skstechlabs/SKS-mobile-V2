@@ -56,7 +56,65 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../services/sks_cache_manager.dart';
 import '../theme/app_theme.dart';
+import '../theme/design_tokens.dart';
 import 'app_image_fallback.dart';
+
+/// Dims opaque media in the dark palette and leaves it untouched in light.
+///
+/// The field report's "very bright rings" are the quick-action artwork:
+/// three of the four PNGs are colortype 2 (no alpha), so their baked
+/// `#FFFFFF` plate fills the whole disc at 18.65:1 against the dark
+/// canvas. `BlendMode.modulate` multiplies every channel, which dims the
+/// plate and the illustration's ink together — so the multiplier is chosen
+/// two-sided: the plate's relative luminance must land at or below 0.40
+/// while the ink keeps at least 3:1 against that plate (see design.md,
+/// "Why there are two media-dim tokens, and the ceiling rule").
+///
+/// [photo] selects the lighter photographic multiplier
+/// (`mediaDimPhoto`, plate L 0.497); the default is the artwork
+/// multiplier (`mediaDimArtwork`, plate L 0.352). Photographs have no
+/// ink/plate relationship and usually sit under a scrim already, so
+/// dimming them as hard as artwork only makes them murky.
+///
+/// Both tokens are `null` in light, where [child] is returned unchanged —
+/// no `ColorFiltered` is inserted at all, so light mode pays nothing for
+/// this.
+Widget dimmedInDark(BuildContext context, Widget child, {bool photo = false}) {
+  final AppColorTokens colors = DesignTokens.of(context).colors;
+  final Color? dim = photo ? colors.mediaDimPhoto : colors.mediaDimArtwork;
+  return dim == null
+      ? child
+      : ColorFiltered(
+          colorFilter: ColorFilter.mode(dim, BlendMode.modulate),
+          child: child,
+        );
+}
+
+/// The shared bottom-up scrim for text laid over a photograph or
+/// wallpaper, applied in BOTH themes — white-on-photo was never verified
+/// in light either.
+///
+/// `scrim` is `#000000` at 0.55 in both palettes, because what it has to
+/// beat is the image, not the theme: over the worst-case image pixels
+/// (`#FFFFFF`, `#C8C2BA`, `#767270`) white text on it measures 4.74:1,
+/// 7.18:1 and 12.57:1, where a 0.35 alpha gives 2.43:1 on the blown
+/// highlight. The gradient therefore holds FULL strength across the first
+/// 45% of its travel and fades out above it, so [child] — the
+/// bottom-aligned text block — stays inside the full-strength band.
+Widget mediaScrim(BuildContext context, {required Widget child}) {
+  final Color scrim = DesignTokens.of(context).colors.scrim;
+  return DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.bottomCenter,
+        end: Alignment.topCenter,
+        colors: <Color>[scrim, scrim, scrim.withValues(alpha: 0)],
+        stops: const <double>[0.0, 0.45, 1.0],
+      ),
+    ),
+    child: child,
+  );
+}
 
 enum _AppImageKind { network, asset, svg }
 

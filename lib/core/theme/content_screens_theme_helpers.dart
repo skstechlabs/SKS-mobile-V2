@@ -1,104 +1,95 @@
-// Theme-aware color helpers shared by six content/utility screens
-// (Checkpoint 32 follow-up, Requirement 14.7):
-// `BenefitsPage`, `EventsPage`, `GurujiConnectPage`, `NotificationsPage`,
-// `NotificationDetailScreen`, and `RemindersScreen`.
+// Token lookups shared by the content/utility screens (`BenefitsPage`,
+// `EventsPage`, `GurujiConnectPage`, `NotificationsPage`,
+// `NotificationDetailScreen`, `RemindersScreen`, `LearningsPage`).
 //
-// Each of these screens read literal `AppTheme.*` color constants (or raw
-// `Color`/`Colors.*` literals) directly for backgrounds, surfaces, and
-// text, with zero `DesignTokens.of(context)` usage. Those literals are
-// tuned for the light palette only, so text and surfaces stayed
-// light-colored (near-unreadable against a dark background) when the user
-// switched to dark mode.
+// These screens used to read literal `AppTheme.*` color constants (or raw
+// `Color`/`Colors.*` literals) for backgrounds, surfaces and text, so they
+// stayed light-colored — and near-unreadable — on a dark canvas. The
+// helpers below replaced those literals with a brightness branch, which
+// only moved the problem: a branch here and a fixed fill at the call site
+// is exactly the pairing the field report hit.
 //
-// These helpers follow the exact pattern already established by
-// `home_page.dart`'s `_appTextPrimary`/`_appTextSecondary`/`_surface`,
-// and the shared-file approach of `auth_theme_helpers.dart` /
-// `profile_theme_helpers.dart` — this file exists because the six
-// screens above don't share a single feature folder, so there's no
-// single existing `<feature>_theme_helpers.dart` to extend. Every helper
-// is byte-identical to the previous literal in light mode, so light-mode
-// visual design is unchanged; only dark mode gains a real,
-// contrast-vetted color.
+// The dark-theme overhaul (`.agents/tasks/dark-theme-overhaul/design.md`)
+// makes every helper a PURE token lookup: one role in, one
+// `AppColorTokens` field out, no brightness read anywhere in this file.
+// The token layer is what carries the light/dark pair, and it is what the
+// contrast matrix measures — so a helper can no longer be the place a
+// light value survives into dark mode.
+//
+// Three of them (`contentMutedIcon`, `contentMutedText`,
+// `contentMutedSurface`) still take the caller's old literal(s). Those
+// parameters are IGNORED and exist only so the call sites keep compiling
+// while their screens are migrated to direct `colors.*` reads; the
+// returned color is a token in both themes.
 library;
 
 import 'package:flutter/material.dart';
 
-import 'app_theme.dart';
 import 'design_tokens.dart';
 
-/// Replaces a literal `AppTheme.textPrimary`/`AppTheme.darkBrown` (the
-/// same color, `0xFF2C1810`) heading/body text color, and a literal
-/// `Colors.black` app-bar back/action-icon color on a `cream`/background
-/// app bar (matching the pattern already used by
-/// `profile_edit_screen.dart`'s `profileTextPrimary(context)` back icon).
+/// Primary heading/body text on a `surface` card or list item — and the
+/// app-bar back/action-icon color on a `background` app bar, which shares
+/// the same hex in both palettes.
 Color contentTextPrimary(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? AppTheme.textPrimaryDark
-        : AppTheme.textPrimary;
+    DesignTokens.of(context).colors.onSurface;
 
-/// Replaces a literal `AppTheme.textSecondary` caption/subtitle text
-/// color.
+/// Muted caption/subtitle text on any surface.
 Color contentTextSecondary(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? AppTheme.textSecondaryDark
-        : AppTheme.textSecondary;
+    DesignTokens.of(context).colors.onSurfaceMuted;
 
-/// Replaces a literal `Colors.white`/`AppTheme.cardSurface` card/list-item
-/// background with the active palette's `DesignTokens` surface color. In
-/// light mode `AppColorTokens.light.surface` is `AppTheme.cardSurface`
-/// (`0xFFFFFFFF`), i.e. exactly `Colors.white`, so this is a no-op in
-/// light mode.
+/// Card/list-item background.
 Color contentSurface(BuildContext context) =>
     DesignTokens.of(context).colors.surface;
 
-/// Replaces a literal `AppTheme.cream` scaffold/app-bar background with
-/// the active palette's `DesignTokens` background color. In light mode
-/// `AppColorTokens.light.background` is `AppTheme.cream`, so this is a
-/// no-op in light mode.
+/// Scaffold/app-bar canvas.
 Color contentBackground(BuildContext context) =>
     DesignTokens.of(context).colors.background;
 
-/// Replaces a literal `Colors.grey.shade200`/`Colors.grey.shade300`
-/// hairline-border/divider color with the active palette's
-/// `DesignTokens` divider color. Unlike `contentSurface`/
-/// `contentBackground`, these literals were never `AppTheme.softGray` to
-/// begin with, so this is NOT a no-op in light mode for every call site —
-/// callers that must stay byte-identical in light mode use
-/// `contentMutedSurface` below instead and pass the exact prior literal.
+/// Decorative hairline/separator. Anything a user has to SEE in order to
+/// operate it (a field border, a radio ring, the border that is a card's
+/// only tap affordance) takes `colors.outline` at the call site instead.
 Color contentDivider(BuildContext context) =>
     DesignTokens.of(context).colors.divider;
 
-/// Resolves a muted/disabled icon tint that currently uses a literal grey
-/// shade (e.g. `Colors.grey[400]`) for an icon not otherwise read from
-/// `AppTheme`/`DesignTokens` (for example, an empty-state or error-state
-/// icon). In light mode this returns [lightValue] unchanged; in dark mode
-/// it resolves to the active palette's `unselectedIconColor` token
-/// instead, so the icon stays visible against a dark background.
+/// Muted/disabled icon tint — e.g. an empty- or error-state glyph.
+///
+/// [lightValue] is the grey literal the call site used to pass and is
+/// ignored; the tint is `unselectedIconColor` in both themes.
 Color contentMutedIcon(BuildContext context, Color lightValue) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? DesignTokens.of(context).colors.unselectedIconColor
-        : lightValue;
+    DesignTokens.of(context).colors.unselectedIconColor;
 
-/// Resolves a muted/secondary grey TEXT color (e.g. `Colors.grey[500]`/
-/// `Colors.grey[600]`) not otherwise read from `AppTheme`. In light mode
-/// this returns [lightValue] unchanged; in dark mode it resolves to
-/// [AppTheme.textSecondaryDark], the same dark value `contentTextSecondary`
-/// uses.
+/// Muted/secondary text that used to be a grey literal.
+///
+/// [lightValue] is ignored — see [contentMutedIcon].
 Color contentMutedText(BuildContext context, Color lightValue) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? AppTheme.textSecondaryDark
-        : lightValue;
+    DesignTokens.of(context).colors.onSurfaceMuted;
 
-/// Resolves a light-only grey surface/hairline-border literal (e.g.
-/// `Colors.grey[50]`, `Colors.grey.shade200`) used for a card-like
-/// background or a border. In light mode this returns [lightValue]
-/// unchanged; in dark mode it resolves to [darkValue] — the call site
-/// picks whichever of the active palette's `background`/`surface`/
-/// `divider` tokens best matches the literal's role, per the mapping
-/// documented at each call site.
+/// A muted surface or hairline that used to be a grey literal.
+///
+/// Both [lightValue] and [darkValue] are ignored: every call site passes a
+/// `DesignTokens.of(context).colors.*` field as [darkValue], so the role it
+/// already chose is the role this returns in both themes. Call sites read
+/// that token directly as they migrate, and this helper goes away with the
+/// last of them.
 Color contentMutedSurface(
   BuildContext context,
   Color lightValue,
   Color darkValue,
 ) =>
-    Theme.of(context).brightness == Brightness.dark ? darkValue : lightValue;
+    darkValue;
+
+/// The fixed warm inset panel: quote cards, vision/mission/values bodies,
+/// avatar discs, chips.
+///
+/// Text inside it MUST come from [onParchmentText]/[onParchmentMuted] —
+/// those are the only foregrounds the contract measures against it.
+Color parchmentPanel(BuildContext context) =>
+    DesignTokens.of(context).colors.parchment;
+
+/// The only legal primary text color inside a [parchmentPanel].
+Color onParchmentText(BuildContext context) =>
+    DesignTokens.of(context).colors.onParchment;
+
+/// The only legal muted text color inside a [parchmentPanel].
+Color onParchmentMuted(BuildContext context) =>
+    DesignTokens.of(context).colors.onParchmentMuted;

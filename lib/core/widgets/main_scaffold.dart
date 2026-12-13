@@ -99,7 +99,10 @@ class _MainScaffoldState extends State<MainScaffold> {
               content: const Text('Press back again to exit'),
               duration: const Duration(seconds: 2),
               behavior: SnackBarBehavior.floating,
-              backgroundColor: AppTheme.textPrimary,
+              // No backgroundColor: the themed snackBarTheme plate
+              // (surfaceElevated + onSurface text) is the measured pair.
+              // A hardcoded dark-brown plate here would pair with that
+              // themed content color and render dark-on-dark in light mode.
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12)),
             ),
@@ -217,10 +220,13 @@ class _MainScaffoldState extends State<MainScaffold> {
               onPressed: () => context.go('/'),
             )
           : null,
-      systemOverlayStyle: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-      ),
+      // This AppBar declares no status-bar style of its own, deliberately:
+      // an AppBar's own style wins over main.dart's ancestor
+      // AnnotatedRegion, and the hardcoded
+      // `statusBarIconBrightness: Brightness.dark` this used to carry
+      // forced dark status-bar icons onto every MainScaffold screen in
+      // dark mode. The single producer is `overlayStyleFor()`, applied in
+      // main.dart — see design.md, "System chrome and native surfaces".
       title: Text(
         context.tr('app_full_name'),
         style: TextStyle(
@@ -259,14 +265,18 @@ class _MainScaffoldState extends State<MainScaffold> {
                       height: 44,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: AppTheme.tagBg,
-                        border:
-                            Border.all(color: AppTheme.tagBorder, width: 1.5),
+                        color: colors.parchment,
+                        border: Border.all(
+                            color: colors.parchmentBorder, width: 1.5),
                       ),
-                      child: const Center(
+                      // The icon carries an EXPLICIT color because it sits
+                      // on the parchment plate, not on the app-bar canvas
+                      // the ambient appBarTheme.iconTheme describes.
+                      child: Center(
                         child: AppIcon(
                           'action.notification-bell',
                           size: 38,
+                          color: colors.onParchment,
                         ),
                       ),
                     ),
@@ -288,8 +298,9 @@ class _MainScaffoldState extends State<MainScaffold> {
                           child: Center(
                             child: Text(
                               _unreadCount > 9 ? '9+' : _unreadCount.toString(),
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                // Bound to the badge plate above.
+                                color: colors.onBadge,
                                 fontSize: 7,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -324,13 +335,16 @@ class _MainScaffoldState extends State<MainScaffold> {
                   height: 44,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppTheme.tagBg,
-                    border: Border.all(color: AppTheme.tagBorder, width: 1.5),
+                    color: colors.parchment,
+                    border:
+                        Border.all(color: colors.parchmentBorder, width: 1.5),
                   ),
-                  child: const Center(
+                  // Explicit color — see the notification disc above.
+                  child: Center(
                     child: AppIcon(
                       'action.profile',
                       size: 38,
+                      color: colors.onParchment,
                     ),
                   ),
                 ),
@@ -364,8 +378,10 @@ class _MainScaffoldState extends State<MainScaffold> {
 
     return Container(
       // Matches the bar's own surface color so the SafeArea(top: false)
-      // bottom-inset strip doesn't show a seam against it.
-      color: colors.surface,
+      // bottom-inset strip doesn't show a seam against it. The bottom nav
+      // is the top elevation step, which is also where the nav-label and
+      // nav-icon contrast rows are measured.
+      color: colors.surfaceElevated,
       child: SafeArea(
         top: false,
         child: SizedBox(
@@ -377,7 +393,7 @@ class _MainScaffoldState extends State<MainScaffold> {
               Positioned.fill(
                 child: Container(
                   decoration: BoxDecoration(
-                    color: colors.surface,
+                    color: colors.surfaceElevated,
                     borderRadius: BorderRadius.only(
                       topLeft: Radius.circular(barCornerRadius),
                       topRight: Radius.circular(barCornerRadius),

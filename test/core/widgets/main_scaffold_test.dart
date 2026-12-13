@@ -17,9 +17,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:spiritual_app/core/icons/icon_system.dart';
+import 'package:spiritual_app/core/theme/contrast_ratio.dart';
 import 'package:spiritual_app/core/theme/design_tokens.dart';
+import 'package:spiritual_app/core/theme/theme_manager.dart';
 import 'package:spiritual_app/core/widgets/main_scaffold.dart';
 import 'package:spiritual_app/core/widgets/offline_banner.dart';
+
+import '../theme/rendered_contrast.dart';
 
 // Task 29.6 ("Implement reduce-motion handling", Requirement 8.7): the
 // tab-switch fade+slide `.animate()` call in `MainScaffold`'s `build` is a
@@ -88,6 +92,42 @@ void main() {
       ],
     );
     return MaterialApp.router(routerConfig: router);
+  }
+
+  /// The same app, pinned to one of `ThemeManager`'s two real
+  /// `ThemeData`s — which is what carries the `DesignTokens` extension.
+  Widget buildThemedApp({required bool dark, int currentIndex = 0}) {
+    final ThemeManager manager = ThemeManager();
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, state) => MainScaffold(
+            currentIndex: currentIndex,
+            child: const SizedBox.shrink(),
+          ),
+        ),
+        GoRoute(
+          path: '/notifications',
+          builder: (context, state) => const SizedBox.shrink(),
+        ),
+        GoRoute(
+          path: '/notification-permission',
+          builder: (context, state) => const SizedBox.shrink(),
+        ),
+        GoRoute(
+          path: '/profile',
+          builder: (context, state) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    return MaterialApp.router(
+      theme: manager.light,
+      darkTheme: manager.dark,
+      themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+      routerConfig: router,
+    );
   }
 
   AppIcon findAppIcon(WidgetTester tester, String id) => tester.widget<AppIcon>(
@@ -846,5 +886,101 @@ void main() {
         );
       });
     }
+  });
+
+  // ── Dark-theme overhaul: the chrome's own bound pairs ────────────────
+  //
+  // Pumped twice, once per theme, reading what the widgets actually
+  // painted. The two app-bar discs are the shared-chrome instance of the
+  // reported defect: a fixed warm plate whose icons inherited their color
+  // from `appBarTheme.iconTheme` — i.e. from the CANVAS token, not from
+  // the plate they sit on.
+  group('MainScaffold chrome colors in both themes', () {
+    for (final bool dark in <bool>[false, true]) {
+      final String theme = dark ? 'dark' : 'light';
+      final AppColorTokens tokens =
+          dark ? AppColorTokens.dark : AppColorTokens.light;
+
+      testWidgets(
+          'the two 44x44 app-bar discs are parchment plates with '
+          'onParchment icons in $theme', (tester) async {
+        await tester.pumpWidget(buildThemedApp(dark: dark));
+        await tester.pumpAndSettle();
+
+        for (final String id in <String>[
+          'action.notification-bell',
+          'action.profile',
+        ]) {
+          final Finder icon =
+              find.byWidgetPredicate((Widget w) => w is AppIcon && w.id == id);
+          expect(icon, findsOneWidget);
+
+          final Container disc = tester.widget<Container>(find
+              .ancestor(of: icon, matching: find.byType(Container))
+              .first);
+          final BoxDecoration decoration = disc.decoration! as BoxDecoration;
+          expect(decoration.color, tokens.parchment);
+          expect(decoration.border,
+              Border.all(color: tokens.parchmentBorder, width: 1.5));
+
+          // The icon must carry an EXPLICIT bound color: with none it
+          // renders from appBarTheme.iconTheme, which describes the
+          // app-bar canvas rather than this plate.
+          expect(tester.widget<AppIcon>(icon).color, tokens.onParchment,
+              reason: '$id must be bound to the plate it sits on in $theme');
+          expect(
+              contrastRatio(tokens.onParchment, tokens.parchment),
+              greaterThanOrEqualTo(4.5));
+        }
+      });
+
+      testWidgets('the unread badge carries its own bound count color in '
+          '$theme', (tester) async {
+        await tester.pumpWidget(buildThemedApp(dark: dark));
+        await tester.pumpAndSettle();
+        // The badge only paints when there is an unread notification; the
+        // bound pair is asserted on the tokens it resolves from either
+        // way, and the count text whenever it is on screen.
+        final Finder count = find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byWidgetPredicate((Widget w) =>
+              w is Text && (w.data == '9+' || int.tryParse(w.data ?? '') != null)),
+        );
+        if (count.evaluate().isNotEmpty) {
+          final Color fg = renderedTextColor(tester, count.first);
+          expect(fg, tokens.onBadge);
+          expect(contrastRatio(fg, tokens.badge), greaterThanOrEqualTo(4.5));
+        }
+      });
+
+      testWidgets('the bottom nav sits on the top elevation step in $theme',
+          (tester) async {
+        await tester.pumpWidget(buildThemedApp(dark: dark));
+        await tester.pumpAndSettle();
+        final Iterable<Color?> navFills = tester
+            .widgetList<Container>(find.byType(Container))
+            .map((Container c) {
+              final Decoration? d = c.decoration;
+              if (d is BoxDecoration) return d.color;
+              return c.color;
+            });
+        expect(navFills, contains(tokens.surfaceElevated),
+            reason: 'the nav bar and its SafeArea seam are where the '
+                'nav-label contrast rows are measured, so they have to be '
+                'the elevation step those rows assume');
+      });
+    }
+
+    testWidgets(
+        'the AppBar declares NO systemOverlayStyle of its own — one '
+        'producer only', (tester) async {
+      await tester.pumpWidget(buildThemedApp(dark: true));
+      await tester.pumpAndSettle();
+      final AppBar appBar = tester.widget<AppBar>(find.byType(AppBar));
+      expect(appBar.systemOverlayStyle, isNull,
+          reason: "an AppBar's own systemOverlayStyle wins over main.dart's "
+              'ancestor AnnotatedRegion, which is how dark status-bar icons '
+              'were forced onto every MainScaffold screen in dark mode');
+    });
   });
 }

@@ -41,16 +41,17 @@ class LoginGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Scaffold(
-      backgroundColor: AppTheme.cream,
+      backgroundColor: colors.background,
       appBar: AppBar(
-        backgroundColor: AppTheme.cream,
+        backgroundColor: colors.background,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: showBackButton
             ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_rounded,
-                    color: AppTheme.textPrimary, size: 20),
+                icon: Icon(Icons.arrow_back_ios_rounded,
+                    color: colors.onBackground, size: 20),
                 tooltip: 'Go back',
                 onPressed: () {
                   if (context.canPop())
@@ -62,8 +63,8 @@ class LoginGate extends StatelessWidget {
             : null,
         title: Text(
           title,
-          style: const TextStyle(
-            color: AppTheme.primary,
+          style: TextStyle(
+            color: colors.accentText,
             fontSize: 20,
             fontWeight: FontWeight.bold,
           ),
@@ -88,22 +89,22 @@ class LoginGate extends StatelessWidget {
                     shape: BoxShape.circle,
                     gradient: LinearGradient(
                       colors: [
-                        AppTheme.primary.withValues(alpha: 0.12),
-                        AppTheme.saffron.withValues(alpha: 0.08),
+                        colors.primary.withValues(alpha: 0.10),
+                        colors.secondary.withValues(alpha: 0.08),
                       ],
                     ),
                     border: Border.all(
-                        color: AppTheme.primary.withValues(alpha: 0.25),
+                        color: colors.primary.withValues(alpha: 0.25),
                         width: 2),
                   ),
                   child: ClipOval(
                     child: Image.asset(
                       'assets/images/Guruji_logo.JPG',
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const Icon(
+                      errorBuilder: (_, __, ___) => Icon(
                           Icons.self_improvement,
                           size: 44,
-                          color: AppTheme.primary),
+                          color: colors.primary),
                     ),
                   ),
                 ),
@@ -113,10 +114,10 @@ class LoginGate extends StatelessWidget {
                 // ── Headline ─────────────────────────────────────────────
                 Text(
                   context.tr('welcome'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.primary,
+                    color: colors.accentText,
                   ),
                 ),
 
@@ -124,8 +125,8 @@ class LoginGate extends StatelessWidget {
 
                 Text(
                   context.tr('login_subtitle'),
-                  style: const TextStyle(
-                      fontSize: 14, color: AppTheme.textSecondary),
+                  style: TextStyle(
+                      fontSize: 14, color: colors.onSurfaceMuted),
                   textAlign: TextAlign.center,
                 ),
 
@@ -148,17 +149,17 @@ class LoginGate extends StatelessWidget {
                         context.push('/login');
                       }
                     },
-                    icon: const Icon(Icons.login_rounded,
-                        color: Colors.white, size: 20),
+                    icon: Icon(Icons.login_rounded,
+                        color: colors.onAccent, size: 20),
                     label: Text(
                       context.tr('login'),
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: Colors.white),
+                          color: colors.onAccent),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.primary,
+                      backgroundColor: colors.accentFill,
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14)),
                       elevation: 2,
@@ -172,24 +173,18 @@ class LoginGate extends StatelessWidget {
                 Row(children: [
                   Expanded(
                       child: Divider(
-                          color: DesignTokens.of(context)
-                              .colors
-                              .divider
-                              .withValues(alpha: 0.6))),
+                          color: colors.divider.withValues(alpha: 0.6))),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
+                    // Full alpha: at the previous 0.7 this 12px label sat
+                    // under the body-text floor on both canvases.
                     child: Text('or',
                         style: TextStyle(
-                            fontSize: 12,
-                            color:
-                                AppTheme.textSecondary.withValues(alpha: 0.7))),
+                            fontSize: 12, color: colors.onSurfaceMuted)),
                   ),
                   Expanded(
                       child: Divider(
-                          color: DesignTokens.of(context)
-                              .colors
-                              .divider
-                              .withValues(alpha: 0.6))),
+                          color: colors.divider.withValues(alpha: 0.6))),
                 ]),
 
                 const SizedBox(height: 20),
@@ -226,6 +221,7 @@ class _BenefitsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     final items = [
       if (featureHint != null && featureHint!.isNotEmpty) featureHint!,
       '🧘 Track your daily practice & meditation journey',
@@ -242,20 +238,20 @@ class _BenefitsCard extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppTheme.primary.withValues(alpha: 0.07),
-            AppTheme.saffron.withValues(alpha: 0.05),
+            colors.primary.withValues(alpha: 0.07),
+            colors.secondary.withValues(alpha: 0.05),
           ],
         ),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-            color: AppTheme.primary.withValues(alpha: 0.15), width: 1),
+            color: colors.primary.withValues(alpha: 0.15), width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            const Icon(Icons.emoji_events_rounded,
-                color: AppTheme.saffron, size: 18),
+            Icon(Icons.emoji_events_rounded,
+                color: colors.primary, size: 18),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -263,7 +259,9 @@ class _BenefitsCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.primary.withValues(alpha: 0.9),
+                  // Full alpha, as text: the previous 0.9 on this tinted
+                  // card did not clear the body floor.
+                  color: colors.accentText,
                 ),
               ),
             ),
@@ -274,15 +272,15 @@ class _BenefitsCard extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.check_circle_rounded,
-                        color: AppTheme.saffron, size: 15),
+                    Icon(Icons.check_circle_rounded,
+                        color: colors.primary, size: 15),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         item,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 13,
-                            color: AppTheme.textPrimary,
+                            color: colors.onSurface,
                             height: 1.4),
                       ),
                     ),
@@ -311,6 +309,7 @@ class _QuickTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Semantics(
       label: title,
       button: true,
@@ -319,9 +318,9 @@ class _QuickTile extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: colors.surface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppTheme.softGray),
+            border: Border.all(color: colors.divider),
             boxShadow: [AppTheme.softShadow],
           ),
           child: Row(children: [
@@ -329,10 +328,10 @@ class _QuickTile extends StatelessWidget {
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: AppTheme.tagBg,
+                color: colors.parchment,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, size: 20, color: AppTheme.primary),
+              child: Icon(icon, size: 20, color: colors.primary),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -340,18 +339,18 @@ class _QuickTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: AppTheme.textPrimary)),
+                          color: colors.onSurface)),
                   Text(subtitle,
-                      style: const TextStyle(
-                          fontSize: 11, color: AppTheme.textSecondary)),
+                      style: TextStyle(
+                          fontSize: 11, color: colors.onSurfaceMuted)),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded,
-                color: AppTheme.textSecondary, size: 18),
+            Icon(Icons.chevron_right_rounded,
+                color: colors.onSurfaceMuted, size: 18),
           ]),
         ),
       ),

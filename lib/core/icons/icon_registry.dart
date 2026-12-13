@@ -122,25 +122,41 @@ double resolveIconSize(double? requestedSize, IconSizeException? sizeException) 
   return requestedSize.clamp(kMinIconSize, kMaxIconSize);
 }
 
-/// Resolves the color an icon should render with, sourced from
-/// Design_Tokens' selected/unselected icon colors for [brightness]
-/// (Requirements 3.6, 3.7, 3.9), as a pure, free function (mirroring
-/// [resolveIconSize]) so the selection can be unit-tested directly without a
-/// `BuildContext` or a registry instance.
+/// Resolves the color an icon should render with from the ACTIVE palette's
+/// selected/unselected icon tokens (Requirements 3.6, 3.7, 3.9), as a
+/// pure, free function (mirroring [resolveIconSize]) so the selection can
+/// be unit-tested directly without a `BuildContext` or a registry
+/// instance.
+///
+/// Keyed on [colors] rather than on a `Brightness`, because a subtree can
+/// carry a palette its ambient brightness does not describe — reading the
+/// tokens off the context is the only resolution that honors an in-app
+/// theme preference and a `Theme` override alike.
 ///
 /// Returns `null` when [selected] is `null` — a state-independent icon
 /// (e.g. an app-bar action with no selection state) intentionally renders
-/// with no explicit color, falling through to the ambient
-/// `IconThemeData` instead of a Design_Tokens value.
-Color? resolveIconColor(Brightness brightness, bool? selected) {
+/// with no explicit color, falling through to the ambient `IconThemeData`
+/// instead of a Design_Tokens value. That fall-through is load-bearing for
+/// every such icon, which is why the call site delegates here instead of
+/// inlining the ternary.
+Color? resolveIconColorFrom(AppColorTokens colors, bool? selected) {
   if (selected == null) {
     return null;
   }
-  final tokens = brightness == Brightness.dark
-      ? DesignTokens.dark.colors
-      : DesignTokens.light.colors;
-  return selected ? tokens.selectedIconColor : tokens.unselectedIconColor;
+  return selected ? colors.selectedIconColor : colors.unselectedIconColor;
 }
+
+/// The brightness-keyed adapter, kept for the existing unit tests and for
+/// callers with no `BuildContext`. Delegates to [resolveIconColorFrom] so
+/// there is exactly one implementation of the `selected == null`
+/// fall-through.
+Color? resolveIconColor(Brightness brightness, bool? selected) =>
+    resolveIconColorFrom(
+      brightness == Brightness.dark
+          ? DesignTokens.dark.colors
+          : DesignTokens.light.colors,
+      selected,
+    );
 
 /// TEMPORARY (task 13.1, Requirement 4.6): a Material Icons filled/outlined
 /// pair used as the Icon_System's stand-in for a navigation item's distinct
@@ -290,9 +306,11 @@ class IconRegistry {
     final iconData = _placeholderIcon(id, selected, selection);
     final resolvedSize = resolveIconSize(size, mapping?.sizeException);
     // An explicit `color` (e.g. AppIcon's badge-override use case) always
-    // wins over the normal selected/unselected token resolution.
-    final resolvedColor =
-        color ?? resolveIconColor(Theme.of(context).brightness, selected);
+    // wins over the normal selected/unselected token resolution, which
+    // reads the ACTIVE palette off the context rather than the ambient
+    // brightness.
+    final resolvedColor = color ??
+        resolveIconColorFrom(DesignTokens.of(context).colors, selected);
 
     return Semantics(
       label: semanticLabel ?? mapping?.defaultSemanticLabel,

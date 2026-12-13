@@ -102,34 +102,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _handleLogout() async {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        backgroundColor: AppTheme.cardSurface,
+        // No backgroundColor: the themed dialogTheme plate
+        // (surfaceElevated + onSurface) is the measured pair.
         title: Text(
           context.tr('logout'),
-          style: const TextStyle(
-              color: AppTheme.textPrimary, fontWeight: FontWeight.bold),
+          style:
+              TextStyle(color: colors.onSurface, fontWeight: FontWeight.bold),
         ),
         content: Text(
           context.tr('logout_confirmation'),
-          style: const TextStyle(color: AppTheme.textSecondary),
+          style: TextStyle(color: colors.onSurfaceMuted),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(
               context.tr('cancel'),
-              style: const TextStyle(color: AppTheme.textSecondary),
+              style: TextStyle(color: colors.onSurfaceMuted),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(
               context.tr('logout'),
-              style: const TextStyle(
-                  color: Colors.red, fontWeight: FontWeight.w600),
+              style:
+                  TextStyle(color: colors.error, fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -167,22 +169,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     }
 
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Scaffold(
-      backgroundColor: AppTheme.cream,
+      backgroundColor: colors.background,
       appBar: AppBar(
-        backgroundColor: AppTheme.cream,
+        backgroundColor: colors.background,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_rounded,
-              color: AppTheme.textPrimary, size: 20),
+          icon: Icon(Icons.arrow_back_ios_rounded,
+              color: colors.onBackground, size: 20),
           tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
         title: Text(
           context.tr('profile'),
-          style: const TextStyle(
-            color: AppTheme.primary,
+          style: TextStyle(
+            color: colors.accentText,
             fontSize: 22,
             fontWeight: FontWeight.bold,
           ),
@@ -190,8 +193,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         centerTitle: true,
       ),
       body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: AppTheme.primary))
+          ? Center(child: CircularProgressIndicator(color: colors.primary))
           : _buildContent(),
     );
   }
@@ -205,6 +207,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final totalMinutes = _parseInt(_meditationStats['totalDurationSeconds']) ~/ 60;
     final hours = totalMinutes ~/ 60;
     final mins  = totalMinutes % 60;
+    final AppColorTokens colors = DesignTokens.of(context).colors;
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
@@ -221,9 +224,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   height: 120,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppTheme.tagBg,
-                    border: Border.all(
-                        color: AppTheme.tagBorder, width: 2.5),
+                    color: colors.parchment,
+                    border:
+                        Border.all(color: colors.parchmentBorder, width: 2.5),
                   ),
                   child: ClipOval(
                     child: user.photo.isNotEmpty
@@ -234,9 +237,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             fit: BoxFit.cover,
                           )
                         : Container(
-                            color: AppTheme.tagBg,
-                            child: const Icon(Icons.person_rounded,
-                                size: 60, color: AppTheme.primary),
+                            color: colors.parchment,
+                            child: Icon(Icons.person_rounded,
+                                size: 60, color: colors.primary),
                           ),
                   ),
                 ),
@@ -252,14 +255,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       width: 32,
                       height: 32,
                       decoration: BoxDecoration(
-                        color: AppTheme.cardSurface,
+                        color: colors.surface,
                         shape: BoxShape.circle,
                         border: Border.all(
-                            color: AppTheme.tagBorder, width: 1.5),
+                            color: colors.parchmentBorder, width: 1.5),
                         boxShadow: [AppTheme.softShadow],
                       ),
-                      child: const Icon(Icons.edit_rounded,
-                          size: 15, color: AppTheme.primary),
+                      child: Icon(Icons.edit_rounded,
+                          size: 15, color: colors.primary),
                     ),
                   ),
                   ),
@@ -273,17 +276,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
           // ── Name + subtitle ─────────────────────────────────────────
           Text(
             displayName,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.bold,
-              color: AppTheme.primary,
+              color: colors.accentText,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             context.tr('seeker_of_truth'),
-            style: const TextStyle(
-                fontSize: 14, color: AppTheme.textSecondary),
+            style: TextStyle(fontSize: 14, color: colors.onSurfaceMuted),
           ),
 
           const SizedBox(height: 24),
@@ -296,7 +298,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Expanded(
                   child: _StatCard(
                     icon: '🔥',
-                    iconBg: const Color(0xFFFFF3E0),
+                    iconBg: colors.parchment,
                     label: context.tr('sadhana_streak'),
                     value: '$streakDays ${context.tr('days')}',
                   ),
@@ -305,10 +307,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Expanded(
                   child: _StatCard(
                     icon: '⏱',
-                    iconBg: const Color(0xFFE0F2F1),
+                    iconBg: colors.surfaceElevated,
                     label: context.tr('meditation_time'),
                     value: '${hours}h ${mins}m',
-                    valueColor: const Color(0xFF00897B),
+                    // Teal is not a role in this palette; `success` is the
+                    // only green it defines, and the old #00897B measured
+                    // 3.73:1 on the chip it was paired with.
+                    valueColor: colors.success,
                   ),
                 ),
               ],
@@ -370,22 +375,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 15),
                 decoration: BoxDecoration(
-                  color: AppTheme.cardSurface,
+                  color: colors.surface,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                      color: Colors.red.withValues(alpha: 0.2)),
+                  border:
+                      Border.all(color: colors.error.withValues(alpha: 0.2)),
                   boxShadow: [AppTheme.softShadow],
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.logout_rounded,
-                        color: Colors.red, size: 20),
+                    Icon(Icons.logout_rounded, color: colors.error, size: 20),
                     const SizedBox(width: 8),
                     Text(
                       context.tr('logout'),
-                      style: const TextStyle(
-                        color: Colors.red,
+                      style: TextStyle(
+                        color: colors.error,
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
                       ),
@@ -404,10 +408,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildMenuSection(List<_MenuItem> items) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: AppTheme.cardSurface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [AppTheme.softShadow],
       ),
@@ -422,10 +427,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Divider(
                   height: 1,
                   indent: 58,
-                  color: DesignTokens.of(context)
-                      .colors
-                      .divider
-                      .withValues(alpha: 0.6),
+                  color: colors.divider.withValues(alpha: 0.6),
                 ),
             ],
           );
@@ -435,6 +437,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildMenuItem(_MenuItem item) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Semantics(
       label: item.label,
       button: true,
@@ -450,11 +453,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: AppTheme.tagBg,
+                color: colors.parchment,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(item.icon,
-                  size: 20, color: AppTheme.textPrimary),
+              // Bound to the parchment tile, not to the card behind it.
+              child: Icon(item.icon, size: 20, color: colors.onParchment),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -463,24 +466,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 children: [
                   Text(
                     item.label,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: AppTheme.textPrimary,
+                      color: colors.onSurface,
                     ),
                   ),
                   if (item.subtitle != null)
                     Text(
                       item.subtitle!,
-                      style: const TextStyle(
-                          fontSize: 11,
-                          color: AppTheme.textSecondary),
+                      style: TextStyle(
+                          fontSize: 11, color: colors.onSurfaceMuted),
                     ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded,
-                color: AppTheme.textSecondary, size: 18),
+            Icon(Icons.chevron_right_rounded,
+                color: colors.onSurfaceMuted, size: 18),
           ],
         ),
       ),
@@ -507,10 +509,11 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppTheme.cardSurface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [AppTheme.softShadow],
       ),
@@ -535,15 +538,15 @@ class _StatCard extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
-                      fontSize: 11, color: AppTheme.textSecondary),
+                  style:
+                      TextStyle(fontSize: 11, color: colors.onSurfaceMuted),
                 ),
                 Text(
                   value,
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: valueColor ?? AppTheme.textPrimary,
+                    color: valueColor ?? colors.onSurface,
                   ),
                 ),
               ],

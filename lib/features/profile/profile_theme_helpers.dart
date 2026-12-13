@@ -1,108 +1,59 @@
-// Theme-aware color helpers shared by the profile screens (Checkpoint 32
-// follow-up, Requirement 14.7).
+// Token lookups shared by the profile screens (`ProfileEditScreen`,
+// `ProfilesListScreen`, `ProfileSelectionScreen`).
 //
-// `ProfileEditScreen`, `ProfilesListScreen`, and `ProfileSelectionScreen`
-// each read literal `AppTheme.*` color constants (or raw `Color`/`Colors.*`
-// literals) directly, with zero `DesignTokens.of(context)` usage. Those
-// literals are tuned for the light palette only, so text and surfaces
-// stayed light-colored (near-unreadable against a dark background) when
-// the user switched to dark mode.
-//
-// These helpers follow the exact pattern already established by
-// `home_page.dart`'s `_appTextPrimary`/`_appTextSecondary`/`_surface`,
-// `all_songs_page.dart`'s equivalents, and `auth_theme_helpers.dart`'s
-// shared-file approach (these three profile screens need the identical
-// mapping, so it's factored into one shared file rather than each
-// re-declaring the same private top-level functions). Every helper is
-// byte-identical to the previous literal in light mode, so light-mode
-// visual design is unchanged; only dark mode gains a real, contrast-vetted
-// color.
+// These screens read literal `AppTheme.*` constants (or raw `Color`/
+// `Colors.*` literals) for every color, so they stayed light-colored on a
+// dark canvas. The helpers below used to wrap those literals in a
+// brightness branch; the dark-theme overhaul
+// (`.agents/tasks/dark-theme-overhaul/design.md`) replaces each body with
+// a PURE token lookup, so the light/dark pair lives in `AppColorTokens` —
+// where the contrast matrix can measure it — and no brightness read
+// survives in this file.
 library;
 
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_theme.dart';
 import '../../core/theme/design_tokens.dart';
 
-/// Replaces a literal `AppTheme.textPrimary`/`AppTheme.darkBrown` (the same
-/// color, `0xFF2C1810`) heading/body text color.
+/// Primary heading/body text on a `surface` card or field.
 Color profileTextPrimary(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? AppTheme.textPrimaryDark
-        : AppTheme.textPrimary;
+    DesignTokens.of(context).colors.onSurface;
 
-/// Replaces a literal `AppTheme.textSecondary` caption/subtitle text color.
+/// Muted caption/subtitle text.
 Color profileTextSecondary(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? AppTheme.textSecondaryDark
-        : AppTheme.textSecondary;
+    DesignTokens.of(context).colors.onSurfaceMuted;
 
-/// Replaces a literal `Colors.white`/`AppTheme.cardSurface` card/field
-/// background with the active palette's `DesignTokens` surface color. In
-/// light mode `AppColorTokens.light.surface` is `AppTheme.cardSurface`
-/// (`0xFFFFFFFF`), i.e. exactly `Colors.white`, so this is a no-op in
-/// light mode.
+/// Card/field background.
 Color profileSurface(BuildContext context) =>
     DesignTokens.of(context).colors.surface;
 
-/// Replaces a literal `AppTheme.cream` scaffold/app-bar background with
-/// the active palette's `DesignTokens` background color. In light mode
-/// `AppColorTokens.light.background` is `AppTheme.cream`, so this is a
-/// no-op in light mode.
+/// Scaffold/app-bar canvas.
 Color profileBackground(BuildContext context) =>
     DesignTokens.of(context).colors.background;
 
-/// Replaces a literal `AppTheme.softGray` divider/unselected-border color
-/// with the active palette's `DesignTokens` divider color. In light mode
-/// `AppColorTokens.light.divider` is `AppTheme.softGray`, so this is a
-/// no-op in light mode.
+/// Decorative hairline/unselected-border color.
 Color profileDivider(BuildContext context) =>
     DesignTokens.of(context).colors.divider;
 
-/// Replaces a literal `Colors.grey.shade50` (used for a muted/disabled
-/// surface — the edit screen's scaffold background and its read-only
-/// field-card background). In light mode this returns the exact previous
-/// literal, unchanged. `Colors.grey.shade50` is tuned for a light
-/// background, so in dark mode it resolves to the active palette's own
-/// background tone instead.
+/// The muted/disabled surface behind a read-only field (and the edit
+/// screen's scaffold) — one elevation step off the card it sits among,
+/// which is the role `Colors.grey.shade50` was standing in for.
 Color profileMutedSurface(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? DesignTokens.of(context).colors.background
-        : Colors.grey.shade50;
+    DesignTokens.of(context).colors.surfaceElevated;
 
-/// Replaces a literal `Colors.grey.shade200` (used for a muted/disabled
-/// border — the edit screen's read-only field-card border). In light mode
-/// this returns the exact previous literal, unchanged. In dark mode it
-/// resolves to the active palette's own divider color instead.
+/// The border of that read-only field card.
 Color profileMutedBorder(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? DesignTokens.of(context).colors.divider
-        : Colors.grey.shade200;
+    DesignTokens.of(context).colors.divider;
 
-/// Replaces the root `Container`'s
-/// `LinearGradient(colors: [AppTheme.white, AppTheme.beige.withValues(alpha: 0.2)])`
-/// background used by `ProfileSelectionScreen`, following the identical
-/// pattern already established by `auth_theme_helpers.dart`'s
-/// `authBackgroundGradient` for this exact gradient shape.
-///
-/// In light mode this returns the exact previous gradient, unchanged. A
-/// white-to-beige gradient would render as a near-white sheet over
-/// dark-themed content in dark mode, so there it resolves to a flat
-/// gradient between the dark palette's own background/surface tones
-/// instead.
+/// The root background gradient used by `ProfileSelectionScreen`: a flat
+/// one-step wash from the canvas to the card surface, which reads the same
+/// way in either palette instead of laying a white-to-beige sheet over
+/// dark-themed content.
 LinearGradient profileBackgroundGradient(BuildContext context) {
-  final isDark = Theme.of(context).brightness == Brightness.dark;
-  if (!isDark) {
-    return LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: [AppTheme.white, AppTheme.beige.withValues(alpha: 0.2)],
-    );
-  }
-  final tokens = DesignTokens.of(context).colors;
+  final AppColorTokens colors = DesignTokens.of(context).colors;
   return LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [tokens.background, tokens.surface],
+    colors: <Color>[colors.surface, colors.background],
   );
 }

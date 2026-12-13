@@ -3,4 +3,7 @@
     <color name="ic_launcher_background">#FFFBF5</color>
     <!-- OneSignal notification accent color (saffron) -->
     <color name="notification_color">#FF6F00</color>
+    <!-- Window background behind the Flutter view (NormalTheme); matches
+         AppColorTokens.light.background so no frame flashes around the canvas -->
+    <color name="window_background">#FEFAF4</color>
 </resources>

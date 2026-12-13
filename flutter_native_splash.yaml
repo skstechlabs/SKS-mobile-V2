@@ -7,7 +7,7 @@
 # predominantly AppTheme.white = #FFFFFFFF with only a subtle beige tint in
 # the middle) and from the dark-mode background token
 # (lib/core/theme/design_tokens.dart's AppColorTokens.dark.background =
-# #FF1A1512), so the native splash hands off to the Flutter splash with no
+# #FF151210), so the native splash hands off to the Flutter splash with no
 # visible color jump.
 #
 # `assets/images/Guruji_logo.JPG` is actually PNG-encoded bytes under a
@@ -21,7 +21,7 @@
 # regenerate the native Android/iOS assets.
 flutter_native_splash:
   color: "#FFFFFF"
-  color_dark: "#1A1512"
+  color_dark: "#151210"
   image: assets/images/splash/guruji_logo_splash.png
   image_dark: assets/images/splash/guruji_logo_splash.png
 
@@ -35,7 +35,7 @@ flutter_native_splash:
   # Android 12+ devices instead of only on the legacy `drawable`-based path.
   android_12:
     color: "#FFFFFF"
-    color_dark: "#1A1512"
+    color_dark: "#151210"
     image: assets/images/splash/guruji_logo_splash.png
     image_dark: assets/images/splash/guruji_logo_splash.png
 

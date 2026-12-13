@@ -1,0 +1,15 @@
+{
+  "task_id": "task-dark-theme-overhaul",
+  "task_description": "Fix the Siva Kundalini Sadhana Flutter app's dark theme reported from real-device testing: unreadable text on fixed cream panels (Our Vision / Our Mission / Our Values, quotes), a harsh and over-bright dark palette, and no in-app theme setting. Complete the semantic color token contract in lib/core/theme/, replace the dark palette with a calm elevation-stepped warm neutral one, add a System/Light/Dark preference persisted in SharedPreferences, migrate ~1,252 color references across ~45 files onto tokens, harden the native Android/iOS window and splash surfaces, and prove it with a contrast matrix, a source scan with a zero-hit gate, and six-combination runtime verification on an Android emulator and an iOS simulator. Authoritative spec: .agents/tasks/dark-theme-overhaul/design.md (revision 4). Sequencing: .agents/tasks/dark-theme-overhaul/plan.md.",
+  "status": "pending",
+  "feature_order": [
+    "FEAT-001",
+    "FEAT-002",
+    "FEAT-003",
+    "FEAT-004",
+    "FEAT-005",
+    "FEAT-006",
+    "FEAT-007"
+  ],
+  "blocked_reason": null
+}

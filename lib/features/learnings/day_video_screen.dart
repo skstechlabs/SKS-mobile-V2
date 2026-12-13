@@ -3,38 +3,31 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'dart:async';
 import 'package:uuid/uuid.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/theme/content_screens_theme_helpers.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/localization_service.dart';
 import 'widgets/cloudflare_video_player.dart';
 import 'widgets/native_hls_player.dart';
 import 'widgets/secure_screen_wrapper.dart';
 
-// Checkpoint 32 (Requirement 14.7) — partial intentional fixed-palette
-// exception.
+// Two regions, two rules.
 //
-// This screen has two distinct regions:
-//   - The video-player chrome (the `Scaffold`'s `Colors.black` background,
-//     its `AppBar`, the loading/error states drawn over it, and the
-//     celebration/"locked"-style dialogs built on `AppTheme.saffron`/
-//     `AppTheme.gold`/`AppTheme.beige` tinted accent boxes in
-//     `_showCompletionDialog`) is a fixed-dark treatment, the same
-//     "always-dark to guarantee contrast against arbitrary video content"
-//     convention documented as an intentional exception for
-//     `now_playing_screen.dart`. These stay unchanged.
-//   - The portrait-mode "Video Info" panel below the video
-//     (`_buildBody`'s trailing `Container`) is an ordinary content panel,
-//     not part of the video surface itself — its background and the text
-//     that sits directly on it (the day title, the duration row) are
-//     migrated to `content_screens_theme_helpers.dart`'s
-//     `contentSurface`/`contentTextPrimary`/`contentTextSecondary` so they
-//     respond to the light/dark `Design_Tokens` palette. The nested
-//     "Important Notes" card inside that panel keeps its fixed
-//     `AppTheme.beige`/`AppTheme.gold` accent-tint background and text
-//     unchanged, for the same reason the decorative accent boxes in
-//     `_showCompletionDialog` do: changing only the text color while
-//     leaving a fixed light tint background would break contrast.
+//   - The PLAYER CHROME — the `Scaffold`'s black backdrop, its app bar,
+//     the loading/error states drawn over it and the landscape overlay
+//     controls — stays fixed black-and-white, because controls that sit
+//     over video have to beat the video, which is neither light nor dark.
+//     Every one of those literals carries a line-level
+//     `// token-exempt: <reason>` suppression so the theme-token scan can
+//     tell "deliberately fixed" from "not migrated yet"
+//     (`.agents/tasks/dark-theme-overhaul/design.md` > "Audit tooling").
+//   - EVERYTHING ELSE is ordinary themed chrome: the portrait "Video
+//     Info" sheet below the player, the "Important Notes" card inside it,
+//     the security and completion dialogs, and the progress snackbars.
+//     These used to be a mix of `AppTheme.saffron`/`gold`/`beige` tints
+//     with theme-derived text on top — the exact pairing that left text
+//     unreadable in dark mode — and now read the token roles, with the
+//     fixed warm panels taking `parchment` and its OWN bound foregrounds.
 
 class DayVideoScreen extends StatefulWidget {
   final int dayId; // Keep for backward compatibility
@@ -164,7 +157,8 @@ class _DayVideoScreenState extends State<DayVideoScreen>
       builder: (context) => AlertDialog(
         title: Row(
           children: [
-            const Icon(Icons.security, color: Colors.red, size: 32),
+            Icon(Icons.security,
+                color: DesignTokens.of(context).colors.error, size: 32),
             const SizedBox(width: 12),
             Text(context.tr('security_warning')),
           ],
@@ -192,8 +186,10 @@ class _DayVideoScreenState extends State<DayVideoScreen>
             const SizedBox(height: 12),
             Text(
               context.tr('incident_logged'),
-              style: const TextStyle(
-                  fontSize: 14, color: Colors.red, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                  fontSize: 14,
+                  color: DesignTokens.of(context).colors.error,
+                  fontWeight: FontWeight.bold),
             ),
           ],
         ),
@@ -400,14 +396,18 @@ class _DayVideoScreenState extends State<DayVideoScreen>
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.star, color: Colors.white, size: 20),
-                    const SizedBox(width: 12),
-                    Text(
-                        '${context.tr('halfway_there')}! 50% ${context.tr('completed')}'),
+                    Icon(Icons.star,
+                        color: DesignTokens.of(context).colors.secondaryText,
+                        size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                          '${context.tr('halfway_there')}! 50% ${context.tr('completed')}'),
+                    ),
                   ],
                 ),
-                backgroundColor: AppTheme.gold,
                 duration: const Duration(seconds: 2),
               ),
             );
@@ -431,10 +431,12 @@ class _DayVideoScreenState extends State<DayVideoScreen>
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.check_circle,
-                        color: Colors.white, size: 24),
-                    const SizedBox(width: 12),
+                    Icon(Icons.check_circle,
+                        color: DesignTokens.of(context).colors.success,
+                        size: 24),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         classCompleted
@@ -446,7 +448,6 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                     ),
                   ],
                 ),
-                backgroundColor: AppTheme.saffron,
                 duration: const Duration(seconds: 3),
               ),
             );
@@ -473,9 +474,18 @@ class _DayVideoScreenState extends State<DayVideoScreen>
       if (mounted && (isStartOrComplete || eventType.contains('milestone'))) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-                '${context.tr('error')}: ${context.tr('failed_to_save_progress')}'),
-            backgroundColor: Colors.red,
+            content: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.error_outline,
+                    size: 20, color: DesignTokens.of(context).colors.error),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                      '${context.tr('error')}: ${context.tr('failed_to_save_progress')}'),
+                ),
+              ],
+            ),
             duration: const Duration(seconds: 2),
           ),
         );
@@ -516,7 +526,8 @@ class _DayVideoScreenState extends State<DayVideoScreen>
       builder: (context) => AlertDialog(
         title: Row(
           children: [
-            const Icon(Icons.check_circle, color: AppTheme.saffron, size: 32),
+            Icon(Icons.check_circle,
+                color: DesignTokens.of(context).colors.primary, size: 32),
             const SizedBox(width: 12),
             Expanded(
               child: Text(classCompleted
@@ -545,21 +556,29 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: Colors.green.shade50,
+                    color: DesignTokens.of(context)
+                        .colors
+                        .success
+                        .withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.green.shade200),
+                    border: Border.all(
+                        color: DesignTokens.of(context)
+                            .colors
+                            .success
+                            .withValues(alpha: 0.3)),
                   ),
                   child: Row(
                     children: [
                       Icon(Icons.access_time,
-                          size: 18, color: Colors.green.shade700),
+                          size: 18,
+                          color: DesignTokens.of(context).colors.success),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Completed at: ${_formatDateTime(completionTime)}',
                           style: TextStyle(
                             fontSize: 13,
-                            color: Colors.green.shade700,
+                            color: DesignTokens.of(context).colors.success,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -576,10 +595,16 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppTheme.saffron.withValues(alpha: 0.1),
+                    color: DesignTokens.of(context)
+                        .colors
+                        .primary
+                        .withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: AppTheme.saffron.withValues(alpha: 0.3),
+                      color: DesignTokens.of(context)
+                          .colors
+                          .primary
+                          .withValues(alpha: 0.3),
                       width: 2,
                     ),
                   ),
@@ -588,15 +613,18 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.celebration,
-                              color: AppTheme.saffron, size: 24),
+                          Icon(Icons.celebration,
+                              color: DesignTokens.of(context).colors.primary,
+                              size: 24),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
                               context.tr('all_days_completed'),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
-                                color: AppTheme.saffron,
+                                color: DesignTokens.of(context)
+                                    .colors
+                                    .accentText,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -607,9 +635,9 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                         const SizedBox(height: 8),
                         Text(
                           '${levelInfo['level']} - ${levelInfo['title']}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
-                            color: AppTheme.darkBrown,
+                            color: DesignTokens.of(context).colors.onSurface,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -617,7 +645,8 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                           'Completed ${levelInfo['completedDays']}/${levelInfo['totalDays']} days',
                           style: TextStyle(
                             fontSize: 12,
-                            color: AppTheme.textSecondary,
+                            color:
+                                DesignTokens.of(context).colors.onSurfaceMuted,
                           ),
                         ),
                       ],
@@ -631,9 +660,12 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.blue.shade50,
+                      // Informational, not a status: the elevated surface
+                      // step with the palette's own divider around it.
+                      color: DesignTokens.of(context).colors.surfaceElevated,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.blue.shade200),
+                      border: Border.all(
+                          color: DesignTokens.of(context).colors.divider),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -641,14 +673,17 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                         Row(
                           children: [
                             Icon(Icons.arrow_forward,
-                                size: 20, color: Colors.blue.shade700),
+                                size: 20,
+                                color: DesignTokens.of(context).colors.primary),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 'Next Level Unlocked!',
                                 style: TextStyle(
                                   fontSize: 14,
-                                  color: Colors.blue.shade700,
+                                  color: DesignTokens.of(context)
+                                      .colors
+                                      .accentText,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -660,7 +695,7 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                           '${nextLevelInfo['level']} - ${nextLevelInfo['title']}',
                           style: TextStyle(
                             fontSize: 13,
-                            color: Colors.blue.shade900,
+                            color: DesignTokens.of(context).colors.onSurface,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -669,7 +704,7 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                             'You can start now!',
                             style: TextStyle(
                               fontSize: 12,
-                              color: Colors.blue.shade700,
+                              color: DesignTokens.of(context).colors.accentText,
                               fontStyle: FontStyle.italic,
                             ),
                           ),
@@ -683,25 +718,32 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppTheme.beige.withValues(alpha: 0.3),
+                      // A fixed warm inset panel, so every foreground
+                      // inside it comes from parchment's bound pair.
+                      color: DesignTokens.of(context).colors.parchment,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                          color: AppTheme.gold.withValues(alpha: 0.3)),
+                          color:
+                              DesignTokens.of(context).colors.parchmentBorder),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            const Icon(Icons.lock_clock,
-                                color: AppTheme.gold, size: 20),
+                            Icon(Icons.lock_clock,
+                                color: DesignTokens.of(context)
+                                    .colors
+                                    .secondaryText,
+                                size: 20),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 'Next Day: Day ${nextDayInfo['dayNumber']}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 14,
-                                  color: AppTheme.darkBrown,
+                                  color:
+                                      DesignTokens.of(context).colors.onParchment,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -711,9 +753,9 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                         const SizedBox(height: 6),
                         Text(
                           nextDayInfo['title'] ?? '',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
-                            color: AppTheme.darkBrown,
+                            color: DesignTokens.of(context).colors.onParchment,
                           ),
                         ),
                         if (nextUnlockTime != null) ...[
@@ -722,20 +764,28 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 8, vertical: 6),
                             decoration: BoxDecoration(
-                              color: AppTheme.gold.withValues(alpha: 0.2),
+                              color: DesignTokens.of(context)
+                                  .colors
+                                  .secondary
+                                  .withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Row(
                               children: [
                                 Icon(Icons.schedule,
-                                    size: 16, color: AppTheme.gold),
+                                    size: 16,
+                                    color: DesignTokens.of(context)
+                                        .colors
+                                        .secondaryText),
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
                                     'Will unlock at: ${_formatDateTime(nextUnlockTime)}',
                                     style: TextStyle(
                                       fontSize: 12,
-                                      color: AppTheme.darkBrown,
+                                      color: DesignTokens.of(context)
+                                          .colors
+                                          .onParchment,
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
@@ -748,7 +798,9 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                             _getTimeUntilUnlock(nextUnlockTime),
                             style: TextStyle(
                               fontSize: 11,
-                              color: AppTheme.textSecondary,
+                              color: DesignTokens.of(context)
+                                  .colors
+                                  .onParchmentMuted,
                               fontStyle: FontStyle.italic,
                             ),
                           ),
@@ -758,20 +810,27 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 8, vertical: 6),
                             decoration: BoxDecoration(
-                              color: Colors.orange.withValues(alpha: 0.2),
+                              color: DesignTokens.of(context)
+                                  .colors
+                                  .warning
+                                  .withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Row(
                               children: [
                                 Icon(Icons.info_outline,
-                                    size: 16, color: Colors.orange),
+                                    size: 16,
+                                    color:
+                                        DesignTokens.of(context).colors.warning),
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
                                     'Next day will unlock after ${nextDayInfo['hoursUntilUnlock'] ?? 24} hours',
                                     style: TextStyle(
                                       fontSize: 12,
-                                      color: AppTheme.darkBrown,
+                                      color: DesignTokens.of(context)
+                                          .colors
+                                          .onParchment,
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
@@ -920,16 +979,21 @@ class _DayVideoScreenState extends State<DayVideoScreen>
 
     return SecureScreenWrapper(
       child: Scaffold(
+        // token-exempt: player chrome over video, correct in both themes
         backgroundColor: Colors.black,
         resizeToAvoidBottomInset: false, // Prevent rebuilds on keyboard
         // Hide AppBar in landscape — video fills the screen
         appBar: isLandscape
             ? null
             : AppBar(
+                // token-exempt: player chrome over video
                 backgroundColor: Colors.black,
+                // token-exempt: player chrome over video
                 foregroundColor: Colors.white,
                 leading: IconButton(
-                  icon: const Icon(Icons.arrow_back, color: Colors.white),
+                  icon: const Icon(Icons.arrow_back,
+                      // token-exempt: player chrome over video
+                      color: Colors.white),
                   tooltip: 'Back',
                   onPressed: () => context.pop(),
                 ),
@@ -942,7 +1006,9 @@ class _DayVideoScreenState extends State<DayVideoScreen>
   Widget _buildBody({bool isLandscape = false}) {
     if (_isLoading) {
       return const Center(
-        child: CircularProgressIndicator(color: Colors.white),
+        child: CircularProgressIndicator(
+            // token-exempt: player chrome over video
+            color: Colors.white),
       );
     }
 
@@ -953,11 +1019,15 @@ class _DayVideoScreenState extends State<DayVideoScreen>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline, color: Colors.red, size: 64),
+              const Icon(Icons.error_outline,
+                  // token-exempt: error state on the player's black backdrop
+                  color: Colors.red,
+                  size: 64),
               const SizedBox(height: 16),
               Text(
                 'Video Player Error',
                 style: const TextStyle(
+                  // token-exempt: player chrome over video
                   color: Colors.white,
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -967,13 +1037,19 @@ class _DayVideoScreenState extends State<DayVideoScreen>
               const SizedBox(height: 12),
               Text(
                 _error!,
-                style: const TextStyle(color: Colors.white70, fontSize: 16),
+                style: const TextStyle(
+                    // token-exempt: player chrome over video
+                    color: Colors.white70,
+                    fontSize: 16),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
               Text(
                 'Day ID: ${widget.dayId}',
-                style: const TextStyle(color: Colors.white54, fontSize: 12),
+                style: const TextStyle(
+                    // token-exempt: player chrome over video
+                    color: Colors.white54,
+                    fontSize: 12),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
@@ -991,8 +1067,9 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                     icon: const Icon(Icons.refresh),
                     label: const Text('Retry'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.saffron,
-                      foregroundColor: Colors.white,
+                      backgroundColor:
+                          DesignTokens.of(context).colors.accentFill,
+                      foregroundColor: DesignTokens.of(context).colors.onAccent,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -1001,7 +1078,9 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                     icon: const Icon(Icons.arrow_back),
                     label: Text(context.tr('go_back')),
                     style: ElevatedButton.styleFrom(
+                      // token-exempt: player chrome over video
                       backgroundColor: Colors.white24,
+                      // token-exempt: player chrome over video
                       foregroundColor: Colors.white,
                     ),
                   ),
@@ -1023,6 +1102,7 @@ class _DayVideoScreenState extends State<DayVideoScreen>
             // Video player fills entire screen - SAME INSTANCE as portrait
             Positioned.fill(
               child: Container(
+                // token-exempt: letterboxing around the video itself
                 color: Colors.black,
                 child: Center(
                   child: AspectRatio(
@@ -1049,11 +1129,14 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                   child: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
+                      // token-exempt: fullscreen overlay control over video
                       color: Colors.black.withValues(alpha: 0.6),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: const Icon(Icons.arrow_back,
-                        color: Colors.white, size: 22),
+                        // token-exempt: fullscreen overlay control over video
+                        color: Colors.white,
+                        size: 22),
                   ),
                 ),
               ),
@@ -1066,6 +1149,7 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
+                  // token-exempt: fullscreen overlay control over video
                   color: Colors.black.withValues(alpha: 0.6),
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -1073,11 +1157,14 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Icon(Icons.screen_rotation,
-                        color: Colors.white70, size: 16),
+                        // token-exempt: fullscreen overlay hint over video
+                        color: Colors.white70,
+                        size: 16),
                     const SizedBox(width: 6),
                     Text(
                       'Rotate to exit fullscreen',
                       style: TextStyle(
+                        // token-exempt: fullscreen overlay hint over video
                         color: Colors.white70,
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
@@ -1097,6 +1184,7 @@ class _DayVideoScreenState extends State<DayVideoScreen>
       children: [
         // Video Player
         Container(
+          // token-exempt: letterboxing around the video itself
           color: Colors.black,
           child: videoPlayer,
         ),
@@ -1127,15 +1215,18 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: AppTheme.saffron.withValues(alpha: 0.1),
+                          color: DesignTokens.of(context)
+                              .colors
+                              .primary
+                              .withValues(alpha: 0.10),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
                           'Day ${widget.dayNumber}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: AppTheme.saffron,
+                            color: DesignTokens.of(context).colors.accentText,
                           ),
                         ),
                       ),
@@ -1161,10 +1252,13 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppTheme.beige.withValues(alpha: 0.3),
+                      // A fixed warm inset panel: `_buildNote`'s text below
+                      // comes from parchment's own bound foregrounds, which
+                      // is what makes this card legible in dark mode.
+                      color: DesignTokens.of(context).colors.parchment,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: AppTheme.gold.withValues(alpha: 0.3),
+                        color: DesignTokens.of(context).colors.parchmentBorder,
                       ),
                     ),
                     child: Column(
@@ -1172,18 +1266,22 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                       children: [
                         Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.info_outline,
-                              color: AppTheme.gold,
+                              color: DesignTokens.of(context)
+                                  .colors
+                                  .secondaryText,
                               size: 20,
                             ),
                             const SizedBox(width: 8),
                             Text(
                               context.tr('important_notes'),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
-                                color: AppTheme.darkBrown,
+                                color: DesignTokens.of(context)
+                                    .colors
+                                    .onParchment,
                               ),
                             ),
                           ],
@@ -1228,7 +1326,7 @@ class _DayVideoScreenState extends State<DayVideoScreen>
             width: 6,
             height: 6,
             decoration: BoxDecoration(
-              color: AppTheme.gold,
+              color: DesignTokens.of(context).colors.secondaryText,
               shape: BoxShape.circle,
             ),
           ),
@@ -1238,7 +1336,7 @@ class _DayVideoScreenState extends State<DayVideoScreen>
               text,
               style: TextStyle(
                 fontSize: 14,
-                color: AppTheme.textSecondary,
+                color: DesignTokens.of(context).colors.onParchmentMuted,
                 height: 1.5,
               ),
             ),

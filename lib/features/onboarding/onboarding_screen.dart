@@ -7,6 +7,9 @@ import '../../core/services/localization_service.dart';
 import '../../core/services/sks_cache_manager.dart';
 import '../../core/constants/cdn_images.dart';
 import '../../core/services/image_preloader_service.dart';
+import '../../core/theme/design_tokens.dart';
+import '../../core/theme/system_overlay.dart';
+import '../../main.dart' show themeManager;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PATCH: inject new onboarding quote keys so they work even before a rebuild.
@@ -36,12 +39,26 @@ void _patchOnboardingStrings() {
 }
 
 // ── Colors ────────────────────────────────────────────────────────────────────
-const _kGold = Color(0xFFD4A017);
-const _kGoldLight = Color(0xFFEDBB35);
-const _kSaffron = Color(0xFFC4622D);
-const _kTextDark = Color(0xFF2C1810);
-const _kTextMid = Color(0xFF6D4C2A);
-const _kCardBg = Color(0xFFFFFBF5); // warm cream, fully opaque
+//
+// This screen used to carry its own six-constant palette (_kGold,
+// _kGoldLight, _kSaffron, _kTextDark, _kTextMid, _kCardBg) and read no
+// theme at all, so every slide stayed cream-on-warm-brown on a dark
+// canvas. Each of those roles now comes from `AppColorTokens`:
+//
+//   _kCardBg  -> colors.background        (the wave panel and the photo's
+//                                         bottom blend into it)
+//   _kTextDark-> colors.onBackground      (slide titles, quote body)
+//   _kTextMid -> colors.onSurfaceMuted    (slide bodies)
+//   _kGold    -> colors.secondary         (dots, tints, borders, glow)
+//               colors.secondaryText      (the tag label, the quote glyph)
+//   _kSaffron -> colors.primary           (the back glyph)
+//               colors.accentGradientStops (the final CTA's fill)
+//
+// The two things that stay fixed are documented where they occur: each
+// slide's `overlayColor` (a backdrop BEHIND a photograph, so it is media,
+// not theme) and the ink on the gold "Next" pill — `secondary` is gold in
+// BOTH palettes, so the only legible foreground on it is fixed too, the
+// same bound-pair rule the parchment and media plates follow.
 
 const String _kOnboardingDoneKey = 'onboarding_completed_v1';
 
@@ -76,6 +93,7 @@ class _SlideData {
     required this.bodyKey,
     this.guruQuoteKey = '',
     this.bullets = const [],
+    // token-exempt: media backdrop behind a photograph
     this.overlayColor = const Color(0xFF1A0A00),
     this.imageOnBottom = false,
   });
@@ -98,6 +116,7 @@ final _slides = <_SlideData>[
     titleKey: 'onb_slide1_title',
     bodyKey: 'onb_slide1_body',
     guruQuoteKey: 'onb_slide1_quote',
+    // token-exempt: media backdrop behind a photograph
     overlayColor: const Color(0xFF1A0500),
     imageOnBottom: true,
     bullets: const [
@@ -115,6 +134,7 @@ final _slides = <_SlideData>[
     titleKey: 'onb_slide2_title',
     bodyKey: 'onb_slide2_body',
     guruQuoteKey: 'onb_slide2_quote',
+    // token-exempt: media backdrop behind a photograph
     overlayColor: const Color(0xFF0A1020),
     bullets: const [
       _Bullet('⚡', 'onb_f2_a'),
@@ -131,6 +151,7 @@ final _slides = <_SlideData>[
     titleKey: 'onb_slide3_title',
     bodyKey: 'onb_slide3_body',
     guruQuoteKey: 'onb_slide3_quote',
+    // token-exempt: media backdrop behind a photograph
     overlayColor: const Color(0xFF0A0020),
     bullets: const [
       _Bullet('🔥', 'onb_f3_a'),
@@ -146,6 +167,7 @@ final _slides = <_SlideData>[
     tagKey: 'onb_tag_learn',
     titleKey: 'onb_slide4_title',
     bodyKey: 'onb_slide4_body',
+    // token-exempt: media backdrop behind a photograph
     overlayColor: const Color(0xFF001010),
     imageOnBottom: true,
     bullets: const [
@@ -162,6 +184,7 @@ final _slides = <_SlideData>[
     tagKey: 'onb_tag_meditate',
     titleKey: 'onb_slide5_title',
     bodyKey: 'onb_slide5_body',
+    // token-exempt: media backdrop behind a photograph
     overlayColor: const Color(0xFF001020),
     bullets: const [
       _Bullet('⏱️', 'onb_f5_a'),
@@ -177,6 +200,7 @@ final _slides = <_SlideData>[
     tagKey: 'onb_tag_bhajans',
     titleKey: 'onb_slide6_title',
     bodyKey: 'onb_slide6_body',
+    // token-exempt: media backdrop behind a photograph
     overlayColor: const Color(0xFF200010),
     imageOnBottom: true,
     bullets: const [
@@ -194,6 +218,7 @@ final _slides = <_SlideData>[
     titleKey: 'onb_slide7_title',
     bodyKey: 'onb_slide7_body',
     guruQuoteKey: 'onb_slide7_quote',
+    // token-exempt: media backdrop behind a photograph
     overlayColor: const Color(0xFF1A0500),
     imageOnBottom: true,
   ),
@@ -223,6 +248,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   late AnimationController _glowCtrl;
   late Animation<double> _glowAnim;
 
+  /// The themed overlay style to put back on `dispose()`, captured in
+  /// `initState` so unmounting never has to read `Theme.of(context)`.
+  late final SystemUiOverlayStyle _restoreStyle;
+
   @override
   void initState() {
     super.initState();
@@ -250,10 +279,16 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       }
     });
 
-    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-    ));
+    // Full-bleed media: the first 44% of the screen is a photograph, so
+    // this screen is one of the two documented exceptions allowed to apply
+    // an overlay style of its own (design.md > "System chrome"). It may
+    // not BUILD one — `overlayStyleFor` is the single producer — and it
+    // must put the themed style back when it leaves, which is what
+    // `_restoreStyle` is captured for. Reading the top-level
+    // `themeManager` costs no BuildContext, so `dispose()` can replay it
+    // after the element is unmounted.
+    _restoreStyle = overlayStyleFor(themeManager.resolvedBrightness);
+    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
 
     _entryCtrl = AnimationController(
         vsync: this, duration: const Duration(milliseconds: 600));
@@ -272,6 +307,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   @override
   void dispose() {
+    // Never read Theme.of(context) while unmounting — the style was
+    // resolved in initState precisely so this line cannot.
+    SystemChrome.setSystemUIOverlayStyle(_restoreStyle);
     _pageCtrl.dispose();
     _entryCtrl.dispose();
     _glowCtrl.dispose();
@@ -318,7 +356,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     final imageHeight = size.height * 0.44;
 
     return Scaffold(
-      backgroundColor: _kCardBg,
+      backgroundColor: DesignTokens.of(context).colors.background,
       body: Stack(
         children: [
           // ── TOP: image zone (fixed height, image only) ──────────────
@@ -374,6 +412,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   }
 
   Widget _buildTopBar(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
       child: Row(
@@ -382,15 +421,19 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.30),
+              // A scrim pill over the photograph: the scrim and its
+              // near-white foreground are the same in both palettes
+              // because what they have to beat is the image.
+              color: colors.scrim.withValues(alpha: 0.30),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.30), width: 1),
+                  color: colors.onInverseSurface.withValues(alpha: 0.30),
+                  width: 1),
             ),
             child: Text(
               '${_page + 1} / ${_slides.length}',
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: colors.onInverseSurface,
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1.2,
@@ -407,15 +450,16 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.28),
+                  color: colors.scrim.withValues(alpha: 0.28),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.25), width: 1),
+                      color: colors.onInverseSurface.withValues(alpha: 0.25),
+                      width: 1),
                 ),
                 child: Text(
                   context.tr('skip'),
-                  style: const TextStyle(
-                      color: Colors.white,
+                  style: TextStyle(
+                      color: colors.onInverseSurface,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0.3),
@@ -429,6 +473,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   }
 
   Widget _buildBottomControls(BuildContext context, bool isLast) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
       child: Column(
@@ -447,7 +492,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 height: 6,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(3),
-                  color: active ? _kGold : _kGold.withValues(alpha: 0.22),
+                  color: active
+                      ? colors.secondary
+                      : colors.secondary.withValues(alpha: 0.22),
                 ),
               );
             }),
@@ -473,12 +520,13 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                       height: 50,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: _kGold.withValues(alpha: 0.10),
+                        color: colors.secondary.withValues(alpha: 0.10),
                         border: Border.all(
-                            color: _kGold.withValues(alpha: 0.35), width: 1.5),
+                            color: colors.secondary.withValues(alpha: 0.35),
+                            width: 1.5),
                       ),
                       child: Icon(Icons.arrow_back_ios_rounded,
-                          color: _kSaffron, size: 18),
+                          color: colors.primary, size: 18),
                     ),
                   ),
                 ),
@@ -502,12 +550,18 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                           borderRadius: BorderRadius.circular(14),
                           gradient: LinearGradient(
                             colors: isLast
-                                ? [_kSaffron, const Color(0xFFE07840)]
-                                : [_kGold, _kGoldLight],
+                                ? colors.accentGradientStops
+                                : [
+                                    colors.secondary,
+                                    colors.secondary.withValues(alpha: 0.88),
+                                  ],
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: (isLast ? _kSaffron : _kGold).withValues(
+                              color: (isLast
+                                      ? colors.primary
+                                      : colors.secondary)
+                                  .withValues(
                                   alpha:
                                       isLast ? _glowAnim.value * 0.50 : 0.32),
                               blurRadius: isLast ? 26 : 14,
@@ -525,7 +579,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                     ? context.tr('onb_get_started')
                                     : context.tr('next'),
                                 style: TextStyle(
-                                  color: isLast ? Colors.white : _kTextDark,
+                                  color: isLast
+                                      ? colors.onAccent
+                                      // token-exempt: fixed ink on the gold pill
+                                      : const Color(0xFF2C1810),
                                   fontSize: 15,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: 0.4,
@@ -536,7 +593,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                 isLast
                                     ? Icons.auto_awesome_rounded
                                     : Icons.arrow_forward_rounded,
-                                color: isLast ? Colors.white : _kTextDark,
+                                color: isLast
+                                    ? colors.onAccent
+                                    // token-exempt: fixed ink on the gold pill
+                                    : const Color(0xFF2C1810),
                                 size: 18,
                               ),
                             ],
@@ -567,7 +627,7 @@ class _WavePanel extends StatelessWidget {
     return ClipPath(
       clipper: _WaveClipper(),
       child: Container(
-        color: _kCardBg,
+        color: DesignTokens.of(context).colors.background,
         child: child,
       ),
     );
@@ -607,6 +667,7 @@ class _SlideImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -643,8 +704,8 @@ class _SlideImage extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  Colors.transparent,
-                  _kCardBg.withValues(alpha: 0.85),
+                  colors.background.withValues(alpha: 0),
+                  colors.background.withValues(alpha: 0.85),
                 ],
               ),
             ),
@@ -663,8 +724,8 @@ class _SlideImage extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(colors: [
-                  _kGold.withValues(alpha: 0.14),
-                  Colors.transparent,
+                  colors.secondary.withValues(alpha: 0.14),
+                  colors.secondary.withValues(alpha: 0),
                 ]),
               ),
             ),
@@ -725,6 +786,7 @@ class _SlideContentState extends State<_SlideContent> {
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     final slide = widget.slide;
     final title = context.tr(slide.titleKey);
     final body = context.tr(slide.bodyKey);
@@ -747,10 +809,11 @@ class _SlideContentState extends State<_SlideContent> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                 decoration: BoxDecoration(
-                  color: _kGold.withValues(alpha: 0.12),
+                  color: colors.secondary.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                      color: _kGold.withValues(alpha: 0.35), width: 1),
+                      color: colors.secondary.withValues(alpha: 0.35),
+                      width: 1),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -760,8 +823,8 @@ class _SlideContentState extends State<_SlideContent> {
                     const SizedBox(width: 6),
                     Text(
                       context.tr(slide.tagKey).toUpperCase(),
-                      style: const TextStyle(
-                        color: _kGold,
+                      style: TextStyle(
+                        color: colors.secondaryText,
                         fontSize: 9.5,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.6,
@@ -785,8 +848,8 @@ class _SlideContentState extends State<_SlideContent> {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
-                      color: _kTextDark,
+                    style: TextStyle(
+                      color: colors.onBackground,
                       fontSize: 24,
                       fontWeight: FontWeight.w800,
                       height: 1.2,
@@ -799,8 +862,10 @@ class _SlideContentState extends State<_SlideContent> {
                     width: 44,
                     height: 2.5,
                     decoration: BoxDecoration(
-                      gradient:
-                          const LinearGradient(colors: [_kGold, _kGoldLight]),
+                      gradient: LinearGradient(colors: [
+                        colors.secondary,
+                        colors.secondary.withValues(alpha: 0.88),
+                      ]),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -818,8 +883,8 @@ class _SlideContentState extends State<_SlideContent> {
               position: _bodySlide,
               child: Text(
                 body,
-                style: const TextStyle(
-                  color: _kTextMid,
+                style: TextStyle(
+                  color: colors.onSurfaceMuted,
                   fontSize: 14,
                   height: 1.75,
                   letterSpacing: 0.1,
@@ -836,10 +901,11 @@ class _SlideContentState extends State<_SlideContent> {
               child: Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: _kGold.withValues(alpha: 0.06),
+                  color: colors.secondary.withValues(alpha: 0.06),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                      color: _kGold.withValues(alpha: 0.18), width: 1),
+                      color: colors.secondary.withValues(alpha: 0.18),
+                      width: 1),
                 ),
                 child: Column(
                   children: slide.bullets.map((b) => _BulletRow(b)).toList(),
@@ -860,13 +926,14 @@ class _SlideContentState extends State<_SlideContent> {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      _kGold.withValues(alpha: 0.10),
-                      _kSaffron.withValues(alpha: 0.06),
+                      colors.secondary.withValues(alpha: 0.10),
+                      colors.primary.withValues(alpha: 0.06),
                     ],
                   ),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                      color: _kGold.withValues(alpha: 0.30), width: 1),
+                      color: colors.secondary.withValues(alpha: 0.30),
+                      width: 1),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -876,7 +943,9 @@ class _SlideContentState extends State<_SlideContent> {
                       style: TextStyle(
                         fontSize: 34,
                         height: 0.85,
-                        color: _kGold.withValues(alpha: 0.65),
+                        // Full alpha: at 0.65 this glyph measured under
+                        // 3:1 against the panel it sits on.
+                        color: colors.secondaryText,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -884,8 +953,8 @@ class _SlideContentState extends State<_SlideContent> {
                     Expanded(
                       child: Text(
                         quote,
-                        style: const TextStyle(
-                          color: _kTextDark,
+                        style: TextStyle(
+                          color: colors.onBackground,
                           fontSize: 13.5,
                           fontStyle: FontStyle.italic,
                           height: 1.62,
@@ -914,6 +983,7 @@ class _BulletRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppColorTokens colors = DesignTokens.of(context).colors;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
@@ -925,13 +995,13 @@ class _BulletRow extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  _kGold.withValues(alpha: 0.18),
-                  _kSaffron.withValues(alpha: 0.10),
+                  colors.secondary.withValues(alpha: 0.18),
+                  colors.primary.withValues(alpha: 0.10),
                 ],
               ),
               borderRadius: BorderRadius.circular(10),
-              border:
-                  Border.all(color: _kGold.withValues(alpha: 0.25), width: 1),
+              border: Border.all(
+                  color: colors.secondary.withValues(alpha: 0.25), width: 1),
             ),
             child: Center(
               child: Text(bullet.emoji, style: const TextStyle(fontSize: 18)),
@@ -943,8 +1013,8 @@ class _BulletRow extends StatelessWidget {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 context.tr(bullet.textKey),
-                style: const TextStyle(
-                  color: _kTextDark,
+                style: TextStyle(
+                  color: colors.onBackground,
                   fontSize: 13.5,
                   height: 1.45,
                 ),

@@ -389,6 +389,11 @@ on the dark-theme branch's release APK, and nothing in this branch touches notif
 Not fixed here: this step is a verification pass, and the fix is a build-configuration change with
 its own blast radius (keep rules affect the whole shrink). Flagged for the caller.
 
+**Fixed afterwards** — see "Iteration 1" in `fix-notes.md`. The Gson keep rules were added to
+`android/app/proguard-rules.pro`, the release APK rebuilt, and the same four-iteration loop now
+reaches `MainActivity` 4/4 with no crash; the receiver also survives the `MY_PACKAGE_REPLACED`
+broadcast that an `adb install -r` fires.
+
 It is also how the first attempt at this recheck went wrong and how the crash was noticed: with the
 app dead, the scripted taps in `release_walk.sh` landed on the launcher and the captured frames were
 of the Google app, mean luma ~55 at every scroll depth.

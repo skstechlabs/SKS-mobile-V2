@@ -1,0 +1,25 @@
+iteration 1: top=[ActivityRecord{221759731 u0 com.spiritual.app/.MainActivity t294}] crash_lines=0
+iteration 2: top=[ActivityRecord{258094375 u0 com.spiritual.app/.MainActivity t295}] crash_lines=0
+iteration 3: top=[ActivityRecord{22127324 u0 com.spiritual.app/.MainActivity t296}] crash_lines=0
+iteration 4: top=[ActivityRecord{167128197 u0 com.spiritual.app/.MainActivity t297}] crash_lines=0
+--- direct receiver broadcast (BOOT_COMPLETED) ---
+Broadcasting: Intent { act=android.intent.action.BOOT_COMPLETED flg=0x400000 cmp=com.spiritual.app/com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver }
+
+Exception occurred while executing 'broadcast':
+java.lang.SecurityException: Permission Denial: not allowed to send broadcast android.intent.action.BOOT_COMPLETED from pid=24895, uid=2000
+	at com.android.server.wm.Session$$ExternalSyntheticBUOutline1.m(R8$$SyntheticClass:0)
+	at com.android.server.am.BroadcastController.broadcastIntentLockedTraced(BroadcastController.java:1143)
+	at com.android.server.am.BroadcastController.broadcastIntentLocked(BroadcastController.java:877)
+	at com.android.server.am.BroadcastController.broadcastIntentWithFeature(BroadcastController.java:811)
+	at com.android.server.am.ActivityManagerService.broadcastIntentWithFeature(ActivityManagerService.java:15257)
+	at com.android.server.am.ActivityManagerShellCommand.runSendBroadcast(ActivityManagerShellCommand.java:1250)
+	at com.android.server.am.ActivityManagerShellCommand.onCommand(ActivityManagerShellCommand.java:289)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:39)
+	at com.android.server.am.ActivityManagerService.onShellCommand(ActivityManagerService.java:11183)
+	at android.os.Binder.shellCommand(Binder.java:1088)
+	at android.os.Binder.onTransact(Binder.java:946)
+	at android.app.IActivityManager$Stub.onTransact(IActivityManager.java:5876)
+	at com.android.server.am.ActivityManagerService.onTransact(ActivityManagerService.java:3288)
+	at android.os.Binder.execTransactInternal(Binder.java:1369)
+	at android.os.Binder.execTransact(Binder.java:1323)

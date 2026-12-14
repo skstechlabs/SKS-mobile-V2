@@ -1,0 +1,4 @@
+=== daily quote, combo 2 (dark) ===
+rows 2279-2329  panel=#262120  ink=#A9653E @x=542  contrast=3.50:1
+=== daily quote, combo 1 (light) ===
+rows 2274-2329  panel=#F7F1E8  ink=#994C23 @x=542  contrast=5.48:1

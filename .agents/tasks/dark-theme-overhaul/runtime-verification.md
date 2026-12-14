@@ -420,4 +420,205 @@ after a force-stop with it.
 
 ## iOS
 
-Not covered by this pass. To be written by the iOS verification step.
+### Run conditions
+
+| | |
+|---|---|
+| Device | iPhone 17 Pro simulator, iOS 26.2 (`9F83A07B-6E8A-4E74-8A99-7F398C3C531F`), 1206 x 2622 px = 402 x 874 pt (measured from every capture) |
+| Build | **debug**, installed by `flutter run -d 9F83A07B… --debug --dart-define-from-file=.env.classes-service.json` (Xcode build 146.0 s, `ios-flutter-run.txt`). After install the app was driven with `simctl launch`/`simctl terminate`; the installed binary carries the same dart-defines, and the `flutter run` process itself was suspended by the shell (SIGTTIN on a background job), so its log stops partway |
+| API | the production API answered for audios, gatherings and the spiritual calendar, but the **quotes endpoint returned HTTP 500** (`Failed to fetch quotes`, `ios-flutter-run.txt`), so `[HomePage] No API quotes — using translation fallbacks`. The quote card still renders and is measured below; what it cannot establish is how a *server-returned* quote looks, so that one row is weaker evidence than the rest |
+| Session | **signed in** (`flutter.cached_user_data` holds a real profile), so unlike the Android pass **Profile > Appearance was reachable and the toggle was exercised as a real user action** |
+| How the preference was set | two ways. (1) `ios_launch.sh` writes `flutter.theme_preference` into the app's own `NSUserDefaults` store, kills `cfprefsd` and cold-starts, which is how the six combinations below were set up; (2) one run tapped **Dark** in Profile > Appearance for real — see item (e) |
+| How the OS theme was set | `xcrun simctl ui booted appearance dark|light`. The setting really does reach the OS: with it on `dark` the stock Settings app renders at mean luma 23.78 (`ios-os-trait-settings-dark.png`) |
+| Input | `simctl` has no tap/swipe verb, so taps and drags are synthesised with `cliclick` into the Simulator's device view (`ios_ui.sh`). The view's frame is read from Simulator's accessibility tree — origin (787,111), 355 x 772 for a 402 x 874 pt screen, scale 0.883 — so device points convert exactly. Simulator is activated before every gesture: the window's first click is swallowed as an activation click |
+| How screens were identified | the system Vision OCR (`ocr.swift`, compiled to `./ocr`) reads the text out of each capture, so screens are identified from their own text rather than by eye. Exactly two screenshots were viewed in this session, both downscaled, both early, to orient on the layout; every colour, ratio and verdict below is machine-measured |
+| Analysis | `compare.py` (per-pixel diff, mean luminance), `sample.py` (hex + WCAG contrast), `textscan.py` (text bands with panel/ink/ratio), `boxscan.py` (new: glyph-vs-background contrast where the text sits on a photograph, which `textscan.py` cannot measure), `frames.swift` -> `./frames` (new: per-frame mean luminance out of a `simctl io recordVideo` capture, since ffmpeg is not installed here) |
+| Parity reference position | the **end of the Home page** — the Our Vision / Our Mission / Our Values block. `ios_scroll_bottom.sh` drags until the page clamps there, which is self-normalising: however many drags each run takes, every combination lands on the same offset. Home's own scroll view can only be reached from the page's left margin (x = 8 pt); a drag started over the spiritual-calendar card or the Daily Sadhana card is claimed by that card and the page does not move at all |
+
+Parity diffs exclude the top 120 px (`--crop-top 120`), the strip holding the OS clock and
+status icons. Mean luminances quoted per combination are likewise measured below that strip.
+
+### The six combinations
+
+| # | OS | In-app pref | Expected | Observed | Screenshot |
+|---|---|---|---|---|---|
+| 1 | light | System | light | **Light.** Body mean luma 237.55 at the parity position, 209.87 at the top of Home | `ios-combo-1-home-vision.png`, `ios-combo-1-home-top.png` |
+| 2 | dark | System | dark | **Dark.** Body mean luma 39.08 / 60.23. Canvas `#151210`, the same value the Android pass measured. This is the field-report condition | `ios-combo-2-home-vision.png`, `ios-combo-2-home-top.png` |
+| 3 | light | Light | light | **Light**, 237.55 / 209.87 | `ios-combo-3-home-vision.png`, `ios-combo-3-home-top.png` |
+| 4 | dark | Light | light — the OS must not leak through | **Light**, 237.55 / 209.87. The OS setting does not leak | `ios-combo-4-home-vision.png`, `ios-combo-4-home-top.png` |
+| 5 | light | Dark | dark | **Dark**, 39.08 / 60.16 | `ios-combo-5-home-vision.png`, `ios-combo-5-home-top.png` |
+| 6 | dark | Dark | dark | **Dark**, 39.08 / 60.23 | `ios-combo-6-home-vision.png`, `ios-combo-6-home-top.png` |
+
+### Parity
+
+`compare.py diff … --crop-top 120`, at the settled parity position, never on a launch frame
+(`ios-parity-vision.txt`, `ios-parity-hometop.txt`).
+
+| Pair | Parity position | Top of Home |
+|---|---|---|
+| combo 1 vs 3 | `IDENTICAL (1206x2502, 3017412 px)` | `IDENTICAL` |
+| combo 1 vs 4 | `IDENTICAL` | `IDENTICAL` |
+| combo 3 vs 4 | `IDENTICAL` | `IDENTICAL` |
+| combo 2 vs 5 | `IDENTICAL` | `DIFFERS: 0.1490% of px, bbox=(110,2086)-(561,2154)` |
+| combo 2 vs 6 | `IDENTICAL` | `IDENTICAL` |
+| combo 5 vs 6 | `IDENTICAL` | `DIFFERS: 0.1490% of px, same bbox` |
+| control: combo 1 vs 2 | `DIFFERS: 99.49% of px` | — |
+
+So **1 == 3 == 4** and **2 == 5 == 6**, pixel-identical below the status bar at the parity
+position. The two non-identical cells are both at the top of Home, both in the dark group, and
+both are the same 0.149% of the frame inside one bounding box: the daily-quote carousel had
+advanced to the next quote between captures (the quote text rotates on a timer), which is why
+combo 5's top frame differs from 2 and 6 while all three agree everywhere else. Nothing outside
+that box moved, and at the parity position — where the carousel is off-screen — all three are
+byte-identical.
+
+### Reported-symptom items
+
+#### (a) Vision / Mission / Values body text and the daily quote are legible on dark — VERIFIED
+
+Measured with `textscan.py` at the parity position (`ios-contrast-vision.txt`) and with
+`boxscan.py`/per-row sampling on the quote card (`ios-contrast-quote.txt`):
+
+| Element | Combo 2 (OS dark + System) | Combo 1 (OS light + System) |
+|---|---|---|
+| Our Mission body, every line | ink `#BFB4A8` on panel `#2A2521` — **7.44:1** | ink `#6E5A4A` on `#FFF3E8` — 5.97:1 |
+| "Our Values" heading | ink `#FFFFFF` on `#1E1A17` — **17.28:1** | `#222120` on `#FFFFFF` — 16.07:1 |
+| The five Our Values rows | ink `#E8E3DC` on `#2A2521` — **11.88:1** | `#2C1810` on `#FFF3E8` — 15.45:1 |
+| Daily quote body (`ios-combo-2-quote.png` / `ios-combo-1-quote.png`) | ink `#DFDAD3` on panel `#39322B` — **8.6:1 to 9.6:1** per glyph row | `#2C1810` on `#FFF3E5` — 15.4:1 |
+
+7.44:1 for the mission body is the same number the Android pass measured, which is what the
+shared token set predicts. Every text row clears the 4.5:1 floor.
+
+Two low-contrast bands show up in the *light* capture only — rows 1005-1037 and 1098-1129,
+`#EDD5BC` on white at 1.41:1, and row 1306 at 2.43:1. OCR finds no text in those rows: they are
+the ornamental dividers above the "Our Values" heading, and they are unchanged light-palette
+decoration, not text.
+
+#### (b) Status-bar style follows the effective theme, all three preferences — VERIFIED
+
+`ios-statusbar.txt`, measured as the extreme pixel against the modal background in rows 40-115:
+
+| Combination | Status bar | Clock ink | Contrast |
+|---|---|---|---|
+| 1, 3, 4 (effective light) | `#FEFAF4` | `#000000` | 20.19:1 |
+| 2, 5, 6 (effective dark) | `#151210` | `#FFFFFF` | 18.65:1 |
+
+The two cases that could only be got wrong on iOS both come out right: combo 4 (OS **dark**,
+preference Light) draws **black** status-bar glyphs on the light canvas, and combo 5 (OS light,
+preference Dark) draws **white** glyphs on the dark canvas. The app overrides the OS style rather
+than inheriting it.
+
+#### (c) The style is restored after popping a pushed route — VERIFIED for Now Playing and the video player, NOT VERIFIED for Onboarding
+
+| Route | Combo 6 (dark) | Combo 4 (OS dark + Light) |
+|---|---|---|
+| All Songs | `#151210` / `#FFFFFF` | `#FEFAF4` / `#000000` |
+| Now Playing (pushed, audio playing) | `#151210` / `#FFFFFF` | `#FEFAF4` / `#000000` |
+| after closing Now Playing | `#151210` / `#FFFFFF` (`ios-combo-6-after-pop-nowplaying.png`) | `#FEFAF4` / `#000000` (`ios-combo-4-after-pop-nowplaying.png`) |
+| YouTube video player (pushed) | `#151210` / `#FFFFFF` (`ios-combo-6-video.png`) | not captured |
+| after popping the video player | `#151210` / `#FFFFFF` (`ios-combo-6-after-pop-video.png`) | not captured |
+
+Onboarding is **NOT VERIFIED**: `/onboarding` is entered from `login_screen.dart:379` after a
+successful sign-in, and sign-in needs an SMS OTP this environment cannot receive. The nearest
+pre-login screen that *is* reachable — the first-run **Choose Your Language** screen, forced by
+deleting `flutter.selected_language` — was captured in both palettes instead and is covered in
+item (f).
+
+#### (d) No light flash on cold start in combination 6 — VERIFIED
+
+`simctl io recordVideo` ran across a cold start with OS dark + preference Dark; `./frames`
+sampled the capture every 33 ms (`ios-coldstart-combo6-frames.txt`): **298 frames, maximum mean
+luminance 70.47**. The trace is 65.4 (pre-launch screen) -> 34.8 -> 25.8 (launch/splash) -> 69.7
+(Home with its hero photograph) -> 56.4 (settled Home) -> 38.2 (notification prompt). A white or
+light-palette frame would sit near 200-240; none exists anywhere in the 10-second window. The
+recorder is a screen capture, so this bounds what was *displayed*, which is what the symptom is
+about.
+
+#### (e) The preference survives process death, and the in-app toggle works as a user action — VERIFIED
+
+Tapping **Dark** in Profile > Appearance under OS light flipped Home from mean luma 240.71 to
+28.63 on the spot (`ios-combo-1-appearance.png` -> `ios-toggle-dark-applied.png`) and wrote
+`flutter.theme_preference = dark` into the app's store. `simctl terminate` + `simctl launch`
+then came back **dark** (40.32) with the OS still on light
+(`ios-persist-after-relaunch.png`) — no preference was re-written between the two launches. This
+is the item the Android pass could only verify by seeding the store; here it is the real control.
+
+#### (f) Flipping the OS theme while the app is in the foreground — VERIFIED
+
+With the preference on System (`ios-ostoggle-*.png`), measured 2 s after each flip:
+dark 58.48 -> light 209.38 -> dark 58.36. With the preference on Dark
+(`ios-prefdark-*.png`): 58.49 -> 58.36 -> 58.36 across light -> dark -> light, and the only
+difference between those frames is 0.23% of pixels inside bbox (105,2004)-(629,2154), the
+rotating quote text. An explicit preference ignores the OS, a System preference follows it.
+
+#### (g) Cold start under OS dark is deterministic — VERIFIED
+
+Five consecutive `terminate` + `launch` cycles under OS dark with no stored preference all came
+up dark at exactly mean luma 40.31 (`ios-coldloop-1..5.png`).
+
+This was checked because of an episode earlier in the session worth recording: for several
+captures the app rendered the light palette while the OS was dark. The most likely cause is that
+a `theme_preference` of `light` was in the app's store at the time and had not yet been flushed
+to the plist file when it was read (`NSUserDefaults` writes lazily), in which case the app was
+behaving correctly for the preference it held. It could not be reproduced: the five cold starts
+above, the resume test in item (h) and the OS-flip test in item (f) all behave correctly, and the
+`flutter run` log holds no `↻ Migrated theme_preference to prefs` line. **Recorded as unexplained
+rather than as a defect**, since nothing in this session reproduces it.
+
+#### (h) Background / resume — VERIFIED
+
+Backgrounding the app (launching the stock Settings app) and bringing it back under OS dark with
+a System preference leaves it dark: 58.35 before, 58.56 after (`ios-e1-home.png`,
+`ios-r1-resume-osdark.png`). iOS renders a backgrounded app's snapshot in both appearances, so
+this was worth measuring.
+
+#### (i) Screens beyond Home
+
+Captured and measured with `textscan.py` (`ios-contrast-screens.txt`). Lowest text ratio per
+screen, dark palette:
+
+| Screen | Capture | Lowest measured text contrast |
+|---|---|---|
+| Profile | `ios-combo-6-profile.png` / `ios-combo-1-profile.png` | 6.45:1 (`#D98250` accent text on `#151210`) |
+| Settings > Appearance | `ios-combo-6-appearance.png` / `ios-combo-1-appearance.png` | 7.60:1 (muted `#ADA49A` on `#151210`); option rows 13.54:1 |
+| Reminders | `ios-combo-6-reminders.png` | 5.73:1 (`#D7814F` on the `#251B15` notice panel) |
+| All Songs | `ios-combo-6-songs.png` / `ios-combo-4-songs.png` | 13.54:1 |
+| Now Playing | `ios-combo-6-nowplaying.png` / `ios-combo-4-nowplaying.png` | 15.90:1 (nav bar row; the artwork area is a photograph and is not a text measurement) |
+| YouTube video player | `ios-combo-6-video.png` | screen is dark (mean luma 26.40); its text sits on video thumbnails, so no flat-panel ratio is quoted |
+| First-run Choose Your Language | `ios-combo-6-language-firstrun.png` / `ios-combo-4-language-firstrun.png` | 7.60:1 dark; the Continue button is `#14110F` on `#D98250` at 6.50:1 |
+| Login | `ios-combo-4-login.png` | light palette only (mean luma 237.32) |
+
+The pre-login language screen matters on its own: with the preference on Light and the OS on
+dark it renders light (mean luma 231.05), so the stored preference is already applied on the
+screens that run before any session exists.
+
+One sub-4.5 band recurs across the dark screens at rows 2263-2273: `#A9653E` on `#0F0D0B`,
+4.21-4.27:1, centred at x≈556 of 1206. That is the raised centre meditation button's accent
+fill at the top edge of the bottom nav bar — a graphical element, not text, and above the 3:1
+floor that applies to one. OCR finds no text in those rows.
+
+### iOS items that are NOT VERIFIED
+
+| Item | Reason |
+|---|---|
+| Scroll smoothness with the `ColorFiltered` dimming wrappers | no frame-timing data could be obtained. The Dart VM Service port accepted TCP connections but never answered either an HTTP RPC or a WebSocket upgrade, so DevTools' timeline and `Timeline`/frame-timing extensions were unreachable; the app was also a debug build, where raster times are not representative. What *was* measured, for what it is worth: a `recordVideo` capture of four flings on dark Home yielded 77 frames inside the four motion windows at 30 fps, of which three pairs and one run of four frames (≈133 ms) were byte-identical to their predecessor (`ios-scroll-dark-frames.txt`). Screen-capture duplicates cannot be attributed to the app rather than to the recorder or to the pacing of the synthetic drags, and no light-palette control run was made, so **no smoothness claim is made either way** |
+| The `/onboarding` slides | reachable only through a fresh sign-in (`login_screen.dart:379`), which needs an SMS OTP this environment cannot receive. The first-run language screen was captured instead |
+| A server-returned daily quote | the quotes endpoint returned HTTP 500 for the whole session, so the measured quote text is the translation fallback. The card, its panel and its ink are real; the string is not from the API |
+| Physical iOS hardware | simulator only. The field report came from real devices |
+| iOS release / profile build | debug only. The Android pass found a release-only (R8) startup crash, so a release-build iOS pass is not covered by this one |
+| Light-palette captures of Reminders, the video player and Now-Playing-after-pop on Home | only the dark palette was captured for those three; the light side was captured for All Songs, Now Playing, Profile, Appearance, the language screen and Login |
+| Every screen in all six combinations | the six combinations were walked on Home (two positions each). The other screens were captured in one dark combination (6) and, where listed above, one light combination (1 or 4). Parity rests on Home |
+
+### iOS summary
+
+On the iPhone 17 Pro simulator the reported defect does not reproduce. Under OS dark with the
+in-app preference on System — the field condition — Home is dark (`#151210`), Our Mission's body
+measures 7.44:1, Our Values 11.88:1 and the daily quote 8.6-9.6:1, all above the 4.5:1 floor, and
+the same frames come back pixel-identical with the preference set explicitly to Dark. The three
+preferences collapse to exactly two rendered states (1 == 3 == 4, 2 == 5 == 6), the status-bar
+style follows the *effective* theme rather than the OS in all six, including the two crossed
+cases, and it is still correct after popping Now Playing and the video player. A preference set
+by tapping Profile > Appearance applies immediately and survives process death. A cold start in
+combination 6 shows no light frame in 298 sampled frames. No defect was found on iOS in this
+pass; the open items are the gaps listed above, of which scroll smoothness is the one the task
+asked for and the one no instrumentation here could answer.

@@ -1,0 +1,60 @@
+=== ios-combo-6-appearance.png ===
+rows  413- 468  panel=#151210  ink=#E8E3DC @x=95  contrast=14.61:1
+rows  573- 812  panel=#1E1A17  ink=#E8E3DC @x=476  contrast=13.54:1
+rows  849-1088  panel=#1E1A17  ink=#E8E3DC @x=251  contrast=13.54:1
+rows 1125-1370  panel=#1E1A17  ink=#E8E3DC @x=226  contrast=13.54:1
+rows 1444-1480  panel=#151210  ink=#ADA49A @x=258  contrast=7.60:1
+rows 1505-1540  panel=#151210  ink=#ADA49A @x=123  contrast=7.60:1
+rows 2263-2273  panel=#0F0D0B  ink=#A9653E @x=556  contrast=4.27:1
+rows 2279-2379  panel=#262120  ink=#FFFFFF @x=602  contrast=15.90:1
+=== ios-combo-6-profile.png ===
+rows  414- 464  panel=#151210  ink=#E8E3DC @x=92  contrast=14.61:1
+rows  669- 728  panel=#151210  ink=#D98250 @x=602  contrast=6.45:1
+rows  744- 788  panel=#151210  ink=#D98250 @x=592  contrast=6.45:1
+rows  839- 871  panel=#151210  ink=#D98250 @x=739  contrast=6.45:1
+rows  977-1047  panel=#151210  ink=#EBA978 @x=578  contrast=9.31:1
+rows 1087-1118  panel=#151210  ink=#ADA49A @x=634  contrast=7.60:1
+rows 1268-1371  panel=#1E1A17  ink=#FFFFFF @x=726  contrast=17.28:1
+rows 1559-1647  panel=#1E1A17  ink=#E8E3DC @x=256  contrast=13.54:1
+rows 1791-1880  panel=#1E1A17  ink=#E8E3DC @x=309  contrast=13.54:1
+rows 1994-2081  panel=#1E1A17  ink=#E8E3DC @x=264  contrast=13.54:1
+rows 2195-2273  panel=#1E1A17  ink=#E8E3DC @x=265  contrast=13.54:1
+rows 2279-2379  panel=#262120  ink=#FFFFFF @x=602  contrast=15.90:1
+=== ios-combo-6-reminders.png ===
+rows  416- 462  panel=#151210  ink=#E6E1DA @x=83  contrast=14.34:1
+rows  623- 715  panel=#251B15  ink=#ACA399 @x=378  contrast=6.78:1
+rows  758- 797  panel=#251B15  ink=#D7814F @x=281  contrast=5.73:1
+rows 1717-1875  panel=#151210  ink=#ACA399 @x=559  contrast=7.51:1
+rows 1961-2011  panel=#151210  ink=#ACA399 @x=574  contrast=7.51:1
+rows 2062-2101  panel=#151210  ink=#ACA399 @x=687  contrast=7.51:1
+rows 2263-2273  panel=#0F0D0B  ink=#A8643E @x=556  contrast=4.21:1
+rows 2279-2379  panel=#262120  ink=#FDFDFD @x=602  contrast=15.63:1
+=== ios-combo-6-songs.png ===
+rows  400- 449  panel=#151210  ink=#E8E3DC @x=518  contrast=14.61:1
+rows  465- 484  panel=#151210  ink=#ADA49A @x=550  contrast=7.60:1
+rows  807- 850  panel=#1E1A17  ink=#F5F2E5 @x=361  contrast=15.40:1
+rows  852- 868  panel=#1E1A17  ink=#F3ED05 @x=362  contrast=13.93:1
+rows  871- 968  panel=#1E1A17  ink=#FBFBFE @x=276  contrast=16.73:1
+rows 1065-1107  panel=#1E1A17  ink=#E8E3DC @x=457  contrast=13.54:1
+rows 1110-1117  panel=#1E1A17  ink=#E7E7E7 @x=240  contrast=13.97:1
+rows 1121-1226  panel=#1E1A17  ink=#FCFCFE @x=282  contrast=16.86:1
+rows 1323-1484  panel=#1E1A17  ink=#F8F8F8 @x=357  contrast=16.27:1
+rows 1581-1742  panel=#1E1A17  ink=#FBFCF8 @x=314  contrast=16.77:1
+rows 1839-1900  panel=#1E1A17  ink=#F5F2E5 @x=361  contrast=15.40:1
+rows 1903-2000  panel=#1E1A17  ink=#FBFBFE @x=276  contrast=16.73:1
+rows 2097-2139  panel=#1E1A17  ink=#FEFBF5 @x=267  contrast=16.73:1
+rows 2163-2258  panel=#1E1A17  ink=#FEF9E9 @x=312  contrast=16.41:1
+=== ios-combo-6-nowplaying.png ===
+rows 2279-2379  panel=#262120  ink=#FFFFFF @x=602  contrast=15.90:1
+=== ios-combo-6-language-firstrun.png ===
+rows  386- 722  panel=#151210  ink=#FFFFFF @x=600  contrast=18.65:1
+rows  888- 905  panel=#151210  ink=#E8E3DC @x=160  contrast=14.61:1
+rows  914- 926  panel=#151210  ink=#E8E3DC @x=136  contrast=14.61:1
+rows  932- 940  panel=#151210  ink=#E8E3DC @x=138  contrast=14.61:1
+rows  951- 969  panel=#151210  ink=#E8E3DC @x=155  contrast=14.61:1
+rows 1038-1048  panel=#151210  ink=#ADA49A @x=468  contrast=7.60:1
+rows 1051-1070  panel=#151210  ink=#ADA49A @x=106  contrast=7.60:1
+rows 1072-1083  panel=#151210  ink=#ADA49A @x=110  contrast=7.60:1
+rows 1236-1517  panel=#4C3122  ink=#FFFFFF @x=226  contrast=11.87:1
+rows 1566-1841  panel=#1E1A17  ink=#FFFFFF @x=213  contrast=17.28:1
+rows 2247-2379  panel=#D98250  ink=#14110F @x=72  contrast=6.50:1

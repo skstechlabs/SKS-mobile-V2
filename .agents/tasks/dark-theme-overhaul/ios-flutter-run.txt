@@ -1,0 +1,1486 @@
+Launching lib/main.dart on iPhone 17 Pro in debug mode...
+Running pod install...                                             10.7s
+Running Xcode build...                                          
+flutter: [startup] trace started
+flutter: [startup] WidgetsFlutterBinding.ensureInitialized took 54ms (t+54ms)
+flutter: [startup] FlutterNativeSplash.preserve took 0ms (t+61ms)
+flutter: [startup] initializeAppIconRegistry took 1ms (t+62ms)
+flutter: [startup] AssetCacheService.configureCacheLimits took 4ms (t+66ms)
+flutter: ========================================
+flutter: ENVIRONMENT CONFIGURATION CHECK
+flutter: ========================================
+flutter: API_BASE_URL: ""
+flutter: API_BASE_URL isEmpty: true
+flutter: API_BASE_URL length: 0
+flutter: MSG91_WIDGET_ID: ""
+flutter: MSG91_WIDGET_ID isEmpty: true
+flutter: ONESIGNAL_APP_ID: ""
+flutter: ONESIGNAL_APP_ID isEmpty: true
+flutter: GOOGLE_CLIENT_ID: ""
+flutter: GOOGLE_CLIENT_ID isEmpty: true
+flutter: ========================================
+flutter: ❌ CRITICAL: API_BASE_URL is EMPTY!
+flutter: ❌ APK was built WITHOUT --dart-define-from-file flag!
+flutter: ❌ App will try to connect to localhost and fail!
+flutter:
+flutter: FIX: Rebuild APK with:
+flutter:   flutter build apk --release --dart-define-from-file=.env.prod.json
+flutter:
+flutter: ========================================
+flutter: [startup] EnvironmentChecker took 25ms (t+109ms)
+flutter: ✅ SecureStorageService ready
+flutter: [startup] SecureStorageService took 3ms (t+113ms)
+flutter: 🔧 API Service Initializing...
+flutter: 📍 Base URL: https://app.sivakundalini.org
+flutter: 🌐 Environment API_BASE_URL:
+flutter: ✅ ApiService initialized with base URL: https://app.sivakundalini.org
+flutter: [startup] ApiService took 20ms (t+145ms)
+flutter: 🔐 Initializing AuthState from cache...
+flutter: 🌐 LocalizationService: loading translations...
+flutter: [startup] precacheSksLogo took 1379ms (t+1458ms)
+flutter: [startup] LocalizationService took 1309ms (t+1458ms)
+flutter: [startup] precacheSksLogo (remaining wait) took 1ms (t+1461ms)
+flutter: [startup] pre-runApp (main() -> runApp) took 1461ms (t+1461ms)
+flutter: [startup] ---- summary ----
+flutter: [startup]   WidgetsFlutterBinding.ensureInitialized: 54ms (t+54ms)
+flutter: [startup]   FlutterNativeSplash.preserve: 0ms (t+61ms)
+flutter: [startup]   initializeAppIconRegistry: 1ms (t+62ms)
+flutter: [startup]   AssetCacheService.configureCacheLimits: 4ms (t+66ms)
+flutter: [startup]   EnvironmentChecker: 25ms (t+109ms)
+flutter: [startup]   SecureStorageService: 3ms (t+113ms)
+flutter: [startup]   ApiService: 20ms (t+145ms)
+flutter: [startup]   precacheSksLogo: 1379ms (t+1458ms)
+flutter: [startup]   LocalizationService: 1309ms (t+1458ms)
+flutter: [startup]   precacheSksLogo (remaining wait): 1ms (t+1461ms)
+flutter: [startup]   pre-runApp (main() -> runApp): 1461ms (t+1461ms)
+flutter: [startup] ---- total 1463ms ----
+flutter: 📱 Saved language: en
+flutter: 📂 Loading translation: assets/translations/en.json
+flutter: [startup] SystemChrome took 438ms (t+1897ms)
+flutter: [startup] Firebase.initializeApp (background) took 1757ms (t+1903ms)
+flutter: ℹ️ No cached user data found
+flutter: [startup] AuthState (background) took 1760ms (t+1908ms)
+flutter: [startup] FlutterNativeSplash.remove took 2430ms (t+2430ms)
+flutter: [startup] NotificationStorage (deferred) took 4ms (t+2432ms)
+flutter: [startup] VersionMigration (deferred) took 5ms (t+2433ms)
+flutter: ✅ Loaded 803 keys for en
+flutter: ✅ LocalizationService ready with 803 keys (lang=en)
+flutter: 🌐 ConnectivityService: initial state = online
+flutter: [startup] ConnectivityService (deferred) took 143ms (t+2575ms)
+flutter: ✅ OneSignal handlers registered
+flutter: ✅ OneSignalService: initialized
+flutter: [startup] OneSignal (deferred) took 2ms (t+2578ms)
+flutter: [AudioProvider] Fetching audios from API...
+flutter: [AudioRepository] Fetching all audios from /api/audios
+flutter: [startup] CometChat (deferred) took 21ms (t+2599ms)
+flutter: ✅ SecureStorage encrypted round-trip OK
+flutter: 🌍 Device timezone resolved: Asia/Kolkata
+flutter: [AudioRepository] *** Request ***
+flutter: [AudioRepository] uri: https://49.50.115.146/api/audios
+flutter: [AudioRepository] method: GET
+flutter: [AudioRepository] responseType: ResponseType.json
+flutter: [AudioRepository] followRedirects: true
+flutter: [AudioRepository] persistentConnection: true
+flutter: [AudioRepository] connectTimeout: 0:00:30.000000
+flutter: [AudioRepository] sendTimeout: null
+flutter: [AudioRepository] receiveTimeout: 0:00:30.000000
+flutter: [AudioRepository] receiveDataWhenStatusError: true
+flutter: [AudioRepository] extra: {}
+flutter: [AudioRepository] headers:
+flutter: [AudioRepository]  Content-Type: application/json
+flutter: [AudioRepository]  Host: app.sivakundalini.org
+flutter: [AudioRepository] data:
+flutter: [AudioRepository] null
+flutter: [AudioRepository]
+flutter: ✅ ReminderNotificationService initialized successfully
+flutter: ✅ Loaded 2 reminders from storage
+flutter: Found cached audio: c9710ff8b2ed157197dcd8a84d362a5c.mp3
+flutter: Found cached audio: f31cafd798155c8576c85cc9098e0b47.mp3
+flutter: Found cached audio: 53c1e73c50be59d68eb855c44241a750.mp3
+flutter: Found cached audio: 6069dbd6cca96398ffceb7fa13972d66.mp3
+flutter: Found cached audio: d754fffa07b172e7ea9ffb5ae0327f0d.mp3
+flutter: Found cached audio: 8281845cda8ee8ab7a5c3005530b13c7.mp3
+flutter: Found cached audio: b55b42d597e05758c0ee3eca4ace80f5.mp3
+flutter: Found cached audio: 00491728e0b65caf842f581419c9a3f1.mp3
+flutter: Found cached audio: c229d812aa46f2b73b7b24ca70547bfc.mp3
+flutter: Found cached audio: cd9fc3da559394c0a5dfb5e300dcd38f.mp3
+flutter: Found cached audio: f3e69a56b55655f61925f51cf2fe5d9f.mp3
+flutter: Found cached audio: d8976e8571d0107e10672ea987a418e8.mp3
+flutter: Found cached audio: d3e8eb83d56c6ca9a5409eb79f3ac3e9.mp3
+flutter: Found cached audio: f81f9b04f8758012da87e221cc955389.mp3
+flutter: Found cached audio: 147a047b3b087be5322d70228d205825.mp3
+flutter: Found cached audio: 3d25b37f1e455908d75b3833a85ca994.mp3
+flutter: Audio cache initialized at: /Users/srinath/Library/Developer/CoreSimulator/Devices/9F83A07B-6E8A-4E74-8A99-7F398C3C531F/data/Containers/Data/Application/471DE72D-B278-46C4-A3C5-E1470F83726B/Documents/audio_cache
+flutter: [startup] AudioBootstrap (deferred) took 373ms (t+2958ms)
+flutter: ✅ Cancelled reminder 1
+flutter: ✅ Cancelled reminder 2
+flutter: ✅ Rescheduled 2 stored reminder(s) from storage
+flutter: [startup] ReminderSchedules (deferred) took 419ms (t+3015ms)
+flutter: [AudioProvider] Fetching audios from API...
+flutter: [AudioRepository] Fetching all audios from /api/audios
+flutter: [AudioRepository] *** Request ***
+flutter: [AudioRepository] uri: https://49.50.115.146/api/audios
+flutter: [AudioRepository] method: GET
+flutter: [AudioRepository] responseType: ResponseType.json
+flutter: [AudioRepository] followRedirects: true
+flutter: [AudioRepository] persistentConnection: true
+flutter: [AudioRepository] connectTimeout: 0:00:30.000000
+flutter: [AudioRepository] sendTimeout: null
+flutter: [AudioRepository] receiveTimeout: 0:00:30.000000
+flutter: [AudioRepository] receiveDataWhenStatusError: true
+flutter: [AudioRepository] extra: {}
+flutter: [AudioRepository] headers:
+flutter: [AudioRepository]  Content-Type: application/json
+flutter: [AudioRepository]  Host: app.sivakundalini.org
+flutter: [AudioRepository] data:
+flutter: [AudioRepository] null
+flutter: [AudioRepository]
+flutter: 📂 Loading translation: assets/translations/en.json
+flutter: ✅ Loaded 803 keys for en
+flutter: ✅ SecureStorageService ready
+flutter: ✅ Language changed to: en
+flutter: ✅ SecureStorage encrypted round-trip OK
+flutter: ℹ️ Using stored JWT access token (valid)
+flutter: *** Request ***
+flutter: uri: https://49.50.115.146/api/classes-v2/user/language
+flutter: method: POST
+flutter: responseType: ResponseType.json
+flutter: followRedirects: true
+flutter: persistentConnection: true
+flutter: connectTimeout: 0:00:30.000000
+flutter: sendTimeout: 0:00:30.000000
+flutter: receiveTimeout: 0:00:30.000000
+flutter: receiveDataWhenStatusError: true
+flutter: extra: {}
+flutter: headers:
+flutter:  Content-Type: application/json
+flutter:  Accept: application/json
+flutter:  Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOiJTS1MwMUEwMDAwMTQiLCJtb2JpbGUiOiIrOTE4NTAwNDkyMDExIiwiZW1haWwiOm51bGwsImF1dGhfcHJvdmlkZXIiOiJwaG9uZSIsInJvbGUiOiJzdHVkZW50IiwiYWNjZXNzX2xldmVsIjoiZnJlZSIsImRldmljZV9pZCI6IjE3OTY3OTc5MDI0MTYiLCJpYXQiOjE3OTY3OTc5MDh9.t77XCleArDQ_Vsxw0Frrr3ull3tNBQux4TiQX1oP-6A
+flutter:  Host: app.sivakundalini.org
+flutter: data:
+flutter: {language: en}
+flutter:
+flutter: [AudioRepository] *** Response ***
+flutter: [AudioRepository] uri: https://49.50.115.146/api/audios
+flutter: [AudioRepository] statusCode: 200
+flutter: [AudioRepository] headers:
+flutter: [AudioRepository]  x-dns-prefetch-control: off
+flutter: [AudioRepository]  ratelimit-limit: 10000
+flutter: [AudioRepository]  date: Mon, 14 Dec 2026 10:35:18 GMT
+flutter: [AudioRepository]  origin-agent-cluster: ?1
+flutter: [AudioRepository]  vary: Origin
+flutter: [AudioRepository]  access-control-expose-headers: Content-Length,X-Request-Id
+flutter: [AudioRepository]  ratelimit-remaining: 9999
+flutter: [AudioRepository]  server: nginx/1.24.0
+flutter: [AudioRepository]  ratelimit-policy: 10000;w=60
+flutter: [AudioRepository]  x-request-id: e0ebf20e-658e-4bfc-afaf-fbdf8b48bd4e
+flutter: [AudioRepository]  cross-origin-resource-policy: cross-origin
+flutter: [AudioRepository]  content-length: 11253
+flutter: [AudioRepository]  etag: W/"2bf5-KOpG+YpZcyxFxsblX/D5SIA1QNk"
+flutter: [AudioRepository]  x-frame-options: SAMEORIGIN
+flutter: [AudioRepository]  content-security-policy: default-src 'self';style-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline';img-src 'self' data: https:;base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+flutter: [AudioRepository]  connection: keep-alive
+flutter: [AudioRepository]  access-control-allow-origin: *
+flutter: [AudioRepository]  strict-transport-security: max-age=15552000; includeSubDomains
+flutter: [AudioRepository]  referrer-policy: no-referrer
+flutter: [AudioRepository]  x-permitted-cross-domain-policies: none
+flutter: [AudioRepository]  access-control-max-age: 86400
+flutter: [AudioRepository]  content-type: application/json; charset=utf-8
+flutter: [AudioRepository]  cross-origin-opener-policy: same-origin
+flutter: [AudioRepository]  x-xss-protection: 0
+flutter: [AudioRepository]  access-control-allow-credentials: true
+flutter: [AudioRepository]  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+flutter: [AudioRepository]  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+flutter: [AudioRepository]  x-download-options: noopen
+flutter: [AudioRepository]  x-content-type-options: nosniff
+flutter: [AudioRepository]  ratelimit-reset: 60
+flutter: [AudioRepository] Response Text:
+flutter: [AudioRepository] {"success":true,"audios":[{"id":25,"title":"Parameshwara... Jeeveshwara...","title_te":"పరమేశ్వరా... జీవేశ్వరా...","artist":"Traditional","description":"A devotional Jeeveshwara song .","audio_url":"https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/bhajans/Parameshwara_Jeeveshwara.mp3","thumbnail_url":"https://pub-355e960f52b74285b588743c0efff20b.r2.dev/GuruPoornima_2025.jpg","duration_seconds":245,"category":"bhajan","lyrics":"","language":"telugu","order_index":1,"play_count":0,"created_at":"2026-07-12T11:50:42.023Z","updated_at":"2026-12-12T10:17:36.793Z"},{"id":16,"title":"Sivoham Ringtone","title_te":"శివోహం రింగ్‌టోన్","artist":"SKS App","description":"Peaceful Sivoham chant as a phone ringtone","audio_url":"https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/chants/Sivoham_ringtone.mp3","thumbnail_url":"https://imagedelivery.net/JNNt29TDY0xWT64sZ4K8wQ/guruji-logo/public","duration_secon<…>
+flutter: [AudioRepository]
+flutter: [AudioRepository] Response status: 200
+flutter: [AudioRepository] Response data: {success: true, audios: [{id: 25, title: Parameshwara... Jeeveshwara..., title_te: పరమేశ్వరా... జీవేశ్వరా..., artist: Traditional, description: A devotional Jeeveshwara song ., audio_url: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/bhajans/Parameshwara_Jeeveshwara.mp3, thumbnail_url: https://pub-355e960f52b74285b588743c0efff20b.r2.dev/GuruPoornima_2025.jpg, duration_seconds: 245, category: bhajan, lyrics: , language: telugu, order_index: 1, play_count: 0, created_at: 2026-07-12T11:50:42.023Z, updated_at: 2026-12-12T10:17:36.793Z}, {id: 16, title: Sivoham Ringtone, title_te: శివోహం రింగ్‌టోన్, artist: SKS App, description: Peaceful Sivoham chant as a phone ringtone, audio_url: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/chants/Sivoham_ringtone.mp3, thumbnail_url: https://imagedelivery.net/JNNt29TDY0xWT64sZ4K8wQ/guruji-logo/public, duration_seconds: 30, category: rin<…>
+flutter: [AudioRepository] Found 20 audios
+flutter: [AudioRepository] *** Response ***
+flutter: [AudioRepository] uri: https://49.50.115.146/api/audios
+flutter: [AudioRepository] statusCode: 200
+flutter: [AudioRepository] headers:
+flutter: [AudioRepository]  x-dns-prefetch-control: off
+flutter: [AudioRepository]  ratelimit-limit: 10000
+flutter: [AudioRepository]  date: Mon, 14 Dec 2026 10:35:18 GMT
+flutter: [AudioRepository]  origin-agent-cluster: ?1
+flutter: [AudioRepository]  vary: Origin
+flutter: [AudioRepository]  access-control-expose-headers: Content-Length,X-Request-Id
+flutter: [AudioRepository]  ratelimit-remaining: 9998
+flutter: [AudioRepository]  server: nginx/1.24.0
+flutter: [AudioRepository]  ratelimit-policy: 10000;w=60
+flutter: [AudioRepository]  x-request-id: 87f928c1-aef1-4cf4-96ee-2c7e96baa0ef
+flutter: [AudioRepository]  cross-origin-resource-policy: cross-origin
+flutter: [AudioRepository]  content-length: 11253
+flutter: [AudioRepository]  etag: W/"2bf5-KOpG+YpZcyxFxsblX/D5SIA1QNk"
+flutter: [AudioRepository]  x-frame-options: SAMEORIGIN
+flutter: [AudioRepository]  content-security-policy: default-src 'self';style-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline';img-src 'self' data: https:;base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+flutter: [AudioRepository]  connection: keep-alive
+flutter: [AudioRepository]  access-control-allow-origin: *
+flutter: [AudioRepository]  strict-transport-security: max-age=15552000; includeSubDomains
+flutter: [AudioRepository]  referrer-policy: no-referrer
+flutter: [AudioRepository]  x-permitted-cross-domain-policies: none
+flutter: [AudioRepository]  access-control-max-age: 86400
+flutter: [AudioRepository]  content-type: application/json; charset=utf-8
+flutter: [AudioRepository]  cross-origin-opener-policy: same-origin
+flutter: [AudioRepository]  x-xss-protection: 0
+flutter: [AudioRepository]  access-control-allow-credentials: true
+flutter: [AudioRepository]  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+flutter: [AudioRepository]  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+flutter: [AudioRepository]  x-download-options: noopen
+flutter: [AudioRepository]  x-content-type-options: nosniff
+flutter: [AudioRepository]  ratelimit-reset: 60
+flutter: [AudioRepository] Response Text:
+flutter: [AudioRepository] {"success":true,"audios":[{"id":25,"title":"Parameshwara... Jeeveshwara...","title_te":"పరమేశ్వరా... జీవేశ్వరా...","artist":"Traditional","description":"A devotional Jeeveshwara song .","audio_url":"https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/bhajans/Parameshwara_Jeeveshwara.mp3","thumbnail_url":"https://pub-355e960f52b74285b588743c0efff20b.r2.dev/GuruPoornima_2025.jpg","duration_seconds":245,"category":"bhajan","lyrics":"","language":"telugu","order_index":1,"play_count":0,"created_at":"2026-07-12T11:50:42.023Z","updated_at":"2026-12-12T10:17:36.793Z"},{"id":16,"title":"Sivoham Ringtone","title_te":"శివోహం రింగ్‌టోన్","artist":"SKS App","description":"Peaceful Sivoham chant as a phone ringtone","audio_url":"https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/chants/Sivoham_ringtone.mp3","thumbnail_url":"https://imagedelivery.net/JNNt29TDY0xWT64sZ4K8wQ/guruji-logo/public","duration_secon<…>
+flutter: [AudioRepository]
+flutter: [AudioRepository] Response status: 200
+flutter: [AudioRepository] Response data: {success: true, audios: [{id: 25, title: Parameshwara... Jeeveshwara..., title_te: పరమేశ్వరా... జీవేశ్వరా..., artist: Traditional, description: A devotional Jeeveshwara song ., audio_url: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/bhajans/Parameshwara_Jeeveshwara.mp3, thumbnail_url: https://pub-355e960f52b74285b588743c0efff20b.r2.dev/GuruPoornima_2025.jpg, duration_seconds: 245, category: bhajan, lyrics: , language: telugu, order_index: 1, play_count: 0, created_at: 2026-07-12T11:50:42.023Z, updated_at: 2026-12-12T10:17:36.793Z}, {id: 16, title: Sivoham Ringtone, title_te: శివోహం రింగ్‌టోన్, artist: SKS App, description: Peaceful Sivoham chant as a phone ringtone, audio_url: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/chants/Sivoham_ringtone.mp3, thumbnail_url: https://imagedelivery.net/JNNt29TDY0xWT64sZ4K8wQ/guruji-logo/public, duration_seconds: 30, category: rin<…>
+flutter: [AudioRepository] Found 20 audios
+flutter: [AudioProvider] Fetched 20 audios
+flutter: [AudioProvider] - Bhajans: 7
+flutter: [AudioProvider] - Meditations: 4
+flutter: [AudioProvider] - Ringtones: 1
+flutter: [startup] AudioProvider (deferred) took 3481ms (t+6071ms)
+flutter: [startup] OneSignal post-runApp re-link took 0ms (t+6072ms)
+flutter: [AudioProvider] Fetched 20 audios
+flutter: [AudioProvider] - Bhajans: 7
+flutter: [AudioProvider] - Meditations: 4
+flutter: [AudioProvider] - Ringtones: 1
+flutter: Downloading audio: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/meditation/kn/Meditation_end.mp3
+flutter: *** DioException ***:
+flutter: uri: https://49.50.115.146/api/classes-v2/user/language
+flutter: DioException [bad response]: This exception was thrown because the response has a status code of 401 and RequestOptions.validateStatus was configured to throw for this status code.
+flutter: The status code of 401 has the following meaning: "Client error - the request contains bad syntax or cannot be fulfilled"
+flutter: Read more about status codes at https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+flutter: In order to resolve this exception you typically have either to verify and fix your request code or you have to fix the server code.
+flutter:
+flutter: uri: https://49.50.115.146/api/classes-v2/user/language
+flutter: statusCode: 401
+flutter: headers:
+flutter:  x-dns-prefetch-control: off
+flutter:  ratelimit-limit: 100
+flutter:  date: Mon, 14 Dec 2026 10:35:18 GMT
+flutter:  origin-agent-cluster: ?1
+flutter:  vary: Origin
+flutter:  access-control-expose-headers: Content-Length,X-Request-Id
+flutter:  ratelimit-remaining: 97
+flutter:  server: nginx/1.24.0
+flutter:  ratelimit-policy: 100;w=900
+flutter:  x-request-id: 21acd1c9-afd8-449d-82f3-017b0169eebe
+flutter:  cross-origin-resource-policy: cross-origin
+flutter:  content-length: 71
+flutter:  etag: W/"47-ujnSjFIgEOUnL5QGNJb87s9azL0"
+flutter:  x-frame-options: SAMEORIGIN
+flutter:  content-security-policy: default-src 'self';style-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline';img-src 'self' data: https:;base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+flutter:  connection: keep-alive
+flutter:  access-control-allow-origin: *
+flutter:  strict-transport-security: max-age=15552000; includeSubDomains
+flutter:  referrer-policy: no-referrer
+flutter:  x-permitted-cross-domain-policies: none
+flutter:  access-control-max-age: 86400
+flutter:  content-type: application/json; charset=utf-8
+flutter:  cross-origin-opener-policy: same-origin
+flutter:  x-xss-protection: 0
+flutter:  access-control-allow-credentials: true
+flutter:  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+flutter:  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+flutter:  x-download-options: noopen
+flutter:  x-content-type-options: nosniff
+flutter:  ratelimit-reset: 900
+flutter: Response Text:
+flutter: {"success":false,"message":"Unauthorized","error_code":"TOKEN_INVALID"}
+flutter:
+flutter:
+flutter: *** DioException ***:
+flutter: uri: https://49.50.115.146/api/classes-v2/user/language
+flutter: DioException [DioExceptionType.badResponse]: This exception was thrown because the response has a status code of 401 and RequestOptions.validateStatus was configured to throw for this status code.
+flutter: The status code of 401 has the following meaning: "Client error - the request contains bad syntax or cannot be fulfilled"
+flutter: Read more about status codes at https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+flutter: In order to resolve this exception you typically have either to verify and fix your request code or you have to fix the server code.
+flutter:
+flutter: Response status: 401
+flutter: Response data: {success: false, message: Unauthorized, error_code: TOKEN_INVALID}
+flutter: ⚠️ Language backend sync: Unauthorized
+flutter: Failed to download audio: 404
+flutter: Downloading audio: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/meditation/kn/Meditation_start.mp3
+flutter: [HomePage] Loading quotes from QuotesService
+flutter: [QuotesService] Getting quotes for language: english (code: en)
+flutter: [QuotesService] Language changed from  to english, fetching new quotes
+flutter: [QuotesService] Fetching quotes from API for language: english
+flutter: ✅ SecureStorageService ready
+flutter: [AudioProvider] Fetching audios from API...
+flutter: 📦 [AudioRepository] Using cached audios (20 items)
+flutter: 📍 Preset reminders state: morning=false, evening=false
+flutter: [AudioProvider] Fetched 20 audios
+flutter: [AudioProvider] - Bhajans: 7
+flutter: [AudioProvider] - Meditations: 4
+flutter: [AudioProvider] - Ringtones: 1
+flutter: ✅ SecureStorageService ready
+flutter: *** Request ***
+flutter: uri: https://49.50.115.146/api/events
+flutter: method: GET
+flutter: responseType: ResponseType.json
+flutter: followRedirects: true
+flutter: persistentConnection: true
+flutter: connectTimeout: 0:00:30.000000
+flutter: sendTimeout: 0:00:30.000000
+flutter: receiveTimeout: 0:00:30.000000
+flutter: receiveDataWhenStatusError: true
+flutter: extra: {}
+flutter: headers:
+flutter:  Content-Type: application/json
+flutter:  Accept: application/json
+flutter:  Host: app.sivakundalini.org
+flutter: data:
+flutter: null
+flutter:
+flutter: *** Request ***
+flutter: uri: https://49.50.115.146/api/gatherings
+flutter: method: GET
+flutter: responseType: ResponseType.json
+flutter: followRedirects: true
+flutter: persistentConnection: true
+flutter: connectTimeout: 0:00:30.000000
+flutter: sendTimeout: 0:00:30.000000
+flutter: receiveTimeout: 0:00:30.000000
+flutter: receiveDataWhenStatusError: true
+flutter: extra: {}
+flutter: headers:
+flutter:  Content-Type: application/json
+flutter:  Accept: application/json
+flutter:  Host: app.sivakundalini.org
+flutter: data:
+flutter: null
+flutter:
+flutter: *** Request ***
+flutter: uri: https://49.50.115.146/api/spiritual-calendar?lang=en&days=60&lang=en&days=60
+flutter: method: GET
+flutter: responseType: ResponseType.json
+flutter: followRedirects: true
+flutter: persistentConnection: true
+flutter: connectTimeout: 0:00:30.000000
+flutter: sendTimeout: 0:00:30.000000
+flutter: receiveTimeout: 0:00:30.000000
+flutter: receiveDataWhenStatusError: true
+flutter: extra: {}
+flutter: headers:
+flutter:  Content-Type: application/json
+flutter:  Accept: application/json
+flutter:  Host: app.sivakundalini.org
+flutter: data:
+flutter: null
+flutter:
+flutter: ℹ️ Using stored JWT access token (valid)
+flutter: ✅ SecureStorage encrypted round-trip OK
+flutter: ✅ SecureStorage encrypted round-trip OK
+flutter: ℹ️ Using stored JWT access token (valid)
+flutter: *** Request ***
+flutter: uri: https://49.50.115.146/api/quotes?language=english&language=english
+flutter: method: GET
+flutter: responseType: ResponseType.json
+flutter: followRedirects: true
+flutter: persistentConnection: true
+flutter: connectTimeout: 0:00:30.000000
+flutter: sendTimeout: 0:00:30.000000
+flutter: receiveTimeout: 0:00:30.000000
+flutter: receiveDataWhenStatusError: true
+flutter: extra: {}
+flutter: headers:
+flutter:  Content-Type: application/json
+flutter:  Accept: application/json
+flutter:  Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOiJTS1MwMUEwMDAwMTQiLCJtb2JpbGUiOiIrOTE4NTAwNDkyMDExIiwiZW1haWwiOm51bGwsImF1dGhfcHJvdmlkZXIiOiJwaG9uZSIsInJvbGUiOiJzdHVkZW50IiwiYWNjZXNzX2xldmVsIjoiZnJlZSIsImRldmljZV9pZCI6IjE3OTY3OTc5MDI0MTYiLCJpYXQiOjE3OTY3OTc5MDh9.t77XCleArDQ_Vsxw0Frrr3ull3tNBQux4TiQX1oP-6A
+flutter:  Host: app.sivakundalini.org
+flutter: data:
+flutter: null
+flutter:
+flutter: *** Request ***
+flutter: uri: https://49.50.115.146/api/audios?category=meditation_sound&language=english&category=meditation_sound&language=english
+flutter: method: GET
+flutter: responseType: ResponseType.json
+flutter: followRedirects: true
+flutter: persistentConnection: true
+flutter: connectTimeout: 0:00:30.000000
+flutter: sendTimeout: 0:00:30.000000
+flutter: receiveTimeout: 0:00:30.000000
+flutter: receiveDataWhenStatusError: true
+flutter: extra: {}
+flutter: headers:
+flutter:  Content-Type: application/json
+flutter:  Accept: application/json
+flutter:  Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOiJTS1MwMUEwMDAwMTQiLCJtb2JpbGUiOiIrOTE4NTAwNDkyMDExIiwiZW1haWwiOm51bGwsImF1dGhfcHJvdmlkZXIiOiJwaG9uZSIsInJvbGUiOiJzdHVkZW50IiwiYWNjZXNzX2xldmVsIjoiZnJlZSIsImRldmljZV9pZCI6IjE3OTY3OTc5MDI0MTYiLCJpYXQiOjE3OTY3OTc5MDh9.t77XCleArDQ_Vsxw0Frrr3ull3tNBQux4TiQX1oP-6A
+flutter:  Host: app.sivakundalini.org
+flutter: data:
+flutter: null
+flutter:
+flutter: Failed to download audio: 404
+flutter: Downloading audio: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/meditation/hi/Meditation_end.mp3
+flutter: *** Response ***
+flutter: uri: https://49.50.115.146/api/events
+flutter: statusCode: 200
+flutter: headers:
+flutter:  x-dns-prefetch-control: off
+flutter:  ratelimit-limit: 10000
+flutter:  date: Mon, 14 Dec 2026 10:35:23 GMT
+flutter:  origin-agent-cluster: ?1
+flutter:  vary: Origin
+flutter:  access-control-expose-headers: Content-Length,X-Request-Id
+flutter:  ratelimit-remaining: 9997
+flutter:  server: nginx/1.24.0
+flutter:  ratelimit-policy: 10000;w=60
+flutter:  x-request-id: d7c12f77-033b-4be8-80d9-f20fc8c2b7a8
+flutter:  cross-origin-resource-policy: cross-origin
+flutter:  content-length: 28
+flutter:  etag: W/"1c-5Hh+PpBD9elD7KDh04LOhzmsHiY"
+flutter:  x-frame-options: SAMEORIGIN
+flutter:  content-security-policy: default-src 'self';style-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline';img-src 'self' data: https:;base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+flutter:  connection: keep-alive
+flutter:  access-control-allow-origin: *
+flutter:  strict-transport-security: max-age=15552000; includeSubDomains
+flutter:  referrer-policy: no-referrer
+flutter:  x-permitted-cross-domain-policies: none
+flutter:  access-control-max-age: 86400
+flutter:  content-type: application/json; charset=utf-8
+flutter:  cross-origin-opener-policy: same-origin
+flutter:  x-xss-protection: 0
+flutter:  access-control-allow-credentials: true
+flutter:  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+flutter:  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+flutter:  x-download-options: noopen
+flutter:  x-content-type-options: nosniff
+flutter:  ratelimit-reset: 56
+flutter: Response Text:
+flutter: {"success":true,"events":[]}
+flutter:
+flutter: *** DioException ***:
+flutter: uri: https://49.50.115.146/api/quotes?language=english&language=english
+flutter: DioException [bad response]: This exception was thrown because the response has a status code of 500 and RequestOptions.validateStatus was configured to throw for this status code.
+flutter: The status code of 500 has the following meaning: "Server error - the server failed to fulfil an apparently valid request"
+flutter: Read more about status codes at https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+flutter: In order to resolve this exception you typically have either to verify and fix your request code or you have to fix the server code.
+flutter:
+flutter: uri: https://49.50.115.146/api/quotes?language=english&language=english
+flutter: statusCode: 500
+flutter: headers:
+flutter:  x-dns-prefetch-control: off
+flutter:  ratelimit-limit: 10000
+flutter:  date: Mon, 14 Dec 2026 10:35:23 GMT
+flutter:  origin-agent-cluster: ?1
+flutter:  vary: Origin
+flutter:  access-control-expose-headers: Content-Length,X-Request-Id
+flutter:  ratelimit-remaining: 9996
+flutter:  server: nginx/1.24.0
+flutter:  ratelimit-policy: 10000;w=60
+flutter:  x-request-id: 7f2e4176-7d01-44d9-ab17-ee5648ddb9fa
+flutter:  cross-origin-resource-policy: cross-origin
+flutter:  content-length: 128
+flutter:  etag: W/"80-DAOyGKA2fHX5BKTkuV+NvSjjV0M"
+flutter:  x-frame-options: SAMEORIGIN
+flutter:  content-security-policy: default-src 'self';style-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline';img-src 'self' data: https:;base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+flutter:  connection: keep-alive
+flutter:  access-control-allow-origin: *
+flutter:  strict-transport-security: max-age=15552000; includeSubDomains
+flutter:  referrer-policy: no-referrer
+flutter:  x-permitted-cross-domain-policies: none
+flutter:  access-control-max-age: 86400
+flutter:  content-type: application/json; charset=utf-8
+flutter:  cross-origin-opener-policy: same-origin
+flutter:  x-xss-protection: 0
+flutter:  access-control-allow-credentials: true
+flutter:  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+flutter:  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+flutter:  x-download-options: noopen
+flutter:  x-content-type-options: nosniff
+flutter:  ratelimit-reset: 55
+flutter: Response Text:
+flutter: {"success":false,"message":"Failed to fetch quotes","error":"(req.query.language || \"english\").toLowerCase is not a function"}
+flutter:
+flutter:
+flutter: *** DioException ***:
+flutter: uri: https://49.50.115.146/api/quotes?language=english&language=english
+flutter: DioException [DioExceptionType.badResponse]: This exception was thrown because the response has a status code of 500 and RequestOptions.validateStatus was configured to throw for this status code.
+flutter: The status code of 500 has the following meaning: "Server error - the server failed to fulfil an apparently valid request"
+flutter: Read more about status codes at https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+flutter: In order to resolve this exception you typically have either to verify and fix your request code or you have to fix the server code.
+flutter:
+flutter: Response status: 500
+flutter: Response data: {success: false, message: Failed to fetch quotes, error: (req.query.language || "english").toLowerCase is not a function}
+flutter: [QuotesService] API Response: {success: false, message: Failed to fetch quotes, error_code: null}...
+flutter: [QuotesService] API failed or returned no quotes, checking persistent cache
+flutter: [QuotesService] ⚠️ Cached language () != requested language (english)
+flutter: [QuotesService] ⚠️ No cached quotes available
+flutter: [HomePage] ✅ Loaded 0 quotes
+flutter: [HomePage] No API quotes — using translation fallbacks
+flutter: *** Response ***
+flutter: uri: https://49.50.115.146/api/spiritual-calendar?lang=en&days=60&lang=en&days=60
+flutter: statusCode: 200
+flutter: headers:
+flutter:  x-dns-prefetch-control: off
+flutter:  ratelimit-limit: 10000
+flutter:  date: Mon, 14 Dec 2026 10:35:23 GMT
+flutter:  origin-agent-cluster: ?1
+flutter:  vary: Origin
+flutter:  access-control-expose-headers: Content-Length,X-Request-Id
+flutter:  ratelimit-remaining: 9995
+flutter:  server: nginx/1.24.0
+flutter:  ratelimit-policy: 10000;w=60
+flutter:  x-request-id: d0a1554a-26a8-4b12-8177-c2c682250874
+flutter:  cross-origin-resource-policy: cross-origin
+flutter:  content-length: 3778
+flutter:  etag: W/"ec2-1mmtWNzbArJSwdNcRQQdKxb3CpI"
+flutter:  x-frame-options: SAMEORIGIN
+flutter:  content-security-policy: default-src 'self';style-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline';img-src 'self' data: https:;base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+flutter:  connection: keep-alive
+flutter:  access-control-allow-origin: *
+flutter:  strict-transport-security: max-age=15552000; includeSubDomains
+flutter:  referrer-policy: no-referrer
+flutter:  x-permitted-cross-domain-policies: none
+flutter:  access-control-max-age: 86400
+flutter:  content-type: application/json; charset=utf-8
+flutter:  cross-origin-opener-policy: same-origin
+flutter:  x-xss-protection: 0
+flutter:  access-control-allow-credentials: true
+flutter:  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+flutter:  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+flutter:  x-download-options: noopen
+flutter:  x-content-type-options: nosniff
+flutter:  ratelimit-reset: 55
+flutter: Response Text:
+flutter: {"success":true,"events":[{"id":14,"title":"Subrahmanya Sashti","titleEn":"Subrahmanya Sashti","titleTe":"సుబ్రహ్మణ్య షష్ఠి","description":null,"date":"2026-12-15T00:00:00.000Z","type":"festival","emoji":"🦚","colorHex":"#C4622D","isReminder":true,"reminderDays":1},{"id":15,"title":"Dhanurmasam Begins","titleEn":"Dhanurmasam Begins","titleTe":"ధనుర్మాస ప్రారంభం","description":null,"date":"2026-12-16T00:00:00.000Z","type":"festival","emoji":"🕉️","colorHex":"#5C35B0","isReminder":true,"reminderDays":1},{"id":16,"title":"Vaikuntha Ekadashi","titleEn":"Vaikuntha Ekadashi","titleTe":"వైకుంఠ ఏకాదశి","description":null,"date":"2026-12-20T00:00:00.000Z","type":"ekadashi","emoji":"🌿","colorHex":"#1B5E20","isReminder":true,"reminderDays":3},{"id":17,"title":"Gita Jayanti","titleEn":"Gita Jayanti","titleTe":"గీతా జయంతి","description":null,"date":"2026-12-20T00:00:00.000Z","type":"festival<…>
+flutter:
+flutter: *** Response ***
+flutter: uri: https://49.50.115.146/api/gatherings
+flutter: statusCode: 200
+flutter: headers:
+flutter:  x-dns-prefetch-control: off
+flutter:  ratelimit-limit: 10000
+flutter:  date: Mon, 14 Dec 2026 10:35:23 GMT
+flutter:  origin-agent-cluster: ?1
+flutter:  vary: Origin
+flutter:  access-control-expose-headers: Content-Length,X-Request-Id
+flutter:  ratelimit-remaining: 9994
+flutter:  server: nginx/1.24.0
+flutter:  ratelimit-policy: 10000;w=60
+flutter:  x-request-id: c88061c4-2477-45a1-ab48-b3b3e3b72b55
+flutter:  cross-origin-resource-policy: cross-origin
+flutter:  content-length: 1215
+flutter:  etag: W/"4bf-aEurB/n+u2zyqLpT5sKshhwriRE"
+flutter:  x-frame-options: SAMEORIGIN
+flutter:  content-security-policy: default-src 'self';style-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline';img-src 'self' data: https:;base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+flutter:  connection: keep-alive
+flutter:  access-control-allow-origin: *
+flutter:  strict-transport-security: max-age=15552000; includeSubDomains
+flutter:  referrer-policy: no-referrer
+flutter:  x-permitted-cross-domain-policies: none
+flutter:  access-control-max-age: 86400
+flutter:  content-type: application/json; charset=utf-8
+flutter:  cross-origin-opener-policy: same-origin
+flutter:  x-xss-protection: 0
+flutter:  access-control-allow-credentials: true
+flutter:  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+flutter:  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+flutter:  x-download-options: noopen
+flutter:  x-content-type-options: nosniff
+flutter:  ratelimit-reset: 55
+flutter: Response Text:
+flutter: {"success":true,"gatherings":[{"id":8,"title":"Vastra Daanam 2026","date":"October 2026","description":"Pujya Gurudev and his family conducted their heartfelt Vastra Daanam service activity in the Karwan area which is his birthplace on October 17, 2026.","imageUrl":"https://pub-355e960f52b74285b588743c0efff20b.r2.dev/Vastra_Daanam2026.jpg","videoUrl":"https://www.youtube.com/watch?v=F1bu-rMNhgs","participants":null,"createdAt":"2026-10-17T00:00:00.000Z"},{"id":7,"title":"Guru Mahotsavam 2026","date":"July 2026","description":"A day of gratitude and reverence—honoring Gurudev on Guru Poornima and his Janmadinam..","imageUrl":"https://pub-355e960f52b74285b588743c0efff20b.r2.dev/Guru%20Mahotsavam_2026.jpg","videoUrl":"https://www.youtube.com/watch?v=iBIGeTOCnQw","participants":"10000+","createdAt":"2026-07-27T11:13:17.756Z"},{"id":6,"title":"MahaSivaratri 2026","date":"February 2026","description":"Celebrate the divine night of Lord Shiva with meditation, prayers, and spiritual gatherings.","<…>
+flutter:
+flutter: *** DioException ***:
+flutter: uri: https://49.50.115.146/api/audios?category=meditation_sound&language=english&category=meditation_sound&language=english
+flutter: DioException [bad response]: This exception was thrown because the response has a status code of 500 and RequestOptions.validateStatus was configured to throw for this status code.
+flutter: The status code of 500 has the following meaning: "Server error - the server failed to fulfil an apparently valid request"
+flutter: Read more about status codes at https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+flutter: In order to resolve this exception you typically have either to verify and fix your request code or you have to fix the server code.
+flutter:
+flutter: uri: https://49.50.115.146/api/audios?category=meditation_sound&language=english&category=meditation_sound&language=english
+flutter: statusCode: 500
+flutter: headers:
+flutter:  x-dns-prefetch-control: off
+flutter:  ratelimit-limit: 10000
+flutter:  date: Mon, 14 Dec 2026 10:35:24 GMT
+flutter:  origin-agent-cluster: ?1
+flutter:  vary: Origin
+flutter:  access-control-expose-headers: Content-Length,X-Request-Id
+flutter:  ratelimit-remaining: 9993
+flutter:  server: nginx/1.24.0
+flutter:  ratelimit-policy: 10000;w=60
+flutter:  x-request-id: a81b81b9-4d95-4d51-8388-38bd5491fb0e
+flutter:  cross-origin-resource-policy: cross-origin
+flutter:  content-length: 52
+flutter:  etag: W/"34-SLDdLBBdhlV5dZ0oOBru/O5YrcE"
+flutter:  x-frame-options: SAMEORIGIN
+flutter:  content-security-policy: default-src 'self';style-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline';img-src 'self' data: https:;base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+flutter:  connection: keep-alive
+flutter:  access-control-allow-origin: *
+flutter:  strict-transport-security: max-age=15552000; includeSubDomains
+flutter:  referrer-policy: no-referrer
+flutter:  x-permitted-cross-domain-policies: none
+flutter:  access-control-max-age: 86400
+flutter:  content-type: application/json; charset=utf-8
+flutter:  cross-origin-opener-policy: same-origin
+flutter:  x-xss-protection: 0
+flutter:  access-control-allow-credentials: true
+flutter:  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+flutter:  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+flutter:  x-download-options: noopen
+flutter:  x-content-type-options: nosniff
+flutter:  ratelimit-reset: 55
+flutter: Response Text:
+flutter: {"success":false,"message":"Failed to fetch audios"}
+flutter:
+flutter:
+flutter: *** DioException ***:
+flutter: uri: https://49.50.115.146/api/audios?category=meditation_sound&language=english&category=meditation_sound&language=english
+flutter: DioException [DioExceptionType.badResponse]: This exception was thrown because the response has a status code of 500 and RequestOptions.validateStatus was configured to throw for this status code.
+flutter: The status code of 500 has the following meaning: "Server error - the server failed to fulfil an apparently valid request"
+flutter: Read more about status codes at https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+flutter: In order to resolve this exception you typically have either to verify and fix your request code or you have to fix the server code.
+flutter:
+flutter: Response status: 500
+flutter: Response data: {success: false, message: Failed to fetch audios}
+flutter: Failed to download audio: 404
+flutter: Downloading audio: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/meditation/hi/Meditation_start.mp3
+flutter: ✅ SecureStorageService ready
+flutter: ✅ SecureStorageService ready
+flutter: ℹ️ Using stored JWT access token (valid)
+flutter: ℹ️ Using stored JWT access token (valid)
+flutter: *** Request ***
+flutter: uri: https://49.50.115.146/api/meditation/stats
+flutter: method: GET
+flutter: responseType: ResponseType.json
+flutter: followRedirects: true
+flutter: persistentConnection: true
+flutter: connectTimeout: 0:00:30.000000
+flutter: sendTimeout: 0:00:30.000000
+flutter: receiveTimeout: 0:00:30.000000
+flutter: receiveDataWhenStatusError: true
+flutter: extra: {}
+flutter: headers:
+flutter:  Content-Type: application/json
+flutter:  Accept: application/json
+flutter:  Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOiJTS1MwMUEwMDAwMTQiLCJtb2JpbGUiOiIrOTE4NTAwNDkyMDExIiwiZW1haWwiOm51bGwsImF1dGhfcHJvdmlkZXIiOiJwaG9uZSIsInJvbGUiOiJzdHVkZW50IiwiYWNjZXNzX2xldmVsIjoiZnJlZSIsImRldmljZV9pZCI6IjE3OTY3OTc5MDI0MTYiLCJpYXQiOjE3OTY3OTc5MDh9.t77XCleArDQ_Vsxw0Frrr3ull3tNBQux4TiQX1oP-6A
+flutter:  Host: app.sivakundalini.org
+flutter: data:
+flutter: null
+flutter:
+flutter: *** Request ***
+flutter: uri: https://49.50.115.146/api/user/profile
+flutter: method: GET
+flutter: responseType: ResponseType.json
+flutter: followRedirects: true
+flutter: persistentConnection: true
+flutter: connectTimeout: 0:00:30.000000
+flutter: sendTimeout: 0:00:30.000000
+flutter: receiveTimeout: 0:00:30.000000
+flutter: receiveDataWhenStatusError: true
+flutter: extra: {}
+flutter: headers:
+flutter:  Content-Type: application/json
+flutter:  Accept: application/json
+flutter:  Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOiJTS1MwMUEwMDAwMTQiLCJtb2JpbGUiOiIrOTE4NTAwNDkyMDExIiwiZW1haWwiOm51bGwsImF1dGhfcHJvdmlkZXIiOiJwaG9uZSIsInJvbGUiOiJzdHVkZW50IiwiYWNjZXNzX2xldmVsIjoiZnJlZSIsImRldmljZV9pZCI6IjE3OTY3OTc5MDI0MTYiLCJpYXQiOjE3OTY3OTc5MDh9.t77XCleArDQ_Vsxw0Frrr3ull3tNBQux4TiQX1oP-6A
+flutter:  Host: app.sivakundalini.org
+flutter: data:
+flutter: null
+flutter:
+flutter: ✅ SecureStorage encrypted round-trip OK
+flutter: ✅ SecureStorage encrypted round-trip OK
+flutter: *** Response ***
+flutter: uri: https://49.50.115.146/api/user/profile
+flutter: statusCode: 200
+flutter: headers:
+flutter:  x-dns-prefetch-control: off
+flutter:  ratelimit-limit: 10000
+flutter:  date: Mon, 14 Dec 2026 10:35:25 GMT
+flutter:  origin-agent-cluster: ?1
+flutter:  vary: Origin
+flutter:  access-control-expose-headers: Content-Length,X-Request-Id
+flutter:  ratelimit-remaining: 9992
+flutter:  server: nginx/1.24.0
+flutter:  ratelimit-policy: 10000;w=60
+flutter:  x-request-id: e9f911eb-edf5-40eb-aff4-53eef8e91d5e
+flutter:  cross-origin-resource-policy: cross-origin
+flutter:  content-length: 687
+flutter:  etag: W/"2af-5p3pbKqjR93YmBwz58ZhtNmur1g"
+flutter:  x-frame-options: SAMEORIGIN
+flutter:  content-security-policy: default-src 'self';style-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline';img-src 'self' data: https:;base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+flutter:  connection: keep-alive
+flutter:  access-control-allow-origin: *
+flutter:  strict-transport-security: max-age=15552000; includeSubDomains
+flutter:  referrer-policy: no-referrer
+flutter:  x-permitted-cross-domain-policies: none
+flutter:  access-control-max-age: 86400
+flutter:  content-type: application/json; charset=utf-8
+flutter:  cross-origin-opener-policy: same-origin
+flutter:  x-xss-protection: 0
+flutter:  access-control-allow-credentials: true
+flutter:  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+flutter:  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+flutter:  x-download-options: noopen
+flutter:  x-content-type-options: nosniff
+flutter:  ratelimit-reset: 54
+flutter: Response Text:
+flutter: {"success":true,"user":{"uid":"SKS01A000014","mobile":"+918500492011","email":null,"name":"Vijay","photo":null,"gender":"Male","date_of_birth":null,"age":32,"address":null,"city":"Vijayawada","state":null,"pincode":null,"country":"India","profession":"Civil Engineer","preferred_language":"English","how_did_you_know":"Friends-Family","how_did_you_know_other":null,"referrer_name":null,"referrer_mobile":null,"full_address":null,"comments":null,"auth_provider":"phone","is_profile_complete":true,"permissions_granted":false,"is_blocked":false,"block_reason":null,"created_at":"2026-12-09T06:31:48.877Z","updated_at":"2026-12-09T12:05:28.400Z","last_login_at":"2026-12-09T06:31:48.877Z"}}
+flutter:
+flutter: ✅ User data cached successfully
+flutter: *** Response ***
+flutter: uri: https://49.50.115.146/api/meditation/stats
+flutter: statusCode: 200
+flutter: headers:
+flutter:  x-dns-prefetch-control: off
+flutter:  ratelimit-limit: 1000
+flutter:  date: Mon, 14 Dec 2026 10:35:25 GMT
+flutter:  origin-agent-cluster: ?1
+flutter:  vary: Origin
+flutter:  access-control-expose-headers: Content-Length,X-Request-Id
+flutter:  ratelimit-remaining: 999
+flutter:  server: nginx/1.24.0
+flutter:  ratelimit-policy: 1000;w=900
+flutter:  x-request-id: fa63fe2c-10c3-4a65-ab80-34cdb93cf053
+flutter:  cross-origin-resource-policy: same-origin
+flutter:  content-length: 270
+flutter:  etag: W/"10e-xpyf40eEKADEMiRXwDB5/HrHJ6k"
+flutter:  x-frame-options: SAMEORIGIN
+flutter:  content-security-policy: default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' https: 'unsafe-inline';upgrade-insecure-requests
+flutter:  connection: keep-alive
+flutter:  access-control-allow-origin: *
+flutter: 	*
+flutter:  strict-transport-security: max-age=15552000; includeSubDomains
+flutter:  referrer-policy: no-referrer
+flutter:  x-permitted-cross-domain-policies: none
+flutter:  access-control-max-age: 86400
+flutter:  content-type: application/json; charset=utf-8
+flutter:  cross-origin-opener-policy: same-origin
+flutter:  x-xss-protection: 0
+flutter:  access-control-allow-credentials: true
+flutter:  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+flutter:  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+flutter:  x-download-options: noopen
+flutter:  x-content-type-options: nosniff
+flutter:  ratelimit-reset: 900
+flutter: Response Text:
+flutter: {"success":true,"lifetime":null,"summary":{"total_duration_seconds":0,"total_sessions":0,"longest_session_seconds":0,"avg_daily_duration_seconds":0},"daily":[],"weekly":[],"monthly":[],"yearly":[],"streak":{"current":0,"longest":0},"current_streak":0,"longest_streak":0}
+flutter:
+flutter: Failed to download audio: 404
+flutter: [AudioProvider] Fetching audios from API...
+flutter: 📦 [AudioRepository] Using cached audios (20 items)
+flutter: [AudioProvider] Fetched 20 audios
+flutter: [AudioProvider] - Bhajans: 7
+flutter: [AudioProvider] - Meditations: 4
+flutter: [AudioProvider] - Ringtones: 1
+flutter: ✅ SecureStorageService ready
+flutter: ℹ️ Using stored JWT access token (valid)
+flutter: ✅ SecureStorage encrypted round-trip OK
+flutter: *** Request ***
+flutter: uri: https://49.50.115.146/api/user/profile
+flutter: method: GET
+flutter: responseType: ResponseType.json
+flutter: followRedirects: true
+flutter: persistentConnection: true
+flutter: connectTimeout: 0:00:30.000000
+flutter: sendTimeout: 0:00:30.000000
+flutter: receiveTimeout: 0:00:30.000000
+flutter: receiveDataWhenStatusError: true
+flutter: extra: {}
+flutter: headers:
+flutter:  Content-Type: application/json
+flutter:  Accept: application/json
+flutter:  Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOiJTS1MwMUEwMDAwMTQiLCJtb2JpbGUiOiIrOTE4NTAwNDkyMDExIiwiZW1haWwiOm51bGwsImF1dGhfcHJvdmlkZXIiOiJwaG9uZSIsInJvbGUiOiJzdHVkZW50IiwiYWNjZXNzX2xldmVsIjoiZnJlZSIsImRldmljZV9pZCI6IjE3OTY3OTc5MDI0MTYiLCJpYXQiOjE3OTY3OTc5MDh9.t77XCleArDQ_Vsxw0Frrr3ull3tNBQux4TiQX1oP-6A
+flutter:  Host: app.sivakundalini.org
+flutter: data:
+flutter: null
+flutter:
+flutter: *** Response ***
+flutter: uri: https://49.50.115.146/api/user/profile
+flutter: statusCode: 200
+flutter: headers:
+flutter:  x-dns-prefetch-control: off
+flutter:  ratelimit-limit: 10000
+flutter:  date: Mon, 14 Dec 2026 10:35:30 GMT
+flutter:  origin-agent-cluster: ?1
+flutter:  vary: Origin
+flutter:  access-control-expose-headers: Content-Length,X-Request-Id
+flutter:  ratelimit-remaining: 9991
+flutter:  server: nginx/1.24.0
+flutter:  ratelimit-policy: 10000;w=60
+flutter:  x-request-id: 22d5af94-2c2c-4fdf-b7c4-ba8f51b26a9d
+flutter:  cross-origin-resource-policy: cross-origin
+flutter:  content-length: 687
+flutter:  etag: W/"2af-5p3pbKqjR93YmBwz58ZhtNmur1g"
+flutter:  x-frame-options: SAMEORIGIN
+flutter:  content-security-policy: default-src 'self';style-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline';img-src 'self' data: https:;base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+flutter:  connection: keep-alive
+flutter:  access-control-allow-origin: *
+flutter:  strict-transport-security: max-age=15552000; includeSubDomains
+flutter:  referrer-policy: no-referrer
+flutter:  x-permitted-cross-domain-policies: none
+flutter:  access-control-max-age: 86400
+flutter:  content-type: application/json; charset=utf-8
+flutter:  cross-origin-opener-policy: same-origin
+flutter:  x-xss-protection: 0
+flutter:  access-control-allow-credentials: true
+flutter:  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+flutter:  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+flutter:  x-download-options: noopen
+flutter:  x-content-type-options: nosniff
+flutter:  ratelimit-reset: 49
+flutter: Response Text:
+flutter: {"success":true,"user":{"uid":"SKS01A000014","mobile":"+918500492011","email":null,"name":"Vijay","photo":null,"gender":"Male","date_of_birth":null,"age":32,"address":null,"city":"Vijayawada","state":null,"pincode":null,"country":"India","profession":"Civil Engineer","preferred_language":"English","how_did_you_know":"Friends-Family","how_did_you_know_other":null,"referrer_name":null,"referrer_mobile":null,"full_address":null,"comments":null,"auth_provider":"phone","is_profile_complete":true,"permissions_granted":false,"is_blocked":false,"block_reason":null,"created_at":"2026-12-09T06:31:48.877Z","updated_at":"2026-12-09T12:05:28.400Z","last_login_at":"2026-12-09T06:31:48.877Z"}}
+flutter:
+flutter: 🌍 Device timezone resolved: Asia/Kolkata
+flutter: 🌍 Device timezone resolved: Asia/Kolkata
+flutter: 🌍 Device timezone resolved: Asia/Kolkata
+flutter: 🌍 Device timezone resolved: Asia/Kolkata
+flutter: 🌍 Device timezone resolved: Asia/Kolkata
+
+The OS has terminated the Flutter debug connection for being inactive in the background for too long.
+
+There are no errors with your Flutter application.
+
+To reconnect, launch your application again via 'flutter run'
+/Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/dark-theme/ios/Runner/AppDelegate.swift:18: warning: Flutter deprecation: Accessing rootViewController in `application:didFinishLaunchingWithOptions:` [flutter-launch-rootvc].
+	After the UISceneDelegate migration the `UIApplicationDelegate.window` and `UIWindow.rootViewController` properties will not be set in `application:didFinishLaunchingWithOptions:`. If you are relying on that in order to register platform channels at application launch use the `FlutterPluginRegistry` API instead. Other setup can be moved to a FlutterViewController subclass (ex: `awakeFromNib`).
+Xcode build done.                                           146.0s
+Target native_assets required define SdkRoot but it was not provided
+Syncing files to device iPhone 17 Pro...                        
+flutter: [startup] trace started
+flutter: [startup] WidgetsFlutterBinding.ensureInitialized took 77ms (t+77ms)
+flutter: [startup] FlutterNativeSplash.preserve took 0ms (t+78ms)
+flutter: [startup] initializeAppIconRegistry took 1ms (t+79ms)
+flutter: [startup] AssetCacheService.configureCacheLimits took 4ms (t+83ms)
+flutter: ========================================
+flutter: ENVIRONMENT CONFIGURATION CHECK
+flutter: ========================================
+flutter: API_BASE_URL: "https://app.sivakundalini.org"
+flutter: API_BASE_URL isEmpty: false
+flutter: API_BASE_URL length: 29
+flutter: MSG91_WIDGET_ID: "366379717055333935353237"
+flutter: MSG91_WIDGET_ID isEmpty: false
+flutter: ONESIGNAL_APP_ID: "b89d199e-15be-4343-9e04-640c43f355e9"
+flutter: ONESIGNAL_APP_ID isEmpty: false
+flutter: GOOGLE_CLIENT_ID: "294856785598-qivhqf2ehn5p0rs1830dt9mt030ort9p.apps.googleusercontent.com"
+flutter: GOOGLE_CLIENT_ID isEmpty: false
+flutter: ========================================
+flutter: ✅ API_BASE_URL is configured: https://app.sivakundalini.org
+flutter: ========================================
+flutter: [startup] EnvironmentChecker took 20ms (t+112ms)
+flutter: ✅ SecureStorageService ready
+flutter: [startup] SecureStorageService took 5ms (t+118ms)
+flutter: 🔧 API Service Initializing...
+flutter: 📍 Base URL: https://app.sivakundalini.org
+flutter: 🌐 Environment API_BASE_URL: https://app.sivakundalini.org
+flutter: ✅ ApiService initialized with base URL: https://app.sivakundalini.org
+flutter: [startup] ApiService took 33ms (t+153ms)
+flutter: 🔐 Initializing AuthState from cache...
+flutter: [startup] precacheSksLogo took 350ms (t+436ms)
+flutter: [startup] ThemePreference took 274ms (t+452ms)
+flutter: 🌐 LocalizationService: loading translations...
+flutter: 📱 Saved language: en
+flutter: 📂 Loading translation: assets/translations/en.json
+flutter: [startup] Firebase.initializeApp (background) took 428ms (t+582ms)
+flutter: ✅ SecureStorageService ready
+flutter: ✅ Loaded 812 keys for en
+flutter: ✅ LocalizationService ready with 812 keys (lang=en)
+flutter: [startup] LocalizationService took 182ms (t+635ms)
+flutter: [startup] precacheSksLogo (remaining wait) took 3ms (t+647ms)
+flutter: [startup] pre-runApp (main() -> runApp) took 648ms (t+648ms)
+flutter: [startup] ---- summary ----
+flutter: [startup]   WidgetsFlutterBinding.ensureInitialized: 77ms (t+77ms)
+flutter: [startup]   FlutterNativeSplash.preserve: 0ms (t+78ms)
+flutter: [startup]   initializeAppIconRegistry: 1ms (t+79ms)
+flutter: [startup]   AssetCacheService.configureCacheLimits: 4ms (t+83ms)
+flutter: [startup]   EnvironmentChecker: 20ms (t+112ms)
+flutter: [startup]   SecureStorageService: 5ms (t+118ms)
+flutter: [startup]   ApiService: 33ms (t+153ms)
+flutter: [startup]   precacheSksLogo: 350ms (t+436ms)
+flutter: [startup]   ThemePreference: 274ms (t+452ms)
+flutter: [startup]   Firebase.initializeApp (background): 428ms (t+582ms)
+flutter: [startup]   LocalizationService: 182ms (t+635ms)
+flutter: [startup]   precacheSksLogo (remaining wait): 3ms (t+647ms)
+flutter: [startup]   pre-runApp (main() -> runApp): 648ms (t+648ms)
+flutter: [startup] ---- total 651ms ----
+flutter: ✅ SecureStorage encrypted round-trip OK
+flutter: [startup] FlutterNativeSplash.remove took 1574ms (t+1574ms)
+flutter: [startup] NotificationStorage (deferred) took 24ms (t+1594ms)
+flutter: [startup] VersionMigration (deferred) took 28ms (t+1597ms)
+flutter: ✅ Loaded cached user: SKS01A000014
+flutter: [startup] AuthState (background) took 1437ms (t+1598ms)
+flutter: [startup] SystemChrome took 971ms (t+1607ms)
+flutter: 🌐 ConnectivityService: initial state = online
+flutter: [startup] ConnectivityService (deferred) took 187ms (t+1783ms)
+flutter: ✅ OneSignal handlers registered
+flutter: ✅ OneSignalService: initialized
+flutter: [startup] OneSignal (deferred) took 2ms (t+1786ms)
+flutter: [AudioProvider] Fetching audios from API...
+flutter: [AudioRepository] Fetching all audios from /api/audios
+flutter: [startup] CometChat (deferred) took 59ms (t+1846ms)
+flutter: ✅ SecureStorage encrypted round-trip OK
+flutter: 🌍 Device timezone resolved: Asia/Kolkata
+flutter: [HomePage] Loading quotes from QuotesService
+flutter: [QuotesService] Getting quotes for language: english (code: en)
+flutter: [QuotesService] Language changed from  to english, fetching new quotes
+flutter: [QuotesService] Fetching quotes from API for language: english
+flutter: ✅ SecureStorageService ready
+flutter: [AudioProvider] Fetching audios from API...
+flutter: [AudioRepository] Fetching all audios from /api/audios
+flutter: ✅ Loaded 2 reminders from storage
+flutter: 📍 Preset reminders state: morning=false, evening=false
+flutter: ✅ ReminderNotificationService initialized successfully
+flutter: [AudioRepository] *** Request ***
+flutter: [AudioRepository] uri: https://49.50.115.146/api/audios
+flutter: [AudioRepository] method: GET
+flutter: [AudioRepository] responseType: ResponseType.json
+flutter: [AudioRepository] followRedirects: true
+flutter: [AudioRepository] persistentConnection: true
+flutter: [AudioRepository] connectTimeout: 0:00:30.000000
+flutter: [AudioRepository] sendTimeout: null
+flutter: [AudioRepository] receiveTimeout: 0:00:30.000000
+flutter: [AudioRepository] receiveDataWhenStatusError: true
+flutter: [AudioRepository] extra: {}
+flutter: [AudioRepository] headers:
+flutter: [AudioRepository]  Content-Type: application/json
+flutter: [AudioRepository]  Host: app.sivakundalini.org
+flutter: [AudioRepository] data:
+flutter: [AudioRepository] null
+flutter: [AudioRepository]
+flutter: *** Request ***
+flutter: uri: https://49.50.115.146/api/events
+flutter: method: GET
+flutter: responseType: ResponseType.json
+flutter: followRedirects: true
+flutter: persistentConnection: true
+flutter: connectTimeout: 0:00:30.000000
+flutter: sendTimeout: 0:00:30.000000
+flutter: receiveTimeout: 0:00:30.000000
+flutter: receiveDataWhenStatusError: true
+flutter: extra: {}
+flutter: headers:
+flutter:  Content-Type: application/json
+flutter:  Accept: application/json
+flutter:  Host: app.sivakundalini.org
+flutter: data:
+flutter: null
+flutter:
+flutter: *** Request ***
+flutter: uri: https://49.50.115.146/api/gatherings
+flutter: method: GET
+flutter: responseType: ResponseType.json
+flutter: followRedirects: true
+flutter: persistentConnection: true
+flutter: connectTimeout: 0:00:30.000000
+flutter: sendTimeout: 0:00:30.000000
+flutter: receiveTimeout: 0:00:30.000000
+flutter: receiveDataWhenStatusError: true
+flutter: extra: {}
+flutter: headers:
+flutter:  Content-Type: application/json
+flutter:  Accept: application/json
+flutter:  Host: app.sivakundalini.org
+flutter: data:
+flutter: null
+flutter:
+flutter: [AudioRepository] *** Request ***
+flutter: [AudioRepository] uri: https://49.50.115.146/api/audios
+flutter: [AudioRepository] method: GET
+flutter: [AudioRepository] responseType: ResponseType.json
+flutter: [AudioRepository] followRedirects: true
+flutter: [AudioRepository] persistentConnection: true
+flutter: [AudioRepository] connectTimeout: 0:00:30.000000
+flutter: [AudioRepository] sendTimeout: null
+flutter: [AudioRepository] receiveTimeout: 0:00:30.000000
+flutter: [AudioRepository] receiveDataWhenStatusError: true
+flutter: [AudioRepository] extra: {}
+flutter: [AudioRepository] headers:
+flutter: [AudioRepository]  Content-Type: application/json
+flutter: [AudioRepository]  Host: app.sivakundalini.org
+flutter: [AudioRepository] data:
+flutter: [AudioRepository] null
+flutter: [AudioRepository]
+flutter: *** Request ***
+flutter: uri: https://49.50.115.146/api/spiritual-calendar?lang=en&days=60&lang=en&days=60
+flutter: method: GET
+flutter: responseType: ResponseType.json
+flutter: followRedirects: true
+flutter: persistentConnection: true
+flutter: connectTimeout: 0:00:30.000000
+flutter: sendTimeout: 0:00:30.000000
+flutter: receiveTimeout: 0:00:30.000000
+flutter: receiveDataWhenStatusError: true
+flutter: extra: {}
+flutter: headers:
+flutter:  Content-Type: application/json
+flutter:  Accept: application/json
+flutter:  Host: app.sivakundalini.org
+flutter: data:
+flutter: null
+flutter:
+flutter: ℹ️ Using stored JWT access token (valid)
+flutter: ✅ SecureStorage encrypted round-trip OK
+flutter: Found cached audio: c9710ff8b2ed157197dcd8a84d362a5c.mp3
+flutter: Found cached audio: f31cafd798155c8576c85cc9098e0b47.mp3
+flutter: Found cached audio: 53c1e73c50be59d68eb855c44241a750.mp3
+flutter: Found cached audio: 6069dbd6cca96398ffceb7fa13972d66.mp3
+flutter: Found cached audio: d754fffa07b172e7ea9ffb5ae0327f0d.mp3
+flutter: Found cached audio: 8281845cda8ee8ab7a5c3005530b13c7.mp3
+flutter: Found cached audio: b55b42d597e05758c0ee3eca4ace80f5.mp3
+flutter: Found cached audio: 00491728e0b65caf842f581419c9a3f1.mp3
+flutter: Found cached audio: c229d812aa46f2b73b7b24ca70547bfc.mp3
+flutter: Found cached audio: cd9fc3da559394c0a5dfb5e300dcd38f.mp3
+flutter: Found cached audio: f3e69a56b55655f61925f51cf2fe5d9f.mp3
+flutter: Found cached audio: d8976e8571d0107e10672ea987a418e8.mp3
+flutter: Found cached audio: d3e8eb83d56c6ca9a5409eb79f3ac3e9.mp3
+flutter: Found cached audio: f81f9b04f8758012da87e221cc955389.mp3
+flutter: Found cached audio: 147a047b3b087be5322d70228d205825.mp3
+flutter: Found cached audio: 3d25b37f1e455908d75b3833a85ca994.mp3
+flutter: Audio cache initialized at: /Users/srinath/Library/Developer/CoreSimulator/Devices/9F83A07B-6E8A-4E74-8A99-7F398C3C531F/data/Containers/Data/Application/A668F6AE-9144-4868-B0DB-07DCE4376EDF/Documents/audio_cache
+flutter: [startup] AudioBootstrap (deferred) took 1952ms (t+3752ms)
+flutter: *** Request ***
+flutter: uri: https://49.50.115.146/api/quotes?language=english&language=english
+flutter: method: GET
+flutter: responseType: ResponseType.json
+flutter: followRedirects: true
+flutter: persistentConnection: true
+flutter: connectTimeout: 0:00:30.000000
+flutter: sendTimeout: 0:00:30.000000
+flutter: receiveTimeout: 0:00:30.000000
+flutter: receiveDataWhenStatusError: true
+flutter: extra: {}
+flutter: headers:
+flutter:  Content-Type: application/json
+flutter:  Accept: application/json
+flutter:  Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOiJTS1MwMUEwMDAwMTQiLCJtb2JpbGUiOiIrOTE4NTAwNDkyMDExIiwiZW1haWwiOm51bGwsImF1dGhfcHJvdmlkZXIiOiJwaG9uZSIsInJvbGUiOiJzdHVkZW50IiwiYWNjZXNzX2xldmVsIjoiZnJlZSIsImRldmljZV9pZCI6IjE3OTY3OTc5MDI0MTYiLCJpYXQiOjE3OTY3OTc5MDh9.t77XCleArDQ_Vsxw0Frrr3ull3tNBQux4TiQX1oP-6A
+flutter:  Host: app.sivakundalini.org
+flutter: data:
+flutter: null
+flutter:
+flutter: 📊 Push subscription: id=fdad83ae-eb27-4261-80a3-baddd753cffc, optedIn=false
+flutter: ✅ Cancelled reminder 1
+flutter: ✅ Cancelled reminder 2
+flutter: ✅ Rescheduled 2 stored reminder(s) from storage
+flutter: [startup] ReminderSchedules (deferred) took 2196ms (t+4037ms)
+Syncing files to device iPhone 17 Pro...                         1,108ms
+
+Flutter run key commands.
+r Hot reload. 🔥🔥🔥
+R Hot restart.
+h List all available interactive commands.
+d Detach (terminate "flutter run" but leave application running).
+c Clear the screen
+q Quit (terminate the application on the device).
+
+A Dart VM Service on iPhone 17 Pro is available at: http://127.0.0.1:51723/GkFHLD0nSVk=/
+The Flutter DevTools debugger and profiler on iPhone 17 Pro is available at: http://127.0.0.1:51723/GkFHLD0nSVk=/devtools/?uri=ws://127.0.0.1:51723/GkFHLD0nSVk=/ws
+flutter: [AudioProvider] Fetching audios from API...
+flutter: [AudioRepository] Fetching all audios from /api/audios
+flutter: [AudioRepository] *** Request ***
+flutter: [AudioRepository] uri: https://49.50.115.146/api/audios
+flutter: [AudioRepository] method: GET
+flutter: [AudioRepository] responseType: ResponseType.json
+flutter: [AudioRepository] followRedirects: true
+flutter: [AudioRepository] persistentConnection: true
+flutter: [AudioRepository] connectTimeout: 0:00:30.000000
+flutter: [AudioRepository] sendTimeout: null
+flutter: [AudioRepository] receiveTimeout: 0:00:30.000000
+flutter: [AudioRepository] receiveDataWhenStatusError: true
+flutter: [AudioRepository] extra: {}
+flutter: [AudioRepository] headers:
+flutter: [AudioRepository]  Content-Type: application/json
+flutter: [AudioRepository]  Host: app.sivakundalini.org
+flutter: [AudioRepository] data:
+flutter: [AudioRepository] null
+flutter: [AudioRepository]
+flutter: [AudioRepository] *** Response ***
+flutter: [AudioRepository] uri: https://49.50.115.146/api/audios
+flutter: [AudioRepository] statusCode: 200
+flutter: [AudioRepository] headers:
+flutter: [AudioRepository]  x-dns-prefetch-control: off
+flutter: [AudioRepository]  ratelimit-limit: 10000
+flutter: [AudioRepository]  date: Mon, 14 Dec 2026 10:37:46 GMT
+flutter: [AudioRepository]  origin-agent-cluster: ?1
+flutter: [AudioRepository]  vary: Origin
+flutter: [AudioRepository]  access-control-expose-headers: Content-Length,X-Request-Id
+flutter: [AudioRepository]  ratelimit-remaining: 9998
+flutter: [AudioRepository]  server: nginx/1.24.0
+flutter: [AudioRepository]  ratelimit-policy: 10000;w=60
+flutter: [AudioRepository]  x-request-id: de14f729-d490-459b-b08b-43f469ed5715
+flutter: [AudioRepository]  cross-origin-resource-policy: cross-origin
+flutter: [AudioRepository]  content-length: 11253
+flutter: [AudioRepository]  etag: W/"2bf5-KOpG+YpZcyxFxsblX/D5SIA1QNk"
+flutter: [AudioRepository]  x-frame-options: SAMEORIGIN
+flutter: [AudioRepository]  content-security-policy: default-src 'self';style-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline';img-src 'self' data: https:;base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+flutter: [AudioRepository]  connection: keep-alive
+flutter: [AudioRepository]  access-control-allow-origin: *
+flutter: [AudioRepository]  strict-transport-security: max-age=15552000; includeSubDomains
+flutter: [AudioRepository]  referrer-policy: no-referrer
+flutter: [AudioRepository]  x-permitted-cross-domain-policies: none
+flutter: [AudioRepository]  access-control-max-age: 86400
+flutter: [AudioRepository]  content-type: application/json; charset=utf-8
+flutter: [AudioRepository]  cross-origin-opener-policy: same-origin
+flutter: [AudioRepository]  x-xss-protection: 0
+flutter: [AudioRepository]  access-control-allow-credentials: true
+flutter: [AudioRepository]  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+flutter: [AudioRepository]  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+flutter: [AudioRepository]  x-download-options: noopen
+flutter: [AudioRepository]  x-content-type-options: nosniff
+flutter: [AudioRepository]  ratelimit-reset: 60
+flutter: [AudioRepository] Response Text:
+flutter: [AudioRepository] {"success":true,"audios":[{"id":25,"title":"Parameshwara... Jeeveshwara...","title_te":"పరమేశ్వరా... జీవేశ్వరా...","artist":"Traditional","description":"A devotional Jeeveshwara song .","audio_url":"https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/bhajans/Parameshwara_Jeeveshwara.mp3","thumbnail_url":"https://pub-355e960f52b74285b588743c0efff20b.r2.dev/GuruPoornima_2025.jpg","duration_seconds":245,"category":"bhajan","lyrics":"","language":"telugu","order_index":1,"play_count":0,"created_at":"2026-07-12T11:50:42.023Z","updated_at":"2026-12-12T10:17:36.793Z"},{"id":16,"title":"Sivoham Ringtone","title_te":"శివోహం రింగ్‌టోన్","artist":"SKS App","description":"Peaceful Sivoham chant as a phone ringtone","audio_url":"https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/chants/Sivoham_ringtone.mp3","thumbnail_url":"https://imagedelivery.net/JNNt29TDY0xWT64sZ4K8wQ/guruji-logo/public","duration_secon<…>
+flutter: [AudioRepository]
+flutter: [AudioRepository] Response status: 200
+flutter: [AudioRepository] Response data: {success: true, audios: [{id: 25, title: Parameshwara... Jeeveshwara..., title_te: పరమేశ్వరా... జీవేశ్వరా..., artist: Traditional, description: A devotional Jeeveshwara song ., audio_url: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/bhajans/Parameshwara_Jeeveshwara.mp3, thumbnail_url: https://pub-355e960f52b74285b588743c0efff20b.r2.dev/GuruPoornima_2025.jpg, duration_seconds: 245, category: bhajan, lyrics: , language: telugu, order_index: 1, play_count: 0, created_at: 2026-07-12T11:50:42.023Z, updated_at: 2026-12-12T10:17:36.793Z}, {id: 16, title: Sivoham Ringtone, title_te: శివోహం రింగ్‌టోన్, artist: SKS App, description: Peaceful Sivoham chant as a phone ringtone, audio_url: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/chants/Sivoham_ringtone.mp3, thumbnail_url: https://imagedelivery.net/JNNt29TDY0xWT64sZ4K8wQ/guruji-logo/public, duration_seconds: 30, category: rin<…>
+flutter: [AudioRepository] Found 20 audios
+flutter: [AudioRepository] *** Response ***
+flutter: [AudioRepository] uri: https://49.50.115.146/api/audios
+flutter: [AudioRepository] statusCode: 200
+flutter: [AudioRepository] headers:
+flutter: [AudioRepository]  x-dns-prefetch-control: off
+flutter: [AudioRepository]  ratelimit-limit: 10000
+flutter: [AudioRepository]  date: Mon, 14 Dec 2026 10:37:46 GMT
+flutter: [AudioRepository]  origin-agent-cluster: ?1
+flutter: [AudioRepository]  vary: Origin
+flutter: [AudioRepository]  access-control-expose-headers: Content-Length,X-Request-Id
+flutter: [AudioRepository]  ratelimit-remaining: 9999
+flutter: [AudioRepository]  server: nginx/1.24.0
+flutter: [AudioRepository]  ratelimit-policy: 10000;w=60
+flutter: [AudioRepository]  x-request-id: b54b9d00-dc87-4d4e-ba2a-8f64f4bbe8e7
+flutter: [AudioRepository]  cross-origin-resource-policy: cross-origin
+flutter: [AudioRepository]  content-length: 11253
+flutter: [AudioRepository]  etag: W/"2bf5-KOpG+YpZcyxFxsblX/D5SIA1QNk"
+flutter: [AudioRepository]  x-frame-options: SAMEORIGIN
+flutter: [AudioRepository]  content-security-policy: default-src 'self';style-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline';img-src 'self' data: https:;base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+flutter: [AudioRepository]  connection: keep-alive
+flutter: [AudioRepository]  access-control-allow-origin: *
+flutter: [AudioRepository]  strict-transport-security: max-age=15552000; includeSubDomains
+flutter: [AudioRepository]  referrer-policy: no-referrer
+flutter: [AudioRepository]  x-permitted-cross-domain-policies: none
+flutter: [AudioRepository]  access-control-max-age: 86400
+flutter: [AudioRepository]  content-type: application/json; charset=utf-8
+flutter: [AudioRepository]  cross-origin-opener-policy: same-origin
+flutter: [AudioRepository]  x-xss-protection: 0
+flutter: [AudioRepository]  access-control-allow-credentials: true
+flutter: [AudioRepository]  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+flutter: [AudioRepository]  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+flutter: [AudioRepository]  x-download-options: noopen
+flutter: [AudioRepository]  x-content-type-options: nosniff
+flutter: [AudioRepository]  ratelimit-reset: 60
+flutter: [AudioRepository] Response Text:
+flutter: [AudioRepository] {"success":true,"audios":[{"id":25,"title":"Parameshwara... Jeeveshwara...","title_te":"పరమేశ్వరా... జీవేశ్వరా...","artist":"Traditional","description":"A devotional Jeeveshwara song .","audio_url":"https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/bhajans/Parameshwara_Jeeveshwara.mp3","thumbnail_url":"https://pub-355e960f52b74285b588743c0efff20b.r2.dev/GuruPoornima_2025.jpg","duration_seconds":245,"category":"bhajan","lyrics":"","language":"telugu","order_index":1,"play_count":0,"created_at":"2026-07-12T11:50:42.023Z","updated_at":"2026-12-12T10:17:36.793Z"},{"id":16,"title":"Sivoham Ringtone","title_te":"శివోహం రింగ్‌టోన్","artist":"SKS App","description":"Peaceful Sivoham chant as a phone ringtone","audio_url":"https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/chants/Sivoham_ringtone.mp3","thumbnail_url":"https://imagedelivery.net/JNNt29TDY0xWT64sZ4K8wQ/guruji-logo/public","duration_secon<…>
+flutter: [AudioRepository]
+flutter: [AudioRepository] Response status: 200
+flutter: [AudioRepository] Response data: {success: true, audios: [{id: 25, title: Parameshwara... Jeeveshwara..., title_te: పరమేశ్వరా... జీవేశ్వరా..., artist: Traditional, description: A devotional Jeeveshwara song ., audio_url: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/bhajans/Parameshwara_Jeeveshwara.mp3, thumbnail_url: https://pub-355e960f52b74285b588743c0efff20b.r2.dev/GuruPoornima_2025.jpg, duration_seconds: 245, category: bhajan, lyrics: , language: telugu, order_index: 1, play_count: 0, created_at: 2026-07-12T11:50:42.023Z, updated_at: 2026-12-12T10:17:36.793Z}, {id: 16, title: Sivoham Ringtone, title_te: శివోహం రింగ్‌టోన్, artist: SKS App, description: Peaceful Sivoham chant as a phone ringtone, audio_url: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/chants/Sivoham_ringtone.mp3, thumbnail_url: https://imagedelivery.net/JNNt29TDY0xWT64sZ4K8wQ/guruji-logo/public, duration_seconds: 30, category: rin<…>
+flutter: [AudioRepository] Found 20 audios
+flutter: [AudioProvider] Fetched 20 audios
+flutter: [AudioProvider] - Bhajans: 7
+flutter: [AudioProvider] - Meditations: 4
+flutter: [AudioProvider] - Ringtones: 1
+flutter: ✅ SecureStorageService ready
+flutter: [AudioProvider] Fetched 20 audios
+flutter: [AudioProvider] - Bhajans: 7
+flutter: [AudioProvider] - Meditations: 4
+flutter: [AudioProvider] - Ringtones: 1
+flutter: [startup] AudioProvider (deferred) took 2961ms (t+4773ms)
+flutter: [startup] OneSignal post-runApp re-link took 0ms (t+4774ms)
+flutter: ℹ️ Using stored JWT access token (valid)
+flutter: *** Response ***
+flutter: uri: https://49.50.115.146/api/events
+flutter: statusCode: 200
+flutter: headers:
+flutter:  x-dns-prefetch-control: off
+flutter:  ratelimit-limit: 10000
+flutter:  date: Mon, 14 Dec 2026 10:37:46 GMT
+flutter:  origin-agent-cluster: ?1
+flutter:  vary: Origin
+flutter:  access-control-expose-headers: Content-Length,X-Request-Id
+flutter:  ratelimit-remaining: 9997
+flutter:  server: nginx/1.24.0
+flutter:  ratelimit-policy: 10000;w=60
+flutter:  x-request-id: d1d8a05c-c6a4-45a8-90bf-170fa93188b3
+flutter:  cross-origin-resource-policy: cross-origin
+flutter:  content-length: 28
+flutter:  etag: W/"1c-5Hh+PpBD9elD7KDh04LOhzmsHiY"
+flutter:  x-frame-options: SAMEORIGIN
+flutter:  content-security-policy: default-src 'self';style-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline';img-src 'self' data: https:;base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+flutter:  connection: keep-alive
+flutter:  access-control-allow-origin: *
+flutter:  strict-transport-security: max-age=15552000; includeSubDomains
+flutter:  referrer-policy: no-referrer
+flutter:  x-permitted-cross-domain-policies: none
+flutter:  access-control-max-age: 86400
+flutter:  content-type: application/json; charset=utf-8
+flutter:  cross-origin-opener-policy: same-origin
+flutter:  x-xss-protection: 0
+flutter:  access-control-allow-credentials: true
+flutter:  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+flutter:  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+flutter:  x-download-options: noopen
+flutter:  x-content-type-options: nosniff
+flutter:  ratelimit-reset: 60
+flutter: Response Text:
+flutter: {"success":true,"events":[]}
+flutter:
+flutter: ✅ SecureStorage encrypted round-trip OK
+flutter: *** Response ***
+flutter: uri: https://49.50.115.146/api/spiritual-calendar?lang=en&days=60&lang=en&days=60
+flutter: statusCode: 200
+flutter: headers:
+flutter:  x-dns-prefetch-control: off
+flutter:  ratelimit-limit: 10000
+flutter:  date: Mon, 14 Dec 2026 10:37:46 GMT
+flutter:  origin-agent-cluster: ?1
+flutter:  vary: Origin
+flutter:  access-control-expose-headers: Content-Length,X-Request-Id
+flutter:  ratelimit-remaining: 9996
+flutter:  server: nginx/1.24.0
+flutter:  ratelimit-policy: 10000;w=60
+flutter:  x-request-id: e0be1bdf-444c-4933-ba56-773981fbca66
+flutter:  cross-origin-resource-policy: cross-origin
+flutter:  content-length: 3778
+flutter:  etag: W/"ec2-1mmtWNzbArJSwdNcRQQdKxb3CpI"
+flutter:  x-frame-options: SAMEORIGIN
+flutter:  content-security-policy: default-src 'self';style-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline';img-src 'self' data: https:;base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+flutter:  connection: keep-alive
+flutter:  access-control-allow-origin: *
+flutter:  strict-transport-security: max-age=15552000; includeSubDomains
+flutter:  referrer-policy: no-referrer
+flutter:  x-permitted-cross-domain-policies: none
+flutter:  access-control-max-age: 86400
+flutter:  content-type: application/json; charset=utf-8
+flutter:  cross-origin-opener-policy: same-origin
+flutter:  x-xss-protection: 0
+flutter:  access-control-allow-credentials: true
+flutter:  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+flutter:  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+flutter:  x-download-options: noopen
+flutter:  x-content-type-options: nosniff
+flutter:  ratelimit-reset: 60
+flutter: Response Text:
+flutter: {"success":true,"events":[{"id":14,"title":"Subrahmanya Sashti","titleEn":"Subrahmanya Sashti","titleTe":"సుబ్రహ్మణ్య షష్ఠి","description":null,"date":"2026-12-15T00:00:00.000Z","type":"festival","emoji":"🦚","colorHex":"#C4622D","isReminder":true,"reminderDays":1},{"id":15,"title":"Dhanurmasam Begins","titleEn":"Dhanurmasam Begins","titleTe":"ధనుర్మాస ప్రారంభం","description":null,"date":"2026-12-16T00:00:00.000Z","type":"festival","emoji":"🕉️","colorHex":"#5C35B0","isReminder":true,"reminderDays":1},{"id":16,"title":"Vaikuntha Ekadashi","titleEn":"Vaikuntha Ekadashi","titleTe":"వైకుంఠ ఏకాదశి","description":null,"date":"2026-12-20T00:00:00.000Z","type":"ekadashi","emoji":"🌿","colorHex":"#1B5E20","isReminder":true,"reminderDays":3},{"id":17,"title":"Gita Jayanti","titleEn":"Gita Jayanti","titleTe":"గీతా జయంతి","description":null,"date":"2026-12-20T00:00:00.000Z","type":"festival<…>
+flutter:
+flutter: *** Request ***
+flutter: uri: https://49.50.115.146/api/audios?category=meditation_sound&language=english&category=meditation_sound&language=english
+flutter: method: GET
+flutter: responseType: ResponseType.json
+flutter: followRedirects: true
+flutter: persistentConnection: true
+flutter: connectTimeout: 0:00:30.000000
+flutter: sendTimeout: 0:00:30.000000
+flutter: receiveTimeout: 0:00:30.000000
+flutter: receiveDataWhenStatusError: true
+flutter: extra: {}
+flutter: headers:
+flutter:  Content-Type: application/json
+flutter:  Accept: application/json
+flutter:  Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOiJTS1MwMUEwMDAwMTQiLCJtb2JpbGUiOiIrOTE4NTAwNDkyMDExIiwiZW1haWwiOm51bGwsImF1dGhfcHJvdmlkZXIiOiJwaG9uZSIsInJvbGUiOiJzdHVkZW50IiwiYWNjZXNzX2xldmVsIjoiZnJlZSIsImRldmljZV9pZCI6IjE3OTY3OTc5MDI0MTYiLCJpYXQiOjE3OTY3OTc5MDh9.t77XCleArDQ_Vsxw0Frrr3ull3tNBQux4TiQX1oP-6A
+flutter:  Host: app.sivakundalini.org
+flutter: data:
+flutter: null
+flutter:
+flutter: *** Response ***
+flutter: uri: https://49.50.115.146/api/gatherings
+flutter: statusCode: 200
+flutter: headers:
+flutter:  x-dns-prefetch-control: off
+flutter:  ratelimit-limit: 10000
+flutter:  date: Mon, 14 Dec 2026 10:37:46 GMT
+flutter:  origin-agent-cluster: ?1
+flutter:  vary: Origin
+flutter:  access-control-expose-headers: Content-Length,X-Request-Id
+flutter:  ratelimit-remaining: 9995
+flutter:  server: nginx/1.24.0
+flutter:  ratelimit-policy: 10000;w=60
+flutter:  x-request-id: 2cf8ff65-22c3-4956-a189-5756da8536a8
+flutter:  cross-origin-resource-policy: cross-origin
+flutter:  content-length: 1215
+flutter:  etag: W/"4bf-aEurB/n+u2zyqLpT5sKshhwriRE"
+flutter:  x-frame-options: SAMEORIGIN
+flutter:  content-security-policy: default-src 'self';style-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline';img-src 'self' data: https:;base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+flutter:  connection: keep-alive
+flutter:  access-control-allow-origin: *
+flutter:  strict-transport-security: max-age=15552000; includeSubDomains
+flutter:  referrer-policy: no-referrer
+flutter:  x-permitted-cross-domain-policies: none
+flutter:  access-control-max-age: 86400
+flutter:  content-type: application/json; charset=utf-8
+flutter:  cross-origin-opener-policy: same-origin
+flutter:  x-xss-protection: 0
+flutter:  access-control-allow-credentials: true
+flutter:  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+flutter:  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+flutter:  x-download-options: noopen
+flutter:  x-content-type-options: nosniff
+flutter:  ratelimit-reset: 60
+flutter: Response Text:
+flutter: {"success":true,"gatherings":[{"id":8,"title":"Vastra Daanam 2026","date":"October 2026","description":"Pujya Gurudev and his family conducted their heartfelt Vastra Daanam service activity in the Karwan area which is his birthplace on October 17, 2026.","imageUrl":"https://pub-355e960f52b74285b588743c0efff20b.r2.dev/Vastra_Daanam2026.jpg","videoUrl":"https://www.youtube.com/watch?v=F1bu-rMNhgs","participants":null,"createdAt":"2026-10-17T00:00:00.000Z"},{"id":7,"title":"Guru Mahotsavam 2026","date":"July 2026","description":"A day of gratitude and reverence—honoring Gurudev on Guru Poornima and his Janmadinam..","imageUrl":"https://pub-355e960f52b74285b588743c0efff20b.r2.dev/Guru%20Mahotsavam_2026.jpg","videoUrl":"https://www.youtube.com/watch?v=iBIGeTOCnQw","participants":"10000+","createdAt":"2026-07-27T11:13:17.756Z"},{"id":6,"title":"MahaSivaratri 2026","date":"February 2026","description":"Celebrate the divine night of Lord Shiva with meditation, prayers, and spiritual gatherings.","<…>
+flutter:
+flutter: [AudioRepository] *** Response ***
+flutter: [AudioRepository] uri: https://49.50.115.146/api/audios
+flutter: [AudioRepository] statusCode: 200
+flutter: [AudioRepository] headers:
+flutter: [AudioRepository]  x-dns-prefetch-control: off
+flutter: [AudioRepository]  ratelimit-limit: 10000
+flutter: [AudioRepository]  date: Mon, 14 Dec 2026 10:37:47 GMT
+flutter: [AudioRepository]  origin-agent-cluster: ?1
+flutter: [AudioRepository]  vary: Origin
+flutter: [AudioRepository]  access-control-expose-headers: Content-Length,X-Request-Id
+flutter: [AudioRepository]  ratelimit-remaining: 9994
+flutter: [AudioRepository]  server: nginx/1.24.0
+flutter: [AudioRepository]  ratelimit-policy: 10000;w=60
+flutter: [AudioRepository]  x-request-id: 04f71d79-cb62-407f-a8e8-1afd57496a0d
+flutter: [AudioRepository]  cross-origin-resource-policy: cross-origin
+flutter: [AudioRepository]  content-length: 11253
+flutter: [AudioRepository]  etag: W/"2bf5-KOpG+YpZcyxFxsblX/D5SIA1QNk"
+flutter: [AudioRepository]  x-frame-options: SAMEORIGIN
+flutter: [AudioRepository]  content-security-policy: default-src 'self';style-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline';img-src 'self' data: https:;base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+flutter: [AudioRepository]  connection: keep-alive
+flutter: [AudioRepository]  access-control-allow-origin: *
+flutter: [AudioRepository]  strict-transport-security: max-age=15552000; includeSubDomains
+flutter: [AudioRepository]  referrer-policy: no-referrer
+flutter: [AudioRepository]  x-permitted-cross-domain-policies: none
+flutter: [AudioRepository]  access-control-max-age: 86400
+flutter: [AudioRepository]  content-type: application/json; charset=utf-8
+flutter: [AudioRepository]  cross-origin-opener-policy: same-origin
+flutter: [AudioRepository]  x-xss-protection: 0
+flutter: [AudioRepository]  access-control-allow-credentials: true
+flutter: [AudioRepository]  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+flutter: [AudioRepository]  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+flutter: [AudioRepository]  x-download-options: noopen
+flutter: [AudioRepository]  x-content-type-options: nosniff
+flutter: [AudioRepository]  ratelimit-reset: 60
+flutter: [AudioRepository] Response Text:
+flutter: [AudioRepository] {"success":true,"audios":[{"id":25,"title":"Parameshwara... Jeeveshwara...","title_te":"పరమేశ్వరా... జీవేశ్వరా...","artist":"Traditional","description":"A devotional Jeeveshwara song .","audio_url":"https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/bhajans/Parameshwara_Jeeveshwara.mp3","thumbnail_url":"https://pub-355e960f52b74285b588743c0efff20b.r2.dev/GuruPoornima_2025.jpg","duration_seconds":245,"category":"bhajan","lyrics":"","language":"telugu","order_index":1,"play_count":0,"created_at":"2026-07-12T11:50:42.023Z","updated_at":"2026-12-12T10:17:36.793Z"},{"id":16,"title":"Sivoham Ringtone","title_te":"శివోహం రింగ్‌టోన్","artist":"SKS App","description":"Peaceful Sivoham chant as a phone ringtone","audio_url":"https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/chants/Sivoham_ringtone.mp3","thumbnail_url":"https://imagedelivery.net/JNNt29TDY0xWT64sZ4K8wQ/guruji-logo/public","duration_secon<…>
+flutter: [AudioRepository]
+flutter: [AudioRepository] Response status: 200
+flutter: [AudioRepository] Response data: {success: true, audios: [{id: 25, title: Parameshwara... Jeeveshwara..., title_te: పరమేశ్వరా... జీవేశ్వరా..., artist: Traditional, description: A devotional Jeeveshwara song ., audio_url: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/bhajans/Parameshwara_Jeeveshwara.mp3, thumbnail_url: https://pub-355e960f52b74285b588743c0efff20b.r2.dev/GuruPoornima_2025.jpg, duration_seconds: 245, category: bhajan, lyrics: , language: telugu, order_index: 1, play_count: 0, created_at: 2026-07-12T11:50:42.023Z, updated_at: 2026-12-12T10:17:36.793Z}, {id: 16, title: Sivoham Ringtone, title_te: శివోహం రింగ్‌టోన్, artist: SKS App, description: Peaceful Sivoham chant as a phone ringtone, audio_url: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/chants/Sivoham_ringtone.mp3, thumbnail_url: https://imagedelivery.net/JNNt29TDY0xWT64sZ4K8wQ/guruji-logo/public, duration_seconds: 30, category: rin<…>
+flutter: [AudioRepository] Found 20 audios
+flutter: *** DioException ***:
+flutter: uri: https://49.50.115.146/api/audios?category=meditation_sound&language=english&category=meditation_sound&language=english
+flutter: DioException [bad response]: This exception was thrown because the response has a status code of 500 and RequestOptions.validateStatus was configured to throw for this status code.
+flutter: The status code of 500 has the following meaning: "Server error - the server failed to fulfil an apparently valid request"
+flutter: Read more about status codes at https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+flutter: In order to resolve this exception you typically have either to verify and fix your request code or you have to fix the server code.
+flutter:
+flutter: uri: https://49.50.115.146/api/audios?category=meditation_sound&language=english&category=meditation_sound&language=english
+flutter: statusCode: 500
+flutter: headers:
+flutter:  x-dns-prefetch-control: off
+flutter:  ratelimit-limit: 10000
+flutter:  date: Mon, 14 Dec 2026 10:37:47 GMT
+flutter:  origin-agent-cluster: ?1
+flutter:  vary: Origin
+flutter:  access-control-expose-headers: Content-Length,X-Request-Id
+flutter:  ratelimit-remaining: 9992
+flutter:  server: nginx/1.24.0
+flutter:  ratelimit-policy: 10000;w=60
+flutter:  x-request-id: a533db00-5365-4c30-aab7-c921583e3084
+flutter:  cross-origin-resource-policy: cross-origin
+flutter:  content-length: 52
+flutter:  etag: W/"34-SLDdLBBdhlV5dZ0oOBru/O5YrcE"
+flutter:  x-frame-options: SAMEORIGIN
+flutter:  content-security-policy: default-src 'self';style-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline';img-src 'self' data: https:;base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+flutter:  connection: keep-alive
+flutter:  access-control-allow-origin: *
+flutter:  strict-transport-security: max-age=15552000; includeSubDomains
+flutter:  referrer-policy: no-referrer
+flutter:  x-permitted-cross-domain-policies: none
+flutter:  access-control-max-age: 86400
+flutter:  content-type: application/json; charset=utf-8
+flutter:  cross-origin-opener-policy: same-origin
+flutter:  x-xss-protection: 0
+flutter:  access-control-allow-credentials: true
+flutter:  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+flutter:  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+flutter:  x-download-options: noopen
+flutter:  x-content-type-options: nosniff
+flutter:  ratelimit-reset: 60
+flutter: Response Text:
+flutter: {"success":false,"message":"Failed to fetch audios"}
+flutter:
+flutter:
+flutter: *** DioException ***:
+flutter: uri: https://49.50.115.146/api/quotes?language=english&language=english
+flutter: DioException [bad response]: This exception was thrown because the response has a status code of 500 and RequestOptions.validateStatus was configured to throw for this status code.
+flutter: The status code of 500 has the following meaning: "Server error - the server failed to fulfil an apparently valid request"
+flutter: Read more about status codes at https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+flutter: In order to resolve this exception you typically have either to verify and fix your request code or you have to fix the server code.
+flutter:
+flutter: uri: https://49.50.115.146/api/quotes?language=english&language=english
+flutter: statusCode: 500
+flutter: headers:
+flutter:  x-dns-prefetch-control: off
+flutter:  ratelimit-limit: 10000
+flutter:  date: Mon, 14 Dec 2026 10:37:47 GMT
+flutter:  origin-agent-cluster: ?1
+flutter:  vary: Origin
+flutter:  access-control-expose-headers: Content-Length,X-Request-Id
+flutter:  ratelimit-remaining: 9993
+flutter:  server: nginx/1.24.0
+flutter:  ratelimit-policy: 10000;w=60
+flutter:  x-request-id: ec29330a-19ee-417a-8249-cf31dbc071d3
+flutter:  cross-origin-resource-policy: cross-origin
+flutter:  content-length: 128
+flutter:  etag: W/"80-DAOyGKA2fHX5BKTkuV+NvSjjV0M"
+flutter:  x-frame-options: SAMEORIGIN
+flutter:  content-security-policy: default-src 'self';style-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline';img-src 'self' data: https:;base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+flutter:  connection: keep-alive
+flutter:  access-control-allow-origin: *
+flutter:  strict-transport-security: max-age=15552000; includeSubDomains
+flutter:  referrer-policy: no-referrer
+flutter:  x-permitted-cross-domain-policies: none
+flutter:  access-control-max-age: 86400
+flutter:  content-type: application/json; charset=utf-8
+flutter:  cross-origin-opener-policy: same-origin
+flutter:  x-xss-protection: 0
+flutter:  access-control-allow-credentials: true
+flutter:  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+flutter:  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+flutter:  x-download-options: noopen
+flutter:  x-content-type-options: nosniff
+flutter:  ratelimit-reset: 60
+flutter: Response Text:
+flutter: {"success":false,"message":"Failed to fetch quotes","error":"(req.query.language || \"english\").toLowerCase is not a function"}
+flutter:
+flutter:
+flutter: *** DioException ***:
+flutter: uri: https://49.50.115.146/api/audios?category=meditation_sound&language=english&category=meditation_sound&language=english
+flutter: DioException [DioExceptionType.badResponse]: This exception was thrown because the response has a status code of 500 and RequestOptions.validateStatus was configured to throw for this status code.
+flutter: The status code of 500 has the following meaning: "Server error - the server failed to fulfil an apparently valid request"
+flutter: Read more about status codes at https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+flutter: In order to resolve this exception you typically have either to verify and fix your request code or you have to fix the server code.
+flutter:
+flutter: Response status: 500
+flutter: Response data: {success: false, message: Failed to fetch audios}
+flutter: [AudioProvider] Fetched 20 audios
+flutter: [AudioProvider] - Bhajans: 7
+flutter: [AudioProvider] - Meditations: 4
+flutter: [AudioProvider] - Ringtones: 1
+flutter: *** DioException ***:
+flutter: uri: https://49.50.115.146/api/quotes?language=english&language=english
+flutter: DioException [DioExceptionType.badResponse]: This exception was thrown because the response has a status code of 500 and RequestOptions.validateStatus was configured to throw for this status code.
+flutter: The status code of 500 has the following meaning: "Server error - the server failed to fulfil an apparently valid request"
+flutter: Read more about status codes at https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+flutter: In order to resolve this exception you typically have either to verify and fix your request code or you have to fix the server code.
+flutter:
+flutter: Response status: 500
+flutter: Response data: {success: false, message: Failed to fetch quotes, error: (req.query.language || "english").toLowerCase is not a function}
+flutter: [QuotesService] API Response: {success: false, message: Failed to fetch quotes, error_code: null}...
+flutter: [QuotesService] API failed or returned no quotes, checking persistent cache
+flutter: [QuotesService] ⚠️ Cached language () != requested language (english)
+flutter: [QuotesService] ⚠️ No cached quotes available
+flutter: [HomePage] ✅ Loaded 0 quotes
+flutter: [HomePage] No API quotes — using translation fallbacks
+flutter: Downloading audio: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/meditation/kn/Meditation_end.mp3
+flutter: Failed to download audio: 404
+flutter: Downloading audio: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/meditation/kn/Meditation_start.mp3
+flutter: Failed to download audio: 404
+flutter: Downloading audio: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/meditation/hi/Meditation_end.mp3
+flutter: Failed to download audio: 404
+flutter: Downloading audio: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/meditation/hi/Meditation_start.mp3
+flutter: Failed to download audio: 404
+flutter: [AudioProvider] Fetching audios from API...
+flutter: 📦 [AudioRepository] Using cached audios (20 items)
+flutter: [AudioProvider] Fetched 20 audios
+flutter: [AudioProvider] - Bhajans: 7
+flutter: [AudioProvider] - Meditations: 4
+flutter: [AudioProvider] - Ringtones: 1

@@ -1,0 +1,41 @@
+=== combo 2 (OS dark + System) vision/mission/values ===
+rows  520- 530  panel=#2A2521  ink=#BFB4A8 @x=298  contrast=7.44:1
+rows  532- 560  panel=#2A2521  ink=#BFB4A8 @x=165  contrast=7.44:1
+rows  590- 627  panel=#2A2521  ink=#BFB4A8 @x=549  contrast=7.44:1
+rows  662- 704  panel=#2A2521  ink=#BFB4A8 @x=554  contrast=7.44:1
+rows  736- 746  panel=#2A2521  ink=#BFB4A8 @x=157  contrast=7.44:1
+rows  748- 775  panel=#2A2521  ink=#BFB4A8 @x=157  contrast=7.44:1
+rows  809- 818  panel=#2A2521  ink=#BFB4A8 @x=589  contrast=7.44:1
+rows  821- 848  panel=#2A2521  ink=#BFB4A8 @x=158  contrast=7.44:1
+rows  880- 890  panel=#2A2521  ink=#BFB4A8 @x=616  contrast=7.44:1
+rows  892- 919  panel=#2A2521  ink=#BFB4A8 @x=157  contrast=7.44:1
+rows 1242-1298  panel=#1E1A17  ink=#FFFFFF @x=200  contrast=17.28:1
+rows 1467-1574  panel=#2A2521  ink=#E8E3DC @x=307  contrast=11.88:1
+rows 1611-1718  panel=#2A2521  ink=#E8E3DC @x=417  contrast=11.88:1
+rows 1755-1862  panel=#2A2521  ink=#E8E3DC @x=403  contrast=11.88:1
+rows 1899-2006  panel=#2A2521  ink=#E8E3DC @x=314  contrast=11.88:1
+rows 2043-2090  panel=#2A2521  ink=#E8E3DC @x=719  contrast=11.88:1
+
+=== combo 1 (OS light + System) vision/mission/values ===
+rows  520- 529  panel=#FFF3E8  ink=#6E5A4A @x=298  contrast=5.97:1
+rows  533- 560  panel=#FFF3E8  ink=#6E5A4A @x=165  contrast=5.97:1
+rows  589- 627  panel=#FFF3E8  ink=#6E5A4A @x=549  contrast=5.97:1
+rows  661- 704  panel=#FFF3E8  ink=#6E5A4A @x=554  contrast=5.97:1
+rows  736- 745  panel=#FFF3E8  ink=#6E5A4A @x=157  contrast=5.97:1
+rows  749- 764  panel=#FFF3E8  ink=#6E5A4A @x=157  contrast=5.97:1
+rows  766- 776  panel=#FFF3E8  ink=#6E5A4A @x=157  contrast=5.97:1
+rows  808- 817  panel=#FFF3E8  ink=#6E5A4A @x=589  contrast=5.97:1
+rows  830- 836  panel=#FFF3E8  ink=#6E5A4A @x=156  contrast=5.97:1
+rows  838- 848  panel=#FFF3E8  ink=#6E5A4A @x=161  contrast=5.97:1
+rows  880- 889  panel=#FFF3E8  ink=#6E5A4A @x=616  contrast=5.97:1
+rows  902- 908  panel=#FFF3E8  ink=#6E5A4A @x=157  contrast=5.97:1
+rows  911- 920  panel=#FFF3E8  ink=#6E5A4A @x=157  contrast=5.97:1
+rows 1005-1037  panel=#FFFFFF  ink=#EDD5BC @x=1148  contrast=1.41:1
+rows 1098-1129  panel=#FFFFFF  ink=#EDD5BC @x=89  contrast=1.41:1
+rows 1242-1298  panel=#FFFFFF  ink=#222120 @x=200  contrast=16.07:1
+rows 1306-1312  panel=#FFFFFF  ink=#D29E15 @x=364  contrast=2.43:1
+rows 1467-1574  panel=#FFF3E8  ink=#2C1810 @x=307  contrast=15.45:1
+rows 1611-1718  panel=#FFF3E8  ink=#2C1810 @x=417  contrast=15.45:1
+rows 1755-1862  panel=#FFF3E8  ink=#2C1810 @x=403  contrast=15.45:1
+rows 1899-2006  panel=#FFF3E8  ink=#2C1810 @x=314  contrast=15.45:1
+rows 2043-2089  panel=#FFF3E8  ink=#2C1810 @x=719  contrast=15.45:1

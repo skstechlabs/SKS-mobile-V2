@@ -1,0 +1,12 @@
+ios-combo-1-home-top.png       body_mean=209.87
+ios-combo-2-home-top.png       body_mean= 60.23
+ios-combo-3-home-top.png       body_mean=209.87
+ios-combo-4-home-top.png       body_mean=209.87
+ios-combo-5-home-top.png       body_mean= 60.16
+ios-combo-6-home-top.png       body_mean= 60.23
+home-top combo 1 vs 3: IDENTICAL (1206x2502, 3017412 px)
+home-top combo 1 vs 4: IDENTICAL (1206x2502, 3017412 px)
+home-top combo 2 vs 5: DIFFERS: 4497/3017412 px any (0.1490%), 4035 px >8/255 (0.1337%), bbox=(110, 2086, 561, 2154)
+home-top combo 2 vs 6: IDENTICAL (1206x2502, 3017412 px)
+home-top combo 3 vs 4: IDENTICAL (1206x2502, 3017412 px)
+home-top combo 5 vs 6: DIFFERS: 4497/3017412 px any (0.1490%), 4035 px >8/255 (0.1337%), bbox=(110, 2086, 561, 2154)

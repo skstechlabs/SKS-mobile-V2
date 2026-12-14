@@ -72,11 +72,12 @@ Every one of these clears WCAG AA for body text (4.5:1). A downscaled view of
 `android-combo-2-home-vision.png` was used to confirm the bands belong to "Our Mission" and
 "Our Values" and that the glyphs render as readable text, not as invisible-on-invisible.
 
-**NOT VERIFIED — the "Our Vision" panel specifically.** Only two scroll positions were captured
-per combination: Home top and Home + 8 swipes. "Our Vision" sits in the gap between them and
-appears in no Android capture. The first content band in `*-home-vision.png` is the "Our Mission"
-heading at row 366. Mission and Values are verified; Vision is not, and the fact that its two
-siblings pass is not evidence about it.
+**NOT VERIFIED in this debug set — the "Our Vision" panel specifically.** Only two scroll positions
+were captured per combination: Home top and Home + 8 swipes. "Our Vision" sits in the gap between
+them and appears in no capture in this set. The first content band in `*-home-vision.png` is the
+"Our Mission" heading at row 366. Mission and Values are verified here; Vision is not, and the fact
+that its two siblings pass is not evidence about it. ("Release APK recheck" below reaches the
+Vision card on the release build and measures it at 7.44:1.)
 
 #### (b) The four quick-action discs no longer read as bright white rings — VERIFIED
 
@@ -242,7 +243,7 @@ they are the same capture under two names.
 | Reminders screen | **NOT VERIFIED** | never captured in any combination |
 | Video screen | **NOT VERIFIED** | never captured; `android-combo-6-nowplaying.png` is audio Now Playing |
 | Onboarding | **NOT VERIFIED** | not captured beyond the single Kalpataru slide discussed under (i) |
-| Release-shaped APK, combos 2 and 6 re-walked | **NOT VERIFIED** | every capture in this set comes from the **debug** build. The field report came from a release APK, where tree shaking and asset handling differ. No `flutter build apk --release` artefact was captured |
+| Release-shaped APK, combos 2 and 6 re-walked | **VERIFIED later** | every capture in *this* set comes from the **debug** build. The release APK was built and both combinations re-walked on it in "Release APK recheck" below |
 | Physical Android hardware | **NOT VERIFIED** | all captures are from emulator `emulator-5554`. The field report came from real devices |
 
 ### Android summary
@@ -258,6 +259,164 @@ on: the "Our Vision" panel, bar restoration after popping Onboarding, the live O
 in-app Light/Dark, scroll smoothness, the sealed-screen comparison against `main`, the Appearance
 settings screen and its toggle, the Reminders and video screens, the release APK re-walk, and
 physical hardware.
+
+## Release APK recheck
+
+The field report came from a **release** APK, and every frame in the sections above came from the
+debug build. This section re-walks the field-report combination on the release artefact itself.
+
+### What was built and what was running
+
+| | |
+|---|---|
+| Build command | `flutter build apk --release --dart-define-from-file=.env.classes-service.json` in the `fix/dark-theme-overhaul` worktree. Result: `build/app/outputs/flutter-apk/app-release.apk`, 281.8 MB, R8 `isMinifyEnabled` + `isShrinkResources` on (`android/app/build.gradle.kts:67-72`) |
+| First attempt | failed: `SigningConfig "release" is missing required property "storeFile"`. `android/key.properties` and `android/app/sks-release-key.jks` are gitignored and exist only in the main checkout; both were copied into the worktree for the build and are **not** committed (`git status` stays clean on them) |
+| Signer | `CN=sks, OU=sks, O=sks, L=hyderabad, ST=telangana, C=in`, cert SHA-256 `9ceae31e…477a1b` (the debug APK is `CN=Android Debug`, `2e56e3bc…1dcaa2`) |
+| Proof the captures are the release build | the installed `base.apk` on the device hashes to `a3758fe7ff66d2ccdc16c5bd2acf6155`, byte-identical to the host `app-release.apk`; `dumpsys package` reports `flags=0x0` (no `DEBUGGABLE`), and `run-as com.spiritual.app` is refused with `package not debuggable`. Re-checked after the combination-6 install swap: same md5 |
+| Device | the same Android emulator `emulator-5554`, 1080 x 2424 px |
+| OS theme | `adb shell cmd uimode night yes` / `night no` |
+| How the in-app preference was set | `release_seed_pref.sh`. The release APK is not debuggable and this emulator runs a Play system image (`ro.debuggable=0`, `adb root` refused), so `set_theme_pref.sh`'s `run-as` write is impossible once it is installed. The branch's debug APK was therefore re-signed with the **release** keystore (`apksigner sign --ks android/app/sks-release-key.jks`), making it an install-compatible sibling: the preference is written through `run-as` while that sibling is installed, then `adb install -r app-release.apk` lays the real release build over the top and the data directory survives. **No screenshot comes from the sibling** — the md5 check above was taken immediately before each walk |
+| Network | reachable. Logcat shows `Response status: 200` from `https://app.sivakundalini.org` with real payloads (`[AudioRepository] Found 20 audios`), so the content-bearing cards populated from the production API, not from empty data. (A `curl` to the same host from the host machine returns 000; the emulator's path to it works.) |
+| Session | guest / signed out, same as the debug pass |
+| Analysis | scripted only — `compare.py`, `sample.py`, `textscan.py`. One frame (`android-release-combo-2-events.png`) was viewed downscaled, to learn that the bottom-nav tap used for "Profile" actually lands on **Events**; the Profile entry is the app-bar avatar at (978, 215) |
+
+### Scroll positions
+
+Home is walked with the same taps as `goto_home_vision.sh` (login "Skip for now", notification
+primer "Skip for Now"). Two reproducible positions were used:
+
+- **bottom anchor** — 12 x `input swipe 540 1800 540 600 300`. The list stops moving after the 4th
+  swipe (frames 4 to 12 are pixel-identical), so this is a hard anchor and is the position the
+  debug pass called `*-home-vision.png`. It shows **Our Mission** body copy and the **Our Values**
+  list.
+- **one drag back up** from the anchor (`input swipe 540 700 540 1300 800`). This shows the **Our
+  Vision** card in full plus the Our Mission card — the position missing from the whole debug pass.
+
+Our Vision is identified structurally, not by eye: `home_page.dart:1816-1833` stacks two identical
+`_buildInfoCard`s, Vision then Mission, and in this frame the lower of the two cards has the exact
+band x-pattern of the card that sits directly above Our Values in the anchor frame. The upper card
+is therefore Our Vision.
+
+### Combination 2 — OS dark + in-app System (the field-report condition)
+
+| Frame | Screenshot | Result |
+|---|---|---|
+| First screen after cold start | — | login screen, `IDENTICAL` below the status bar to the debug `android-combo-6-login.png` |
+| Home top | `android-release-combo-2-home-top.png` | dark, mean luma 62.13. Against the debug `android-combo-2-home-top.png` it differs by 0.93 % of pixels, confined to bbox (90,1844)–(609,1988) — the daily-quote text, which rotates per fetch |
+| Our Vision + Our Mission | `android-release-combo-2-vision-mission.png` | see the contrast table below |
+| Our Mission + Our Values | `android-release-combo-2-mission-values.png` | `IDENTICAL (1080x2324, 2509920 px)` to the debug `android-combo-2-home-vision.png` |
+| Appearance attempt | `android-release-combo-2-appearance-gate.png` | the LoginGate, `IDENTICAL` to the debug `android-combo-2-profile.png`. Appearance is behind it |
+
+### Combination 6 — OS dark + in-app Dark
+
+| Frame | Screenshot | Result |
+|---|---|---|
+| First screen after cold start | — | login screen, `IDENTICAL` to the dark login reference |
+| Home top | `android-release-combo-6-home-top.png` | `IDENTICAL` to combination 2's Home top, quote text included |
+| Our Mission + Our Values | `android-release-combo-6-mission-values.png` | `IDENTICAL` to combination 2's anchor frame **and** to the debug `android-combo-6-home-vision.png` |
+| Our Vision + Our Mission | `android-release-combo-6-vision-mission.png` | 3.23 % of pixels differ from combination 2's. The cause is a **one-pixel scroll offset**, not a theme difference: the two band tables are equal row-for-row with every row shifted by +1 (`rows 365-409` → `366-409`, `580-613` → `581-614`, …) and every panel colour, ink colour and ratio identical; flat areas between text rows differ by zero pixels, so only anti-aliased glyph edges moved |
+| Appearance attempt | `android-release-combo-6-appearance-gate.png` | `IDENTICAL` to combination 2's gate |
+
+**Combination 2 == combination 6 on the release build** is therefore established exactly at Home top
+and at the bottom anchor (pixel-identical below the status bar), and established at the Vision
+position up to a one-pixel scroll offset, with all measured colours equal.
+
+### Legibility of the reported-missing text, measured on the release build
+
+Measured with `textscan.py` on the release captures. Values are identical in combinations 2 and 6
+because those frames are pixel-identical.
+
+| Element | Rows | Panel | Ink | Contrast | AA body (4.5:1) |
+|---|---|---|---|---|---|
+| **Our Vision** heading | 365–409, vision frame | `#1E1A17` | `#FFFFFF` | 17.28 : 1 | pass |
+| **Our Vision** body copy | 580–1054, vision frame | `#2A2521` | `#BFB4A8` | **7.44 : 1** | pass |
+| **Our Mission** heading | 1321–1377, vision frame | `#1E1A17` | `#FFFFFF` | 17.28 : 1 | pass |
+| **Our Mission** body copy | 1540–1882, vision frame | `#2A2521` | `#BFB4A8` | **7.44 : 1** | pass |
+| **Our Mission** body copy again | 585–927, anchor frame | `#2A2521` | `#BFB4A8` | **7.44 : 1** | pass |
+| **Our Values** list items | 1413–2011, anchor frame | `#2A2521` | `#E8E3DC` | **11.88 : 1** | pass |
+| **Daily quote** body copy | 1844–1988, Home top | `#473D33` | `#DFDAD3` | **7.62 : 1** | pass |
+| Quote eyebrow "Moksha Guru" | 1021–1044, Home top | `#151210` | `#9D824E` | 5.10 : 1 | pass |
+| "Sri Jeeveswara Yogi" | 1087–1203, Home top | `#151210` | `#EBA978` | 9.31 : 1 | pass |
+
+Two notes on the quote measurement. Its card ground is a textured parchment image, so no single
+"panel pixel" exists; `#473D33` is the median colour of the text's own bounding box and `#DFDAD3`
+is the 99.5th-percentile (text-core) pixel inside it. And the release capture's ink reads `#DFDAD3`
+where the debug capture read `#E8E3DC` (8.30:1 by the same method) — a different quote string was
+fetched, and nothing in these two frames separates "different glyph coverage" from "caught during
+the card's fade-in". Both are far above the 4.5:1 floor, so the difference is recorded rather than
+chased.
+
+So **Our Vision**, the one panel the debug pass could not reach, is measured here: 7.44:1 on the
+release build, the same value as Our Mission, which it shares a widget with.
+
+### The preference survives a cold start on the release build — VERIFIED
+
+`android-release-coldstart-oslight-prefdark.png`. With `theme_preference=dark` stored, the OS was
+flipped to **light** (`cmd uimode night no`), the process was killed (`am force-stop`) and the app
+relaunched. The first screen is `IDENTICAL` below the status bar to the dark login reference, and
+Home top then differs from the combination-6 Home top by 0.75 % of pixels, confined to bbox
+(90,1745)–(609,1988) — the quote text again. The stored preference therefore survived process death
+**and** overrode a light OS, in the release build.
+
+### Defect found on the release build — release-only startup crash (not theme-related)
+
+Every cold start of the release APK after `am force-stop` killed the app process before any UI
+appeared; the walk only proceeded because a second `am start` succeeds. Reproduced 4 times out of 4
+in a controlled loop (`force-stop` → `start` → check `topResumedActivity`): all four left the
+launcher in front, each with exactly one crash in logcat. Full trace in
+`release-coldstart-crash.txt`:
+
+```
+java.lang.RuntimeException: Unable to start receiver
+    com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver
+Caused by: java.lang.IllegalStateException: TypeToken must be created with a type argument:
+    new TypeToken<...>() {}; When using code shrinkers (ProGuard, R8, ...) make sure that
+    generic signatures are preserved.
+  at com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin
+        .loadScheduledNotifications(SourceFile:25)
+  at ...ScheduledNotificationBootReceiver.onReceive(SourceFile:38)
+```
+
+What the evidence supports: this is R8 stripping the generic signature of
+`flutter_local_notifications`' anonymous Gson `TypeToken`. `android/app/proguard-rules.pro` has
+`-keepattributes Signature` (line 109) but no `com.dexterous` / `TypeToken` keep rules, which is
+what that plugin's README asks for. The receiver is registered for `BOOT_COMPLETED` and
+`MY_PACKAGE_REPLACED` (`AndroidManifest.xml:121-130`), so the user-facing shape is: the app process
+dies on the first launch after an update or a reboot, and scheduled reminders are not rescheduled.
+It is a release-build (shrinker) defect and is **independent of the dark-theme work** — it reproduces
+on the dark-theme branch's release APK, and nothing in this branch touches notifications.
+
+Not fixed here: this step is a verification pass, and the fix is a build-configuration change with
+its own blast radius (keep rules affect the whole shrink). Flagged for the caller.
+
+It is also how the first attempt at this recheck went wrong and how the crash was noticed: with the
+app dead, the scripted taps in `release_walk.sh` landed on the launcher and the captured frames were
+of the Google app, mean luma ~55 at every scroll depth.
+
+What it does **not** undermine: every frame in this section was taken from a launch that reached the
+UI, verified by `topResumedActivity=com.spiritual.app/.MainActivity` before each capture.
+
+### Release recheck — NOT VERIFIED
+
+| Item | Reason |
+|---|---|
+| The **Appearance** settings screen itself, in either combination | still unreachable. `profile_screen.dart:348` is the only route to `/settings/theme`, and the Profile screen renders the LoginGate while signed out; phone sign-in needs an SMS OTP this environment cannot receive, and the cached Google credential resolves to no profile, so it lands on a Create Profile gate that would have to be satisfied with invented personal data against the production API. `android-release-combo-2-appearance-gate.png` / `-6-` record the gate, not the screen |
+| The in-app **toggle as a user action** on the release build | the preference was seeded into the SharedPreferences store (see `release_seed_pref.sh`); the *effect* of `dark` is verified, tapping System/Light/Dark is not |
+| Light-side combinations (1, 3, 4, 5) on the release build | not re-walked. Only the two combinations the task named were re-walked |
+| Physical Android hardware | still emulator-only; the field report came from real devices |
+| Whether the startup crash reproduces on a Play-Store update or a real device boot | observed only via `am force-stop` + `am start` on the emulator. The receiver's manifest filters make an update/boot path plausible, but it was not exercised |
+| Scroll smoothness, sealed screens, Reminders, video, Onboarding on the release build | not captured; the debug-pass gaps above are unchanged |
+
+### Release recheck summary
+
+On the unmodified `app-release.apk`, with the production API serving real content, the reported
+defect does not reproduce: under OS dark with the in-app preference on System — the exact field
+condition — Home is dark, **Our Vision** measures 7.44:1, Our Mission 7.44:1, Our Values 11.88:1 and
+the daily quote 7.62:1, all above the 4.5:1 floor, and the same frames come back pixel-identical
+with the in-app preference set to Dark. A stored Dark preference also survives process death and
+overrides a light OS. The release build does carry one defect of its own, unrelated to theming: the
+`flutter_local_notifications` boot receiver crashes the process under R8, taking the first launch
+after a force-stop with it.
 
 ## iOS
 

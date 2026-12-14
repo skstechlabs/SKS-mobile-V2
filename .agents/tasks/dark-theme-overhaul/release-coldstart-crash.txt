@@ -1,0 +1,31 @@
+FATAL EXCEPTION: main
+Process: com.spiritual.app, PID: 11967
+java.lang.RuntimeException: Unable to start receiver com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver
+	at android.app.ActivityThread.handleReceiver(ActivityThread.java:5393)
+	at android.app.ActivityThread.-$$Nest$mhandleReceiver(ActivityThread.java:0)
+	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2786)
+	at android.os.Handler.dispatchMessageImpl(Handler.java:142)
+	at android.os.Handler.dispatchMessage(Handler.java:125)
+	at android.os.Looper.loopOnce(Looper.java:296)
+	at android.os.Looper.loop(Looper.java:397)
+	at android.app.ActivityThread.main(ActivityThread.java:9523)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:575)
+	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:939)
+Caused by: java.lang.IllegalStateException: TypeToken must be created with a type argument: new TypeToken<...>() {}; When using code shrinkers (ProGuard, R8, ...) make sure that generic signatures are preserved.
+	at A5.a.<init>(SourceFile:10)
+	at com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.loadScheduledNotifications(SourceFile:25)
+	at com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin.rescheduleNotifications(SourceFile:0)
+	at com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver.onReceive(SourceFile:38)
+	at android.app.ActivityThread.handleReceiver(ActivityThread.java:5386)
+	... 10 more
+12-14 15:27:13.372   650 11983 I DropBoxManagerService: add tag=data_app_crash isTagEnabled=true flags=0x2
+12-14 15:27:13.372   650  1130 W ActivityTaskManager:   Force finishing activity com.spiritual.app/.MainActivity
+12-14 15:27:13.372   650  1130 W TransitionChain: Combining AR.finish-force-crash into #124(CLOSE|R|0x10) from finishTopCrash
+12-14 15:27:13.372   922  1010 V WindowManagerShell: Transition requested (#124): android.os.BinderProxy@74e1d9e TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=289 effectiveUid=10235 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.spiritual.app/.MainActivity } baseActivity=ComponentInfo{com.spiritual.app/com.spiritual.app.MainActivity} topActivity=ComponentInfo{com.spiritual.app/com.spiritual.app.MainActivity} origActivity=null realActivity=ComponentInfo{com.spiritual.app/com.spiritual.app.MainActivity} realActivityIsAppLockEnabled=false numActivities=1 lastActiveTime=77451383 supportsMultiWindow=true supportsMultiWindowWithoutConstraints=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.os.BinderProxy@8f18ef2} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=ActivityInfo{f7cf07f com.spiritual.app.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isInteractive=true isVisible=true isVisibleRequested=true isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=null leafTaskBoundsFromOptions= false capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=503 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false isLeafTask= true eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1080, 2424) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null topNonResizableActivityAspectRatio=-1.0} topActivityMainWindowFrame=null isAppBubble=false}, pipChange = null, remoteTransitionInfo = null, displayChanges = null, requestedLocation = null, userChange = null, windowingLayerChange = null, fullscreenRequestChange = null, flags = 16, debugId = 124 }
+12-14 15:27:13.372   922  1010 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+12-14 15:27:13.372   922  1010 V ShellDesktopMode: DesktopTasksController: skipping handleRequest reason=triggerTask's display doesn't support desktop mode
+12-14 15:27:13.374   650  1130 V WindowManager: Defer transition id=124 for TaskFragmentTransaction=android.os.Binder@943570e
+12-14 15:27:13.376 11967 11967 I Process : Sending signal. PID: 11967 SIG: 9
+12-14 15:27:13.377   650  1130 V WindowManager: Continue transition id=124 for TaskFragmentTransaction=android.os.Binder@943570e
+12-14 15:27:13.382   487   579 I libbinder.BpBinder: onLastStrongRef automatically unlinking death recipients for binder (0xb4007bb3d8046470) with descriptor: '(not cached)'

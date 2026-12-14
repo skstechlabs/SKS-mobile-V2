@@ -1,0 +1,122 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    {
+      "id": "F1",
+      "title": "Appearance is still unreachable for a returning signed-out user",
+      "blocking": false,
+      "severity": "major",
+      "confidence": "confirmed",
+      "checklist_item": "—",
+      "evidence": "The new entry is gated on `if (!widget.isFromSettings)` at language_selection_screen.dart:274, and /language-selection is pushed from exactly two places: splash_screen.dart:210 under `if (!isLanguageSelected)`, and login_screen.dart:374 after a successful sign-in. Once a language is stored the screen never reappears, and the only other entry point, profile_screen.dart:348, sits behind Profile's LoginGate (profile_screen.dart:165). A guest who tapped 'Skip for now', chose a language and came back later has no path to the toggle — the state the whole Android verification pass ran in.",
+      "action": "Decide whether a guest-reachable Settings surface is in scope. The orchestrator's F8 decision assumed the language screen was generally reachable; it is first-run only."
+    },
+    {
+      "id": "F2",
+      "title": "164 MB of capture PNGs remain in the branch's commit history",
+      "blocking": false,
+      "severity": "minor",
+      "confidence": "confirmed",
+      "evidence": "`git ls-files` reports 0 tracked PNGs at HEAD (60 tracked files in the artifact directory) after the new .gitignore and `git rm --cached`, but commit acc4f18 and its successors still carry the blobs; `git count-objects -vH` reports 212.16 MiB. A merge brings that history with it.",
+      "action": "Rewrite the branch's history before merge or accept the repository size increase. fix-notes.md correctly leaves filter-repo to the caller."
+    },
+    {
+      "id": "F3",
+      "title": "Scroll smoothness still unmeasured on both platforms",
+      "blocking": false,
+      "severity": "major",
+      "confidence": "confirmed gap",
+      "checklist_item": "—",
+      "evidence": "runtime-verification.md item (h) stays NOT VERIFIED on both platforms. The dumpsys gfxinfo path the previous pass suggested was attempted and blocked by the single AVD running another worktree's `flutter run` session of the same applicationId; the iOS VM Service never answered an RPC. The branch adds five ColorFiltered/mediaScrim wrappers in home_page.dart, which is new raster work, and 'make it working smooth' was in the brief.",
+      "action": "Follow-up as recorded: `flutter build apk --profile`, `adb install -r`, `dumpsys gfxinfo com.spiritual.app framestats`, one fling per theme on Home and on a video screen."
+    },
+    {
+      "id": "F4",
+      "title": "No physical-hardware pass on either platform, and no iOS release or profile build",
+      "blocking": false,
+      "severity": "major",
+      "confidence": "confirmed gap",
+      "checklist_item": "a, f",
+      "evidence": "Every Android frame is from emulator-5554 and every iOS frame from the iPhone 17 Pro simulator; only Android got a release build. The field report came from real devices, and the Android release pass is what surfaced the flutter_local_notifications R8 crash that no debug build showed. Both are recorded as 'Follow-up, before release' in runtime-verification.md's decisions table.",
+      "action": "Run the recorded 10-minute device pass per platform (OS dark + System on Home/Profile/Appearance, plus one cold start with a stored preference) and build iOS release once, before release."
+    },
+    {
+      "id": "F5",
+      "title": "Combination 5 still launches through five light native-splash frames",
+      "blocking": false,
+      "severity": "minor",
+      "confidence": "confirmed",
+      "checklist_item": "g",
+      "evidence": "splash-window-diagnosis.txt measures persist-2.png..persist-6.png at 92.1% #FFFFFF over a 7px grid with windowSplashScreenAnimatedIcon at centre, matching values-v31/styles.xml's windowSplashScreenBackground verbatim — the Android 12+ system splash window, created from the manifest theme before the process exists. Application.onCreate and setTheme() in MainActivity.onCreate both run after it is on screen, and no activity-window frame of its own appears in the capture trace, so the decision's suggested early-apply has nothing to repaint.",
+      "action": "Accepted as a measured known limitation. setSplashScreenTheme (API 31+, next-launch only) is the remaining lever and is recorded as a follow-up."
+    },
+    {
+      "id": "F6",
+      "title": "The light widget-fill gate is file-scoped, not site-scoped",
+      "blocking": false,
+      "severity": "minor",
+      "confidence": "confirmed",
+      "checklist_item": "e",
+      "evidence": "light_palette_golden_test.dart:400-430 now reads the source (the previous pass's F4 fix) but asserts only that each allowlisted row's old bespoke literal is absent from the file and that `colors.<token>` appears somewhere in it. A fill moving between two allowlisted sites, or a token read moving to a different widget in the same file, still passes. The 36 light token hexes ARE pinned per-value, and the golden map is asserted to cover every key in AppColorTokens.light.tokenMap.",
+      "action": "Pin the allowlisted site itself, or capture a main light baseline for Home and Profile. Low priority given the token-value half is airtight."
+    },
+    {
+      "id": "F7",
+      "title": "design.md's rule-5 allowlist row contradicts the correction made elsewhere in the same file",
+      "blocking": false,
+      "severity": "minor",
+      "confidence": "confirmed",
+      "checklist_item": "g",
+      "evidence": "design.md:1819 still grants the overlay exemption to now_playing_screen.dart and onboarding_screen.dart 'only on the condition that dispose() replays the overlayStyleFor(themeManager.resolvedBrightness) value captured in initState'. now_playing_screen.dart restores nothing (design.md:1424 and :232 now say so), and onboarding_screen.dart:302-309 computes the style at dispose rather than capturing it at entry — a deliberate improvement on the old wording.",
+      "action": "Restate the allowlist row to match the correction: compute-at-dispose for onboarding, no restore for Now Playing with the root AnnotatedRegion as the reason it is still correct."
+    },
+    {
+      "id": "F8",
+      "title": "MSG91 OTP sheet is tokenized around a WebView that keeps its platform default background",
+      "blocking": false,
+      "severity": "minor",
+      "confidence": "likely",
+      "evidence": "msg91_otp_service.dart:216 moves the sheet to colors.surfaceElevated and :227 the handle to colors.divider, with the header Text inheriting themed ink. The WebViewController at :91 sets no background color, so the embedded OTP widget renders on the platform's opaque default behind whatever the remote page paints — in dark mode, a light web panel inside a dark sheet. The flow needs an SMS OTP this environment cannot receive, so it was never captured in either palette.",
+      "action": "Set the WebView background explicitly, or confirm the seam is acceptable. Verify during the physical-device pass, which can receive an OTP."
+    },
+    {
+      "id": "F9",
+      "title": "The iOS quote report understates the worst case in its own dump",
+      "blocking": false,
+      "severity": "minor",
+      "confidence": "confirmed",
+      "checklist_item": "b",
+      "evidence": "runtime-verification.md says 'a minority of glyph pixels sit on 3.2-4.7:1' where the lit photograph shows through the scrim, but ios-contrast-quote.txt's 'brightest ground' column reaches 1.08:1 (row 617, ground #D6D1CA) and 1.83:1 (row 608). The gradient alphas are unchanged from main — now colors.parchment at 0.933/0.800/0.267/0 instead of #F5EDE2 at the same alphas (home_page.dart, the hero wash) — so this is pre-existing hero-image design, and the quote reads cleanly in ios-combo-2-quote.png, which I viewed.",
+      "action": "Align the report's wording with the dump it cites. No pixel change needed."
+    },
+    {
+      "id": "F10",
+      "title": "FEAT-007 is blocked, so the task's own closure gate is open by design",
+      "blocking": false,
+      "severity": "minor",
+      "confidence": "confirmed",
+      "evidence": "features/FEAT-007.json now reads \"status\": \"blocked\" with a blocked_reason naming each residual item and where its decision lives, which closes the previous pass's F6 contradiction. The feature's own rule is that an unobserved item blocks it, and physical hardware, the iOS release build, frame timings and a real-device BOOT_COMPLETED remain unobserved.",
+      "action": "Informational: approving this branch means accepting an explicitly unclosed feature with a per-item decision behind each gap."
+    },
+    {
+      "id": "F11",
+      "title": "Two unrelated changes bundled in the diff",
+      "blocking": false,
+      "severity": "minor",
+      "confidence": "confirmed",
+      "evidence": "test_translations.sh drops its hi.json existence, syntax and key-count checks; `git ls-tree 7896dfc assets/translations/` shows only en.json and te.json, so the script exited 1 on every run before this. pubspec.yaml removes flex_color_scheme: ^8.4.0; `grep -rn flex_color_scheme lib/ test/` returns nothing, so the package was unused.",
+      "action": "Both are defensible cleanups. Note them in the merge message rather than leaving them to be rediscovered."
+    }
+  ],
+  "verified": {
+    "a": "VERIFIED on both platforms and on the release APK. Android release (OS dark, no stored preference, md5-matched non-debuggable install): Our Vision body 7.44:1 rows 580-1054 and Our Mission 7.44:1 in android-release-combo-2-vision-mission.png, Our Values 11.88:1 and Our Mission 7.44:1 in android-release-combo-2-mission-values.png, daily quote 7.62:1 at Home top. iOS: ios-combo-2-home-vision-card.png (OCR heading y=814, body rows 1062-1569, all 20 glyph rows 7.44:1) and ios-combo-2-quote.png (quotescan.py, 7.7-8.4:1 across four glyph bands). I viewed android-release-combo-2-vision-mission.png, ios-combo-2-home-vision-card.png and ios-combo-2-quote.png downscaled: the copy is plainly legible in all three. The previous pass's blocking F1 is closed.",
+    "b": "VERIFIED. contrast-dump.md holds 74 pairs asserted in both palettes with 0 rows below their floor, body rows targeted at 4.5 and icon/line/decor rows at 3.0. I recomputed nine rows independently from design_tokens.dart's hexes (onParchmentMuted/parchment 7.44, onParchment/parchment 11.88, onBackground/background 14.61 dark and 16.22 light, light onParchmentMuted/parchment 5.97, accentText/background 9.31 dark and 5.00 light, onAccent/accentFill 5.20 light and 6.39 dark) — every one matches the stated value to two decimals and matches the on-screen measurements.",
+    "c": "VERIFIED. Re-ran `dart run tool/audit/theme_token_scan.dart`: 150 files, 0 blocking hits in 0 files, 31 warnings, 82 suppressions, 19 allowlisted files. The 31 warnings are gradient/shadow geometry constants. All 82 suppressions state a reason and cover brand marks, white glyphs over a measured media scrim, video chrome, and Colors.transparent where another container paints. Of the 361 remaining Colors.white/black in lib/, every high-count file is an allowlisted sealed or media screen and the rest are inside migration header comments. theme_token_scan_test.dart carries positive fixtures per rule plus negative controls and the case that an empty token-exempt reason does not suppress.",
+    "d": "VERIFIED. `grep -rn platformBrightness lib/` returns three hits, all in main.dart (:357, :431, :496), all feeding themeManager.onSystemBrightnessChanged; no MediaQuery.platformBrightnessOf or Brightness.of anywhere. Parity confirms the override wins: combos 1==3==4 and 2==5==6 IDENTICAL below the status bar on Android (2509920 px) and iOS (3017412 px), with a combo-1-vs-2 control differing at 99.83%/99.49%. Combination 4 (OS dark + Light) and 5 (OS light + Dark) both follow the app, status-bar glyph polarity included. main_scaffold.dart:220's hardcoded overlay style is deleted and the root AnnotatedRegion at main.dart:600 covers it.",
+    "e": "VERIFIED with the scope limit in F6. All 36 light token hexes are pinned, and light_palette_golden_test.dart:290 asserts the golden map covers every key in AppColorTokens.light.tokenMap, so an unlisted token change fails. The eight allowlisted token moves each match the value design.md states; the decorative gold rule is asserted to keep #D4A017. The eight widget-fill rows are now checked against home_page.dart and profile_screen.dart themselves, with a case banning any raw Color(0x…) in those two files outside the four documented exemptions. 69 cases, all passing (I ran the file).",
+    "f": "VERIFIED on both platforms. Android: android-e-coldstart-os-light-pref-dark.png and android-release-coldstart-oslight-prefdark.png both come back dark under a light OS after am force-stop, the latter on the release APK. iOS: ios-persist-after-relaunch.png follows a real tap on Dark in Profile > Appearance (240.71 -> 28.63) through simctl terminate + launch, with five consecutive cold starts at exactly 40.31. The previous pass's F3 drop-on-slow-read path is fixed at the right boundary: theme_manager.dart:244-258 applies a late read unless markFirstFrameRendered() has fired (main.dart:437-439), with two test cases pinning both halves. Read latency on physical hardware is still unmeasured (F4).",
+    "g": "VERIFIED. fixedPalette: default false on PlaylistConfig (youtube_playlist_section.dart:32,41), passed true at the one sealed call site (kalpataru_page.dart:1950), fixed branch at :117-161 with per-line exemptions, home_page.dart's four literals suppressed as unread on the false path. overlayStyleFor(Brightness) is the single producer in lib/core/theme/system_overlay.dart with the nav bar from colors.background and systemNavigationBarContrastEnforced: false absorbed, consumed by main.dart's pre-runApp chrome call (:382) and root AnnotatedRegion (:601). Kalpataru slide 7: kalpataru_page_test.dart jumps the PageView to index 8 and compares every painted color under themeManager.light and .dark, with a separate case proving YouTubePlaylistSection is findsNothing on slide 1 and findsOneWidget on slide 8 so the comparison is not vacuous, plus a source case requiring fixedPalette: true inside every PlaylistConfig( in the file. I ran it: all pass. The screenshot-level combo-1-vs-6 diff of that slide is still absent, which the report states; the previous pass offered the test as the alternative. Onboarding's restore computes at dispose rather than capturing at entry (onboarding_screen.dart:302-309), covered by a flip-mid-life test case.",
+    "h": "VERIFIED. Normalising analyze-baseline.txt and analyze-after-review-fixes.txt to (severity, file, rule) triples: zero pairs in the after-run that are absent from the baseline, zero pairs whose count increased; 387 issues -> 298, with the single error in both being the pre-existing lib/test_audio_infrastructure.dart:103 undefined_method. Tests: baseline +1343 ~1 -2, after +1852 ~1 -2, the two [E] lines being the same two files in both runs (test/audit/protected_asset_preservation_test.dart load failure, test/widget_test.dart counter smoke test)."
+  },
+  "reviewDoc": "/Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/dark-theme/.agents/tasks/dark-theme-overhaul/review.md"
+}

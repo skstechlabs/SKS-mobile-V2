@@ -14,6 +14,8 @@
 // a dark-mode fix must not quietly restyle the light theme, and a new light
 // value has to arrive as a design decision with a row here.
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -166,11 +168,57 @@ class _FillChange {
     required this.newValue,
   });
 
+  /// `<file>:<line(s)> <description>`, e.g.
+  /// `home_page.dart:1454 event card`. The file half is resolved against
+  /// [_sourcePaths] so the assertions below can read the real source rather
+  /// than this file's own data.
   final String site;
   final List<Color> oldValues;
   final String token;
   final Color newValue;
+
+  /// The source file this site lives in.
+  File get file => File('${_findRepoRoot().path}/${_sourcePaths[fileName]}');
+
+  String get fileName => site.split(':').first;
+
+  /// The [AppColorTokens] member [token] names, with the ` (flat)`
+  /// qualifier (a gradient that collapsed to one fill) dropped.
+  String get tokenMember => token.split(' ').first;
 }
+
+/// The two files the widget-fill allowlist draws from.
+const Map<String, String> _sourcePaths = <String, String>{
+  'home_page.dart': 'lib/features/home/home_page.dart',
+  'profile_screen.dart': 'lib/features/profile/profile_screen.dart',
+};
+
+/// Walks upward from the test runner's working directory until a
+/// `pubspec.yaml` is found, so the source assertions behave the same
+/// regardless of which directory `flutter test` is invoked from.
+Directory _findRepoRoot() {
+  var dir = Directory.current;
+  while (!File('${dir.path}/pubspec.yaml').existsSync()) {
+    final Directory parent = dir.parent;
+    if (parent.path == dir.path) {
+      throw StateError('no pubspec.yaml above ${Directory.current.path}');
+    }
+    dir = parent;
+  }
+  return dir;
+}
+
+/// `0xFFFFF8F0` for `const Color(0xFFFFF8F0)`, i.e. the literal form a
+/// bespoke cream would be written back in. The digits are normalised to
+/// upper case (Dart accepts either) so a comparison cannot miss a literal
+/// over its casing.
+String _hexLiteral(Color c) =>
+    '0x${c.toARGB32().toRadixString(16).toUpperCase().padLeft(8, '0')}';
+
+/// `0x…` with the digits upper-cased and the `0x` prefix left alone, so
+/// source text and [_hexLiteral] compare on the same form.
+String _normalizeHex(String literal) =>
+    '0x${literal.substring(2).toUpperCase()}';
 
 const Color _parchmentLight = Color(0xFFFFF3E8);
 const Color _surfaceElevatedLight = Color(0xFFF7F1E8);
@@ -322,8 +370,91 @@ void main() {
               'parchmentBorder, surfaceElevated, or (for the one text row) '
               'success',
         );
+        expect(
+          change.newValue,
+          AppColorTokens.light.tokenMap[change.tokenMember],
+          reason: '${change.site} is allowlisted as landing on '
+              '${change.tokenMember}, but that token does not hold the value '
+              'this row states — one of the two moved',
+        );
       });
     }
+
+    // The rows above compare this file's own data; these two read the
+    // source, which is the half that would actually catch a light pixel
+    // moving at one of the migrated sites. The `fixedPalette` case in
+    // `kalpataru_page_test.dart` is the same pattern.
+    group('the sites named above, read from the source', () {
+      for (final MapEntry<String, String> entry in _sourcePaths.entries) {
+        test('${entry.key} still exists where the allowlist says it does',
+            () {
+          expect(
+            File('${_findRepoRoot().path}/${entry.value}').existsSync(),
+            isTrue,
+            reason: '${entry.value} moved; the allowlist rows naming it can '
+                'no longer be checked against anything',
+          );
+        });
+      }
+
+      for (final _FillChange change in _allowedFillChanges) {
+        test('${change.site}: the bespoke fill is gone and the token is read',
+            () {
+          final String source = change.file.readAsStringSync();
+
+          final Set<String> literals = RegExp(r'0x[0-9a-fA-F]{8}')
+              .allMatches(source)
+              .map((Match m) => _normalizeHex(m.group(0)!))
+              .toSet();
+
+          for (final Color old in change.oldValues) {
+            expect(
+              literals.contains(_hexLiteral(old)),
+              isFalse,
+              reason: '${_hexLiteral(old)} is back in ${change.fileName}. '
+                  'That literal is the bespoke cream ${change.site} used to '
+                  'paint; the allowlist says it consolidated onto '
+                  '${change.tokenMember}, so a light pixel moved back off '
+                  'the contract',
+            );
+          }
+
+          expect(
+            RegExp(r'colors\.' '${change.tokenMember}' r'\b').hasMatch(source),
+            isTrue,
+            reason: '${change.fileName} no longer reads '
+                'colors.${change.tokenMember} anywhere, so ${change.site} '
+                'cannot be painting the token this row allowlists',
+          );
+        });
+      }
+
+      test('neither file paints a raw cream outside the four exempt '
+          'experience-card literals', () {
+        // `theme_token_scan.dart` is the general gate; this narrows it to
+        // the light side of these two files, where a re-introduced cream is
+        // exactly the regression the allowlist exists to catch.
+        const Set<String> exempt = <String>{
+          // The two sealed-experience cards' accent/background pairs, which
+          // carry a `token-exempt:` reason in the source.
+          '0xFFE65100', '0xFFFFF3EE', '0xFF6A1B9A', '0xFFFAF4FF',
+        };
+        for (final String path in _sourcePaths.values) {
+          final String source =
+              File('${_findRepoRoot().path}/$path').readAsStringSync();
+          final Set<String> literals = RegExp(r'Color\((0x[0-9a-fA-F]{8})\)')
+              .allMatches(source)
+              .map((Match m) => _normalizeHex(m.group(1)!))
+              .toSet();
+          expect(
+            literals.difference(exempt),
+            isEmpty,
+            reason: '$path paints a raw color literal that is neither a '
+                'token nor one of the four documented exemptions',
+          );
+        }
+      });
+    });
 
     test('the profile_screen.dart:311 teal -> success row is a real '
         'contrast fix', () {

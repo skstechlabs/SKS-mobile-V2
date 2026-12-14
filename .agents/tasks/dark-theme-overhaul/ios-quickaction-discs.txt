@@ -1,0 +1,13 @@
+# iOS quick-action discs — brightness of the four circular artworks
+# above the About Gurudev / Kundalini / Chakras / Kalpataru labels
+# (ocr puts those labels at y=1798-1851, so the disc band is y 1540-1790).
+# Generated 2026-12-14 22:21
+# The field report called these "bright white rings"; AppImage.dimmedInDark
+# is what is being checked. Same band, same coordinates, both captures.
+
+ios-combo-2-home-top.png
+  brightest pixel  #A79F96  relative luminance 0.352
+  pixels above relLuma 0.75: 0.00%   mean relLuma 0.088
+ios-combo-1-home-top.png
+  brightest pixel  #FFFFFF  relative luminance 1.000
+  pixels above relLuma 0.75: 65.62%   mean relLuma 0.710

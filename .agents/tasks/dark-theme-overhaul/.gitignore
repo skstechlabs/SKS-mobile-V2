@@ -1,0 +1,12 @@
+# The runtime-verification capture corpus is evidence, not source: 149 PNGs
+# totalling 164 MB were tracked on this branch, which is not something to carry
+# into the repository's history for a theme change. The reports that cite them
+# (runtime-verification.md, fix-notes.md, the contrast dumps) and the scripts
+# that produced them stay tracked; the frames themselves stay on disk in the
+# worktree, where the review can still read and re-measure them.
+*.png
+
+# Compiled Swift helpers, built from the .swift sources next to them
+# (`swiftc ocr.swift -o ocr`).
+ocr
+frames

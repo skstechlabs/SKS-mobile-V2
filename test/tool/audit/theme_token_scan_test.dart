@@ -461,8 +461,9 @@ final b = Theme.of(context).colorScheme.onSurface;
     });
 
     test('permits reading the top-level themeManager', () {
-      // How now_playing_screen.dart obtains the style it restores on
-      // dispose(): not a BuildContext color lookup.
+      // How a conditioned screen would obtain the style to put back on
+      // dispose() (onboarding_screen.dart does exactly this): a top-level
+      // object, not a BuildContext color lookup.
       const source = '''
 @override
 void initState() {

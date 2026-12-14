@@ -137,8 +137,8 @@ Line-level `// token-exempt: <reason>` exemptions. A suppression with no stated 
 | `lib/features/onboarding/onboarding_screen.dart:188` | `Color(0x` | media backdrop behind a photograph |
 | `lib/features/onboarding/onboarding_screen.dart:204` | `Color(0x` | media backdrop behind a photograph |
 | `lib/features/onboarding/onboarding_screen.dart:222` | `Color(0x` | media backdrop behind a photograph |
-| `lib/features/onboarding/onboarding_screen.dart:585` | `Color(0x` | fixed ink on the gold pill |
-| `lib/features/onboarding/onboarding_screen.dart:599` | `Color(0x` | fixed ink on the gold pill |
+| `lib/features/onboarding/onboarding_screen.dart:584` | `Color(0x` | fixed ink on the gold pill |
+| `lib/features/onboarding/onboarding_screen.dart:598` | `Color(0x` | fixed ink on the gold pill |
 | `lib/features/profile/profile_screen.dart:448` | `Colors.transparent` | no fill at all — a transparent hit-test surface |
 | `lib/features/reminders/widgets/preset_reminder_card.dart:54` | `Colors.transparent` | no fill at all — the Container above paints the card |
 | `lib/features/settings/wallpaper_settings_page.dart:587` | `Colors.white` | white over the media scrim |

@@ -248,10 +248,6 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   late AnimationController _glowCtrl;
   late Animation<double> _glowAnim;
 
-  /// The themed overlay style to put back on `dispose()`, captured in
-  /// `initState` so unmounting never has to read `Theme.of(context)`.
-  late final SystemUiOverlayStyle _restoreStyle;
-
   @override
   void initState() {
     super.initState();
@@ -283,11 +279,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     // this screen is one of the two documented exceptions allowed to apply
     // an overlay style of its own (design.md > "System chrome"). It may
     // not BUILD one — `overlayStyleFor` is the single producer — and it
-    // must put the themed style back when it leaves, which is what
-    // `_restoreStyle` is captured for. Reading the top-level
-    // `themeManager` costs no BuildContext, so `dispose()` can replay it
-    // after the element is unmounted.
-    _restoreStyle = overlayStyleFor(themeManager.resolvedBrightness);
+    // must put the themed style back when it leaves, which `dispose()`
+    // does by asking `themeManager` for the style that applies AT THAT
+    // MOMENT. Reading the top-level `themeManager` costs no BuildContext,
+    // so `dispose()` can do that after the element is unmounted.
     SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
 
     _entryCtrl = AnimationController(
@@ -307,9 +302,13 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   @override
   void dispose() {
-    // Never read Theme.of(context) while unmounting — the style was
-    // resolved in initState precisely so this line cannot.
-    SystemChrome.setSystemUIOverlayStyle(_restoreStyle);
+    // Never read Theme.of(context) while unmounting — `themeManager` is a
+    // top-level object, so this needs no BuildContext. Computed here rather
+    // than captured in `initState`: under a `system` preference the OS theme
+    // can flip while onboarding is on screen, and a captured value would put
+    // the PRE-flip chrome back.
+    SystemChrome.setSystemUIOverlayStyle(
+        overlayStyleFor(themeManager.resolvedBrightness));
     _pageCtrl.dispose();
     _entryCtrl.dispose();
     _glowCtrl.dispose();

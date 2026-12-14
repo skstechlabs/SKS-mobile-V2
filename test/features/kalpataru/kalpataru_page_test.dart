@@ -22,6 +22,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:spiritual_app/main.dart' show themeManager;
+import 'package:spiritual_app/features/home/widgets/youtube_playlist_section.dart'
+    show YouTubePlaylistSection;
 import 'package:spiritual_app/features/kalpataru/kalpataru_page.dart';
 
 import '../../../tool/audit/source_spans.dart'
@@ -97,12 +99,29 @@ void main() {
     return painted;
   }
 
+  /// `PageView` index of "Slide 7 · Proof & Experiences", the one slide that
+  /// hosts a theme-reading child: the deck is cover (0), closing CTA (1),
+  /// then chapters 0-6 at 2-8, and Proof is chapter 6.
+  const int proofSlideIndex = 8;
+
   Future<List<String>> paintedUnder(
     WidgetTester tester,
-    ThemeData theme,
-  ) async {
+    ThemeData theme, {
+    int slide = 0,
+  }) async {
     await tester.pumpWidget(buildThemedApp(theme));
     await tester.pump(const Duration(seconds: 6));
+    if (slide != 0) {
+      // `jumpToPage` rather than a drag or `nextPage`: it lands on the slide
+      // in one frame, with no scroll physics to settle and no dependence on
+      // the dot-nav's hit geometry.
+      tester
+          .widget<PageView>(find.byType(PageView))
+          .controller!
+          .jumpToPage(slide);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
     final List<String> painted = paintedColors(tester);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
@@ -219,6 +238,64 @@ void main() {
               'a color that moved means one half of a fixed pair started '
               'following the theme while the other half did not, which is '
               'the reported defect.');
+    });
+
+    testWidgets(
+        'paints the same colors on slide 7, where the theme-reading guest '
+        'is actually built', (tester) async {
+      // The case above pumps slide 1, where `YouTubePlaylistSection` is
+      // never built — so it would pass even if the guest flipped. This one
+      // advances the deck to the slide that hosts it, which is the
+      // combination-1-vs-combination-6 comparison FEAT-007 asks for,
+      // expressed in pixels the test owns rather than in screenshots.
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final List<String> light = await paintedUnder(
+        tester,
+        themeManager.light,
+        slide: proofSlideIndex,
+      );
+      final List<String> dark = await paintedUnder(
+        tester,
+        themeManager.dark,
+        slide: proofSlideIndex,
+      );
+
+      expect(light, isNotEmpty);
+      expect(dark, light,
+          reason: 'slide 7 must render identically in both palettes; a color '
+              'that moved means fixedPalette: true stopped holding its '
+              'YouTubePlaylistSection guest to the host\'s fixed palette');
+    });
+
+    testWidgets('slide 7 really does build the guest, so the comparison '
+        'above is not vacuous', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildThemedApp(themeManager.dark));
+      await tester.pump(const Duration(seconds: 6));
+      expect(find.byType(YouTubePlaylistSection), findsNothing,
+          reason: 'the guest is built lazily — on slide 1 it must not exist, '
+              'which is exactly why the invariance case needs slide 7');
+
+      tester
+          .widget<PageView>(find.byType(PageView))
+          .controller!
+          .jumpToPage(proofSlideIndex);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.byType(YouTubePlaylistSection), findsOneWidget,
+          reason: 'slide $proofSlideIndex is the Proof & Experiences slide; '
+              'if the guest is not here the slide index moved and the '
+              'invariance case above is comparing the wrong slide');
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
     });
 
     test('every PlaylistConfig this page builds passes fixedPalette: true',

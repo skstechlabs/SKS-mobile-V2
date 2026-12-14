@@ -1,0 +1,20 @@
+rows  827- 877  panel=#FFFFFF  ink=#222121 @x=211  contrast=16.06:1
+rows  891- 897  panel=#FFFFFF  ink=#D29E15 @x=364  contrast=2.43:1
+rows 1071-1079  panel=#FFF3E8  ink=#6E5A4A @x=995  contrast=5.97:1
+rows 1102-1111  panel=#FFF3E8  ink=#6E5A4A @x=165  contrast=5.97:1
+rows 1143-1151  panel=#FFF3E8  ink=#6E5A4A @x=157  contrast=5.97:1
+rows 1156-1171  panel=#FFF3E8  ink=#6E5A4A @x=157  contrast=5.97:1
+rows 1174-1183  panel=#FFF3E8  ink=#6E5A4A @x=157  contrast=5.97:1
+rows 1215-1223  panel=#FFF3E8  ink=#6E5A4A @x=183  contrast=5.97:1
+rows 1246-1255  panel=#FFF3E8  ink=#6E5A4A @x=157  contrast=5.97:1
+rows 1287-1296  panel=#FFF3E8  ink=#6E5A4A @x=209  contrast=5.97:1
+rows 1300-1315  panel=#FFF3E8  ink=#6E5A4A @x=157  contrast=5.97:1
+rows 1317-1327  panel=#FFF3E8  ink=#6E5A4A @x=157  contrast=5.97:1
+rows 1359-1367  panel=#FFF3E8  ink=#6E5A4A @x=299  contrast=5.97:1
+rows 1390-1399  panel=#FFF3E8  ink=#6E5A4A @x=160  contrast=5.97:1
+rows 1431-1439  panel=#FFF3E8  ink=#6E5A4A @x=231  contrast=5.97:1
+rows 1463-1471  panel=#FFF3E8  ink=#6E5A4A @x=204  contrast=5.97:1
+rows 1503-1511  panel=#FFF3E8  ink=#6E5A4A @x=157  contrast=5.97:1
+rows 1516-1530  panel=#FFF3E8  ink=#6E5A4A @x=157  contrast=5.97:1
+rows 1534-1543  panel=#FFF3E8  ink=#6E5A4A @x=157  contrast=5.97:1
+rows 1576-1615  panel=#FFF3E8  ink=#6E5A4A @x=157  contrast=5.97:1

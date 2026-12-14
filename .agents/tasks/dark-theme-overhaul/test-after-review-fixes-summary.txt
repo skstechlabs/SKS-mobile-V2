@@ -1,0 +1,10 @@
+# flutter test --reporter compact — review-fix pass
+# Full run trimmed to the tally and the [E] lines; the two failures are the
+# documented pre-existing baseline failures (widget_test.dart's stock counter
+# smoke test and protected_asset_preservation_test.dart's load failure).
+
++1597 ~1 -1: loading /Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/dark-theme/test/audit/protected_asset_preservation_test.dart [E]                                                       
++1613 ~1 -2: /Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/dark-theme/test/widget_test.dart: Counter increments smoke test [E]                                                            
+
+01:44 +1848 ~1 -2: /Users/srinath/SKS ... Source-pinning: appliedDirectly shows only the success snackbar (Requirements 2.5, 2.6) (tearDownAll)                                                        
+01:44 +1848 ~1 -2: Some tests failed.                                                                                                                                                                  

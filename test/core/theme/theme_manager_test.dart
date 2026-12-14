@@ -472,28 +472,48 @@ void main() {
       expect(second.preference, ThemePreference.light);
     });
 
-    test('a read that lands past the budget is recorded but not applied',
-        () async {
-      // What makes the late path deterministic here is the second half of
-      // the window rule — `loadFromPrefs` closes the window for good once it
-      // returns — rather than the `Duration.zero` budget on its own: the
-      // in-memory mock store completes its read in a microtask, and
-      // microtasks run before a zero-duration timer, so on this store the
-      // first read is never actually late. On a device the read crosses a
-      // real platform channel and a zero budget always is.
+    test('a read slower than the budget is still applied before the first '
+        'frame', () async {
+      // The launch path: `main()` awaits `loadFromPrefs` before `runApp`, so
+      // however long the read takes, no frame has painted when it lands and
+      // the stored choice must survive. A `Duration.zero` budget makes every
+      // read "slow" by definition here — the timer fires before the
+      // platform-channel read can answer on a device, and the assertion
+      // below is about what happens then.
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        ThemeManager.preferenceStorageKey: 'dark',
+      });
+      final manager = ThemeManager();
+      var notified = false;
+      manager.addListener(() => notified = true);
+
+      await manager.loadFromPrefs(budget: Duration.zero);
+
+      expect(manager.preference, ThemePreference.dark,
+          reason: 'a slow read used to be discarded, which rendered the whole '
+              'launch as `system` — pref Dark on an OS-light device came up '
+              'light');
+      expect(manager.hasStoredPreference, isTrue);
+      expect(notified, isTrue);
+    });
+
+    test('a read that lands after the first frame is recorded but not '
+        'applied', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final manager = ThemeManager();
       await manager.loadFromPrefs();
       expect(manager.preference, ThemePreference.system);
 
-      // The value shows up after the window has closed.
+      // The app has painted; from here an assignment is something the user
+      // would watch happen.
+      manager.markFirstFrameRendered();
       SharedPreferences.setMockInitialValues(<String, Object>{
         ThemeManager.preferenceStorageKey: 'dark',
       });
       var notified = false;
       manager.addListener(() => notified = true);
 
-      await manager.loadFromPrefs(budget: Duration.zero);
+      await manager.loadFromPrefs();
 
       // The palette for this launch stays on what was decided before the
       // first frame, and nothing notifies — a notification here would reach
@@ -502,8 +522,8 @@ void main() {
       expect(manager.preference, ThemePreference.system);
       expect(notified, isFalse);
       // ...but `hasStoredPreference` is assigned from the value itself,
-      // BEFORE the window check, so the post-frame migration does not run on
-      // a device that already has a prefs value.
+      // BEFORE the first-frame check, so the post-frame migration does not
+      // run on a device that already has a prefs value.
       expect(manager.hasStoredPreference, isTrue);
     });
 

@@ -228,8 +228,9 @@ Three rules make OS-dark and in-app-Dark identical by construction:
 3. No widget may produce its own `SystemUiOverlayStyle`. Every style comes from the single producer
    `overlayStyleFor(Brightness)` in the new `lib/core/theme/system_overlay.dart`;
    `AppBar.systemOverlayStyle` and `SystemChrome.setSystemUIOverlayStyle` are reserved to `main.dart`,
-   with two documented full-bleed-media exceptions that must restore the themed style in `dispose()`
-   from a value captured in `initState` (see "Flutter-side overlay style").
+   with two documented full-bleed-media exceptions. Onboarding restores the themed style in
+   `dispose()`, computed there from `themeManager`; `now_playing_screen.dart` does not restore at all
+   and was left untouched by this branch (see the correction under "Flutter-side overlay style").
 
 ### Token model: extend `AppColorTokens`, don't replace it
 
@@ -1164,8 +1165,8 @@ user who had chosen Dark. So:
   permanently on a device where the prefs write fails; with this order the secure key survives and
   the migration simply retries next launch (see the error table).
 * `hasStoredPreference` — `true` once prefs has been read and had a value, **including on the
-  discarded late path**; it is the guard that keeps the migration from running (and from
-  re-notifying) on every subsequent launch.
+  post-first-frame path where the value itself is not applied**; it is the guard that keeps the
+  migration from running (and from re-notifying) on every subsequent launch.
 
 **The legacy secure key is the same string.** `ThemeManager.preferenceStorageKey` is already
 `'theme_preference'` (`theme_manager.dart:123`), and that is the key the old `SecureStorageService`
@@ -1221,39 +1222,51 @@ that call it — `theme_manager_test.dart:306,317,326,343` and
 case that seeds the fake secure channel and calls `migrateFromSecureStorage` to cover the upgrade
 path.
 
-**The 300 ms deadline is inside `loadFromPrefs`, and a late result is a no-op.** A caller-side
-`.timeout(...)` cannot deliver the documented "a late-arriving value is ignored for this launch (no
-flip mid-session)": `Future.timeout` does not cancel the underlying read, so the `SharedPreferences`
+**What may not happen is a flip after the first frame; a slow read is not the same thing.** A
+caller-side `.timeout(...)` cannot deliver "a late-arriving value does not flip the theme
+mid-session": `Future.timeout` does not cancel the underlying read, so the `SharedPreferences`
 future still completes, still runs the method's completion path, and — because
 `_SpiritualAppState._onThemeChanged` is attached as a listener at `main.dart:424` — any later
-`notifyListeners()` becomes a post-first-frame `setState`, i.e. exactly the mid-session flip the
-sentence promises not to do. So the window is owned by the method:
+`notifyListeners()` becomes a post-first-frame `setState`, i.e. exactly the flip the sentence
+promises not to do. So the gate is owned by the method.
+
+**Revision (post-review).** The first implementation gated on the clock: a read landing after the
+300 ms budget was discarded. That was wrong in the one case it mattered. `loadFromPrefs` is awaited
+*before* `runApp`, so the budget does not shorten the launch — the launch waits for the read either
+way — and discarding the result meant paying the full read latency and then rendering the whole
+launch as `system` anyway, i.e. pref Dark coming up light on an OS-light device. Measured at 22-48
+ms on the emulator, but never on the physical hardware the field report came from, where first-launch
+plugin-channel setup is slowest. So the gate is now the first frame, which is what the rule was
+really about:
 
 ```dart
 // lib/core/theme/theme_manager.dart
-bool _loadWindowClosed = false;
+bool _budgetElapsed = false;      // diagnostic only
+bool _firstFrameRendered = false; // set from a post-frame callback in _SpiritualAppState.initState
 
 Future<void> loadFromPrefs({Duration budget = const Duration(milliseconds: 300)}) async {
-  final Timer timer = Timer(budget, () => _loadWindowClosed = true);
+  final Timer timer = Timer(budget, () => _budgetElapsed = true);
   try {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     final String? value = prefs.getString(preferenceStorageKey);
     // The read happened, whatever the clock says: record it so the post-frame
     // migration does not run on a device that already has a prefs value.
     _hasStoredPreference = value != null;
-    if (_loadWindowClosed) return;   // late: applied next launch, not this one — and no notify
+    if (_budgetElapsed) {
+      debugPrint('⚠️ theme_preference read exceeded $budget');   // survives release: routes to print
+    }
+    if (_firstFrameRendered) return;  // too late to apply without a visible flip
     _preference = parsePreference(value);
     notifyListeners();
   } finally {
     timer.cancel();
-    _loadWindowClosed = true;        // the window is closed either way once we return
   }
 }
 ```
 
 Two consequences worth stating, because both are easy to get wrong:
 
-* **`hasStoredPreference` is set before the window check, not after.** If the late result were
+* **`hasStoredPreference` is set before the first-frame check, not after.** If the late result were
   discarded wholesale, `hasStoredPreference` would stay `false` on a device that *does* have a stored
   value, the post-frame `migrateFromSecureStorage()` would run, find nothing in secure storage, and
   at best waste a keystore round-trip — or, if a stale secure value is still there, re-notify with
@@ -1289,17 +1302,18 @@ would compute `Brightness.light` and paint a light status bar on combination 2.
 // (3rd and last legal platformBrightness read; main.dart only.)
 themeManager.onSystemBrightnessChanged(
     WidgetsBinding.instance.platformDispatcher.platformBrightness);
-// Prefs only, and the 300 ms budget lives inside loadFromPrefs so there is one
-// deadline. The secure-storage migration is NOT on this path — see
+// Prefs only, and the read's 300 ms report budget lives inside loadFromPrefs.
+// A slower read is still applied here — this runs before the first frame. The
+// secure-storage migration is NOT on this path — see
 // `_SpiritualAppState.initState`.
 await _safe('ThemePreference', () => themeManager.loadFromPrefs());
 ```
 
-Bounded at **300ms**, not 1s: `_runInitialization()` is awaited before `runApp` (`:116-123`) and its
-comments document a long fight over 43-1122ms of pre-`runApp` cost, so a second awaited 1s step is
-not acceptable on that path. A `SharedPreferences` read slower than 300ms is also slower than the
-splash, and the fallback (`system` + the already-seeded OS brightness) is correct for the large
-majority of users. `_safe` already wraps every step in `StartupTrace.beginSpan`/`mark`, so this step
+The 300 ms figure is a **reporting** threshold, not a deadline: `_runInitialization()` is awaited
+before `runApp` (`:116-123`) and its comments document a long fight over 43-1122ms of pre-`runApp`
+cost, so a read that crosses 300 ms is worth a log line on a user's device. It is not worth dropping
+the user's choice for, which is what the first implementation did — see the revision under
+"Persistence". `_safe` already wraps every step in `StartupTrace.beginSpan`/`mark`, so this step
 gets its `[startup]` line for free.
 
 Then step 6 (`:350-356`), which currently hardcodes `statusBarIconBrightness: Brightness.dark` and
@@ -1382,28 +1396,35 @@ three independent producers**, none of which follows the theme:
 | Site | Now | After |
 | --- | --- | --- |
 | `lib/core/widgets/main_scaffold.dart:220-223` | `AppBar(systemOverlayStyle: const SystemUiOverlayStyle(statusBarColor: transparent, statusBarIconBrightness: Brightness.dark))` — an `AppBar`'s `systemOverlayStyle` wins over the ancestor `AnnotatedRegion`, so **every `MainScaffold` screen** forces dark status-bar icons, invisible on the `#151210` dark app bar | **deleted outright** |
-| `lib/features/audio/now_playing_screen.dart:123` | `SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light)` called from inside `build()`, never restored (`dispose()` at `:64-72` does not touch it) | kept (full-bleed artwork needs light icons) but moved out of `build()` into `initState`, which also **captures** `overlayStyleFor(themeManager.resolvedBrightness)`; `dispose()` replays the captured value |
-| `lib/features/onboarding/onboarding_screen.dart:253` | imperative `setSystemUIOverlayStyle` in `initState`, never restored | same treatment |
+| `lib/features/audio/now_playing_screen.dart:123` | `SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light)` called from inside `build()`, never restored (`dispose()` at `:64-72` does not touch it) | **not changed — see the correction below.** The file is untouched by this branch: the style is still set from `build()` and still never restored |
+| `lib/features/onboarding/onboarding_screen.dart:253` | imperative `setSystemUIOverlayStyle` in `initState`, never restored | restores the themed style in `dispose()` |
 
-Both screens take the same five lines:
+**Correction (post-review).** This table originally said both screens would restore on dispose. Only
+onboarding does. `now_playing_screen.dart` was left alone, and the observed behaviour is still
+correct on both platforms (`android-d-after-popping-nowplaying-osdark.png`,
+`ios-combo-6-after-pop-nowplaying.png`, `ios-combo-4-after-pop-nowplaying.png`) because the root
+`AnnotatedRegion` in `main.dart` reasserts the themed style on the next repaint after the pop. The
+asymmetry is recorded rather than fixed: that file is outside this branch's diff.
+
+The restore onboarding does take:
 
 ```dart
-// now_playing_screen.dart / onboarding_screen.dart
-late final SystemUiOverlayStyle _restoreStyle;
-
+// onboarding_screen.dart
 @override
 void initState() {
   super.initState();
-  // Captured here, where there is a live frame and a resolved preference.
-  // NOT read in dispose(): no Theme.of(context) during unmount.
-  _restoreStyle = overlayStyleFor(themeManager.resolvedBrightness);
   SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);  // full-bleed media
   …
 }
 
 @override
 void dispose() {
-  SystemChrome.setSystemUIOverlayStyle(_restoreStyle);
+  // Computed HERE, not captured in initState: under a `system` preference the
+  // OS theme can flip while the slides are on screen, and a captured value
+  // would put the pre-flip chrome back. `themeManager` is a top-level object,
+  // so this needs no BuildContext during unmount.
+  SystemChrome.setSystemUIOverlayStyle(
+      overlayStyleFor(themeManager.resolvedBrightness));
   …
   super.dispose();
 }
@@ -1415,9 +1436,9 @@ explicitly:** reading the top-level `themeManager` inside a sealed file is permi
 exists to keep a sealed screen's *painted colors* fixed, and
 `themeManager.resolvedBrightness` here feeds the system chrome the screen restores on its way out —
 not any color it paints. What stays banned in a sealed file is `Theme.of(context)`,
-`DesignTokens.of(`, `textTheme` and `colorScheme`. A capture in `initState` also happens to be the
-only correct reading of "the themed style": the style to restore is the one that was current when the
-screen was pushed.
+`DesignTokens.of(`, `textTheme` and `colorScheme`. "The themed style" is the one in force when the
+screen LEAVES, not the one that was in force when it was pushed, which is why `dispose()` asks
+`themeManager` for it rather than replaying a value captured on entry.
 
 ```dart
 // lib/core/widgets/main_scaffold.dart — remove lines 220-223 entirely.
@@ -1516,7 +1537,8 @@ frame — see the verification plan.
 | Operation | Failure | Severity | Caller sees | Logged |
 | --- | --- | --- | --- | --- |
 | `SharedPreferences.getInstance()` in `loadFromPrefs` (pre-`runApp`) | platform channel throws | recoverable | `_safe(...)` swallows; `_preference` stays `system`; the app launches on the already-seeded OS brightness | `❌ ThemePreference failed: …` via `developer.log` (the existing `_safe` format) |
-| same | exceeds the 300 ms budget **inside `loadFromPrefs`** | recoverable | no exception is thrown and nothing is awaited past the budget by the caller: the method returns on `system` + the already-seeded OS brightness, and when the read does land it sets `hasStoredPreference` (so the migration stays off) but **does not** assign `_preference` and **does not** notify — so there is no mid-session flip, as documented, and the stored value applies from the next launch | `debugPrint('⚠️ theme_preference read missed the $budget window — applying next launch')` |
+| same | exceeds the 300 ms budget **inside `loadFromPrefs`** | **not a failure** | the value is applied: on the pre-`runApp` path no frame has painted, so there is nothing to flip. The launch renders the stored preference however long the read took | `debugPrint('⚠️ theme_preference read exceeded $budget')` — `debugPrint` routes to `print`, so this is visible in `logcat`/`oslog` on a release build |
+| same | lands **after the first frame** (only possible if some future caller moves this off the pre-`runApp` path) | recoverable | `hasStoredPreference` is set (so the migration stays off) but `_preference` is **not** assigned and nothing notifies — no mid-session flip; the stored value applies from the next launch | `debugPrint('⚠️ theme_preference read landed after the first frame — applying next launch')` |
 | `prefs.getString('theme_preference')` returns an unknown string (downgrade from a future build) | invalid data | recoverable | `parsePreference` returns `system`; the stored bytes are **not** overwritten, so a re-upgrade still honors them | `debugPrint('⚠️ Unknown theme_preference "$v" — using system')` |
 | `prefs.setString` in `setPreference` | write fails | recoverable, **UI already applied** | nothing; the selection stays applied for the session and silently reverts on next launch | `debugPrint('⚠️ Failed to persist theme preference: $e')`. Deliberately no SnackBar: a toast on a theme tap is worse than the rare silent revert |
 | `migrateFromSecureStorage` read (post-first-frame, unbounded) | throws (broken KeyStore) or returns nothing | recoverable | treated as "nothing stored" → `system` stays; nothing repaints | `debugPrint` only |
@@ -1846,9 +1868,10 @@ and `a11y_scan.dart` imports it instead of declaring its own — a pure move, wi
 6. **Seal check** (the inverse of the others), in two clauses:
    a. for each of the seven sealed paths, the file must contain **no** `Theme\.of\(context\)`,
       `DesignTokens\.of\(`, `textTheme` or `colorScheme` occurrence outside comments. Reading the
-      top-level `themeManager` is **permitted** — it is not a `BuildContext` lookup and it is how
-      `now_playing_screen.dart` obtains the style it restores in `dispose()` (see "Flutter-side
-      overlay style"); what the clause bans is a theme-derived *color*.
+      top-level `themeManager` is **permitted** — it is not a `BuildContext` lookup, and it is how a
+      conditioned screen would obtain the themed style to put back on its way out (the way
+      `onboarding_screen.dart` does in `dispose()`; `now_playing_screen.dart` does not restore —
+      see "Flutter-side overlay style"); what the clause bans is a theme-derived *color*.
    b. a sealed file may not instantiate a widget that itself reads the theme, unless that widget is
       on the "renders inside a sealed host" list **and** the sealed call site passes the
       fixed-palette argument. One entry: `YouTubePlaylistSection` in `kalpataru_page.dart`, which
@@ -1915,8 +1938,9 @@ includes the `AppTheme.*` alternation, the gate cannot pass while `spiritual_bac
 
 **Unit (pure, no binding):** token values and every contrast pair the tables enumerate;
 `ThemePreference.parsePreference` including the unknown-string and `null` paths; `loadFromPrefs`'s
-budget behavior with a deliberately slow mock (`budget: Duration.zero` → the value is **not**
-applied, no `notifyListeners` fires, and `hasStoredPreference` is still `true`); `_parseColor`'s
+two paths — a read slower than the budget (`budget: Duration.zero`) **is** applied and does notify,
+while a read landing after `markFirstFrameRendered()` is **not** applied, does not notify, and still
+leaves `hasStoredPreference` `true`; `_parseColor`'s
 hex validation including the 3-digit, 8-digit, empty and null cases; `resolveIconColorFrom` and the
 `resolveIconColor` adapter that delegates to it (including the `selected == null → null` case the
 call-site change depends on); `overlayStyleFor` for both brightnesses (icon brightness is the inverse

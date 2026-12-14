@@ -144,9 +144,19 @@ class ThemeManager extends ChangeNotifier {
   /// that already has a prefs value.
   bool _hasStoredPreference = false;
 
-  /// Closed by [loadFromPrefs]'s own [Timer] once the budget elapses, and
-  /// unconditionally once the method returns.
-  bool _loadWindowClosed = false;
+  /// Set by [loadFromPrefs]'s own [Timer] once the budget elapses. Only a
+  /// diagnostic: a slow read is still applied, as long as the first frame
+  /// has not painted yet.
+  bool _budgetElapsed = false;
+
+  /// Whether the app has already painted its first frame, as reported by
+  /// [markFirstFrameRendered].
+  ///
+  /// This — not the read budget — is what decides whether a [loadFromPrefs]
+  /// result may still be applied: before the first frame nobody can see the
+  /// assignment, after it the same assignment is a visible mid-session
+  /// theme flip.
+  bool _firstFrameRendered = false;
 
   /// The device's current system brightness, as last reported via
   /// [onSystemBrightnessChanged]. Defaults to [Brightness.light] until the
@@ -206,18 +216,27 @@ class ThemeManager extends ChangeNotifier {
   }
 
   /// Restores a previously-persisted theme preference from
-  /// [SharedPreferences] (Requirement 14.3), bounded at [budget].
+  /// [SharedPreferences] (Requirement 14.3).
   ///
   /// Awaited before `runApp`, so the palette for the whole launch is decided
-  /// before the first frame exists. **The deadline is owned by this method,
-  /// not by the caller**: `Future.timeout` at the call site would not cancel
-  /// the underlying read, so the read would still complete, still run the
-  /// completion path, and still `notifyListeners()` — which, with
-  /// `_SpiritualAppState._onThemeChanged` attached, is exactly the
-  /// post-first-frame theme flip this is documented not to do. So a late
-  /// result records [hasStoredPreference] (the migration guard stays honest)
-  /// and is otherwise discarded: no assignment, no notification, and the
-  /// stored value applies from the next launch.
+  /// before the first frame exists — and that, not the clock, is the gate: a
+  /// read that takes longer than [budget] is **still applied**, because on
+  /// the pre-`runApp` path no frame has painted and no listener is attached
+  /// yet, so the assignment cannot be seen as a flip. An earlier version
+  /// discarded a late read, which on slow hardware paid the full read
+  /// latency and then rendered the whole launch as [ThemePreference.system]
+  /// anyway — i.e. lost the user's choice for that launch.
+  ///
+  /// The only result that is discarded is one landing after
+  /// [markFirstFrameRendered]: applying it then would reach
+  /// `_SpiritualAppState._onThemeChanged` as a post-first-frame `setState`,
+  /// which is exactly the mid-session theme flip this is documented not to
+  /// do. Such a result still records [hasStoredPreference] (the migration
+  /// guard stays honest) and applies from the next launch.
+  ///
+  /// [budget] now only decides when the slow read is reported. The log line
+  /// goes through [debugPrint], which routes to `print` in every build mode,
+  /// so a slow read on a user's device is visible in `logcat`/`oslog`.
   ///
   /// Falls back to [ThemePreference.system] if nothing was ever persisted or
   /// the stored value is unparseable; the stored bytes are left untouched,
@@ -225,7 +244,7 @@ class ThemeManager extends ChangeNotifier {
   Future<void> loadFromPrefs({
     Duration budget = const Duration(milliseconds: 300),
   }) async {
-    final Timer timer = Timer(budget, () => _loadWindowClosed = true);
+    final Timer timer = Timer(budget, () => _budgetElapsed = true);
     try {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
       final String? value = prefs.getString(preferenceStorageKey);
@@ -233,17 +252,29 @@ class ThemeManager extends ChangeNotifier {
       // post-frame migration does not run on a device that already has a
       // prefs value.
       _hasStoredPreference = value != null;
-      if (_loadWindowClosed) {
-        debugPrint('⚠️ theme_preference read missed the $budget window — '
+      if (_budgetElapsed) {
+        debugPrint('⚠️ theme_preference read exceeded $budget');
+      }
+      if (_firstFrameRendered) {
+        debugPrint('⚠️ theme_preference read landed after the first frame — '
             'applying next launch');
-        return; // late: applied next launch, not this one — and no notify
+        return; // too late to apply without a visible flip
       }
       _preference = parsePreference(value);
       notifyListeners();
     } finally {
       timer.cancel();
-      _loadWindowClosed = true; // the window is closed either way once we return
     }
+  }
+
+  /// Called from a post-frame callback on the app's first frame
+  /// (`_SpiritualAppState.initState`).
+  ///
+  /// From this point on a [loadFromPrefs] result is deferred to the next
+  /// launch instead of being applied, because the user would see the change
+  /// happen.
+  void markFirstFrameRendered() {
+    _firstFrameRendered = true;
   }
 
   /// Carries a theme preference written by an older build's secure-storage

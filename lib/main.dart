@@ -355,8 +355,10 @@ Future<void> _runInitialization() async {
   // (3rd and last legal platform-brightness read; main.dart only.)
   themeManager.onSystemBrightnessChanged(
       WidgetsBinding.instance.platformDispatcher.platformBrightness);
-  // Prefs only, and the 300 ms budget lives inside loadFromPrefs so there is
-  // one deadline rather than two racing ones — no caller-side `.timeout`.
+  // Prefs only, and the read's 300 ms report budget lives inside
+  // loadFromPrefs — no caller-side `.timeout`, which would not cancel the
+  // read anyway. A read slower than the budget is still applied here,
+  // because this runs before the first frame; see `loadFromPrefs`.
   // The secure-storage migration is NOT on this path — see
   // `_SpiritualAppState.initState`.
   await _safe('ThemePreference', () => themeManager.loadFromPrefs());
@@ -431,6 +433,13 @@ class _SpiritualAppState extends State<SpiritualApp>
     themeManager.addListener(_onThemeChanged);
     // The preference itself was restored in step 4b — loading it again here
     // would load it twice per launch, the second time after the first frame.
+    // Closing the door behind that first frame is what lets `loadFromPrefs`
+    // apply a slow read instead of dropping it: before this callback runs
+    // the assignment is invisible, after it the same assignment would be a
+    // flip the user watches happen.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => themeManager.markFirstFrameRendered(),
+    );
 
     // One-time upgrade path: an older build persisted this preference to
     // secure storage. That read has a KeyStore round-trip and so is NOT on

@@ -209,5 +209,34 @@ void main() {
             expected.statusBarIconBrightness.toString());
       }
     });
+
+    testWidgets(
+        'restores the style for the brightness in force AT DISPOSE, not the '
+        'one captured on entry', (tester) async {
+      // Under a `system` preference the OS theme can flip while the slides
+      // are on screen. `dispose()` computes the style then, so the chrome it
+      // puts back is the post-flip one; capturing it in `initState` restored
+      // the pre-flip chrome instead.
+      await pumpFirstSlide(tester, preference: ThemePreference.system);
+      themeManager.onSystemBrightnessChanged(Brightness.dark);
+      await tester.pump();
+      overlayStyleCalls.clear();
+
+      await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+      await tester.pump();
+
+      expect(overlayStyleCalls, isNotEmpty);
+      final Map<Object?, Object?> restored = overlayStyleCalls.last;
+      expect(
+        restored['systemNavigationBarColor'],
+        AppColorTokens.dark.background.toARGB32(),
+        reason: 'the OS went dark while onboarding was up, so the dark '
+            'canvas is the chrome to restore',
+      );
+      expect(
+        restored['statusBarIconBrightness'],
+        overlayStyleFor(Brightness.dark).statusBarIconBrightness.toString(),
+      );
+    });
   });
 }

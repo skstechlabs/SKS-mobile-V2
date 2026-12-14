@@ -214,6 +214,26 @@ Static screenshots cannot show jank. No frame timings were captured: there is no
 screen recording of a Home or video-screen scroll in either theme. Nothing in this evidence set
 speaks to the question, in either direction.
 
+**Review-fix pass — attempted, and blocked for a different reason than before.** The reviewer is
+right that `adb shell dumpsys gfxinfo com.spiritual.app framestats` on a profile build does not need
+the VM Service, which is what defeated the first attempt. What it does need is the profile build
+*installed*, and that is what this pass could not do: the only AVD on this machine (`Pixel_9`, i.e.
+`emulator-5554`) is currently running **another worktree's** `flutter run -d emulator-5554 --debug`
+session of the same `applicationId` —
+
+```
+pgrep -fl flutter → flutter_tools … run -d emulator-5554 --debug --route /reminders
+                     (packages from .worktrees/daily-reminders-token-fix)
+adb shell dumpsys activity activities → topResumedActivity=com.spiritual.app/.MainActivity
+```
+
+Installing a profile APK of `com.spiritual.app` replaces that running app and disconnects the other
+session, and measuring the app that *is* installed would measure a different branch's code. A second
+AVD is not available. So this stays NOT VERIFIED, now with a concrete and cheap path:
+`flutter build apk --profile`, `adb install -r`, `dumpsys gfxinfo <pkg> framestats reset`, one fling
+on Home and one on a video screen per theme. Recorded as a follow-up in "Decisions on the residual
+unobserved items" below rather than carried as an open gap.
+
 #### (i) The seven sealed screens render exactly as on main, combos 1 and 6, Kalpataru slide 7 — NOT VERIFIED
 
 What exists: `android-combo-6-kalpataru-slide7.png` (OS dark + pref Dark). Measured over the slide
@@ -232,6 +252,18 @@ What is missing, and why the item cannot be closed:
 
 `android-combo-6-kalpataru-slide7.png` is pixel-identical to `probe-22.png` below the status bar;
 they are the same capture under two names.
+
+**Review-fix pass — the slide-7 comparison now exists, in the test rather than in screenshots.**
+The reviewer offered either option: capture slide 7 in combination 1 and diff it against the
+combination-6 frame, or extend the widget test to advance to slide 7 before comparing painted
+colors. This pass took the second, because it keeps working after this session ends and the
+emulator is occupied by another worktree's session (see item (h)).
+`test/features/kalpataru/kalpataru_page_test.dart` now jumps the deck to `PageView` index 8 — the
+"Proof & Experiences" slide, i.e. cover(0), closing CTA(1), chapters 0-6 at 2-8 — and compares every
+color the page paints under `themeManager.light` and `.dark` there, plus a second case asserting
+that `YouTubePlaylistSection` is `findsNothing` on slide 1 and `findsOneWidget` on slide 8, so the
+comparison cannot pass vacuously the way the slide-1 case could. The screenshot-level
+combination-1-vs-6 diff of that slide is still not in the evidence set.
 
 ### Further Android items that could not be observed
 
@@ -481,23 +513,66 @@ byte-identical.
 
 #### (a) Vision / Mission / Values body text and the daily quote are legible on dark — VERIFIED
 
-Measured with `textscan.py` at the parity position (`ios-contrast-vision.txt`) and with
-`boxscan.py`/per-row sampling on the quote card (`ios-contrast-quote.txt`):
+Measured with `textscan.py` at the parity position (`ios-contrast-vision.txt`), with `textscan.py`
+on the Vision card one screen above it (`ios-contrast-vision-card.txt`,
+`ios-contrast-vision-card-light.txt`) and with `quotescan.py` on the quote card
+(`ios-contrast-quote.txt`):
 
 | Element | Combo 2 (OS dark + System) | Combo 1 (OS light + System) |
 |---|---|---|
+| **Our Vision** heading (`ios-combo-2-home-vision-card.png` / `ios-combo-1-home-vision-card.png`) | ink `#FFFFFF` on `#1E1A17` — **17.28:1** | `#222121` on `#FFFFFF` — 16.06:1 |
+| **Our Vision body, all 20 measured glyph rows** | ink `#BFB4A8` on panel `#2A2521` — **7.44:1** | ink `#6E5A4A` on `#FFF3E8` — 5.97:1 |
 | Our Mission body, every line | ink `#BFB4A8` on panel `#2A2521` — **7.44:1** | ink `#6E5A4A` on `#FFF3E8` — 5.97:1 |
 | "Our Values" heading | ink `#FFFFFF` on `#1E1A17` — **17.28:1** | `#222120` on `#FFFFFF` — 16.07:1 |
 | The five Our Values rows | ink `#E8E3DC` on `#2A2521` — **11.88:1** | `#2C1810` on `#FFF3E8` — 15.45:1 |
-| Daily quote body (`ios-combo-2-quote.png` / `ios-combo-1-quote.png`) | ink `#DFDAD3` on panel `#39322B` — **8.6:1 to 9.6:1** per glyph row | `#2C1810` on `#FFF3E5` — 15.4:1 |
+| Daily quote body (`ios-combo-2-quote.png` / `ios-combo-1-quote.png`) | ink `#DFDAD3` on the scrim `#3F372E`-`#463C32` — **7.7:1 to 8.4:1** per glyph row | `#2C1810` on `#FFF0E0` — 15.09:1 |
 
-7.44:1 for the mission body is the same number the Android pass measured, which is what the
-shared token set predicts. Every text row clears the 4.5:1 floor.
+7.44:1 for the Vision and Mission bodies is the same number the Android pass measured, which is what
+the shared token set predicts — `_buildInfoCard` is the same builder called twice
+(`home_page.dart:1821-1832`). Every text row clears the 4.5:1 floor.
+
+**Our Vision, added in the review-fix pass.** The first iOS pass never got this card into frame: the
+walk's parity anchor is the clamped END of Home, where Vision has already scrolled off the top, so
+`ios-combo-2-home-vision.png` contains Mission and the Values rows only — and item (a) was
+nonetheless headlined VERIFIED for "Vision / Mission / Values". `ios_vision.sh` closes that: it goes
+to the same anchor and then drags back up one screen until the OCR'd frame contains the "Our Vision"
+heading. `ocr` reads the heading at y=814 and the whole body paragraph across rows 1062-1569 of
+`ios-combo-2-home-vision-card.png`, so the copy is present and light-on-dark rather than
+dark-on-dark, and `textscan.py` measures every one of its glyph rows at 7.44:1. Both captures come
+from the committed branch build installed on the simulator (`com.spiritual.app`, OS dark, no stored
+`flutter.theme_preference` — i.e. combination 2, the field condition); the review-fix pass changed
+`theme_manager.dart`, `main.dart` and `onboarding_screen.dart`, none of which touch this card.
+
+**The quote figures and their citation, corrected.** `ios-contrast-quote.txt` previously held one
+row, and an unrelated one (the bottom-nav accent at 3.50:1), while this table cited it for
+"8.6:1 to 9.6:1". The file now holds the quote measurement it was cited for. The card's ground is a
+photograph behind a scrim, where no colour is modal in a row, so both `textscan.py` and `boxscan.py`
+report ink-vs-ink at ~1.00:1 there; `quotescan.py` splits each row on luminance instead and reports
+ink `#DFDAD3` on scrim `#3F372E`-`#463C32`, **7.7:1 to 8.4:1** across all four glyph bands. The old
+8.6-9.6 figure was slightly high; the conclusion is unchanged. Where the lit part of the photograph
+shows through the scrim the local ground brightens to `#857058`, at which a minority of glyph pixels
+sit on 3.2-4.7:1 — that ground is the pre-existing hero-image design, unchanged by this branch and
+present in light mode too.
 
 Two low-contrast bands show up in the *light* capture only — rows 1005-1037 and 1098-1129,
 `#EDD5BC` on white at 1.41:1, and row 1306 at 2.43:1. OCR finds no text in those rows: they are
 the ornamental dividers above the "Our Values" heading, and they are unchanged light-palette
 decoration, not text.
+
+#### (a2) The four quick-action discs no longer read as bright white rings — VERIFIED
+
+Added in the review-fix pass: this was a distinct symptom in the field report and the iOS section
+renumbered its items and lost it. `ocr` puts the disc labels (About Gurudev / Kundalini / Chakras /
+Kalpataru) at y=1798-1851 of `ios-combo-2-home-top.png`, so the discs themselves are the band
+y 1540-1790. Measured at identical coordinates in both captures (`ios-quickaction-discs.txt`):
+
+| Capture | Brightest pixel | Pixels above relLuma 0.75 | Mean relLuma |
+|---|---|---|---|
+| `ios-combo-2-home-top.png` (dark) | `#A79F96`, relLuma **0.352** | **0.00%** | 0.088 |
+| `ios-combo-1-home-top.png` (light) | `#FFFFFF`, relLuma 1.000 | 65.62% | 0.710 |
+
+`AppImage.dimmedInDark` is doing its job on iOS, with the same numbers Android recorded. Not one
+pixel of the dark-mode disc band is above 0.75 relative luminance.
 
 #### (b) Status-bar style follows the effective theme, all three preferences — VERIFIED
 
@@ -627,3 +702,25 @@ by tapping Profile > Appearance applies immediately and survives process death. 
 combination 6 shows no light frame in 298 sampled frames. No defect was found on iOS in this
 pass; the open items are the gaps listed above, of which scroll smoothness is the one the task
 asked for and the one no instrumentation here could answer.
+
+## Decisions on the residual unobserved items
+
+Added in the review-fix pass, which asked for a decision per item — accepted risk or follow-up task
+— rather than a list of open gaps carried into the merge. "Accepted" means: not observed here, and
+the merge should not wait for it. "Follow-up" means: a named task that has to happen, with where it
+has to happen.
+
+| Item | Decision | Why |
+|---|---|---|
+| Physical Android and iOS hardware | **Follow-up, before release.** One device per platform: OS dark + in-app System on Home, Profile and Appearance, plus one cold start with a stored preference | The field report came from real devices and nothing in either pass ran on one. This is the single most valuable remaining check, and it is a 10-minute manual pass, not an automation problem |
+| Any iOS release/profile build | **Follow-up, before release** | The Android pass found a release-only (R8) startup crash, so "debug behaves" is not evidence about the shipped iOS binary. iOS has no R8 equivalent, which is why this is not treated as blocking, but it is unchecked |
+| Scroll smoothness, both platforms (item (h)) | **Follow-up.** `flutter build apk --profile` → `adb install -r` → `dumpsys gfxinfo com.spiritual.app framestats`, one fling per theme on Home and on a video screen | "Make it working smooth" was in the brief and the branch adds `ColorFiltered` wrappers, which are new raster work. Blocked here only because the single AVD is running another worktree's session of the same `applicationId` (see item (h)) |
+| A real-device `BOOT_COMPLETED` for the R8 keep-rule fix | **Follow-up, same physical-device pass.** Reboot the device once with a reminder scheduled | The emulator refuses a synthetic `BOOT_COMPLETED` (`SecurityException: protected broadcast`). What IS observed is `MY_PACKAGE_REPLACED` entering the same `onReceive` cleanly, 4/4 clean cold starts, and the keep rules in R8's `configuration.txt` |
+| The Android Appearance screen and the in-app toggle as a user action | **Accepted.** The effect of each preference value is verified on Android by seeding the store; the tap itself is verified on iOS (`ios-combo-1-appearance.png` → `ios-toggle-dark-applied.png`, mean luma 240.71 → 28.63, surviving relaunch) | Same Dart code path on both platforms. Android could not reach the screen because Profile renders a `LoginGate` while signed out and sign-in needs an SMS OTP this environment cannot receive — which is itself the subject of the Appearance-discoverability question raised with the user (review finding F8) |
+| Android Reminders and video screens | **Accepted.** Both are captured and measured on iOS (Reminders 5.73:1, the video player dark at mean luma 26.40) | Neither screen has platform-conditional color code; the tokens they read are the same objects on both platforms |
+| Android `/onboarding` slides | **Accepted.** Reachable only after a fresh sign-in (`login_screen.dart:379`) | The screen's token colors and its overlay-style restore are covered by `test/features/onboarding/onboarding_screen_test.dart`, including — as of this pass — the OS-flip-while-on-screen case |
+| A live OS flip under in-app Light/Dark on Android | **Accepted.** Verified on iOS (`ios-prefdark-*.png`: 58.49 → 58.36 → 58.36 across light → dark → light) | `onSystemBrightnessChanged` notifies only when the preference is `system`; there is no platform-conditional branch anywhere in that path |
+| Bar restoration after popping Onboarding | **Accepted.** | `onboarding_screen_test.dart` asserts the restored `systemNavigationBarColor` and `statusBarIconBrightness` in both palettes and after an OS flip during the screen's life. The root `AnnotatedRegion` reasserts on the next repaint regardless, which is what the observed Now Playing and video pop-backs show on both platforms |
+| A `main` light-side baseline capture | **Accepted.** | `light_palette_golden_test.dart` now reads `home_page.dart` and `profile_screen.dart` and asserts, per allowlisted fill site, that the bespoke cream literal is gone and the token is read — plus that neither file paints any raw literal outside the four documented exemptions. That is a standing gate, which a one-off baseline capture would not have been |
+| Combination 5's light native-splash frames | **Product decision, raised with the user** (review finding F9) | The native splash background resolves from the launch theme before `MainActivity.onCreate`, so the in-app preference cannot reach it. Every option changes what every user sees at launch, so it is not a decision this pass can make |
+| The Appearance entry point while signed out | **Product decision, raised with the user** (review finding F8) | `/settings/theme` has exactly one entry point and Profile gates it behind sign-in, so a signed-out user gets System-following behaviour and no override. Moving it changes the app's navigation |

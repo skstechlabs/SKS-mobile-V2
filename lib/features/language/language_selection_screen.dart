@@ -262,6 +262,35 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
                           ),
                   ),
 
+                  // Appearance, on the first-run surface only. Theme is a
+                  // user preference in exactly the way language is — both
+                  // live in `SharedPreferences`, neither needs a session —
+                  // but `/settings/theme`'s only other entry point is
+                  // Profile, which renders a `LoginGate` while signed out.
+                  // Without this a signed-out user could not override the
+                  // OS theme in either direction. In settings mode the row
+                  // is omitted: the user arrived here from Profile, which
+                  // already lists Appearance directly above Language.
+                  if (!widget.isFromSettings) ...[
+                    const SizedBox(height: 8),
+                    TextButton.icon(
+                      onPressed: () => context.push('/settings/theme'),
+                      icon: Icon(
+                        Icons.brightness_6_outlined,
+                        size: 20,
+                        color: colors.accentText,
+                      ),
+                      label: Text(
+                        context.tr('appearance'),
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: colors.accentText,
+                        ),
+                      ),
+                    ),
+                  ],
+
                   const SizedBox(height: 16),
                 ],
               ),

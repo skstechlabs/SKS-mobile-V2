@@ -1,0 +1,26 @@
+# Which window paints combination 5's bright launch frames (finding F9)
+# Generated 2026-12-14 22:42
+#
+# Modal colour over a 7px grid, plus the mean relative luminance of the
+# centre box (where a splash icon sits) and of the two vertical edges
+# (which carry only the window background).
+
+persist-1.png                                            1080x2424  modal #FFFFFF 3.2%  centre relLuma 0.316  edge relLuma 0.324
+persist-2.png                                            1080x2424  modal #FFFFFF 92.1%  centre relLuma 0.431  edge relLuma 1.000
+persist-3.png                                            1080x2424  modal #FFFFFF 92.1%  centre relLuma 0.431  edge relLuma 1.000
+persist-4.png                                            1080x2424  modal #FFFFFF 92.1%  centre relLuma 0.431  edge relLuma 1.000
+persist-5.png                                            1080x2424  modal #FFFFFF 92.1%  centre relLuma 0.431  edge relLuma 1.000
+persist-6.png                                            1080x2424  modal #FFFFFF 92.1%  centre relLuma 0.431  edge relLuma 1.000
+android-combo5-launch-splash-light-known-limitation.png  1080x2424  modal #FFFFFF 92.1%  centre relLuma 0.431  edge relLuma 1.000
+android-g-combo6-launch-frame02-splash.png               1080x2424  modal #151210 92.0%  centre relLuma 0.381  edge relLuma 0.006
+
+# Reading: the five bright frames are 92.1% pure #FFFFFF with an icon in
+# the centre — that is values-v31/styles.xml's
+#   <item name="android:windowSplashScreenBackground">#FFFFFF</item>
+#   <item name="android:windowSplashScreenAnimatedIcon">@drawable/android12splash</item>
+# i.e. the Android 12+ SYSTEM splash window. Its dark counterpart in
+# values-night-v31 is #151210, which is exactly what the combination-6
+# frame measures (92.0% #151210). The system creates that window from the
+# activity theme it resolves from the manifest BEFORE the app process
+# exists, so neither Application.onCreate nor setTheme() in
+# MainActivity.onCreate runs early enough to repaint it.

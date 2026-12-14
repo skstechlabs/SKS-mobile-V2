@@ -261,3 +261,67 @@ is deliberately NOT done here — it is destructive, and it is the caller's call
 | Token scan | `dart run tool/audit/theme_token_scan.dart` | 150 files, **0 blocking hits**, 31 warnings, 82 suppressions — unchanged. `theme-token-scan.md` moves by two lines only (the `_restoreStyle` field's removal shifted two onboarding suppression line numbers) |
 | Static analysis | `flutter analyze --no-pub` | **298 issues, 1 error** — identical file-and-rule set to `analyze-after-keeprules.txt`, diffed after stripping line numbers: **no new diagnostic**. The one error is the pre-existing `lib/test_audio_infrastructure.dart:103` (`analyze-after-review-fixes.txt`) |
 | Full suite | `flutter test --reporter compact` | **+1848 ~1 -2** against the recorded +1833 ~1 -2 — 15 new passing cases, same two `[E]` lines, both documented baseline failures (`protected_asset_preservation_test.dart` load failure, `widget_test.dart`'s stock counter smoke test). Trimmed to `test-after-review-fixes-summary.txt`; the 3 MB raw log was not committed |
+
+## Iteration 2b — the two product decisions, answered by the orchestrator
+
+### F8 — Appearance while signed out: **implemented**
+
+Decision: add it, but only by mirroring an existing pre-login surface, and only if Language is
+reachable there. It is — `/language-selection` is a top-level route (`router.dart:121`), shown on
+first run before any session, and the iOS pass already captured it as "First-run Choose Your
+Language" in both palettes.
+
+So `language_selection_screen.dart` gains one `TextButton.icon` below the Continue button, gated on
+`if (!widget.isFromSettings)`: the same `context.push('/settings/theme')`, the same
+`Icons.brightness_6_outlined`, and the same `appearance` translation key Profile already uses. No new
+route, no new screen, no gating logic — `ThemeManager` is on `SharedPreferences` and has never been
+auth-dependent. Settings mode omits the entry because the user arrived from Profile, which lists
+Appearance directly above the Language row. The label takes `colors.accentText` (5.00:1 on the light
+canvas, 9.31:1 on the dark one, per `contrast-dump.md`).
+
+New `test/features/language/language_selection_screen_test.dart`, 4 cases: the entry is present on
+first run, tapping it opens `ThemeSettingsPage` with its three options, choosing **Dark** there with
+no session applies it *and* writes `flutter.theme_preference = dark`, and settings mode does not
+repeat the entry. `flutter test …/language_selection_screen_test.dart` → **+4, all passed**.
+
+### F9 — splash frames: **measured, and the suggested fix has nothing to apply to**
+
+Decision: do not darken or neutralise the splash for everyone; instead apply the resolved night mode
+as early as Android allows (`Application.onCreate`, or `setTheme()` in `MainActivity.onCreate` before
+`super`) so the frames painted once the process is alive follow the stored preference; one attempt,
+then revert and document.
+
+Measuring the frames first settles it without touching the launch path
+(`splash-window-diagnosis.txt`):
+
+| Frame | Modal colour, 7px grid | Centre relLuma | Edge relLuma |
+|---|---|---|---|
+| `persist-2.png` … `persist-6.png` (combo 5, the bright five) | **92.1% `#FFFFFF`** | 0.431 (icon) | 1.000 |
+| `android-g-combo6-launch-frame02-splash.png` (combo 6) | **92.0% `#151210`** | 0.381 | 0.006 |
+
+`#FFFFFF` and `#151210` are `android:windowSplashScreenBackground` in `values-v31/styles.xml` and
+`values-night-v31/styles.xml` verbatim, and the centre carries `windowSplashScreenAnimatedIcon`.
+Those five frames are the **Android 12+ system splash window** — created by the system from the
+activity theme it resolves out of the manifest *before the app process exists* (the emulator is API
+37, the path every modern device takes). `Application.onCreate` and `MainActivity.onCreate` both run
+after that window is already on screen, so neither can repaint it; the activity's own window
+background (`NormalTheme` → `@color/window_background`), which `setTheme()` *could* reach, never
+appears as a frame of its own in the capture set — the trace is launcher (134.2) → five splash frames
+(247.4) → the dark app.
+
+So the early-apply was not implemented: there is no post-process frame for it to change, and adding
+an unverifiable change to the launch path is the regression risk the decision's own bound names.
+The one remaining lever is `Activity.getSplashScreen().setSplashScreenTheme(…)` (API 31+), which sets
+the theme for this activity's **next** splash. It is recorded as a follow-up rather than shipped
+blind: its effect only shows on the launch after the one that sets it, and it could not be measured
+here — all three Android emulator sessions on this machine belong to other worktrees, so an install
+would evict them (the same blocker as item (h)). Today's behaviour stands as a known limitation, with
+the numbers above, in `runtime-verification.md` under item (g) and in the decisions table.
+
+### Gates after these two
+
+| Gate | Result |
+|---|---|
+| `dart run tool/audit/theme_token_scan.dart` | 150 files, **0 blocking hits**, 31 warnings, 82 suppressions. The report moves by one line (the new button shifted one suppression line number in `language_selection_screen.dart`'s neighbourhood) |
+| `flutter analyze --no-pub` | **298 issues, 1 error** — the same pre-existing one, no new diagnostic |
+| `flutter test --reporter compact` | **+1852 ~1 -2**, the same two documented baseline failures (`test-after-review-fixes-summary.txt`) |

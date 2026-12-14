@@ -207,6 +207,37 @@ under combination 5 (OS **light** + pref Dark) the native splash window follows 
 `android-combo5-launch-splash-light-known-limitation.png` is byte-identical to `persist-2.png`.
 Item (g) asks only about combination 6, where the OS is dark and no light frame occurs.
 
+**Review-fix pass — which window those five frames actually are, and why nothing in the app can
+repaint them.** The orchestrator's decision on this was: do not make the splash permanently dark and
+do not use a mid-tone, but close the gap where it is closable — apply the resolved night mode as
+early as Android allows (process-level night mode in `Application.onCreate`, or `setTheme()` in
+`MainActivity.onCreate` before `super`) so the frames painted once the process is alive follow the
+stored preference. Measuring the frames first (`splash-window-diagnosis.txt`) shows there are no
+such frames to fix:
+
+| Frame | Modal colour over a 7px grid | Centre relLuma | Edge relLuma |
+|---|---|---|---|
+| `persist-2.png` … `persist-6.png` (combo 5) | **92.1% `#FFFFFF`** | 0.431 (the icon) | 1.000 |
+| `android-g-combo6-launch-frame02-splash.png` (combo 6) | **92.0% `#151210`** | 0.381 | 0.006 |
+
+`#FFFFFF` and `#151210` are literally `android:windowSplashScreenBackground` in
+`values-v31/styles.xml` and `values-night-v31/styles.xml`, and the centre carries
+`windowSplashScreenAnimatedIcon`. So these frames are the **Android 12+ system splash window**, which
+the system creates from the activity theme it resolves out of the manifest *before the app process
+exists* — the emulator runs API 37, so this is the path every modern device takes. `Application
+.onCreate` and `MainActivity.onCreate` both run after that window is already on screen; neither can
+repaint it. The activity's own window background (`NormalTheme` → `@color/window_background`), which
+`setTheme()` *could* reach, never appears as a frame of its own in this capture set: the trace goes
+launcher (134.2) → five splash frames (247.4) → the dark app.
+
+The one remaining lever is `Activity.getSplashScreen().setSplashScreenTheme(…)` (API 31+), which
+tells the system which theme to use for this activity's **next** splash. That is a launch-path change
+whose effect only shows on the launch after the one that sets it, and it could not be exercised here:
+all three Android emulator sessions on this machine belong to other worktrees (see item (h)), so an
+install would evict them and no measurement was possible. It is therefore recorded as a follow-up
+rather than shipped unverified; today's behaviour stands as a known limitation with the numbers
+above.
+
 #### (h) Smoothness — the ColorFiltered dimming wrappers introduce no visible jank — NOT VERIFIED
 
 Static screenshots cannot show jank. No frame timings were captured: there is no
@@ -722,5 +753,5 @@ has to happen.
 | A live OS flip under in-app Light/Dark on Android | **Accepted.** Verified on iOS (`ios-prefdark-*.png`: 58.49 → 58.36 → 58.36 across light → dark → light) | `onSystemBrightnessChanged` notifies only when the preference is `system`; there is no platform-conditional branch anywhere in that path |
 | Bar restoration after popping Onboarding | **Accepted.** | `onboarding_screen_test.dart` asserts the restored `systemNavigationBarColor` and `statusBarIconBrightness` in both palettes and after an OS flip during the screen's life. The root `AnnotatedRegion` reasserts on the next repaint regardless, which is what the observed Now Playing and video pop-backs show on both platforms |
 | A `main` light-side baseline capture | **Accepted.** | `light_palette_golden_test.dart` now reads `home_page.dart` and `profile_screen.dart` and asserts, per allowlisted fill site, that the bespoke cream literal is gone and the token is read — plus that neither file paints any raw literal outside the four documented exemptions. That is a standing gate, which a one-off baseline capture would not have been |
-| Combination 5's light native-splash frames | **Product decision, raised with the user** (review finding F9) | The native splash background resolves from the launch theme before `MainActivity.onCreate`, so the in-app preference cannot reach it. Every option changes what every user sees at launch, so it is not a decision this pass can make |
-| The Appearance entry point while signed out | **Product decision, raised with the user** (review finding F8) | `/settings/theme` has exactly one entry point and Profile gates it behind sign-in, so a signed-out user gets System-following behaviour and no override. Moving it changes the app's navigation |
+| Combination 5's light native-splash frames | **Known limitation, decided** (review finding F9). A permanently dark or mid-tone splash was rejected: both degrade the common path (light OS, light or System preference) to serve a deliberate minority combination. `setSplashScreenTheme` is a **follow-up** | Measured: the five frames are the Android 12+ **system splash window** (92.1% `#FFFFFF`, i.e. `values-v31`'s `windowSplashScreenBackground`), created from the manifest theme before the app process exists. `Application.onCreate` and `setTheme()` in `MainActivity.onCreate` both run after it is on screen, and no activity-window frame of its own appears in the capture set — so the suggested early-apply has nothing to apply to (`splash-window-diagnosis.txt`) |
+| The Appearance entry point while signed out | **Implemented** (review finding F8) | The first-run language screen (`/language-selection`) is reachable signed out and already carries a preference of exactly this kind, so Appearance sits beside it there with the same `context.push('/settings/theme')` Profile uses — no new navigation. Covered by `test/features/language/language_selection_screen_test.dart`, including that a preference chosen there persists with no session |

@@ -299,4 +299,4 @@ warning • Unnecessary type check; the result is always 'true' • lib/features
    info • Unnecessary use of double quotes • test/tool/audit/perf_scan_test.dart:245:22 • prefer_single_quotes
    info • The imported package 'yaml' isn't a dependency of the importing package • tool/audit/pubspec_parser.dart:8:8 • depend_on_referenced_packages
 
-298 issues found. (ran in 20.3s)
+298 issues found. (ran in 20.0s)

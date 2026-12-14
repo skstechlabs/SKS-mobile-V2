@@ -1049,6 +1049,31 @@ _MenuItem(
 ),
 ```
 
+**Second entry point, added post-review (finding F8).** Profile renders a `LoginGate` while signed
+out (`profile_screen.dart:165`), so the row above was the *only* way in and a signed-out user — which
+is precisely who meets the dark theme first, on login and onboarding — could not override the OS in
+either direction. The brief asked for a theme the user can toggle in app settings, so Appearance also
+sits on the one pre-login surface that already carries a preference of exactly this kind: the
+first-run language screen (`/language-selection`). Same push, same icon, same translation key, no new
+navigation:
+
+```dart
+// language_selection_screen.dart, below the Continue button, first-run only
+if (!widget.isFromSettings) ...[
+  TextButton.icon(
+    onPressed: () => context.push('/settings/theme'),
+    icon: Icon(Icons.brightness_6_outlined, size: 20, color: colors.accentText),
+    label: Text(context.tr('appearance'), style: TextStyle(color: colors.accentText, …)),
+  ),
+],
+```
+
+`isFromSettings` gates it because in that mode the user arrived from Profile, which already lists
+Appearance directly above the Language row. Nothing about `ThemeManager` needed changing: the
+preference is in `SharedPreferences` and has never been auth-dependent, which
+`language_selection_screen_test.dart` pins by choosing Dark from that screen with no session and
+asserting `flutter.theme_preference` is written.
+
 New route in `lib/core/router.dart`, beside the three existing `/settings/*` routes (`:354`, `:358`,
 `:362`):
 

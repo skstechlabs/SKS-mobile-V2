@@ -240,6 +240,15 @@ flutter:
     - assets/audio/Sivoham_ringtone.mp3
     - assets/audio/Meditation_start.mp3
     - assets/audio/Meditation_end.mp3
+    # Per-language meditation cues (English / Telugu). The legacy pair above
+    # stays as the last fallback tier — see meditation_cue_player.dart.
+    - assets/audio/Meditation_start_english.mp3
+    - assets/audio/Meditation_end_english.mp3
+    - assets/audio/Meditation_start_telugu.mp3
+    - assets/audio/Meditation_end_telugu.mp3
+    # Silent looping keep-alive: holds the audio session open so a locked
+    # screen cannot suspend the meditation session (iOS especially).
+    - assets/audio/silence_10s.wav
     # Guided meditation audio (bundled for offline use)
     - assets/audio/Sivoham_Mantra_10min_guided_Meditation.mp3
     - assets/audio/Sivoham_Mantra_15min_guided_Meditation.mp3

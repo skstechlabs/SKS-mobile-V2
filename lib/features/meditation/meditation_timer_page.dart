@@ -133,8 +133,14 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
     if (_controller.phase != MeditationPhase.awaitingDecision) return;
     final result = _controller.pendingDecision;
     if (result == null) return;
-    // Don't draw over the history page or the duration picker.
+    // Don't draw over the duration picker or another route in this navigator.
     if (ModalRoute.of(context)?.isCurrent != true) return;
+    // `ModalRoute.of` only speaks for the shell navigator this page lives in,
+    // and it stays current when a top-level route (`/login`,
+    // `/meditation/history`) is pushed onto the root navigator above the whole
+    // shell. `showDialog` targets that root navigator, so without this gate a
+    // non-dismissible dialog would re-appear on top of the login screen.
+    if (Navigator.of(context, rootNavigator: true).canPop()) return;
 
     _decisionDialogOpen = true;
     showDialog<void>(
@@ -144,12 +150,30 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
           ? MeditationDecisionDialog(result: result)
           : MeditationGuestDialog(
               result: result,
-              onLogin: () => context.push('/login'),
+              onLogin: _goToLogin,
             ),
     ).whenComplete(() {
       _decisionDialogOpen = false;
       if (mounted) setState(() {});
     });
+  }
+
+  /// The guest dialog's Login action. The session stays in
+  /// `awaitingDecision`, so the decision is re-offered when the user comes
+  /// back — either here, if they backed out of the login screen without this
+  /// page being torn down, or from `initState` on the next page entry after a
+  /// successful login (which replaces the shell's child route).
+  Future<void> _goToLogin() async {
+    await context.push('/login');
+    // The future resolves when the login route starts popping, so the root
+    // navigator still reports it for the length of the exit transition; the
+    // delay is what lets the gate in [_maybeShowDecision] see the real stack.
+    // After a successful login this page is gone by then (the shell's child
+    // route is replaced), and `mounted` is what stops a dialog being drawn
+    // over the home screen.
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    if (!mounted) return;
+    _maybeShowDecision();
   }
 
   void _resetTarget() => _controller.setTarget(0);

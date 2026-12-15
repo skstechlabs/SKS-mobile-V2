@@ -92,6 +92,12 @@ class MeditationSessionController extends ChangeNotifier
   /// Start-then-End should not open a save dialog.
   static const int kMinimumSessionSeconds = 5;
 
+  /// How late into a session a start cue may still be played when the asset
+  /// was not loaded yet at Start. Wider than [kMinimumSessionSeconds] so a
+  /// first-ever session on a slow device still gets its cue instead of
+  /// silence, but bounded so a greeting never lands mid-meditation.
+  static const int kStartCueGraceSeconds = 15;
+
   static const int _maxSessionSeconds = 86400;
 
   final MeditationCuePlayer _cues = MeditationCuePlayer();
@@ -158,14 +164,26 @@ class MeditationSessionController extends ChangeNotifier
     }
   }
 
-  Future<void> _ensureCuesForCurrentLanguage() async {
+  /// Loads the cues for the current app language.
+  ///
+  /// [atSessionStart] is the Start path, where the phase is already `running`
+  /// but no cue has played yet: the language must be re-resolved there because
+  /// the timer page is not rebuilt from scratch when the user returns from the
+  /// pushed `/settings/language` route, so `ensurePrepared()` alone would keep
+  /// playing the language that was current when the page was first opened.
+  Future<void> _ensureCuesForCurrentLanguage({
+    bool atSessionStart = false,
+  }) async {
     final language = meditationCueLanguage(
         LocalizationService().currentLocale.languageCode);
     if (_cues.preparedLanguage == language && _cues.ready) return;
     // Never swap an asset out from under a live session — but do load when
     // there is nothing usable yet, which is the retry path for a Start that
-    // happened before the cues finished loading.
-    if (_cues.ready && _phase != MeditationPhase.idle) return;
+    // happened before the cues finished loading, and at session start, where
+    // nothing is playing yet.
+    if (_cues.ready && _phase != MeditationPhase.idle && !atSessionStart) {
+      return;
+    }
     await _cues.prepare(language);
     _flushPendingStartCue();
     _safeNotify();
@@ -301,10 +319,14 @@ class MeditationSessionController extends ChangeNotifier
     _safeNotify();
   }
 
-  /// Takes focus, starts the keep-alive, then plays the start cue — in that
-  /// order, because iOS wants an active session before playback.
+  /// Takes focus, re-resolves the cue language, starts the keep-alive, then
+  /// plays the start cue — in that order, because iOS wants an active session
+  /// before playback.
   Future<void> _beginAudioForStart() async {
     await _requestFocus();
+    // Re-resolve the language before anything plays: the loaded cues may be
+    // from before an in-app language change. A no-op when they already match.
+    await _ensureCuesForCurrentLanguage(atSessionStart: true);
     await _cues.startKeepAlive();
     if (_phase != MeditationPhase.running) return;
     if (_cues.availability[MeditationCue.start] == true) {
@@ -314,7 +336,7 @@ class MeditationSessionController extends ChangeNotifier
     // Cues are still loading — play as soon as they land, provided the
     // session is still young enough for a start cue to make sense.
     _pendingStartCue = true;
-    await _ensureCuesForCurrentLanguage();
+    await _ensureCuesForCurrentLanguage(atSessionStart: true);
   }
 
   void pause() {
@@ -340,8 +362,7 @@ class MeditationSessionController extends ChangeNotifier
     }
     _phase = MeditationPhase.running;
     _pauseReason = null;
-    if (!_focusHeld) unawaited(_requestFocus());
-    unawaited(_cues.startKeepAlive());
+    unawaited(_resumeAudio());
     _advanceElapsed();
     if (_targetSeconds > 0 && _lastElapsed.inSeconds >= _targetSeconds) {
       _finish(completed: true);
@@ -379,8 +400,14 @@ class MeditationSessionController extends ChangeNotifier
     _advanceElapsed();
     unawaited(_cues.stopCues());
     unawaited(_cues.pauseKeepAlive());
-    // Focus is deliberately kept: abandoning it on Android destroys the
-    // channel the "focus regained" event would arrive on.
+    // The focus request is deliberately NOT abandoned — on Android that
+    // destroys the channel the "focus regained" event would arrive on — but
+    // the session is no longer ours to play into: iOS deactivates the
+    // AVAudioSession for the duration of an interruption and expects the app
+    // to re-activate it, and the players cannot (handleAudioSessionActivation:
+    // false). Clearing the flag without calling setActive(false) is what makes
+    // every recovery path below re-issue setActive(true).
+    _focusHeld = false;
     _safeNotify();
   }
 
@@ -423,7 +450,6 @@ class MeditationSessionController extends ChangeNotifier
 
     // A manual End must never leave both cues playing at once.
     unawaited(_cues.stopStart());
-    if (!_focusHeld) unawaited(_requestFocus());
 
     final startedAt = _startedAt ?? DateTime.now().subtract(_lastElapsed);
     var endedAt = startedAt.add(_lastElapsed + _pausedTotal);
@@ -442,7 +468,7 @@ class MeditationSessionController extends ChangeNotifier
     // Not awaited: the decision dialog must appear immediately, with the cue
     // playing underneath it. Focus and the keep-alive are held until the cue
     // is actually finished — never merely while the user thinks about it.
-    unawaited(_cues.playEnd().then((_) => _settleAfterEndCue()));
+    unawaited(_playEndCue());
 
     _phase = MeditationPhase.awaitingDecision;
     _safeNotify();
@@ -450,6 +476,16 @@ class MeditationSessionController extends ChangeNotifier
     // Backstop in case the platform never reports the cue as finished.
     _endCueWatchdog?.cancel();
     _endCueWatchdog = Timer(kEndCueWatchdog, _settleAfterEndCue);
+  }
+
+  /// Takes focus first, then plays the end cue — the same ordering as
+  /// [_beginAudioForStart], because a `play()` that lands before
+  /// `setActive(true)` is silent on iOS. Ending from a paused state always
+  /// needs this: the user's Pause released focus.
+  Future<void> _playEndCue() async {
+    if (!_focusHeld) await _requestFocus();
+    await _cues.playEnd();
+    _settleAfterEndCue();
   }
 
   void _settleAfterEndCue() {
@@ -461,6 +497,15 @@ class MeditationSessionController extends ChangeNotifier
   }
 
   // ── Audio focus ───────────────────────────────────────────────────────────
+
+  /// Brings the audio back up for a running session: focus first, keep-alive
+  /// second. Used by [resume] and [reconcile], which is how a session that was
+  /// paused by a call gets an active session again — iOS deactivated ours when
+  /// the call began.
+  Future<void> _resumeAudio() async {
+    if (!_focusHeld) await _requestFocus();
+    await _cues.startKeepAlive();
+  }
 
   Future<void> _requestFocus() async {
     try {
@@ -504,8 +549,7 @@ class MeditationSessionController extends ChangeNotifier
       return;
     }
     if (_phase == MeditationPhase.running) {
-      if (!_cues.keepAlivePlaying) unawaited(_cues.startKeepAlive());
-      if (!_focusHeld) unawaited(_requestFocus());
+      if (!_focusHeld || !_cues.keepAlivePlaying) unawaited(_resumeAudio());
       if (_ticker == null) _startTicker();
     }
     _safeNotify();
@@ -515,7 +559,7 @@ class MeditationSessionController extends ChangeNotifier
     if (!_pendingStartCue) return;
     if (_cues.availability[MeditationCue.start] != true) return;
     if (_phase != MeditationPhase.running ||
-        _lastElapsed.inSeconds >= kMinimumSessionSeconds) {
+        _lastElapsed.inSeconds >= kStartCueGraceSeconds) {
       _pendingStartCue = false;
       return;
     }

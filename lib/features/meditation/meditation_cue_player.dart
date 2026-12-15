@@ -46,6 +46,13 @@ class MeditationCuePlayer {
   String? _preparedLanguage;
   bool _keepAliveLoaded = false;
 
+  // A load in flight, and what language it is loading. Two concurrent
+  // setAsset() calls on the same player make the loser throw, which would
+  // record the cue as unavailable even though the winner loaded it — so a
+  // second prepare() either joins the first or queues behind it.
+  Future<void>? _inFlight;
+  String? _inFlightLanguage;
+
   final Map<MeditationCue, bool> _availability = {
     MeditationCue.start: false,
     MeditationCue.end: false,
@@ -69,9 +76,26 @@ class MeditationCuePlayer {
   ///
   /// Tier chain per cue: `Meditation_{cue}_{language}.mp3` →
   /// `Meditation_{cue}_english.mp3` → legacy `Meditation_{cue}.mp3` → no cue.
-  Future<void> prepare(String language) async {
-    if (_preparedLanguage == language && ready) return;
+  Future<void> prepare(String language) {
+    if (_preparedLanguage == language && ready) return Future<void>.value();
+    final inFlight = _inFlight;
+    if (inFlight != null) {
+      // Same language: join it. Different language: run after it, so the two
+      // loads never touch the same player at once.
+      return _inFlightLanguage == language
+          ? inFlight
+          : inFlight.then((_) => prepare(language));
+    }
+    _inFlightLanguage = language;
+    final load = _prepare(language).whenComplete(() {
+      _inFlight = null;
+      _inFlightLanguage = null;
+    });
+    _inFlight = load;
+    return load;
+  }
 
+  Future<void> _prepare(String language) async {
     await _loadManifest();
     await Future.wait([
       _prepareCue(MeditationCue.start, _start, language),

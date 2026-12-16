@@ -378,16 +378,26 @@ class _ChakraDetailPageState extends State<ChakraDetailPage> {
       child: Column(
         children: [
           for (int r = 0; r < 3; r++) ...[
-            Row(
-              children: [
-                Expanded(
-                    child: _metaCard(
-                        items[r * 2][0], items[r * 2][1], items[r * 2][2])),
-                const SizedBox(width: 12),
-                Expanded(
-                    child: _metaCard(items[r * 2 + 1][0], items[r * 2 + 1][1],
-                        items[r * 2 + 1][2])),
-              ],
+            // Task 30.9 (Requirement 12.2): IntrinsicHeight + stretch, so the
+            // two cards in a row stay the same height once one of their
+            // values wraps at a large OS font size. Task 30.4 removed the
+            // maxLines/ellipsis that used to keep every card one line tall;
+            // without this the shorter card floated, centred, beside the
+            // taller one. Nothing is clipped either way — this is the
+            // alignment half of the same fix.
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                      child: _metaCard(
+                          items[r * 2][0], items[r * 2][1], items[r * 2][2])),
+                  const SizedBox(width: 12),
+                  Expanded(
+                      child: _metaCard(items[r * 2 + 1][0], items[r * 2 + 1][1],
+                          items[r * 2 + 1][2])),
+                ],
+              ),
             ),
             if (r < 2) const SizedBox(height: 12),
           ],

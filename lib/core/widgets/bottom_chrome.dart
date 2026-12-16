@@ -18,8 +18,33 @@ import 'mini_audio_player.dart';
 /// whenever a song is loaded. Every consumer now reads the functions below
 /// so the reservation and the chrome itself cannot drift apart.
 
-/// Height of [MiniAudioPlayer]'s plate when it is visible.
+/// Resting height of [MiniAudioPlayer]'s plate, and the floor below which
+/// [miniAudioPlayerHeight] never goes, so nothing moves at 1.0x text scale.
 const double kMiniAudioPlayerHeight = 64;
+
+/// Type metrics of the mini player's two lines, shared with
+/// `mini_audio_player.dart` so the plate's height and the text it has to hold
+/// come from the same numbers. As with the nav label above, the explicit
+/// [kMiniAudioPlayerLineHeight] is what makes the derivation exact: without a
+/// `TextStyle.height` the bundled Inter font lays each line out at ~1.45x, and
+/// the 64lp plate overflowed by exactly 10lp at font_scale 2.0 on
+/// emulator-5554 — measured, not predicted.
+const double kMiniAudioPlayerTitleFontSize = 13;
+const double kMiniAudioPlayerArtistFontSize = 11;
+const double kMiniAudioPlayerLineHeight = 1.25;
+const double kMiniAudioPlayerProgressHeight = 3;
+
+/// Height of the mini player's plate at the current text scale: its progress
+/// bar plus its title and artist lines, floored at [kMiniAudioPlayerHeight].
+double miniAudioPlayerHeight(BuildContext context) {
+  final TextScaler scaler = MediaQuery.textScalerOf(context);
+  final double contentHeight = kMiniAudioPlayerProgressHeight +
+      scaler.scale(kMiniAudioPlayerTitleFontSize) *
+          kMiniAudioPlayerLineHeight +
+      scaler.scale(kMiniAudioPlayerArtistFontSize) *
+          kMiniAudioPlayerLineHeight;
+  return math.max(kMiniAudioPlayerHeight, contentHeight);
+}
 
 // The bottom nav item's own vertical stack, as laid out by _NavImageItem /
 // _NavIconItem in main_scaffold.dart: a square icon box, a 2lp spacer, the
@@ -75,7 +100,7 @@ double bottomNavContentHeight(BuildContext context) {
 double bottomChromeHeight(BuildContext context) =>
     bottomNavContentHeight(context) +
     MediaQuery.paddingOf(context).bottom +
-    (MiniAudioPlayer.isVisible ? kMiniAudioPlayerHeight : 0);
+    (MiniAudioPlayer.isVisible ? miniAudioPlayerHeight(context) : 0);
 
 /// How much room a screen must leave free below its own last control.
 ///

@@ -70,16 +70,18 @@ class _MiniAudioPlayerState extends State<MiniAudioPlayer> {
     final String title = song.title;
     final String artist = song.artist ?? song.description ?? 'Divine Chants';
 
-    // Fixed kMiniAudioPlayerHeight — no SafeArea so it doesn't add a bottom
-    // inset inside the chrome Column (the nav bar below handles that
-    // already), and the same constant the body's reservation adds.
+    // Height from miniAudioPlayerHeight() — kMiniAudioPlayerHeight at the
+    // default text scale, growing with the two labels beyond it, and the
+    // same function the body's reservation adds. No SafeArea, so it doesn't
+    // add a bottom inset inside the chrome Column (the nav bar below handles
+    // that already).
     return Semantics(
       label: 'Open now playing: $title',
       button: true,
       child: GestureDetector(
         onTap: _openPlayer,
         child: Container(
-          height: kMiniAudioPlayerHeight,
+          height: miniAudioPlayerHeight(context),
           decoration: BoxDecoration(
             // The accent gradient is a content-bearing plate, so every
             // foreground below is `onAccent` — the one color the contract
@@ -103,7 +105,7 @@ class _MiniAudioPlayerState extends State<MiniAudioPlayer> {
             children: [
               // ── Thin progress bar (StreamBuilder → always live) ──────────
               SizedBox(
-                height: 3,
+                height: kMiniAudioPlayerProgressHeight,
                 child: StreamBuilder<Duration>(
                   stream: _service.player.positionStream,
                   builder: (ctx, snap) {
@@ -141,7 +143,8 @@ class _MiniAudioPlayerState extends State<MiniAudioPlayer> {
                               style: TextStyle(
                                 color: colors.onAccent,
                                 fontWeight: FontWeight.w600,
-                                fontSize: 13,
+                                fontSize: kMiniAudioPlayerTitleFontSize,
+                                height: kMiniAudioPlayerLineHeight,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -151,7 +154,8 @@ class _MiniAudioPlayerState extends State<MiniAudioPlayer> {
                               style: TextStyle(
                                 color:
                                     colors.onAccent.withValues(alpha: 0.75),
-                                fontSize: 11,
+                                fontSize: kMiniAudioPlayerArtistFontSize,
+                                height: kMiniAudioPlayerLineHeight,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,

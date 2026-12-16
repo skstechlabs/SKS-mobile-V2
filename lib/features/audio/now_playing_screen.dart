@@ -474,10 +474,26 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
 
                 // ── Queue / Playlist strip — flexible so it disappears if
                 //    there's not enough vertical space ────────────────────
+                //
+                // Task 30.9 (Requirement 7.5): "disappears" is now actually
+                // implemented. `Flexible` alone only caps the box it hands
+                // the strip; the strip's own Column still laid out at its
+                // natural height inside it, so at a large OS font size — where
+                // the wrapped track title leaves this flex child ~28lp — the
+                // strip overflowed the screen by 79lp (measured on
+                // emulator-5554 at font_scale 2.0). When the room left is
+                // less than the rail needs, the strip is dropped instead of
+                // being clipped: it is a shortcut to the same queue
+                // /all-songs shows in full.
                 if (playlist.length > 1)
                   Flexible(
                     flex: 2,
-                    child: _buildQueueStrip(playlist, idx),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) =>
+                          constraints.maxHeight < _queueStripContentHeight()
+                              ? const SizedBox.shrink()
+                              : _buildQueueStrip(playlist, idx),
+                    ),
                   ),
 
                 const SizedBox(height: 16),
@@ -497,24 +513,40 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
   static const double _queueLabelFontSize = 9;
   static const double _queueLabelLineHeight = 1.25;
   static const double _queueStripMinHeight = 70;
+  static const double _queueHeadingFontSize = 11;
+  static const double _queueHeadingLineHeight = 1.25;
+  static const double _queueHeadingGap = 6;
+
+  /// Height of the rail itself: the thumbnail plus its one-line caption.
+  double _queueRailHeight() => (_queueThumbSize +
+          _queueLabelGap +
+          MediaQuery.textScalerOf(context).scale(_queueLabelFontSize) *
+              _queueLabelLineHeight)
+      .clamp(_queueStripMinHeight, double.infinity);
+
+  /// Height the whole strip needs — the "UP NEXT" heading, its gap and the
+  /// rail. Read by the caller to decide whether there is room to show it.
+  double _queueStripContentHeight() =>
+      MediaQuery.textScalerOf(context).scale(_queueHeadingFontSize) *
+          _queueHeadingLineHeight +
+      _queueHeadingGap +
+      _queueRailHeight();
 
   Widget _buildQueueStrip(List<AudioModel> playlist, int currentIdx) {
-    final double queueStripHeight = (_queueThumbSize +
-            _queueLabelGap +
-            MediaQuery.textScalerOf(context).scale(_queueLabelFontSize) *
-                _queueLabelLineHeight)
-        .clamp(_queueStripMinHeight, double.infinity);
+    final double queueStripHeight = _queueRailHeight();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 32, bottom: 6),
+          padding:
+              const EdgeInsets.only(left: 32, bottom: _queueHeadingGap),
           child: Text(
             'UP NEXT',
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.5),
-              fontSize: 11,
+              fontSize: _queueHeadingFontSize,
+              height: _queueHeadingLineHeight,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.5,
             ),

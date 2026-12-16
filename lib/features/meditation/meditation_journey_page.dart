@@ -7,6 +7,7 @@ import '../../core/services/api_service.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/widgets/login_gate.dart';
 import '../auth/auth_state.dart';
+import '../../core/widgets/bottom_chrome.dart';
 
 // Theme-responsive helpers (UI Modernization & Production Readiness,
 // Requirement 14.7) — see `meditation_sessions_page.dart`'s identical
@@ -287,6 +288,9 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
     }
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
+      // Task 30.9 (Requirement 12.7): clears the device's own bottom inset,
+      // which on a top-level route is the only thing occluding the last card.
+      padding: EdgeInsets.only(bottom: bottomContentInset(context)),
       child: Column(children: [
         _buildMotivationalBanner(),
         const SizedBox(height: 16),
@@ -420,14 +424,16 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
           child: Icon(icon, color: color, size: 20),
         ),
         const SizedBox(width: 12),
-        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(value,
               style: TextStyle(
                   fontSize: 20, fontWeight: FontWeight.bold, color: color)),
           Text(title,
               style:
                   TextStyle(fontSize: 11, color: _appTextSecondary(context))),
-        ]),
+        ])),
       ]),
     );
   }
@@ -658,10 +664,13 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
         child: Row(
           children: [
-            Text(context.tr('recent_sessions'),
-                style:
-                    const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-            const Spacer(),
+            // Expanded rather than Text + Spacer (Requirement 7.5): the
+            // trailing chip keeps exactly the right edge the Spacer gave it,
+            // and the title wraps instead of pushing the chip off the Row.
+            Expanded(
+                child: Text(context.tr('recent_sessions'),
+                    style: const TextStyle(
+                        fontSize: 17, fontWeight: FontWeight.bold))),
             Semantics(
               label: context.tr('view_all'),
               button: true,
@@ -767,9 +776,7 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
           if (notes != null && notes.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(notes,
-                style: TextStyle(fontSize: 12, color: colors.onSurfaceMuted),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis),
+                style: TextStyle(fontSize: 12, color: colors.onSurfaceMuted)),
           ],
         ])),
         Icon(Icons.check_circle, color: colors.success, size: 20),
@@ -913,9 +920,7 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
               style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: _appTextPrimary(context)),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis),
+                  color: _appTextPrimary(context))),
           const SizedBox(height: 2),
           Text(
               '$sessions ${context.tr('sessions_label')} • $days ${context.tr('days_label')}',
@@ -979,14 +984,7 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
   Widget _lifetimeGrid() {
     final AppColorTokens colors = DesignTokens.of(context).colors;
     final lt = _stats?['lifetime'] as Map<String, dynamic>?;
-    return GridView.count(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisCount: 2,
-      childAspectRatio: 2.4,
-      crossAxisSpacing: 10,
-      mainAxisSpacing: 10,
-      children: [
+    final List<Widget> tiles = [
         _miniStat(context.tr('total_time'), _fmtDur(_totalSeconds),
             Icons.timer_outlined, colors.accentText),
         _miniStat(context.tr('sessions'), '$_totalSessions',
@@ -1006,6 +1004,34 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
         _miniStat(context.tr('first_session'),
             _fmtDate(lt?['first_meditation_date']), Icons.flag,
             colors.onSurfaceMuted),
+    ];
+    // Task 30.9 (Requirement 7.5): a Column of IntrinsicHeight Rows rather
+    // than a GridView with `childAspectRatio: 2.4`. A fixed aspect ratio ties
+    // each tile's height to its width, so the stat value and its label were
+    // clipped as the OS font size grew; here every row is as tall as its
+    // taller tile and the two tiles in a row stay the same height. Spacing is
+    // the grid's own 10lp cross/main spacing.
+    return Column(
+      children: [
+        for (int i = 0; i < tiles.length; i += 2)
+          Padding(
+            padding:
+                EdgeInsets.only(bottom: i + 2 < tiles.length ? 10 : 0),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: tiles[i]),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: i + 1 < tiles.length
+                        ? tiles[i + 1]
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -1026,9 +1052,7 @@ class _MeditationJourneyPageState extends State<MeditationJourneyPage>
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(value,
               style: TextStyle(
-                  fontSize: 14, fontWeight: FontWeight.bold, color: color),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis),
+                  fontSize: 14, fontWeight: FontWeight.bold, color: color)),
           Text(label,
               style:
                   TextStyle(fontSize: 10, color: _appTextSecondary(context))),

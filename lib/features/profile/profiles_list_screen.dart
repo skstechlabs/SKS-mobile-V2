@@ -5,6 +5,7 @@ import '../../core/theme/design_tokens.dart';
 import '../../core/services/api_service.dart';
 import 'profile_model.dart';
 import 'profile_theme_helpers.dart';
+import '../../core/widgets/bottom_chrome.dart';
 
 class ProfilesListScreen extends StatefulWidget {
   const ProfilesListScreen({super.key});
@@ -145,7 +146,8 @@ class _ProfilesListScreenState extends State<ProfilesListScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(20)
+                  .copyWith(bottom: 20 + bottomContentInset(context)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

@@ -8,6 +8,7 @@ import '../../core/services/onesignal_service.dart';
 import '../../core/services/localization_service.dart';
 import '../auth/auth_state.dart';
 import 'package:intl/intl.dart';
+import '../../core/widgets/bottom_chrome.dart';
 
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
@@ -373,12 +374,14 @@ class _NotificationsPageState extends State<NotificationsPage> {
         ),
         title: Row(
           children: [
-            Text(
-              context.tr('notifications'),
-              style: TextStyle(
-                color: contentTextPrimary(context),
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
+            Flexible(
+              child: Text(
+                context.tr('notifications'),
+                style: TextStyle(
+                  color: contentTextPrimary(context),
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
             if (_unreadCount > 0) ...[
@@ -439,7 +442,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       await _checkNotificationPermission();
                     },
                     child: ListView.builder(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      padding: const EdgeInsets.symmetric(vertical: 8)
+                          .copyWith(bottom: 8 + bottomContentInset(context)),
                       itemCount: _notifications.length,
                       itemBuilder: (context, index) {
                         final notification = _notifications[index];
@@ -823,8 +827,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
                         color: contentTextSecondary(context),
                         height: 1.4,
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 6),
                     Text(

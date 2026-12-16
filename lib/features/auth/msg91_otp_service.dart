@@ -234,11 +234,13 @@ class _Msg91WebViewSheetState extends State<_Msg91WebViewSheet> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Verify Mobile Number',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
+                const Flexible(
+                  child: Text(
+                    'Verify Mobile Number',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 IconButton(

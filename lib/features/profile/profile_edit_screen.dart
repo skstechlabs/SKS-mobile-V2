@@ -6,6 +6,7 @@ import '../../core/services/localization_service.dart';
 import '../../core/widgets/auth_guard.dart';
 import '../auth/auth_service.dart';
 import 'profile_theme_helpers.dart';
+import '../../core/widgets/bottom_chrome.dart';
 
 class ProfileEditScreen extends StatefulWidget {
   const ProfileEditScreen({super.key});
@@ -84,7 +85,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                   Icon(Icons.check_circle,
                       color: DesignTokens.of(context).colors.success),
                   const SizedBox(width: 12),
-                  Text(context.tr('profile_updated')),
+                  Flexible(child: Text(context.tr('profile_updated'))),
                 ],
               ),
               behavior: SnackBarBehavior.floating,
@@ -199,6 +200,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                 ),
               )
             : SingleChildScrollView(
+                padding:
+                    EdgeInsets.only(bottom: bottomContentInset(context)),
                 child: Column(
                   children: [
                     // Profile Header Section
@@ -513,13 +516,15 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                             size: 22,
                                           ),
                                           const SizedBox(width: 12),
-                                          Text(
-                                            context.tr('save_changes'),
-                                            style: TextStyle(
-                                              fontSize: 17,
-                                              fontWeight: FontWeight.bold,
-                                              color: colors.onAccent,
-                                              letterSpacing: 0.5,
+                                          Flexible(
+                                            child: Text(
+                                              context.tr('save_changes'),
+                                              style: TextStyle(
+                                                fontSize: 17,
+                                                fontWeight: FontWeight.bold,
+                                                color: colors.onAccent,
+                                                letterSpacing: 0.5,
+                                              ),
                                             ),
                                           ),
                                         ],
@@ -561,13 +566,15 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
           ),
         ),
         const SizedBox(width: 12),
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: profileTextPrimary(context),
-            letterSpacing: 0.3,
+        Flexible(
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: profileTextPrimary(context),
+              letterSpacing: 0.3,
+            ),
           ),
         ),
       ],

@@ -451,15 +451,19 @@ class _MeditationSessionsPageState extends State<MeditationSessionsPage> {
                       size: 20),
                 ),
                 const SizedBox(width: 12),
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(_fmtDur(dur),
-                      style: const TextStyle(
-                          fontWeight: FontWeight.bold, fontSize: 16)),
-                  if (dt != null)
-                    Text(DateFormat('MMM dd, yyyy').format(dt),
-                        style: TextStyle(
-                            fontSize: 12, color: _appTextSecondary(context))),
-                ]),
+                Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      Text(_fmtDur(dur),
+                          style: const TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 16)),
+                      if (dt != null)
+                        Text(DateFormat('MMM dd, yyyy').format(dt),
+                            style: TextStyle(
+                                fontSize: 12,
+                                color: _appTextSecondary(context))),
+                    ])),
               ]),
               const SizedBox(height: 16),
               const Divider(),
@@ -468,10 +472,12 @@ class _MeditationSessionsPageState extends State<MeditationSessionsPage> {
                 Icon(Icons.edit_note_rounded,
                     color: DesignTokens.of(context).colors.primary, size: 18),
                 const SizedBox(width: 8),
-                Text('Journal Entry',
-                    style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: DesignTokens.of(context).colors.onSurface)),
+                Flexible(
+                    child: Text('Journal Entry',
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color:
+                                DesignTokens.of(context).colors.onSurface))),
               ]),
               const SizedBox(height: 10),
               Container(

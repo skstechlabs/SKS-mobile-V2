@@ -692,7 +692,6 @@ class _LoginScreenState extends State<LoginScreen>
                     'Sent to $_otpSentToMobile',
                     style:
                         TextStyle(fontSize: 12, color: authTextSecondary(context)),
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
@@ -763,9 +762,14 @@ class _LoginScreenState extends State<LoginScreen>
 
         const SizedBox(height: 14),
 
-        // Resend row — button disabled while timer is running
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        // Resend row — button disabled while timer is running.
+        // A Wrap rather than a Row (Requirement 7.5): both labels keep their
+        // natural width, so the line is unchanged while they fit, and the
+        // resend action drops onto a second line instead of overflowing once
+        // the OS font size makes them too wide together.
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
               "Didn't receive OTP? ",

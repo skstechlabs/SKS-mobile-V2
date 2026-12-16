@@ -153,14 +153,18 @@ class _AuthGuardState extends State<AuthGuard> {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 32),
+                // Task 30.9 (Requirement 7.5): a 56lp floor in the button's
+                // own style rather than a fixed-height wrapper, so the label
+                // grows the button instead of being clipped by it while the
+                // resting height stays exactly where it was.
                 SizedBox(
                   width: double.infinity,
-                  height: 56,
                   child: ElevatedButton(
                     onPressed: () => context.go('/'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: colors.accentFill,
                       foregroundColor: colors.onAccent,
+                      minimumSize: const Size(0, 56),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16)),
                     ),

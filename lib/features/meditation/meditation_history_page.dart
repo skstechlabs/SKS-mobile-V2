@@ -6,6 +6,7 @@ import '../../core/theme/design_tokens.dart';
 import '../../core/services/api_service.dart';
 import '../../core/widgets/login_gate.dart';
 import '../auth/auth_state.dart';
+import '../../core/widgets/bottom_chrome.dart';
 
 // Theme-responsive helpers (UI Modernization & Production Readiness,
 // Requirement 14.7) — see `meditation_sessions_page.dart`'s identical
@@ -261,6 +262,9 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
         onRefresh: _loadData,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
+          // Task 30.9 (Requirement 12.7): clears the device's own bottom
+          // inset — this is a top-level route, so there is no footer.
+          padding: EdgeInsets.only(bottom: bottomContentInset(context)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -635,11 +639,13 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
           ),
         ),
         const SizedBox(width: 8),
-        Text(
-          label,
-          style: TextStyle(
-            color: _appTextSecondary(context),
-            fontSize: 12,
+        Flexible(
+          child: Text(
+            label,
+            style: TextStyle(
+              color: _appTextSecondary(context),
+              fontSize: 12,
+            ),
           ),
         ),
       ],
@@ -1001,15 +1007,17 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                     children: [
                       Row(
                         children: [
-                          Text(
-                            _formatDuration(durationSeconds),
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium
-                                ?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 18,
-                                ),
+                          Flexible(
+                            child: Text(
+                              _formatDuration(durationSeconds),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 18,
+                                  ),
+                            ),
                           ),
                           if (hasNotes) ...[
                             const SizedBox(width: 8),
@@ -1032,14 +1040,16 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                                           .colors
                                           .primary),
                                   const SizedBox(width: 4),
-                                  Text(
-                                    'Journal',
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      color: DesignTokens.of(context)
-                                          .colors
-                                          .accentText,
-                                      fontWeight: FontWeight.bold,
+                                  Flexible(
+                                    child: Text(
+                                      'Journal',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        color: DesignTokens.of(context)
+                                            .colors
+                                            .accentText,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -1183,12 +1193,16 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                         color: DesignTokens.of(context).colors.primary,
                         size: 20),
                     const SizedBox(width: 8),
-                    Text(
-                      'Journal Entry',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: DesignTokens.of(context).colors.accentText,
-                          ),
+                    Flexible(
+                      child: Text(
+                        'Journal Entry',
+                        style:
+                            Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color:
+                                      DesignTokens.of(context).colors.accentText,
+                                ),
+                      ),
                     ),
                   ],
                 ),

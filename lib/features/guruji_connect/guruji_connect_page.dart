@@ -6,6 +6,7 @@ import '../../core/theme/design_tokens.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/services/sks_cache_manager.dart';
+import '../../core/widgets/bottom_chrome.dart';
 
 class GurujiConnectPage extends StatelessWidget {
   const GurujiConnectPage({Key? key}) : super(key: key);
@@ -30,6 +31,10 @@ class GurujiConnectPage extends StatelessWidget {
         ),
       ),
       body: SingleChildScrollView(
+        // Task 30.9 (Requirement 12.7): clears the device's own bottom inset
+        // so the contact footer's last link is never under the home
+        // indicator or Android's navigation bar.
+        padding: EdgeInsets.only(bottom: bottomContentInset(context)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -436,8 +441,16 @@ class GurujiConnectPage extends StatelessWidget {
                         ),
                       ),
                       SizedBox(height: 16),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      // A Wrap, not a Row (Requirement 7.5): the four brand
+                      // tiles keep their natural width and the 16lp gaps they
+                      // already had, so the single centred line is unchanged
+                      // while they fit — and the last tiles flow onto a
+                      // second line instead of overflowing once the OS font
+                      // size widens the Telugu/English labels.
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 16,
+                        runSpacing: 16,
                         children: [
                           // Facebook
                           InkWell(
@@ -474,7 +487,6 @@ class GurujiConnectPage extends StatelessWidget {
                               ),
                             ),
                           ),
-                          SizedBox(width: 16),
 
                           // Instagram
                           InkWell(
@@ -520,7 +532,6 @@ class GurujiConnectPage extends StatelessWidget {
                               ),
                             ),
                           ),
-                          SizedBox(width: 16),
 
                           // YouTube (Telugu channel)
                           InkWell(
@@ -568,7 +579,6 @@ class GurujiConnectPage extends StatelessWidget {
                               ),
                             ),
                           ),
-                          SizedBox(width: 16),
 
                           // YouTube (English channel)
                           InkWell(

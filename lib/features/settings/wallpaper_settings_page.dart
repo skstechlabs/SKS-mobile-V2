@@ -5,6 +5,7 @@ import '../../core/theme/design_tokens.dart';
 import '../../core/services/wallpaper_service.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/widgets/app_image.dart';
+import '../../core/widgets/bottom_chrome.dart';
 
 class WallpaperSettingsPage extends StatefulWidget {
   const WallpaperSettingsPage({Key? key}) : super(key: key);
@@ -67,7 +68,7 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
                   Icon(Icons.wallpaper,
                       color: DesignTokens.of(context).colors.primary),
                   const SizedBox(width: 10),
-                  const Text('Set Wallpaper?'),
+                  const Flexible(child: Text('Set Wallpaper?')),
                 ],
               ),
               content: Column(
@@ -276,7 +277,7 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
             Icon(Icons.photo_library_outlined,
                 color: DesignTokens.of(context).colors.primary),
             const SizedBox(width: 10),
-            const Text('Saved to Photos'),
+            const Flexible(child: Text('Saved to Photos')),
           ],
         ),
         content: Text(
@@ -366,6 +367,11 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
               onRefresh: _loadStatus,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
+                // Task 30.9 (Requirement 12.7): the page's trailing 40lp gap
+                // clears the iOS home indicator but not Android's 3-button
+                // navigation bar, so the real inset is added on top of it.
+                padding:
+                    EdgeInsets.only(bottom: bottomContentInset(context)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

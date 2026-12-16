@@ -160,7 +160,7 @@ class _DayVideoScreenState extends State<DayVideoScreen>
             Icon(Icons.security,
                 color: DesignTokens.of(context).colors.error, size: 32),
             const SizedBox(width: 12),
-            Text(context.tr('security_warning')),
+            Flexible(child: Text(context.tr('security_warning'))),
           ],
         ),
         content: Column(
@@ -1161,13 +1161,15 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                         color: Colors.white70,
                         size: 16),
                     const SizedBox(width: 6),
-                    Text(
-                      'Rotate to exit fullscreen',
-                      style: TextStyle(
-                        // token-exempt: fullscreen overlay hint over video
-                        color: Colors.white70,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
+                    const Flexible(
+                      child: Text(
+                        'Rotate to exit fullscreen',
+                        style: TextStyle(
+                          // token-exempt: fullscreen overlay hint over video
+                          color: Colors.white70,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ],
@@ -1237,11 +1239,13 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                         color: contentTextSecondary(context),
                       ),
                       const SizedBox(width: 4),
-                      Text(
-                        '${_parseIntSafely(_videoConfig!['videoDurationSeconds']) ~/ 60} ${context.tr('min')}',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: contentTextSecondary(context),
+                      Flexible(
+                        child: Text(
+                          '${_parseIntSafely(_videoConfig!['videoDurationSeconds']) ~/ 60} ${context.tr('min')}',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: contentTextSecondary(context),
+                          ),
                         ),
                       ),
                     ],
@@ -1274,14 +1278,16 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                               size: 20,
                             ),
                             const SizedBox(width: 8),
-                            Text(
-                              context.tr('important_notes'),
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: DesignTokens.of(context)
-                                    .colors
-                                    .onParchment,
+                            Flexible(
+                              child: Text(
+                                context.tr('important_notes'),
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: DesignTokens.of(context)
+                                      .colors
+                                      .onParchment,
+                                ),
                               ),
                             ),
                           ],

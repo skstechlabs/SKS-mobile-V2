@@ -573,18 +573,20 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text(
-                                isLast
-                                    ? context.tr('onb_get_started')
-                                    : context.tr('next'),
-                                style: TextStyle(
-                                  color: isLast
-                                      ? colors.onAccent
-                                      // token-exempt: fixed ink on the gold pill
-                                      : const Color(0xFF2C1810),
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.4,
+                              Flexible(
+                                child: Text(
+                                  isLast
+                                      ? context.tr('onb_get_started')
+                                      : context.tr('next'),
+                                  style: TextStyle(
+                                    color: isLast
+                                        ? colors.onAccent
+                                        // token-exempt: fixed ink on the gold pill
+                                        : const Color(0xFF2C1810),
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.4,
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 6),
@@ -820,13 +822,15 @@ class _SlideContentState extends State<_SlideContent> {
                     Text(slide.accentEmoji,
                         style: const TextStyle(fontSize: 13)),
                     const SizedBox(width: 6),
-                    Text(
-                      context.tr(slide.tagKey).toUpperCase(),
-                      style: TextStyle(
-                        color: colors.secondaryText,
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.6,
+                    Flexible(
+                      child: Text(
+                        context.tr(slide.tagKey).toUpperCase(),
+                        style: TextStyle(
+                          color: colors.secondaryText,
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.6,
+                        ),
                       ),
                     ),
                   ],

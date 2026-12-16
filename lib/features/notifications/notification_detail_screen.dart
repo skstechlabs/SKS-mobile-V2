@@ -5,6 +5,7 @@ import '../../core/theme/content_screens_theme_helpers.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../core/services/notification_storage_service.dart';
 import 'package:intl/intl.dart';
+import '../../core/widgets/bottom_chrome.dart';
 
 class NotificationDetailScreen extends StatefulWidget {
   final String notificationId;
@@ -231,6 +232,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
         ],
       ),
       body: SingleChildScrollView(
+        padding: EdgeInsets.only(bottom: bottomContentInset(context)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -440,8 +442,6 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
                                         color: colors.accentText,
                                         decoration: TextDecoration.underline,
                                       ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
                                   Icon(

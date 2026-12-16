@@ -490,8 +490,6 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                         color: palette.headerTitle,
                         height: 1.25,
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                     Text(
                       cfg.subtitle,
@@ -500,8 +498,6 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                         color: palette.bodyMuted,
                         fontStyle: FontStyle.italic,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
@@ -564,7 +560,7 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                 return _buildEmptyState(palette);
               }
               return SizedBox(
-                height: 200,
+                height: _videoCardHeight(context),
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.only(right: 4),
@@ -578,6 +574,31 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
         ],
       ),
     );
+  }
+
+  // Geometry of a carousel card. The rail is a horizontal, lazily built
+  // `ListView`, so its cross-axis extent has to be a number rather than the
+  // cards' intrinsic height — but that number is derived from the card's own
+  // scaled title instead of being a literal, so the title box can never be
+  // vertically clipped at a large OS font size (Requirement 7.5). 200lp is the
+  // floor, so nothing moves at the default text scale.
+  static const double _cardWidth = 200;
+  static const double _cardThumbHeight = 112;
+  static const double _cardTitleTopGap = 8;
+  static const double _cardTitleBottomGap = 10;
+  static const double _cardTitleFontSize = 11.5;
+  static const double _cardTitleLineHeight = 1.3;
+  static const int _cardTitleMaxLines = 2;
+  static const double _cardMinHeight = 200;
+
+  double _videoCardHeight(BuildContext context) {
+    return (_cardThumbHeight +
+            _cardTitleTopGap +
+            _cardTitleBottomGap +
+            MediaQuery.textScalerOf(context).scale(_cardTitleFontSize) *
+                _cardTitleLineHeight *
+                _cardTitleMaxLines)
+        .clamp(_cardMinHeight, double.infinity);
   }
 
   Widget _buildVideoCard(PlaylistVideo video, _SectionPalette palette) {
@@ -599,7 +620,7 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
       child: GestureDetector(
         onTap: () => _openVideo(video.videoId, video.title),
         child: Container(
-          width: 200,
+          width: _cardWidth,
           margin: const EdgeInsets.only(right: 12),
           decoration: BoxDecoration(
             color: palette.cardSurface,
@@ -618,8 +639,8 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                 borderRadius:
                     const BorderRadius.vertical(top: Radius.circular(16)),
                 child: SizedBox(
-                  width: 200,
-                  height: 112,
+                  width: _cardWidth,
+                  height: _cardThumbHeight,
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -700,14 +721,15 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                padding: const EdgeInsets.fromLTRB(
+                    10, _cardTitleTopGap, 10, _cardTitleBottomGap),
                 child: Text(video.title,
                     style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: _cardTitleFontSize,
                         fontWeight: FontWeight.w600,
                         color: palette.cardTitle,
-                        height: 1.3),
-                    maxLines: 2,
+                        height: _cardTitleLineHeight),
+                    maxLines: _cardTitleMaxLines,
                     overflow: TextOverflow.ellipsis),
               ),
             ],
@@ -780,7 +802,9 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
       child: GestureDetector(
         onTap: _openFullPlaylist,
         child: Container(
-          height: 120,
+          // A floor, not a fixed height, so the labels can grow the card
+          // instead of being clipped by it (Requirement 7.5).
+          constraints: const BoxConstraints(minHeight: 120),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
@@ -815,28 +839,30 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                     color: palette.accentIcon, size: 32),
               ),
               const SizedBox(width: 16),
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Watch Playlist',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: palette.accentLabel,
-                      fontSize: 16,
-                      letterSpacing: 0.3,
+              Flexible(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Watch Playlist',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: palette.accentLabel,
+                        fontSize: 16,
+                        letterSpacing: 0.3,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Opens in YouTube app',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: palette.bodyMuted,
+                    const SizedBox(height: 4),
+                    Text(
+                      'Opens in YouTube app',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: palette.bodyMuted,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(width: 16),
               Container(

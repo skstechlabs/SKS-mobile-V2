@@ -262,8 +262,6 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                                 fontSize: 22,
                                 fontWeight: FontWeight.bold,
                               ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 4),
                             Text(
@@ -274,8 +272,6 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                                 color: Colors.white.withValues(alpha: 0.7),
                                 fontSize: 15,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),
@@ -349,12 +345,17 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(_fmt(pos),
-                                    style: const TextStyle(
-                                        color: Colors.white70, fontSize: 12)),
-                                Text(_fmt(dur),
-                                    style: const TextStyle(
-                                        color: Colors.white70, fontSize: 12)),
+                                Flexible(
+                                  child: Text(_fmt(pos),
+                                      style: const TextStyle(
+                                          color: Colors.white70, fontSize: 12)),
+                                ),
+                                Flexible(
+                                  child: Text(_fmt(dur),
+                                      style: const TextStyle(
+                                          color: Colors.white70, fontSize: 12),
+                                      textAlign: TextAlign.end),
+                                ),
                               ],
                             ),
                           ),
@@ -488,7 +489,21 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
     );
   }
 
+  /// Geometry of the "UP NEXT" rail, derived from its own scaled label so the
+  /// strip grows with the OS font size instead of clipping it
+  /// (Requirement 7.5). 70lp is the floor, so nothing moves at 1.0x.
+  static const double _queueThumbSize = 48;
+  static const double _queueLabelGap = 3;
+  static const double _queueLabelFontSize = 9;
+  static const double _queueLabelLineHeight = 1.25;
+  static const double _queueStripMinHeight = 70;
+
   Widget _buildQueueStrip(List<AudioModel> playlist, int currentIdx) {
+    final double queueStripHeight = (_queueThumbSize +
+            _queueLabelGap +
+            MediaQuery.textScalerOf(context).scale(_queueLabelFontSize) *
+                _queueLabelLineHeight)
+        .clamp(_queueStripMinHeight, double.infinity);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -506,7 +521,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
           ),
         ),
         SizedBox(
-          height: 70,
+          height: queueStripHeight,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 28),
@@ -527,8 +542,8 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                     child: Column(
                       children: [
                         Container(
-                          width: 48,
-                          height: 48,
+                          width: _queueThumbSize,
+                          height: _queueThumbSize,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(8),
                             border: isCurrent
@@ -555,13 +570,14 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                                 )
                               : null,
                         ),
-                        const SizedBox(height: 3),
+                        const SizedBox(height: _queueLabelGap),
                         Text(
                           s.title,
                           style: TextStyle(
                             color:
                                 isCurrent ? AppTheme.saffron : Colors.white54,
-                            fontSize: 9,
+                            fontSize: _queueLabelFontSize,
+                            height: _queueLabelLineHeight,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,

@@ -9,6 +9,7 @@ import '../../core/theme/design_tokens.dart';
 import '../../core/utils/api_error_message.dart';
 import '../../core/widgets/auth_guard.dart';
 import 'widgets/preset_reminder_card.dart';
+import '../../core/widgets/bottom_chrome.dart';
 
 /// The leading status icon for a reminder row (task 31.5, Requirement
 /// 13.6: "communicate every status conveyed by color ... using an
@@ -316,7 +317,8 @@ class _RemindersScreenState extends State<RemindersScreen> {
             : RefreshIndicator(
                 onRefresh: _forceRefreshReminders,
                 child: ListView(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(16)
+                      .copyWith(bottom: 16 + bottomContentInset(context)),
                   children: [
                     if (_showDeviceOnlyNotice) _buildDeviceOnlyNotice(),
                     for (final preset in _presets) _buildPresetCard(preset),
@@ -476,8 +478,6 @@ class _RemindersScreenState extends State<RemindersScreen> {
                     fontSize: 12,
                     color: contentTextSecondary(context),
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
           ],
@@ -497,7 +497,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
                     children: [
                       const Icon(Icons.edit, size: 20),
                       const SizedBox(width: 8),
-                      Text(context.tr('edit')),
+                      Flexible(child: Text(context.tr('edit'))),
                     ],
                   ),
                 ),
@@ -507,8 +507,9 @@ class _RemindersScreenState extends State<RemindersScreen> {
                     children: [
                       Icon(Icons.delete, size: 20, color: colors.error),
                       const SizedBox(width: 8),
-                      Text(context.tr('delete'),
-                          style: TextStyle(color: colors.error)),
+                      Flexible(
+                          child: Text(context.tr('delete'),
+                              style: TextStyle(color: colors.error))),
                     ],
                   ),
                 ),

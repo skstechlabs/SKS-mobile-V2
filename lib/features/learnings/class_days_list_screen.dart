@@ -4,6 +4,7 @@ import '../../core/theme/content_screens_theme_helpers.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/localization_service.dart';
+import '../../core/widgets/bottom_chrome.dart';
 
 class ClassDaysListScreen extends StatefulWidget {
   final int classId;
@@ -673,7 +674,8 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                         // Days list
                         Expanded(
                           child: ListView.builder(
-                            padding: const EdgeInsets.all(16),
+                            padding: const EdgeInsets.all(16).copyWith(
+                                bottom: 16 + bottomContentInset(context)),
                             itemCount: _days.length,
                             itemBuilder: (context, index) {
                               final day = _days[index];
@@ -806,8 +808,6 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                                 : contentTextSecondary(context)
                                     .withValues(alpha: 0.6),
                           ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
                         ),
                       const SizedBox(height: 8),
 
@@ -1127,12 +1127,14 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
         children: [
           Icon(icon, size: 14, color: color),
           const SizedBox(width: 4),
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: color,
+          Flexible(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
             ),
           ),
         ],

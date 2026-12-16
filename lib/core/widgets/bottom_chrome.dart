@@ -77,6 +77,23 @@ double bottomChromeHeight(BuildContext context) =>
     MediaQuery.paddingOf(context).bottom +
     (MiniAudioPlayer.isVisible ? kMiniAudioPlayerHeight : 0);
 
+/// How much room a screen must leave free below its own last control.
+///
+/// Inside the shell that is the floating footer's height, published by
+/// [BottomChromeInset]. Outside it — the ~39 top-level routes, which carry no
+/// footer — it is the device's own bottom inset: the iOS home indicator
+/// (34lp) or Android's navigation bar (24lp with gestures, up to 52lp in
+/// 3-button mode). Screens read this one function instead of each guessing
+/// which of the two applies, which is the per-screen-constant mistake this
+/// task exists to remove.
+///
+/// Only for a screen that does NOT already wrap its body in a bottom
+/// `SafeArea`; doing both double-counts the device inset.
+double bottomContentInset(BuildContext context) {
+  final double chrome = BottomChromeInset.of(context);
+  return chrome > 0 ? chrome : MediaQuery.paddingOf(context).bottom;
+}
+
 /// Publishes [bottomChromeHeight] to the subtree the chrome overlaps, so a
 /// screen that pins its own control to the bottom can keep it clear of the
 /// chrome without re-deriving the contract or hardcoding a spacer.

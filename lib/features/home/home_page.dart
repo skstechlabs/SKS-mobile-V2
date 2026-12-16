@@ -407,7 +407,11 @@ class _HomePageState extends State<HomePage>
           // quick-actions row's isolation (Requirement 15.3).
           RepaintBoundary(child: _buildVisionMission()),
           RepaintBoundary(child: _buildOurValues()),
-          const SizedBox(height: 40),
+          // Task 30.9: the trailing SizedBox(height: 40) that used to sit
+          // here was a per-screen guess at the footer's height. MainScaffold
+          // now reserves the measured bottom-chrome height for every shell
+          // route, so this spacer only double-counted it; the last card's own
+          // 10lp bottom margin supplies the breathing room.
         ],
       ),
     );
@@ -592,6 +596,12 @@ class _HomePageState extends State<HomePage>
       child: RepaintBoundary(
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          // Top-aligned, so an item whose label needs a third line grows its
+          // own column downwards instead of re-centring its shorter
+          // neighbours and pushing their circles out of line
+          // (Requirement 12.1). This is what lets the label reservation
+          // below be a floor rather than a fixed height.
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (var i = 0; i < actions.length; i++)
               _buildQuickActionItem(actions[i], i),
@@ -677,24 +687,23 @@ class _HomePageState extends State<HomePage>
                   ),
                 ),
                 const SizedBox(height: 8),
-                // Reserve a fixed height for the label area sized to fit 2
-                // lines at this style, scaled by the active text-scale
-                // factor. Without this, a longer label (e.g. "About
-                // Gurudev") that wraps to 2 lines makes its Column taller
-                // than the other 3 items' Columns, and the Row's default
-                // `CrossAxisAlignment.center` then centers the *shorter*
-                // columns within that extra height — shifting their
-                // circles down relative to the longer item's circle
-                // instead of keeping all 4 circles level. Reserving the
-                // same label height for every item regardless of how many
-                // lines its own text takes keeps all 4 Columns (and thus
-                // all 4 circles) the same height, so extra text only adds
-                // empty space below the row rather than misaligning it.
-                SizedBox(
-                  height: MediaQuery.textScalerOf(context)
-                          .scale(_quickActionLabelFontSize) *
-                      _quickActionLabelLineHeight *
-                      2,
+                // Reserve — as a FLOOR, not a fixed height — a label area
+                // sized to fit 2 lines at this style, scaled by the active
+                // text-scale factor. Reserving the same minimum for every
+                // item keeps all 4 Columns (and thus all 4 circles) level
+                // while every label fits in 2 lines, so extra text only adds
+                // empty space below the row. A label that needs a third line
+                // (a long translation at a large OS font size) now grows its
+                // own box instead of being truncated; the Row above is
+                // top-aligned so that growth cannot move anyone's circle
+                // (Requirement 7.5 / 12.1).
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: MediaQuery.textScalerOf(context)
+                            .scale(_quickActionLabelFontSize) *
+                        _quickActionLabelLineHeight *
+                        2,
+                  ),
                   child: Text(
                     action.label,
                     style: TextStyle(
@@ -705,8 +714,6 @@ class _HomePageState extends State<HomePage>
                       color: colors.onBackground,
                     ),
                     textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
@@ -997,10 +1004,13 @@ class _HomePageState extends State<HomePage>
                       Icon(Icons.bar_chart_rounded,
                           color: colors.primary, size: 18),
                       const SizedBox(width: 8),
-                      // Task 30.1 (Requirement 12.1): wrapped in Flexible with a
-                      // visible ellipsis — at narrow phone widths (360–390lp)
-                      // this label previously overflowed the button's Row
-                      // without any truncation indicator.
+                      // Task 30.1 (Requirement 12.1): wrapped in Flexible so
+                      // that at narrow phone widths (360–390lp) and large OS
+                      // font sizes this label wraps and grows the button
+                      // rather than overflowing its Row. Task 30.9
+                      // (Requirement 7.5) dropped the maxLines/ellipsis that
+                      // came with the original fix — the label is the
+                      // button's only text, so truncating it hides content.
                       Flexible(
                         child: Text(
                           context.tr('view_meditation_journey'),
@@ -1009,8 +1019,6 @@ class _HomePageState extends State<HomePage>
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
@@ -1053,12 +1061,14 @@ class _HomePageState extends State<HomePage>
                 ),
               ),
               const SizedBox(width: 10),
-              Text(
-                _t('ఆధ్యాత్మిక పంచాంగం', 'Spiritual Calendar'),
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                  color: colors.onBackground,
+              Flexible(
+                child: Text(
+                  _t('ఆధ్యాత్మిక పంచాంగం', 'Spiritual Calendar'),
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                    color: colors.onBackground,
+                  ),
                 ),
               ),
             ],
@@ -1092,11 +1102,12 @@ class _HomePageState extends State<HomePage>
                   ),
                   child: Row(
                     children: [
-                      // Task 30.1 (Requirement 12.1): wrapped in Flexible
-                      // with a visible ellipsis — at narrow phone widths
-                      // (360–390lp) this date label previously overflowed
-                      // the gold header bar without any truncation
-                      // indicator.
+                      // Task 30.1 (Requirement 12.1): wrapped in Flexible so
+                      // that at narrow phone widths (360–390lp) this date
+                      // label cannot overflow the gold header bar. Task 30.9
+                      // (Requirement 7.5) dropped its maxLines/ellipsis so a
+                      // large OS font size wraps the date onto a second line
+                      // and grows the bar instead of cutting the date off.
                       Flexible(
                         child: Text(
                           '${_t('నేడు', 'Today')} · ${_formatDate(now)}',
@@ -1106,8 +1117,6 @@ class _HomePageState extends State<HomePage>
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
@@ -1204,10 +1213,14 @@ class _HomePageState extends State<HomePage>
                         ),
                       ),
                       const SizedBox(width: 8),
-                      // `Expanded` + `maxLines`/`overflow` lets this title
-                      // shrink-to-ellipsis instead of pushing the "30
+                      // `Expanded` keeps this title from pushing the "30
                       // days" label past the Row's width at larger device
-                      // text-scale factors (Requirement 7.5).
+                      // text-scale factors (Requirement 7.5); Task 30.9
+                      // dropped its maxLines/ellipsis so it wraps and grows
+                      // the header instead of truncating. The "30 days"
+                      // label stays inflexible on purpose: a second flex
+                      // child would re-split the Row's free space and move
+                      // it left at the default text scale.
                       Expanded(
                         child: Text(
                           _t('రాబోయే విశేష తిథులు', 'Upcoming Sacred Days'),
@@ -1216,8 +1229,6 @@ class _HomePageState extends State<HomePage>
                             fontWeight: FontWeight.bold,
                             color: colors.onSurface,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -1518,8 +1529,6 @@ class _HomePageState extends State<HomePage>
                                 color: colors.onParchment,
                                 height: 1.3,
                               ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 3),
                             Text(
@@ -1529,8 +1538,6 @@ class _HomePageState extends State<HomePage>
                                 color: colors.onParchmentMuted,
                                 height: 1.3,
                               ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),
@@ -1552,9 +1559,7 @@ class _HomePageState extends State<HomePage>
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                           ),
-                          maxLines: 2,
                           textAlign: TextAlign.center,
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
@@ -1631,8 +1636,6 @@ class _HomePageState extends State<HomePage>
                                 color: colors.onParchment,
                                 height: 1.3,
                               ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 3),
                             Text(
@@ -1642,8 +1645,6 @@ class _HomePageState extends State<HomePage>
                                 color: colors.onParchmentMuted,
                                 height: 1.3,
                               ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),
@@ -1664,9 +1665,7 @@ class _HomePageState extends State<HomePage>
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                           ),
-                          maxLines: 2,
                           textAlign: TextAlign.center,
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
@@ -1742,8 +1741,6 @@ class _HomePageState extends State<HomePage>
                                 color: colors.onParchment,
                                 height: 1.3,
                               ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 3),
                             Text(
@@ -1753,8 +1750,6 @@ class _HomePageState extends State<HomePage>
                                 color: colors.onParchmentMuted,
                                 height: 1.3,
                               ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),
@@ -1775,9 +1770,7 @@ class _HomePageState extends State<HomePage>
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                           ),
-                          maxLines: 2,
                           textAlign: TextAlign.center,
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
@@ -2183,12 +2176,16 @@ class _HomePageState extends State<HomePage>
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             // Task 30.1 (Requirement 12.1): wrapped in
-                            // Flexible with a visible ellipsis — once the
-                            // meditation duration badge below is present
-                            // (`firstMeditation != null`), this title
-                            // previously overflowed the Row at narrow phone
-                            // widths (360–390lp) without any truncation
-                            // indicator.
+                            // Flexible so that, once the meditation duration
+                            // badge beside it is present
+                            // (`firstMeditation != null`), this title cannot
+                            // overflow the Row at narrow phone widths
+                            // (360–390lp). Task 30.9 (Requirement 7.5)
+                            // dropped its maxLines/ellipsis: the title now
+                            // wraps, and the 800×600 artwork behind it is
+                            // 292lp tall at a 390lp width, which clears the
+                            // 20lp padding + 56lp disc + a wrapped title at
+                            // 2.0x with room to spare.
                             Flexible(
                               child: Text(
                                 context.tr('guided_meditation'),
@@ -2201,8 +2198,6 @@ class _HomePageState extends State<HomePage>
                                       fontWeight: FontWeight.bold,
                                       fontSize: 20,
                                     ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                             if (firstMeditation != null)
@@ -2229,6 +2224,44 @@ class _HomePageState extends State<HomePage>
         ),
       ],
     );
+  }
+
+  // Geometry of a "recent gatherings" card. The rail is a horizontal, lazily
+  // built `ListView`, so its cross-axis extent has to be a number rather than
+  // the cards' intrinsic height — but every term below is derived from the
+  // card's own scaled text instead of a single literal, so no line of the
+  // title, the two meta rows or the description can be clipped as the OS font
+  // size grows (Requirement 7.5). At the default scale this computes 341lp
+  // against the previous literal 340, i.e. the third description line was
+  // already 1lp short before this change.
+  static const double _gatheringImageHeight = 180;
+  static const double _gatheringCardPadding = 12;
+  static const double _gatheringTitleFontSize = 15;
+  static const int _gatheringTitleMaxLines = 2;
+  static const double _gatheringMetaFontSize = 12;
+  static const double _gatheringMetaIconSize = 14;
+  static const int _gatheringDescriptionMaxLines = 3;
+  static const double _gatheringLineHeight = 1.3;
+
+  double _gatheringCardHeight() {
+    final TextScaler scaler = MediaQuery.textScalerOf(context);
+    final double metaLine =
+        scaler.scale(_gatheringMetaFontSize) * _gatheringLineHeight;
+    final double metaRow =
+        metaLine > _gatheringMetaIconSize ? metaLine : _gatheringMetaIconSize;
+    return _gatheringImageHeight +
+        _gatheringCardPadding * 2 +
+        scaler.scale(_gatheringTitleFontSize) *
+            _gatheringLineHeight *
+            _gatheringTitleMaxLines +
+        8 +
+        metaRow +
+        6 +
+        metaRow +
+        6 +
+        scaler.scale(_gatheringMetaFontSize) *
+            _gatheringLineHeight *
+            _gatheringDescriptionMaxLines;
   }
 
   Widget _buildRecentGatherings() {
@@ -2263,7 +2296,7 @@ class _HomePageState extends State<HomePage>
         ),
         const SizedBox(height: 16),
         SizedBox(
-          height: 340,
+          height: _gatheringCardHeight(),
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -2326,7 +2359,7 @@ class _HomePageState extends State<HomePage>
                             borderRadius: const BorderRadius.vertical(
                                 top: Radius.circular(20)),
                             child: SizedBox(
-                              height: 180,
+                              height: _gatheringImageHeight,
                               width: 300,
                               child: Stack(
                                 fit: StackFit.expand,
@@ -2428,7 +2461,8 @@ class _HomePageState extends State<HomePage>
                       ),
                       Expanded(
                         child: Padding(
-                          padding: const EdgeInsets.all(12),
+                          padding:
+                              const EdgeInsets.all(_gatheringCardPadding),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -2439,9 +2473,10 @@ class _HomePageState extends State<HomePage>
                                     .titleMedium
                                     ?.copyWith(
                                       fontWeight: FontWeight.bold,
-                                      fontSize: 15,
+                                      fontSize: _gatheringTitleFontSize,
+                                      height: _gatheringLineHeight,
                                     ),
-                                maxLines: 2,
+                                maxLines: _gatheringTitleMaxLines,
                                 overflow: TextOverflow.ellipsis,
                               ),
                               const SizedBox(height: 8),
@@ -2449,7 +2484,7 @@ class _HomePageState extends State<HomePage>
                                 children: [
                                   Icon(
                                     Icons.calendar_today,
-                                    size: 14,
+                                    size: _gatheringMetaIconSize,
                                     color: colors.primary,
                                   ),
                                   const SizedBox(width: 6),
@@ -2462,7 +2497,8 @@ class _HomePageState extends State<HomePage>
                                           ?.copyWith(
                                             color: colors.accentText,
                                             fontWeight: FontWeight.w500,
-                                            fontSize: 12,
+                                            fontSize: _gatheringMetaFontSize,
+                                            height: _gatheringLineHeight,
                                           ),
                                     ),
                                   ),
@@ -2475,7 +2511,7 @@ class _HomePageState extends State<HomePage>
                                   children: [
                                     Icon(
                                       Icons.people,
-                                      size: 14,
+                                      size: _gatheringMetaIconSize,
                                       color: colors.onSurfaceMuted,
                                     ),
                                     const SizedBox(width: 6),
@@ -2487,7 +2523,9 @@ class _HomePageState extends State<HomePage>
                                             .bodyMedium
                                             ?.copyWith(
                                               color: colors.onSurfaceMuted,
-                                              fontSize: 12,
+                                              fontSize:
+                                                  _gatheringMetaFontSize,
+                                              height: _gatheringLineHeight,
                                             ),
                                       ),
                                     ),
@@ -2503,10 +2541,10 @@ class _HomePageState extends State<HomePage>
                                       .bodyMedium
                                       ?.copyWith(
                                         color: colors.onSurfaceMuted,
-                                        fontSize: 12,
-                                        height: 1.3,
+                                        fontSize: _gatheringMetaFontSize,
+                                        height: _gatheringLineHeight,
                                       ),
-                                  maxLines: 3,
+                                  maxLines: _gatheringDescriptionMaxLines,
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
@@ -2621,8 +2659,6 @@ class _HomePageState extends State<HomePage>
                         fontWeight: FontWeight.bold,
                         color: colors.onSurface,
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                     if (displayDate.isNotEmpty) ...[
                       const SizedBox(height: 8),
@@ -2631,12 +2667,14 @@ class _HomePageState extends State<HomePage>
                           Icon(Icons.calendar_today_rounded,
                               size: 14, color: colors.primary),
                           const SizedBox(width: 6),
-                          Text(
-                            displayDate,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: colors.accentText,
-                              fontWeight: FontWeight.w500,
+                          Flexible(
+                            child: Text(
+                              displayDate,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: colors.accentText,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ),
                         ],
@@ -2656,8 +2694,6 @@ class _HomePageState extends State<HomePage>
                                 fontSize: 13,
                                 color: colors.onSurfaceMuted,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ],

@@ -290,26 +290,54 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
                     
                     const SizedBox(height: 40),
                     
-                    // Profiles Grid
+                    // Profiles grid.
+                    //
+                    // Task 30.9 (Requirement 7.5): a scrolling Column of
+                    // IntrinsicHeight Rows rather than a GridView with
+                    // `childAspectRatio: 0.85`. The aspect ratio tied each
+                    // tile's height to its width (189lp on a 390lp screen
+                    // against 187lp of content), so a profile name wrapping
+                    // to a second line at a larger OS font size was clipped.
+                    // Each row is now as tall as its taller tile, the two
+                    // tiles in a row stay the same height, and the grid keeps
+                    // its own 20lp spacing. There are at most
+                    // `_maxProfiles + 1` tiles, so building them eagerly
+                    // costs nothing.
                     Expanded(
-                      child: GridView.builder(
+                      child: SingleChildScrollView(
                         padding: const EdgeInsets.symmetric(horizontal: 24),
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 20,
-                          mainAxisSpacing: 20,
-                          childAspectRatio: 0.85,
-                        ),
-                        itemCount: _profiles.length + (_profiles.length < _maxProfiles ? 1 : 0),
-                        itemBuilder: (context, index) {
-                          if (index == _profiles.length) {
-                            // Add Profile Card
-                            return _buildAddProfileCard();
-                          }
-                          
-                          final profile = _profiles[index];
-                          return _buildProfileCard(profile);
-                        },
+                        child: Builder(builder: (context) {
+                          final List<Widget> tiles = [
+                            for (final profile in _profiles)
+                              _buildProfileCard(profile),
+                            if (_profiles.length < _maxProfiles)
+                              _buildAddProfileCard(),
+                          ];
+                          return Column(
+                            children: [
+                              for (int i = 0; i < tiles.length; i += 2)
+                                Padding(
+                                  padding: EdgeInsets.only(
+                                      bottom: i + 2 < tiles.length ? 20 : 0),
+                                  child: IntrinsicHeight(
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        Expanded(child: tiles[i]),
+                                        const SizedBox(width: 20),
+                                        Expanded(
+                                          child: i + 1 < tiles.length
+                                              ? tiles[i + 1]
+                                              : const SizedBox.shrink(),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          );
+                        }),
                       ),
                     ),
                     
@@ -390,8 +418,6 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
                   fontWeight: FontWeight.bold,
                 ),
                 textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
               ),
             ),
             

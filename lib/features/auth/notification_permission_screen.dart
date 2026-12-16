@@ -192,7 +192,7 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
             Icon(Icons.check_circle,
                 color: DesignTokens.of(context).colors.success, size: 28),
             const SizedBox(width: 12),
-            const Text('Already Enabled'),
+            const Flexible(child: Text('Already Enabled')),
           ],
         ),
         content: const Text(
@@ -242,7 +242,7 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
             Icon(Icons.warning_amber_rounded,
                 color: DesignTokens.of(context).colors.warning, size: 28),
             const SizedBox(width: 12),
-            const Text('Permission Required'),
+            const Flexible(child: Text('Permission Required')),
           ],
         ),
         content: const Text(

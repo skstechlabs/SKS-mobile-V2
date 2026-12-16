@@ -138,9 +138,11 @@ class LoginGate extends StatelessWidget {
                 const SizedBox(height: 28),
 
                 // ── Login button ─────────────────────────────────────────
+                // Task 30.9 (Requirement 7.5): no fixed height — the theme's
+                // 52lp `minimumSize` floor keeps the resting height and lets
+                // the label grow the button instead of being clipped by it.
                 SizedBox(
                   width: double.infinity,
-                  height: 52,
                   child: ElevatedButton.icon(
                     onPressed: () {
                       if (useGoRouter) {

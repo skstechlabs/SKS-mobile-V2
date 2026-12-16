@@ -9,6 +9,7 @@ import '../../core/services/reminder_storage_service.dart';
 import '../../core/widgets/form/app_form_field.dart';
 import '../../core/widgets/form/app_submit_button.dart';
 import '../../core/widgets/press_scale.dart';
+import '../../core/widgets/bottom_chrome.dart';
 
 class ReminderFormScreen extends StatefulWidget {
   final int? reminderId;
@@ -247,7 +248,8 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16)
+                  .copyWith(bottom: 16 + bottomContentInset(context)),
               child: FormBuilder(
                 key: _formKey,
                 child: Column(
@@ -312,13 +314,15 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
                                     ? colors.onSurfaceMuted
                                     : colors.onSurface),
                             const SizedBox(width: 16),
-                            Text(
-                              _selectedTime.format(context),
-                              style: TextStyle(
-                                fontSize: 16,
-                                color: _isSaving
-                                    ? colors.onSurfaceMuted
-                                    : colors.onSurface,
+                            Flexible(
+                              child: Text(
+                                _selectedTime.format(context),
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  color: _isSaving
+                                      ? colors.onSurfaceMuted
+                                      : colors.onSurface,
+                                ),
                               ),
                             ),
                           ],

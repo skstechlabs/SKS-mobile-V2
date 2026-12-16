@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../core/icons/icon_system.dart';
 import '../../core/services/localization_service.dart';
+import '../../core/widgets/bottom_chrome.dart';
 import '../../core/widgets/press_scale.dart';
 
 // ── Theme-aware color helpers (Checkpoint 32, Requirement 14.7) ───────────
@@ -218,7 +219,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
             Icon(Icons.info_outline,
                 color: DesignTokens.of(dialogContext).colors.primary),
             const SizedBox(width: 10),
-            const Text('Not Available on iOS'),
+            const Flexible(child: Text('Not Available on iOS')),
           ],
         ),
         content: Column(
@@ -362,7 +363,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
             Icon(Icons.settings,
                 color: DesignTokens.of(dialogContext).colors.primary),
             const SizedBox(width: 10),
-            const Text('Permission Required'),
+            const Flexible(child: Text('Permission Required')),
           ],
         ),
         content: Column(
@@ -464,7 +465,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
           children: [
             Icon(Icons.music_off, color: color, size: 24),
             const SizedBox(width: 10),
-            const Text('Disable Sivoham?'),
+            const Flexible(child: Text('Disable Sivoham?')),
           ],
         ),
         content: Text(
@@ -557,6 +558,10 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 600),
           child: SingleChildScrollView(
+            // Task 30.9 (Requirement 12.7): the page's trailing 40lp gap
+            // clears the iOS home indicator but not Android's 3-button
+            // navigation bar, so the real inset is added on top of it.
+            padding: EdgeInsets.only(bottom: bottomContentInset(context)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

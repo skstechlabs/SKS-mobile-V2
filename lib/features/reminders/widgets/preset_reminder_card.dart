@@ -109,8 +109,6 @@ class PresetReminderCard extends StatelessWidget {
                           color: colors.onSurfaceMuted,
                           height: 1.3,
                         ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),

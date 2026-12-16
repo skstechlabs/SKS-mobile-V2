@@ -309,8 +309,6 @@ class _EventsPageState extends State<EventsPage> {
                     color: contentTextPrimary(context),
                     height: 1.3,
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
 
                 // Description
@@ -322,8 +320,6 @@ class _EventsPageState extends State<EventsPage> {
                         fontSize: 13,
                         color: contentTextSecondary(context),
                         height: 1.5),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
 
@@ -366,12 +362,14 @@ class _EventsPageState extends State<EventsPage> {
                               Icon(Icons.check_circle,
                                   size: 16, color: colors.success),
                               const SizedBox(width: 6),
-                              Text(
-                                context.tr('already_registered'),
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: colors.onSurface,
+                              Flexible(
+                                child: Text(
+                                  context.tr('already_registered'),
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: colors.onSurface,
+                                  ),
                                 ),
                               ),
                             ],
@@ -415,13 +413,15 @@ class _EventsPageState extends State<EventsPage> {
                                   Icon(Icons.how_to_reg_rounded,
                                       color: colors.onAccent, size: 17),
                                   const SizedBox(width: 6),
-                                  Text(
-                                    context.tr('register_now'),
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                      color: colors.onAccent,
-                                      letterSpacing: 0.3,
+                                  Flexible(
+                                    child: Text(
+                                      context.tr('register_now'),
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                        color: colors.onAccent,
+                                        letterSpacing: 0.3,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -444,10 +444,12 @@ class _EventsPageState extends State<EventsPage> {
       children: [
         Icon(icon, size: 13, color: color),
         const SizedBox(width: 4),
-        Text(
-          label,
-          style: TextStyle(
-              fontSize: 12, color: color, fontWeight: FontWeight.w500),
+        Flexible(
+          child: Text(
+            label,
+            style: TextStyle(
+                fontSize: 12, color: color, fontWeight: FontWeight.w500),
+          ),
         ),
       ],
     );

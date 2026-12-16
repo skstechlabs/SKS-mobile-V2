@@ -311,7 +311,16 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                               });
                             },
                           ),
-                          const Text('Hours', style: TextStyle(fontSize: 12)),
+                          // Bounded to the picker box's own 60lp width
+                          // (Requirement 7.5): without it the label widens
+                          // its Column at a large OS font size and the
+                          // hours/minutes Row overflows the dialog.
+                          const SizedBox(
+                            width: 60,
+                            child: Text('Hours',
+                                style: TextStyle(fontSize: 12),
+                                textAlign: TextAlign.center),
+                          ),
                         ],
                       ),
                       const SizedBox(width: 16),
@@ -368,7 +377,16 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                               });
                             },
                           ),
-                          const Text('Minutes', style: TextStyle(fontSize: 12)),
+                          // Bounded to the picker box's own 60lp width
+                          // (Requirement 7.5): without it the label widens
+                          // its Column at a large OS font size and the
+                          // hours/minutes Row overflows the dialog.
+                          const SizedBox(
+                            width: 60,
+                            child: Text('Minutes',
+                                style: TextStyle(fontSize: 12),
+                                textAlign: TextAlign.center),
+                          ),
                         ],
                       ),
                     ],

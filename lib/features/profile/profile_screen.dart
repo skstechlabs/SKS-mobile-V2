@@ -11,6 +11,7 @@ import '../auth/auth_service.dart';
 import '../auth/auth_state.dart';
 import '../auth/user_model.dart';
 import '../../core/widgets/login_gate.dart';
+import '../../core/widgets/bottom_chrome.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -211,6 +212,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
+      // Task 30.9 (Requirement 12.7): the last item clears the device's own
+      // bottom inset — the iOS home indicator, or Android's navigation bar,
+      // which is widest in 3-button mode. This screen is a top-level route,
+      // so there is no footer to reserve for; `bottomContentInset` resolves
+      // to whichever of the two applies.
+      padding: EdgeInsets.only(bottom: bottomContentInset(context)),
       child: Column(
         children: [
           const SizedBox(height: 8),
@@ -386,12 +393,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   children: [
                     Icon(Icons.logout_rounded, color: colors.error, size: 20),
                     const SizedBox(width: 8),
-                    Text(
-                      context.tr('logout'),
-                      style: TextStyle(
-                        color: colors.error,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                    Flexible(
+                      child: Text(
+                        context.tr('logout'),
+                        style: TextStyle(
+                          color: colors.error,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],

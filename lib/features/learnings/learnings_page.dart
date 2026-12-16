@@ -348,12 +348,14 @@ class _LearningsPageState extends State<LearningsPage> {
           child: Icon(icon, color: colors.onAccent, size: 20),
         ),
         const SizedBox(width: 12),
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: contentTextPrimary(context),
+        Flexible(
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+              color: contentTextPrimary(context),
+            ),
           ),
         ),
       ],
@@ -604,12 +606,14 @@ class _LearningsPageState extends State<LearningsPage> {
         children: [
           Icon(icon, size: 14, color: color),
           const SizedBox(width: 4),
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: color,
+          Flexible(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
             ),
           ),
         ],
@@ -825,12 +829,14 @@ class _LearningsPageState extends State<LearningsPage> {
                       color: colors.secondaryText,
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      context.tr('apply_via_event'),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: colors.onSurfaceMuted,
-                        fontStyle: FontStyle.italic,
+                    Flexible(
+                      child: Text(
+                        context.tr('apply_via_event'),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colors.onSurfaceMuted,
+                          fontStyle: FontStyle.italic,
+                        ),
                       ),
                     ),
                   ],

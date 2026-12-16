@@ -2741,7 +2741,7 @@ class _QuoteRotatorWidgetState extends State<_QuoteRotatorWidget> {
   void _startTimer() {
     _timer?.cancel();
     if (widget.quotes.length > 1) {
-      _timer = Timer.periodic(const Duration(seconds: 4), (_) {
+      _timer = Timer.periodic(const Duration(seconds: 10), (_) {
         if (mounted && widget.quotes.isNotEmpty) {
           setState(() {
             _index = (_index + 1) % widget.quotes.length;

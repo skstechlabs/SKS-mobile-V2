@@ -1,0 +1,739 @@
+getpwuid_r did not find a match for uid 501
+Filtering the log data using "process == "Runner" AND composedMessage CONTAINS[c] "flutter""
+Timestamp               Ty Process[PID:TID]
+2026-12-15 22:55:32.438 E  Runner[43749:100cef2] [com.apple.UIKit:UIFocus] FlutterView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-15 22:55:32.533 Df Runner[43749:100cf36] (Flutter) flutter: The Dart VM service is listening on http://127.0.0.1:61235/PmMjoJxyl-I=/
+2026-12-15 22:55:33.790 Df Runner[43749:100cef2] (Flutter) flutter: [startup] trace started
+2026-12-15 22:55:33.831 Df Runner[43749:100cef2] (Flutter) flutter: [startup] WidgetsFlutterBinding.ensureInitialized took 45ms (t+45ms)
+2026-12-15 22:55:33.831 Df Runner[43749:100cef2] (Flutter) flutter: [startup] FlutterNativeSplash.preserve took 0ms (t+46ms)
+2026-12-15 22:55:33.833 Df Runner[43749:100cef2] (Flutter) flutter: [startup] initializeAppIconRegistry took 0ms (t+46ms)
+2026-12-15 22:55:33.847 Df Runner[43749:100cef2] (Flutter) flutter: [startup] AssetCacheService.configureCacheLimits took 3ms (t+50ms)
+2026-12-15 22:55:33.855 Df Runner[43749:100cef2] (Flutter) flutter: ========================================
+2026-12-15 22:55:33.856 Df Runner[43749:100cef2] (Flutter) flutter: ENVIRONMENT CONFIGURATION CHECK
+2026-12-15 22:55:33.856 Df Runner[43749:100cef2] (Flutter) flutter: ========================================
+2026-12-15 22:55:33.869 Df Runner[43749:100cef2] (Flutter) flutter: API_BASE_URL: ""
+2026-12-15 22:55:33.870 Df Runner[43749:100cef2] (Flutter) flutter: API_BASE_URL isEmpty: true
+2026-12-15 22:55:33.870 Df Runner[43749:100cef2] (Flutter) flutter: API_BASE_URL length: 0
+2026-12-15 22:55:33.870 Df Runner[43749:100cef2] (Flutter) flutter: MSG91_WIDGET_ID: ""
+2026-12-15 22:55:33.870 Df Runner[43749:100cef2] (Flutter) flutter: MSG91_WIDGET_ID isEmpty: true
+2026-12-15 22:55:33.871 Df Runner[43749:100cef2] (Flutter) flutter: ONESIGNAL_APP_ID: ""
+2026-12-15 22:55:33.871 Df Runner[43749:100cef2] (Flutter) flutter: ONESIGNAL_APP_ID isEmpty: true
+2026-12-15 22:55:33.871 Df Runner[43749:100cef2] (Flutter) flutter: GOOGLE_CLIENT_ID: ""
+2026-12-15 22:55:33.871 Df Runner[43749:100cef2] (Flutter) flutter: GOOGLE_CLIENT_ID isEmpty: true
+2026-12-15 22:55:33.871 Df Runner[43749:100cef2] (Flutter) flutter: ========================================
+2026-12-15 22:55:33.872 Df Runner[43749:100cef2] (Flutter) flutter: ❌ CRITICAL: API_BASE_URL is EMPTY!
+2026-12-15 22:55:33.872 Df Runner[43749:100cef2] (Flutter) flutter: ❌ APK was built WITHOUT --dart-define-from-file flag!
+2026-12-15 22:55:33.872 Df Runner[43749:100cef2] (Flutter) flutter: ❌ App will try to connect to localhost and fail!
+2026-12-15 22:55:33.872 Df Runner[43749:100cef2] (Flutter) flutter:
+2026-12-15 22:55:33.872 Df Runner[43749:100cef2] (Flutter) flutter: FIX: Rebuild APK with:
+2026-12-15 22:55:33.873 Df Runner[43749:100cef2] (Flutter) flutter:   flutter build apk --release --dart-define-from-file=.env.prod.json
+2026-12-15 22:55:33.873 Df Runner[43749:100cef2] (Flutter) flutter:
+2026-12-15 22:55:33.873 Df Runner[43749:100cef2] (Flutter) flutter: ========================================
+2026-12-15 22:55:33.874 Df Runner[43749:100cef2] (Flutter) flutter: [startup] EnvironmentChecker took 18ms (t+87ms)
+2026-12-15 22:55:33.892 Df Runner[43749:100cef2] (Flutter) flutter: ✅ SecureStorageService ready
+2026-12-15 22:55:33.896 Df Runner[43749:100cef2] (Flutter) flutter: [startup] SecureStorageService took 21ms (t+110ms)
+2026-12-15 22:55:33.899 Df Runner[43749:100cef2] (Flutter) flutter: 🔧 API Service Initializing...
+2026-12-15 22:55:33.900 Df Runner[43749:100cef2] (Flutter) flutter: 📍 Base URL: https://app.sivakundalini.org
+2026-12-15 22:55:33.900 Df Runner[43749:100cef2] (Flutter) flutter: 🌐 Environment API_BASE_URL:
+2026-12-15 22:55:33.907 Df Runner[43749:100cef2] (Flutter) flutter: ✅ ApiService initialized with base URL: https://app.sivakundalini.org
+2026-12-15 22:55:33.923 Df Runner[43749:100cef2] (Flutter) flutter: [startup] ApiService took 11ms (t+122ms)
+2026-12-15 22:55:33.943 Df Runner[43749:100cef2] (Flutter) flutter: 🔐 Initializing AuthState from cache...
+2026-12-15 22:55:34.165 Df Runner[43749:100cef2] (Flutter) flutter: [startup] precacheSksLogo took 316ms (t+379ms)
+2026-12-15 22:55:34.183 Df Runner[43749:100cef2] (Flutter) flutter: [startup] ThemePreference took 229ms (t+389ms)
+2026-12-15 22:55:34.184 Df Runner[43749:100cef2] (Flutter) flutter: 🌐 LocalizationService: loading translations...
+2026-12-15 22:55:34.186 Df Runner[43749:100cef2] (Flutter) flutter: 📱 Saved language: en
+2026-12-15 22:55:34.187 Df Runner[43749:100cef2] (Flutter) flutter: 📂 Loading translation: assets/translations/en.json
+2026-12-15 22:55:34.494 Df Runner[43749:100cef2] (Flutter) flutter: [startup] Firebase.initializeApp (background) took 568ms (t+706ms)
+2026-12-15 22:55:34.498 Df Runner[43749:100cef2] (Flutter) flutter: ✅ SecureStorageService ready
+2026-12-15 22:55:34.514 Df Runner[43749:100cef2] (Flutter) flutter: ✅ Loaded 815 keys for en
+2026-12-15 22:55:34.515 Df Runner[43749:100cef2] (Flutter) flutter: ✅ LocalizationService ready with 815 keys (lang=en)
+2026-12-15 22:55:34.515 Df Runner[43749:100cef2] (Flutter) flutter: [startup] LocalizationService took 331ms (t+729ms)
+2026-12-15 22:55:34.533 Df Runner[43749:100cef2] (Flutter) flutter: [startup] precacheSksLogo (remaining wait) took 1ms (t+734ms)
+2026-12-15 22:55:34.534 Df Runner[43749:100cef2] (Flutter) flutter: [startup] pre-runApp (main() -> runApp) took 748ms (t+748ms)
+2026-12-15 22:55:34.534 Df Runner[43749:100cef2] (Flutter) flutter: [startup] ---- summary ----
+2026-12-15 22:55:34.535 Df Runner[43749:100cef2] (Flutter) flutter: [startup]   WidgetsFlutterBinding.ensureInitialized: 45ms (t+45ms)
+2026-12-15 22:55:34.535 Df Runner[43749:100cef2] (Flutter) flutter: [startup]   FlutterNativeSplash.preserve: 0ms (t+46ms)
+2026-12-15 22:55:34.535 Df Runner[43749:100cef2] (Flutter) flutter: [startup]   initializeAppIconRegistry: 0ms (t+46ms)
+2026-12-15 22:55:34.535 Df Runner[43749:100cef2] (Flutter) flutter: [startup]   AssetCacheService.configureCacheLimits: 3ms (t+50ms)
+2026-12-15 22:55:34.535 Df Runner[43749:100cef2] (Flutter) flutter: [startup]   EnvironmentChecker: 18ms (t+87ms)
+2026-12-15 22:55:34.535 Df Runner[43749:100cef2] (Flutter) flutter: [startup]   SecureStorageService: 21ms (t+110ms)
+2026-12-15 22:55:34.535 Df Runner[43749:100cef2] (Flutter) flutter: [startup]   ApiService: 11ms (t+122ms)
+2026-12-15 22:55:34.535 Df Runner[43749:100cef2] (Flutter) flutter: [startup]   precacheSksLogo: 316ms (t+379ms)
+2026-12-15 22:55:34.536 Df Runner[43749:100cef2] (Flutter) flutter: [startup]   ThemePreference: 229ms (t+389ms)
+2026-12-15 22:55:34.536 Df Runner[43749:100cef2] (Flutter) flutter: [startup]   Firebase.initializeApp (background): 568ms (t+706ms)
+2026-12-15 22:55:34.536 Df Runner[43749:100cef2] (Flutter) flutter: [startup]   LocalizationService: 331ms (t+729ms)
+2026-12-15 22:55:34.536 Df Runner[43749:100cef2] (Flutter) flutter: [startup]   precacheSksLogo (remaining wait): 1ms (t+734ms)
+2026-12-15 22:55:34.536 Df Runner[43749:100cef2] (Flutter) flutter: [startup]   pre-runApp (main() -> runApp): 748ms (t+748ms)
+2026-12-15 22:55:34.536 Df Runner[43749:100cef2] (Flutter) flutter: [startup] ---- total 750ms ----
+2026-12-15 22:55:34.550 Df Runner[43749:100cef2] (Flutter) flutter: ✅ SecureStorage encrypted round-trip OK
+2026-12-15 22:55:35.117 Df Runner[43749:100cef2] (Flutter) flutter: [startup] FlutterNativeSplash.remove took 1318ms (t+1318ms)
+2026-12-15 22:55:35.121 Df Runner[43749:100cef2] (Flutter) flutter: [startup] NotificationStorage (deferred) took 20ms (t+1335ms)
+2026-12-15 22:55:35.122 Df Runner[43749:100cef2] (Flutter) flutter: [startup] VersionMigration (deferred) took 22ms (t+1336ms)
+2026-12-15 22:55:35.214 Df Runner[43749:100cef2] (Flutter) flutter: [startup] SystemChrome took 698ms (t+1428ms)
+2026-12-15 22:55:35.214 Df Runner[43749:100cef2] (Flutter) flutter: ✅ Loaded cached user: SKS01A000014
+2026-12-15 22:55:35.214 Df Runner[43749:100cef2] (Flutter) flutter: [startup] AuthState (background) took 1285ms (t+1429ms)
+2026-12-15 22:55:35.326 Df Runner[43749:100cef2] (Flutter) flutter: 🌐 ConnectivityService: initial state = online
+2026-12-15 22:55:35.343 Df Runner[43749:100cef2] (Flutter) flutter: [startup] ConnectivityService (deferred) took 221ms (t+1557ms)
+2026-12-15 22:55:35.346 Df Runner[43749:100cef2] (Flutter) flutter: ✅ OneSignal handlers registered
+2026-12-15 22:55:35.346 Df Runner[43749:100cef2] (Flutter) flutter: ✅ OneSignalService: initialized
+2026-12-15 22:55:35.347 Df Runner[43749:100cef2] (Flutter) flutter: [startup] OneSignal (deferred) took 3ms (t+1561ms)
+2026-12-15 22:55:35.367 Df Runner[43749:100cef2] (Flutter) flutter: [AudioProvider] Fetching audios from API...
+2026-12-15 22:55:35.383 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] Fetching all audios from /api/audios
+2026-12-15 22:55:35.391 Df Runner[43749:100cef2] (Flutter) flutter: [startup] CometChat (deferred) took 44ms (t+1605ms)
+2026-12-15 22:55:35.579 Df Runner[43749:100cef2] (Flutter) flutter: 🌍 Device timezone resolved: Asia/Kolkata
+2026-12-15 22:55:35.598 Df Runner[43749:100cef2] (Flutter) flutter: ✅ SecureStorage encrypted round-trip OK
+2026-12-15 22:55:35.676 Df Runner[43749:100cef2] (Flutter) flutter: ✅ ReminderNotificationService initialized successfully
+2026-12-15 22:55:35.678 Df Runner[43749:100cef2] (Flutter) flutter: ✅ Loaded 2 reminders from storage
+2026-12-15 22:55:35.711 Df Runner[43749:100cef2] (Flutter) flutter: [HomePage] Loading quotes from QuotesService
+2026-12-15 22:55:35.712 Df Runner[43749:100cef2] (Flutter) flutter: [QuotesService] Getting quotes for language: english (code: en)
+2026-12-15 22:55:35.712 Df Runner[43749:100cef2] (Flutter) flutter: [QuotesService] Language changed from  to english, fetching new quotes
+2026-12-15 22:55:35.712 Df Runner[43749:100cef2] (Flutter) flutter: [QuotesService] Fetching quotes from API for language: english
+2026-12-15 22:55:35.729 Df Runner[43749:100cef2] (Flutter) flutter: ✅ SecureStorageService ready
+2026-12-15 22:55:35.730 Df Runner[43749:100cef2] (Flutter) flutter: [AudioProvider] Fetching audios from API...
+2026-12-15 22:55:35.730 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] Fetching all audios from /api/audios
+2026-12-15 22:55:35.936 Df Runner[43749:100cef2] (Flutter) flutter: 📍 Preset reminders state: morning=false, evening=false
+2026-12-15 22:55:36.020 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] *** Request ***
+2026-12-15 22:55:36.020 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] uri: https://49.50.115.146/api/audios
+2026-12-15 22:55:36.020 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] method: GET
+2026-12-15 22:55:36.020 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] responseType: ResponseType.json
+2026-12-15 22:55:36.020 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] followRedirects: true
+2026-12-15 22:55:36.021 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] persistentConnection: true
+2026-12-15 22:55:36.021 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] connectTimeout: 0:00:30.000000
+2026-12-15 22:55:36.021 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] sendTimeout: null
+2026-12-15 22:55:36.021 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] receiveTimeout: 0:00:30.000000
+2026-12-15 22:55:36.021 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] receiveDataWhenStatusError: true
+2026-12-15 22:55:36.022 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] extra: {}
+2026-12-15 22:55:36.022 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] headers:
+2026-12-15 22:55:36.022 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  Content-Type: application/json
+2026-12-15 22:55:36.022 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  Host: app.sivakundalini.org
+2026-12-15 22:55:36.022 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] data:
+2026-12-15 22:55:36.022 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] null
+2026-12-15 22:55:36.022 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]
+2026-12-15 22:55:36.051 Df Runner[43749:100cef2] (Flutter) flutter: *** Request ***
+2026-12-15 22:55:36.052 Df Runner[43749:100cef2] (Flutter) flutter: uri: https://49.50.115.146/api/events
+2026-12-15 22:55:36.052 Df Runner[43749:100cef2] (Flutter) flutter: method: GET
+2026-12-15 22:55:36.052 Df Runner[43749:100cef2] (Flutter) flutter: responseType: ResponseType.json
+2026-12-15 22:55:36.052 Df Runner[43749:100cef2] (Flutter) flutter: followRedirects: true
+2026-12-15 22:55:36.052 Df Runner[43749:100cef2] (Flutter) flutter: persistentConnection: true
+2026-12-15 22:55:36.052 Df Runner[43749:100cef2] (Flutter) flutter: connectTimeout: 0:00:30.000000
+2026-12-15 22:55:36.052 Df Runner[43749:100cef2] (Flutter) flutter: sendTimeout: 0:00:30.000000
+2026-12-15 22:55:36.052 Df Runner[43749:100cef2] (Flutter) flutter: receiveTimeout: 0:00:30.000000
+2026-12-15 22:55:36.052 Df Runner[43749:100cef2] (Flutter) flutter: receiveDataWhenStatusError: true
+2026-12-15 22:55:36.053 Df Runner[43749:100cef2] (Flutter) flutter: extra: {}
+2026-12-15 22:55:36.053 Df Runner[43749:100cef2] (Flutter) flutter: headers:
+2026-12-15 22:55:36.053 Df Runner[43749:100cef2] (Flutter) flutter:  Content-Type: application/json
+2026-12-15 22:55:36.053 Df Runner[43749:100cef2] (Flutter) flutter:  Accept: application/json
+2026-12-15 22:55:36.053 Df Runner[43749:100cef2] (Flutter) flutter:  Host: app.sivakundalini.org
+2026-12-15 22:55:36.053 Df Runner[43749:100cef2] (Flutter) flutter: data:
+2026-12-15 22:55:36.053 Df Runner[43749:100cef2] (Flutter) flutter: null
+2026-12-15 22:55:36.053 Df Runner[43749:100cef2] (Flutter) flutter:
+2026-12-15 22:55:36.053 Df Runner[43749:100cef2] (Flutter) flutter: *** Request ***
+2026-12-15 22:55:36.054 Df Runner[43749:100cef2] (Flutter) flutter: uri: https://49.50.115.146/api/gatherings
+2026-12-15 22:55:36.054 Df Runner[43749:100cef2] (Flutter) flutter: method: GET
+2026-12-15 22:55:36.054 Df Runner[43749:100cef2] (Flutter) flutter: responseType: ResponseType.json
+2026-12-15 22:55:36.054 Df Runner[43749:100cef2] (Flutter) flutter: followRedirects: true
+2026-12-15 22:55:36.054 Df Runner[43749:100cef2] (Flutter) flutter: persistentConnection: true
+2026-12-15 22:55:36.054 Df Runner[43749:100cef2] (Flutter) flutter: connectTimeout: 0:00:30.000000
+2026-12-15 22:55:36.054 Df Runner[43749:100cef2] (Flutter) flutter: sendTimeout: 0:00:30.000000
+2026-12-15 22:55:36.054 Df Runner[43749:100cef2] (Flutter) flutter: receiveTimeout: 0:00:30.000000
+2026-12-15 22:55:36.054 Df Runner[43749:100cef2] (Flutter) flutter: receiveDataWhenStatusError: true
+2026-12-15 22:55:36.054 Df Runner[43749:100cef2] (Flutter) flutter: extra: {}
+2026-12-15 22:55:36.054 Df Runner[43749:100cef2] (Flutter) flutter: headers:
+2026-12-15 22:55:36.055 Df Runner[43749:100cef2] (Flutter) flutter:  Content-Type: application/json
+2026-12-15 22:55:36.055 Df Runner[43749:100cef2] (Flutter) flutter:  Accept: application/json
+2026-12-15 22:55:36.055 Df Runner[43749:100cef2] (Flutter) flutter:  Host: app.sivakundalini.org
+2026-12-15 22:55:36.055 Df Runner[43749:100cef2] (Flutter) flutter: data:
+2026-12-15 22:55:36.055 Df Runner[43749:100cef2] (Flutter) flutter: null
+2026-12-15 22:55:36.055 Df Runner[43749:100cef2] (Flutter) flutter:
+2026-12-15 22:55:36.063 Df Runner[43749:100cef2] (Flutter) flutter: ✅ SecureStorage encrypted round-trip OK
+2026-12-15 22:55:36.067 Df Runner[43749:100cef2] (Flutter) flutter: ℹ️ Using stored JWT access token (valid)
+2026-12-15 22:55:36.071 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] *** Request ***
+2026-12-15 22:55:36.072 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] uri: https://49.50.115.146/api/audios
+2026-12-15 22:55:36.072 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] method: GET
+2026-12-15 22:55:36.072 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] responseType: ResponseType.json
+2026-12-15 22:55:36.072 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] followRedirects: true
+2026-12-15 22:55:36.072 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] persistentConnection: true
+2026-12-15 22:55:36.072 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] connectTimeout: 0:00:30.000000
+2026-12-15 22:55:36.072 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] sendTimeout: null
+2026-12-15 22:55:36.072 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] receiveTimeout: 0:00:30.000000
+2026-12-15 22:55:36.072 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] receiveDataWhenStatusError: true
+2026-12-15 22:55:36.073 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] extra: {}
+2026-12-15 22:55:36.073 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] headers:
+2026-12-15 22:55:36.073 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  Content-Type: application/json
+2026-12-15 22:55:36.073 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  Host: app.sivakundalini.org
+2026-12-15 22:55:36.073 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] data:
+2026-12-15 22:55:36.073 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] null
+2026-12-15 22:55:36.073 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]
+2026-12-15 22:55:36.073 Df Runner[43749:100cef2] (Flutter) flutter: *** Request ***
+2026-12-15 22:55:36.074 Df Runner[43749:100cef2] (Flutter) flutter: uri: https://49.50.115.146/api/spiritual-calendar?lang=en&days=60&lang=en&days=60
+2026-12-15 22:55:36.074 Df Runner[43749:100cef2] (Flutter) flutter: method: GET
+2026-12-15 22:55:36.074 Df Runner[43749:100cef2] (Flutter) flutter: responseType: ResponseType.json
+2026-12-15 22:55:36.074 Df Runner[43749:100cef2] (Flutter) flutter: followRedirects: true
+2026-12-15 22:55:36.074 Df Runner[43749:100cef2] (Flutter) flutter: persistentConnection: true
+2026-12-15 22:55:36.074 Df Runner[43749:100cef2] (Flutter) flutter: connectTimeout: 0:00:30.000000
+2026-12-15 22:55:36.074 Df Runner[43749:100cef2] (Flutter) flutter: sendTimeout: 0:00:30.000000
+2026-12-15 22:55:36.074 Df Runner[43749:100cef2] (Flutter) flutter: receiveTimeout: 0:00:30.000000
+2026-12-15 22:55:36.074 Df Runner[43749:100cef2] (Flutter) flutter: receiveDataWhenStatusError: true
+2026-12-15 22:55:36.074 Df Runner[43749:100cef2] (Flutter) flutter: extra: {}
+2026-12-15 22:55:36.074 Df Runner[43749:100cef2] (Flutter) flutter: headers:
+2026-12-15 22:55:36.075 Df Runner[43749:100cef2] (Flutter) flutter:  Content-Type: application/json
+2026-12-15 22:55:36.075 Df Runner[43749:100cef2] (Flutter) flutter:  Accept: application/json
+2026-12-15 22:55:36.075 Df Runner[43749:100cef2] (Flutter) flutter:  Host: app.sivakundalini.org
+2026-12-15 22:55:36.075 Df Runner[43749:100cef2] (Flutter) flutter: data:
+2026-12-15 22:55:36.075 Df Runner[43749:100cef2] (Flutter) flutter: null
+2026-12-15 22:55:36.075 Df Runner[43749:100cef2] (Flutter) flutter:
+2026-12-15 22:55:36.076 Df Runner[43749:100cef2] (Flutter) flutter: Found cached audio: c9710ff8b2ed157197dcd8a84d362a5c.mp3
+2026-12-15 22:55:36.076 Df Runner[43749:100cef2] (Flutter) flutter: Found cached audio: f31cafd798155c8576c85cc9098e0b47.mp3
+2026-12-15 22:55:36.076 Df Runner[43749:100cef2] (Flutter) flutter: Found cached audio: 53c1e73c50be59d68eb855c44241a750.mp3
+2026-12-15 22:55:36.076 Df Runner[43749:100cef2] (Flutter) flutter: Found cached audio: 6069dbd6cca96398ffceb7fa13972d66.mp3
+2026-12-15 22:55:36.077 Df Runner[43749:100cef2] (Flutter) flutter: Found cached audio: d754fffa07b172e7ea9ffb5ae0327f0d.mp3
+2026-12-15 22:55:36.077 Df Runner[43749:100cef2] (Flutter) flutter: Found cached audio: 8281845cda8ee8ab7a5c3005530b13c7.mp3
+2026-12-15 22:55:36.077 Df Runner[43749:100cef2] (Flutter) flutter: Found cached audio: b55b42d597e05758c0ee3eca4ace80f5.mp3
+2026-12-15 22:55:36.077 Df Runner[43749:100cef2] (Flutter) flutter: Found cached audio: 00491728e0b65caf842f581419c9a3f1.mp3
+2026-12-15 22:55:36.077 Df Runner[43749:100cef2] (Flutter) flutter: Found cached audio: c229d812aa46f2b73b7b24ca70547bfc.mp3
+2026-12-15 22:55:36.077 Df Runner[43749:100cef2] (Flutter) flutter: Found cached audio: cd9fc3da559394c0a5dfb5e300dcd38f.mp3
+2026-12-15 22:55:36.077 Df Runner[43749:100cef2] (Flutter) flutter: Found cached audio: f3e69a56b55655f61925f51cf2fe5d9f.mp3
+2026-12-15 22:55:36.077 Df Runner[43749:100cef2] (Flutter) flutter: Found cached audio: d8976e8571d0107e10672ea987a418e8.mp3
+2026-12-15 22:55:36.077 Df Runner[43749:100cef2] (Flutter) flutter: Found cached audio: d3e8eb83d56c6ca9a5409eb79f3ac3e9.mp3
+2026-12-15 22:55:36.077 Df Runner[43749:100cef2] (Flutter) flutter: Found cached audio: f81f9b04f8758012da87e221cc955389.mp3
+2026-12-15 22:55:36.078 Df Runner[43749:100cef2] (Flutter) flutter: Found cached audio: 147a047b3b087be5322d70228d205825.mp3
+2026-12-15 22:55:36.078 Df Runner[43749:100cef2] (Flutter) flutter: Found cached audio: 3d25b37f1e455908d75b3833a85ca994.mp3
+2026-12-15 22:55:36.078 Df Runner[43749:100cef2] (Flutter) flutter: Audio cache initialized at: /Users/srinath/Library/Developer/CoreSimulator/Devices/9F83A07B-6E8A-4E74-8A99-7F398C3C531F/data/Containers/Data/Application/94C5674A-5C01-48BF-8180-A3A06709E757/Documents/audio_cache
+2026-12-15 22:55:36.079 Df Runner[43749:100cef2] (Flutter) flutter: [startup] AudioBootstrap (deferred) took 723ms (t+2294ms)
+2026-12-15 22:55:36.145 E  Runner[43749:100cef2] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-15 22:55:36.146 E  Runner[43749:100cef2] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-15 22:55:36.147 E  Runner[43749:100cef2] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-15 22:55:36.149 Df Runner[43749:100cef2] (Flutter) flutter: *** Request ***
+2026-12-15 22:55:36.149 Df Runner[43749:100cef2] (Flutter) flutter: uri: https://49.50.115.146/api/quotes?language=english&language=english
+2026-12-15 22:55:36.149 Df Runner[43749:100cef2] (Flutter) flutter: method: GET
+2026-12-15 22:55:36.149 Df Runner[43749:100cef2] (Flutter) flutter: responseType: ResponseType.json
+2026-12-15 22:55:36.149 Df Runner[43749:100cef2] (Flutter) flutter: followRedirects: true
+2026-12-15 22:55:36.150 Df Runner[43749:100cef2] (Flutter) flutter: persistentConnection: true
+2026-12-15 22:55:36.150 Df Runner[43749:100cef2] (Flutter) flutter: connectTimeout: 0:00:30.000000
+2026-12-15 22:55:36.150 Df Runner[43749:100cef2] (Flutter) flutter: sendTimeout: 0:00:30.000000
+2026-12-15 22:55:36.150 Df Runner[43749:100cef2] (Flutter) flutter: receiveTimeout: 0:00:30.000000
+2026-12-15 22:55:36.150 Df Runner[43749:100cef2] (Flutter) flutter: receiveDataWhenStatusError: true
+2026-12-15 22:55:36.150 Df Runner[43749:100cef2] (Flutter) flutter: extra: {}
+2026-12-15 22:55:36.150 Df Runner[43749:100cef2] (Flutter) flutter: headers:
+2026-12-15 22:55:36.150 Df Runner[43749:100cef2] (Flutter) flutter:  Content-Type: application/json
+2026-12-15 22:55:36.150 Df Runner[43749:100cef2] (Flutter) flutter:  Accept: application/json
+2026-12-15 22:55:36.151 Df Runner[43749:100cef2] (Flutter) flutter:  Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOiJTS1MwMUEwMDAwMTQiLCJtb2JpbGUiOiIrOTE4NTAwNDkyMDExIiwiZW1haWwiOm51bGwsImF1dGhfcHJvdmlkZXIiOiJwaG9uZSIsInJvbGUiOiJzdHVkZW50IiwiYWNjZXNzX2xldmVsIjoiZnJlZSIsImRldmljZV9pZCI6IjE3OTY3OTc5MDI0MTYiLCJpYXQiOjE3OTY3OTc5MDh9.t77XCleArDQ_Vsxw0Frrr3ull3tNBQux4TiQX1oP-6A
+2026-12-15 22:55:36.151 Df Runner[43749:100cef2] (Flutter) flutter:  Host: app.sivakundalini.org
+2026-12-15 22:55:36.151 Df Runner[43749:100cef2] (Flutter) flutter: data:
+2026-12-15 22:55:36.151 Df Runner[43749:100cef2] (Flutter) flutter: null
+2026-12-15 22:55:36.151 Df Runner[43749:100cef2] (Flutter) flutter:
+2026-12-15 22:55:36.172 Df Runner[43749:100cef2] (Flutter) flutter: ✅ Cancelled reminder 1
+2026-12-15 22:55:36.281 Df Runner[43749:100cef2] (Flutter) flutter: ✅ Cancelled reminder 2
+2026-12-15 22:55:36.286 Df Runner[43749:100cef2] (Flutter) flutter: ✅ Rescheduled 2 stored reminder(s) from storage
+2026-12-15 22:55:36.287 Df Runner[43749:100cef2] (Flutter) flutter: [startup] ReminderSchedules (deferred) took 898ms (t+2501ms)
+2026-12-15 22:55:36.510 Df Runner[43749:100cef2] (Flutter) flutter: [AudioProvider] Fetching audios from API...
+2026-12-15 22:55:36.510 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] Fetching all audios from /api/audios
+2026-12-15 22:55:36.510 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] *** Request ***
+2026-12-15 22:55:36.511 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] uri: https://49.50.115.146/api/audios
+2026-12-15 22:55:36.511 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] method: GET
+2026-12-15 22:55:36.511 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] responseType: ResponseType.json
+2026-12-15 22:55:36.511 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] followRedirects: true
+2026-12-15 22:55:36.511 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] persistentConnection: true
+2026-12-15 22:55:36.511 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] connectTimeout: 0:00:30.000000
+2026-12-15 22:55:36.511 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] sendTimeout: null
+2026-12-15 22:55:36.511 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] receiveTimeout: 0:00:30.000000
+2026-12-15 22:55:36.512 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] receiveDataWhenStatusError: true
+2026-12-15 22:55:36.512 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] extra: {}
+2026-12-15 22:55:36.512 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] headers:
+2026-12-15 22:55:36.512 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  Content-Type: application/json
+2026-12-15 22:55:36.512 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  Host: app.sivakundalini.org
+2026-12-15 22:55:36.512 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] data:
+2026-12-15 22:55:36.512 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] null
+2026-12-15 22:55:36.512 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]
+2026-12-15 22:55:36.660 Df Runner[43749:100cef2] (Flutter) flutter: *** Response ***
+2026-12-15 22:55:36.660 Df Runner[43749:100cef2] (Flutter) flutter: uri: https://49.50.115.146/api/events
+2026-12-15 22:55:36.660 Df Runner[43749:100cef2] (Flutter) flutter: statusCode: 200
+2026-12-15 22:55:36.660 Df Runner[43749:100cef2] (Flutter) flutter: headers:
+2026-12-15 22:55:36.661 Df Runner[43749:100cef2] (Flutter) flutter:  x-dns-prefetch-control: off
+2026-12-15 22:55:36.661 Df Runner[43749:100cef2] (Flutter) flutter:  ratelimit-limit: 10000
+2026-12-15 22:55:36.661 Df Runner[43749:100cef2] (Flutter) flutter:  date: Tue, 15 Dec 2026 17:25:47 GMT
+2026-12-15 22:55:36.661 Df Runner[43749:100cef2] (Flutter) flutter:  origin-agent-cluster: ?1
+2026-12-15 22:55:36.661 Df Runner[43749:100cef2] (Flutter) flutter:  vary: Origin
+2026-12-15 22:55:36.662 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-expose-headers: Content-Length,X-Request-Id
+2026-12-15 22:55:36.662 Df Runner[43749:100cef2] (Flutter) flutter:  ratelimit-remaining: 9998
+2026-12-15 22:55:36.662 Df Runner[43749:100cef2] (Flutter) flutter:  server: nginx/1.24.0
+2026-12-15 22:55:36.662 Df Runner[43749:100cef2] (Flutter) flutter:  ratelimit-policy: 10000;w=60
+2026-12-15 22:55:36.662 Df Runner[43749:100cef2] (Flutter) flutter:  x-request-id: 67eaa1d9-3132-4705-a4ab-37a8a701b4e0
+2026-12-15 22:55:36.662 Df Runner[43749:100cef2] (Flutter) flutter:  cross-origin-resource-policy: cross-origin
+2026-12-15 22:55:36.662 Df Runner[43749:100cef2] (Flutter) flutter:  content-length: 784
+2026-12-15 22:55:36.662 Df Runner[43749:100cef2] (Flutter) flutter:  etag: W/"310-FdIIgKpOpJRig8yE3GREzwH68Y4"
+2026-12-15 22:55:36.662 Df Runner[43749:100cef2] (Flutter) flutter:  x-frame-options: SAMEORIGIN
+2026-12-15 22:55:36.662 Df Runner[43749:100cef2] (Flutter) flutter:  content-security-policy: default-src 'self';style-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline';img-src 'self' data: https:;base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+2026-12-15 22:55:36.663 Df Runner[43749:100cef2] (Flutter) flutter:  connection: keep-alive
+2026-12-15 22:55:36.663 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-allow-origin: *
+2026-12-15 22:55:36.663 Df Runner[43749:100cef2] (Flutter) flutter:  strict-transport-security: max-age=15552000; includeSubDomains
+2026-12-15 22:55:36.663 Df Runner[43749:100cef2] (Flutter) flutter:  referrer-policy: no-referrer
+2026-12-15 22:55:36.663 Df Runner[43749:100cef2] (Flutter) flutter:  x-permitted-cross-domain-policies: none
+2026-12-15 22:55:36.663 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-max-age: 86400
+2026-12-15 22:55:36.663 Df Runner[43749:100cef2] (Flutter) flutter:  content-type: application/json; charset=utf-8
+2026-12-15 22:55:36.663 Df Runner[43749:100cef2] (Flutter) flutter:  cross-origin-opener-policy: same-origin
+2026-12-15 22:55:36.663 Df Runner[43749:100cef2] (Flutter) flutter:  x-xss-protection: 0
+2026-12-15 22:55:36.663 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-allow-credentials: true
+2026-12-15 22:55:36.664 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+2026-12-15 22:55:36.664 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+2026-12-15 22:55:36.664 Df Runner[43749:100cef2] (Flutter) flutter:  x-download-options: noopen
+2026-12-15 22:55:36.664 Df Runner[43749:100cef2] (Flutter) flutter:  x-content-type-options: nosniff
+2026-12-15 22:55:36.664 Df Runner[43749:100cef2] (Flutter) flutter:  ratelimit-reset: 60
+2026-12-15 22:55:36.664 Df Runner[43749:100cef2] (Flutter) flutter: Response Text:
+2026-12-15 22:55:36.664 Df Runner[43749:100cef2] (Flutter) flutter: {"success":true,"events":[{"id":16,"title":"SKS 9th Anniversary Celebrations","description":"ఈ అపూర్వమైన సందర్భంలో, పూజ్య గురుదేవుల దివ్య సాన్నిధ్యంలో జరగనున్న 9వ వార్షికోత్సవ మహోత్సవానికి ప్రతీ ఒక్కరికీ హృదయపూర్వక ఆహ్వానం...","eventDate":"2026-12-27T00:00:00.000Z","eventTime":"10:00 AM","location":"Siva Kundalini Ashram, Khanapur, Chincholi, Karnataka","imageUrl":"https://pub-dd90b1233fb04abcb6ca3930721e7056.r2.dev/mobile/Guruji-dashboard.png","registrationLink":"https://sivakundalini.org/9th-anniversary-registrations","isActive":true}]}
+2026-12-15 22:55:36.664 Df Runner[43749:100cef2] (Flutter) flutter:
+2026-12-15 22:55:36.700 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] *** Response ***
+2026-12-15 22:55:36.700 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] uri: https://49.50.115.146/api/audios
+2026-12-15 22:55:36.700 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] statusCode: 200
+2026-12-15 22:55:36.700 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] headers:
+2026-12-15 22:55:36.700 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  x-dns-prefetch-control: off
+2026-12-15 22:55:36.700 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  ratelimit-limit: 10000
+2026-12-15 22:55:36.701 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  date: Tue, 15 Dec 2026 17:25:47 GMT
+2026-12-15 22:55:36.701 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  origin-agent-cluster: ?1
+2026-12-15 22:55:36.701 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  vary: Origin
+2026-12-15 22:55:36.701 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  access-control-expose-headers: Content-Length,X-Request-Id
+2026-12-15 22:55:36.701 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  ratelimit-remaining: 9999
+2026-12-15 22:55:36.701 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  server: nginx/1.24.0
+2026-12-15 22:55:36.701 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  ratelimit-policy: 10000;w=60
+2026-12-15 22:55:36.701 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  x-request-id: 318064cf-c71b-4bc6-a6ae-9ac11907c6ce
+2026-12-15 22:55:36.701 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  cross-origin-resource-policy: cross-origin
+2026-12-15 22:55:36.701 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  content-length: 11253
+2026-12-15 22:55:36.702 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  etag: W/"2bf5-KOpG+YpZcyxFxsblX/D5SIA1QNk"
+2026-12-15 22:55:36.702 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  x-frame-options: SAMEORIGIN
+2026-12-15 22:55:36.702 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  content-security-policy: default-src 'self';style-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline';img-src 'self' data: https:;base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+2026-12-15 22:55:36.702 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  connection: keep-alive
+2026-12-15 22:55:36.702 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  access-control-allow-origin: *
+2026-12-15 22:55:36.702 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  strict-transport-security: max-age=15552000; includeSubDomains
+2026-12-15 22:55:36.702 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  referrer-policy: no-referrer
+2026-12-15 22:55:36.702 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  x-permitted-cross-domain-policies: none
+2026-12-15 22:55:36.702 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  access-control-max-age: 86400
+2026-12-15 22:55:36.702 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  content-type: application/json; charset=utf-8
+2026-12-15 22:55:36.702 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  cross-origin-opener-policy: same-origin
+2026-12-15 22:55:36.703 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  x-xss-protection: 0
+2026-12-15 22:55:36.703 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  access-control-allow-credentials: true
+2026-12-15 22:55:36.703 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+2026-12-15 22:55:36.703 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+2026-12-15 22:55:36.703 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  x-download-options: noopen
+2026-12-15 22:55:36.703 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  x-content-type-options: nosniff
+2026-12-15 22:55:36.703 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  ratelimit-reset: 60
+2026-12-15 22:55:36.703 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] Response Text:
+2026-12-15 22:55:36.704 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] {"success":true,"audios":[{"id":25,"title":"Parameshwara... Jeeveshwara...","title_te":"పరమేశ్వరా... జీవేశ్వరా...","artist":"Traditional","description":"A devotional Jeeveshwara song .","audio_url":"https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/bhajans/Parameshwara_Jeeveshwara.mp3","thumbnail_url":"https://pub-355e960f52b74285b588743c0efff20b.r2.dev/GuruPoornima_2025.jpg","duration_seconds":245,"category":"bhajan","lyrics":"","language":"telugu","order_index":1,"play_count":0,"created_at":"2026-07-12T11:50:42.023Z","updated_at":"2026-12-12T10:17:36.793Z"},{"id":16,"title":"Sivoham Ringtone","title_te":"శివోహం రింగ్\040\^Lటోన్","artist":"SKS App","description":"Peaceful Sivoham chant as a phone ringtone","audio_url":"https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/chants/Sivoham_ringtone.mp3","thumbnail_url":"https://imagedelivery.net/JNNt29TDY0xWT64sZ4K8wQ/guruji-logo/public","duration_secon<…>
+2026-12-15 22:55:37.057 E  Runner[43749:100cef2] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-15 22:55:37.707 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]
+2026-12-15 22:55:37.707 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] Response status: 200
+2026-12-15 22:55:37.708 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] Response data: {success: true, audios: [{id: 25, title: Parameshwara... Jeeveshwara..., title_te: పరమేశ్వరా... జీవేశ్వరా..., artist: Traditional, description: A devotional Jeeveshwara song ., audio_url: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/bhajans/Parameshwara_Jeeveshwara.mp3, thumbnail_url: https://pub-355e960f52b74285b588743c0efff20b.r2.dev/GuruPoornima_2025.jpg, duration_seconds: 245, category: bhajan, lyrics: , language: telugu, order_index: 1, play_count: 0, created_at: 2026-07-12T11:50:42.023Z, updated_at: 2026-12-12T10:17:36.793Z}, {id: 16, title: Sivoham Ringtone, title_te: శివోహం రింగ్\040\^Lటోన్, artist: SKS App, description: Peaceful Sivoham chant as a phone ringtone, audio_url: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/chants/Sivoham_ringtone.mp3, thumbnail_url: https://imagedelivery.net/JNNt29TDY0xWT64sZ4K8wQ/guruji-logo/public, duration_seconds: 30, category: rin<…>
+2026-12-15 22:55:37.708 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] Found 20 audios
+2026-12-15 22:55:37.709 Df Runner[43749:100cef2] (Flutter) flutter: [AudioProvider] Fetched 20 audios
+2026-12-15 22:55:37.709 Df Runner[43749:100cef2] (Flutter) flutter: [AudioProvider] - Bhajans: 7
+2026-12-15 22:55:37.709 Df Runner[43749:100cef2] (Flutter) flutter: [AudioProvider] - Meditations: 4
+2026-12-15 22:55:37.709 Df Runner[43749:100cef2] (Flutter) flutter: [AudioProvider] - Ringtones: 1
+2026-12-15 22:55:37.709 Df Runner[43749:100cef2] (Flutter) flutter: ✅ SecureStorageService ready
+2026-12-15 22:55:37.709 Df Runner[43749:100cef2] (Flutter) flutter: ℹ️ Using stored JWT access token (valid)
+2026-12-15 22:55:37.709 Df Runner[43749:100cef2] (Flutter) flutter: ✅ SecureStorage encrypted round-trip OK
+2026-12-15 22:55:37.710 Df Runner[43749:100cef2] (Flutter) flutter: *** Request ***
+2026-12-15 22:55:37.710 Df Runner[43749:100cef2] (Flutter) flutter: uri: https://49.50.115.146/api/audios?category=meditation_sound&language=english&category=meditation_sound&language=english
+2026-12-15 22:55:37.710 Df Runner[43749:100cef2] (Flutter) flutter: method: GET
+2026-12-15 22:55:37.710 Df Runner[43749:100cef2] (Flutter) flutter: responseType: ResponseType.json
+2026-12-15 22:55:37.710 Df Runner[43749:100cef2] (Flutter) flutter: followRedirects: true
+2026-12-15 22:55:37.710 Df Runner[43749:100cef2] (Flutter) flutter: persistentConnection: true
+2026-12-15 22:55:37.710 Df Runner[43749:100cef2] (Flutter) flutter: connectTimeout: 0:00:30.000000
+2026-12-15 22:55:37.710 Df Runner[43749:100cef2] (Flutter) flutter: sendTimeout: 0:00:30.000000
+2026-12-15 22:55:37.710 Df Runner[43749:100cef2] (Flutter) flutter: receiveTimeout: 0:00:30.000000
+2026-12-15 22:55:37.710 Df Runner[43749:100cef2] (Flutter) flutter: receiveDataWhenStatusError: true
+2026-12-15 22:55:37.711 Df Runner[43749:100cef2] (Flutter) flutter: extra: {}
+2026-12-15 22:55:37.711 Df Runner[43749:100cef2] (Flutter) flutter: headers:
+2026-12-15 22:55:37.711 Df Runner[43749:100cef2] (Flutter) flutter:  Content-Type: application/json
+2026-12-15 22:55:37.711 Df Runner[43749:100cef2] (Flutter) flutter:  Accept: application/json
+2026-12-15 22:55:37.711 Df Runner[43749:100cef2] (Flutter) flutter:  Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOiJTS1MwMUEwMDAwMTQiLCJtb2JpbGUiOiIrOTE4NTAwNDkyMDExIiwiZW1haWwiOm51bGwsImF1dGhfcHJvdmlkZXIiOiJwaG9uZSIsInJvbGUiOiJzdHVkZW50IiwiYWNjZXNzX2xldmVsIjoiZnJlZSIsImRldmljZV9pZCI6IjE3OTY3OTc5MDI0MTYiLCJpYXQiOjE3OTY3OTc5MDh9.t77XCleArDQ_Vsxw0Frrr3ull3tNBQux4TiQX1oP-6A
+2026-12-15 22:55:37.711 Df Runner[43749:100cef2] (Flutter) flutter:  Host: app.sivakundalini.org
+2026-12-15 22:55:37.711 Df Runner[43749:100cef2] (Flutter) flutter: data:
+2026-12-15 22:55:37.711 Df Runner[43749:100cef2] (Flutter) flutter: null
+2026-12-15 22:55:37.712 Df Runner[43749:100cef2] (Flutter) flutter:
+2026-12-15 22:55:37.712 Df Runner[43749:100cef2] (Flutter) flutter: *** DioException ***:
+2026-12-15 22:55:37.712 Df Runner[43749:100cef2] (Flutter) flutter: uri: https://49.50.115.146/api/quotes?language=english&language=english
+2026-12-15 22:55:37.712 Df Runner[43749:100cef2] (Flutter) flutter: DioException [bad response]: This exception was thrown because the response has a status code of 500 and RequestOptions.validateStatus was configured to throw for this status code.
+2026-12-15 22:55:37.712 Df Runner[43749:100cef2] (Flutter) flutter: The status code of 500 has the following meaning: "Server error - the server failed to fulfil an apparently valid request"
+2026-12-15 22:55:37.712 Df Runner[43749:100cef2] (Flutter) flutter: Read more about status codes at https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+2026-12-15 22:55:37.712 Df Runner[43749:100cef2] (Flutter) flutter: In order to resolve this exception you typically have either to verify and fix your request code or you have to fix the server code.
+2026-12-15 22:55:37.712 Df Runner[43749:100cef2] (Flutter) flutter:
+2026-12-15 22:55:37.712 Df Runner[43749:100cef2] (Flutter) flutter: uri: https://49.50.115.146/api/quotes?language=english&language=english
+2026-12-15 22:55:38.715 Df Runner[43749:100cef2] (Flutter) flutter: statusCode: 500
+2026-12-15 22:55:38.715 Df Runner[43749:100cef2] (Flutter) flutter: headers:
+2026-12-15 22:55:38.715 Df Runner[43749:100cef2] (Flutter) flutter:  x-dns-prefetch-control: off
+2026-12-15 22:55:38.715 Df Runner[43749:100cef2] (Flutter) flutter:  ratelimit-limit: 10000
+2026-12-15 22:55:38.715 Df Runner[43749:100cef2] (Flutter) flutter:  date: Tue, 15 Dec 2026 17:25:47 GMT
+2026-12-15 22:55:38.716 Df Runner[43749:100cef2] (Flutter) flutter:  origin-agent-cluster: ?1
+2026-12-15 22:55:38.716 Df Runner[43749:100cef2] (Flutter) flutter:  vary: Origin
+2026-12-15 22:55:38.716 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-expose-headers: Content-Length,X-Request-Id
+2026-12-15 22:55:38.716 Df Runner[43749:100cef2] (Flutter) flutter:  ratelimit-remaining: 9994
+2026-12-15 22:55:38.716 Df Runner[43749:100cef2] (Flutter) flutter:  server: nginx/1.24.0
+2026-12-15 22:55:38.716 Df Runner[43749:100cef2] (Flutter) flutter:  ratelimit-policy: 10000;w=60
+2026-12-15 22:55:38.716 Df Runner[43749:100cef2] (Flutter) flutter:  x-request-id: a3c77302-5d63-46c0-97d4-e72cfc94f15f
+2026-12-15 22:55:38.716 Df Runner[43749:100cef2] (Flutter) flutter:  cross-origin-resource-policy: cross-origin
+2026-12-15 22:55:38.716 Df Runner[43749:100cef2] (Flutter) flutter:  content-length: 128
+2026-12-15 22:55:38.717 Df Runner[43749:100cef2] (Flutter) flutter:  etag: W/"80-DAOyGKA2fHX5BKTkuV+NvSjjV0M"
+2026-12-15 22:55:38.717 Df Runner[43749:100cef2] (Flutter) flutter:  x-frame-options: SAMEORIGIN
+2026-12-15 22:55:38.717 Df Runner[43749:100cef2] (Flutter) flutter:  content-security-policy: default-src 'self';style-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline';img-src 'self' data: https:;base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+2026-12-15 22:55:38.717 Df Runner[43749:100cef2] (Flutter) flutter:  connection: keep-alive
+2026-12-15 22:55:38.717 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-allow-origin: *
+2026-12-15 22:55:38.717 Df Runner[43749:100cef2] (Flutter) flutter:  strict-transport-security: max-age=15552000; includeSubDomains
+2026-12-15 22:55:38.717 Df Runner[43749:100cef2] (Flutter) flutter:  referrer-policy: no-referrer
+2026-12-15 22:55:38.717 Df Runner[43749:100cef2] (Flutter) flutter:  x-permitted-cross-domain-policies: none
+2026-12-15 22:55:38.717 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-max-age: 86400
+2026-12-15 22:55:38.718 Df Runner[43749:100cef2] (Flutter) flutter:  content-type: application/json; charset=utf-8
+2026-12-15 22:55:38.718 Df Runner[43749:100cef2] (Flutter) flutter:  cross-origin-opener-policy: same-origin
+2026-12-15 22:55:38.718 Df Runner[43749:100cef2] (Flutter) flutter:  x-xss-protection: 0
+2026-12-15 22:55:38.718 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-allow-credentials: true
+2026-12-15 22:55:38.718 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+2026-12-15 22:55:38.718 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+2026-12-15 22:55:38.718 Df Runner[43749:100cef2] (Flutter) flutter:  x-download-options: noopen
+2026-12-15 22:55:38.718 Df Runner[43749:100cef2] (Flutter) flutter:  x-content-type-options: nosniff
+2026-12-15 22:55:38.718 Df Runner[43749:100cef2] (Flutter) flutter:  ratelimit-reset: 60
+2026-12-15 22:55:38.718 Df Runner[43749:100cef2] (Flutter) flutter: Response Text:
+2026-12-15 22:55:38.718 Df Runner[43749:100cef2] (Flutter) flutter: {"success":false,"message":"Failed to fetch quotes","error":"(req.query.language || \134"english\134").toLowerCase is not a function"}
+2026-12-15 22:55:38.718 Df Runner[43749:100cef2] (Flutter) flutter:
+2026-12-15 22:55:38.719 Df Runner[43749:100cef2] (Flutter) flutter:
+2026-12-15 22:55:38.719 Df Runner[43749:100cef2] (Flutter) flutter: *** DioException ***:
+2026-12-15 22:55:38.719 Df Runner[43749:100cef2] (Flutter) flutter: uri: https://49.50.115.146/api/quotes?language=english&language=english
+2026-12-15 22:55:38.719 Df Runner[43749:100cef2] (Flutter) flutter: DioException [DioExceptionType.badResponse]: This exception was thrown because the response has a status code of 500 and RequestOptions.validateStatus was configured to throw for this status code.
+2026-12-15 22:55:38.719 Df Runner[43749:100cef2] (Flutter) flutter: The status code of 500 has the following meaning: "Server error - the server failed to fulfil an apparently valid request"
+2026-12-15 22:55:38.719 Df Runner[43749:100cef2] (Flutter) flutter: Read more about status codes at https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+2026-12-15 22:55:38.719 Df Runner[43749:100cef2] (Flutter) flutter: In order to resolve this exception you typically have either to verify and fix your request code or you have to fix the server code.
+2026-12-15 22:55:38.719 Df Runner[43749:100cef2] (Flutter) flutter:
+2026-12-15 22:55:38.719 Df Runner[43749:100cef2] (Flutter) flutter: Response status: 500
+2026-12-15 22:55:38.719 Df Runner[43749:100cef2] (Flutter) flutter: Response data: {success: false, message: Failed to fetch quotes, error: (req.query.language || "english").toLowerCase is not a function}
+2026-12-15 22:55:38.720 Df Runner[43749:100cef2] (Flutter) flutter: [QuotesService] API Response: {success: false, message: Failed to fetch quotes, error_code: null}...
+2026-12-15 22:55:38.720 Df Runner[43749:100cef2] (Flutter) flutter: [QuotesService] API failed or returned no quotes, checking persistent cache
+2026-12-15 22:55:38.720 Df Runner[43749:100cef2] (Flutter) flutter: [QuotesService] ⚠️ Cached language () != requested language (english)
+2026-12-15 22:55:38.720 Df Runner[43749:100cef2] (Flutter) flutter: [QuotesService] ⚠️ No cached quotes available
+2026-12-15 22:55:38.720 Df Runner[43749:100cef2] (Flutter) flutter: [HomePage] ✅ Loaded 0 quotes
+2026-12-15 22:55:38.720 Df Runner[43749:100cef2] (Flutter) flutter: [HomePage] No API quotes — using translation fallbacks
+2026-12-15 22:55:38.720 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] *** Response ***
+2026-12-15 22:55:38.720 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] uri: https://49.50.115.146/api/audios
+2026-12-15 22:55:38.720 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] statusCode: 200
+2026-12-15 22:55:38.720 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] headers:
+2026-12-15 22:55:38.720 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  x-dns-prefetch-control: off
+2026-12-15 22:55:38.721 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  ratelimit-limit: 10000
+2026-12-15 22:55:38.721 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  date: Tue, 15 Dec 2026 17:25:47 GMT
+2026-12-15 22:55:38.721 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  origin-agent-cluster: ?1
+2026-12-15 22:55:38.721 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  vary: Origin
+2026-12-15 22:55:38.721 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  access-control-expose-headers: Content-Length,X-Request-Id
+2026-12-15 22:55:38.721 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  ratelimit-remaining: 9995
+2026-12-15 22:55:38.721 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  server: nginx/1.24.0
+2026-12-15 22:55:38.721 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  ratelimit-policy: 10000;w=60
+2026-12-15 22:55:38.721 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  x-request-id: b096ef73-c5eb-45fc-83ac-54811f83cdea
+2026-12-15 22:55:38.721 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  cross-origin-resource-policy: cross-origin
+2026-12-15 22:55:38.721 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  content-length: 11253
+2026-12-15 22:55:38.722 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  etag: W/"2bf5-KOpG+YpZcyxFxsblX/D5SIA1QNk"
+2026-12-15 22:55:38.722 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  x-frame-options: SAMEORIGIN
+2026-12-15 22:55:38.722 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  content-security-policy: default-src 'self';style-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline';img-src 'self' data: https:;base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+2026-12-15 22:55:38.722 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  connection: keep-alive
+2026-12-15 22:55:38.722 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  access-control-allow-origin: *
+2026-12-15 22:55:38.722 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  strict-transport-security: max-age=15552000; includeSubDomains
+2026-12-15 22:55:38.722 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  referrer-policy: no-referrer
+2026-12-15 22:55:38.722 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  x-permitted-cross-domain-policies: none
+2026-12-15 22:55:38.722 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  access-control-max-age: 86400
+2026-12-15 22:55:38.722 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  content-type: application/json; charset=utf-8
+2026-12-15 22:55:38.723 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  cross-origin-opener-policy: same-origin
+2026-12-15 22:55:38.723 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  x-xss-protection: 0
+2026-12-15 22:55:38.723 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  access-control-allow-credentials: true
+2026-12-15 22:55:38.723 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+2026-12-15 22:55:38.723 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+2026-12-15 22:55:38.723 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  x-download-options: noopen
+2026-12-15 22:55:38.723 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  x-content-type-options: nosniff
+2026-12-15 22:55:38.723 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  ratelimit-reset: 60
+2026-12-15 22:55:38.723 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] Response Text:
+2026-12-15 22:55:38.724 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] {"success":true,"audios":[{"id":25,"title":"Parameshwara... Jeeveshwara...","title_te":"పరమేశ్వరా... జీవేశ్వరా...","artist":"Traditional","description":"A devotional Jeeveshwara song .","audio_url":"https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/bhajans/Parameshwara_Jeeveshwara.mp3","thumbnail_url":"https://pub-355e960f52b74285b588743c0efff20b.r2.dev/GuruPoornima_2025.jpg","duration_seconds":245,"category":"bhajan","lyrics":"","language":"telugu","order_index":1,"play_count":0,"created_at":"2026-07-12T11:50:42.023Z","updated_at":"2026-12-12T10:17:36.793Z"},{"id":16,"title":"Sivoham Ringtone","title_te":"శివోహం రింగ్\040\^Lటోన్","artist":"SKS App","description":"Peaceful Sivoham chant as a phone ringtone","audio_url":"https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/chants/Sivoham_ringtone.mp3","thumbnail_url":"https://imagedelivery.net/JNNt29TDY0xWT64sZ4K8wQ/guruji-logo/public","duration_secon<…>
+2026-12-15 22:55:39.727 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]
+2026-12-15 22:55:39.727 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] Response status: 200
+2026-12-15 22:55:39.728 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] Response data: {success: true, audios: [{id: 25, title: Parameshwara... Jeeveshwara..., title_te: పరమేశ్వరా... జీవేశ్వరా..., artist: Traditional, description: A devotional Jeeveshwara song ., audio_url: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/bhajans/Parameshwara_Jeeveshwara.mp3, thumbnail_url: https://pub-355e960f52b74285b588743c0efff20b.r2.dev/GuruPoornima_2025.jpg, duration_seconds: 245, category: bhajan, lyrics: , language: telugu, order_index: 1, play_count: 0, created_at: 2026-07-12T11:50:42.023Z, updated_at: 2026-12-12T10:17:36.793Z}, {id: 16, title: Sivoham Ringtone, title_te: శివోహం రింగ్\040\^Lటోన్, artist: SKS App, description: Peaceful Sivoham chant as a phone ringtone, audio_url: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/chants/Sivoham_ringtone.mp3, thumbnail_url: https://imagedelivery.net/JNNt29TDY0xWT64sZ4K8wQ/guruji-logo/public, duration_seconds: 30, category: rin<…>
+2026-12-15 22:55:39.728 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] Found 20 audios
+2026-12-15 22:55:39.728 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] *** Response ***
+2026-12-15 22:55:39.728 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] uri: https://49.50.115.146/api/audios
+2026-12-15 22:55:39.728 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] statusCode: 200
+2026-12-15 22:55:39.728 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] headers:
+2026-12-15 22:55:39.728 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  x-dns-prefetch-control: off
+2026-12-15 22:55:39.728 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  ratelimit-limit: 10000
+2026-12-15 22:55:39.729 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  date: Tue, 15 Dec 2026 17:25:47 GMT
+2026-12-15 22:55:39.729 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  origin-agent-cluster: ?1
+2026-12-15 22:55:39.729 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  vary: Origin
+2026-12-15 22:55:39.729 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  access-control-expose-headers: Content-Length,X-Request-Id
+2026-12-15 22:55:39.729 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  ratelimit-remaining: 9993
+2026-12-15 22:55:39.729 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  server: nginx/1.24.0
+2026-12-15 22:55:39.729 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  ratelimit-policy: 10000;w=60
+2026-12-15 22:55:39.729 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  x-request-id: 6fa206e5-55a3-468b-a234-f9fa0a71e459
+2026-12-15 22:55:39.729 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  cross-origin-resource-policy: cross-origin
+2026-12-15 22:55:39.729 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  content-length: 11253
+2026-12-15 22:55:39.729 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  etag: W/"2bf5-KOpG+YpZcyxFxsblX/D5SIA1QNk"
+2026-12-15 22:55:39.729 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  x-frame-options: SAMEORIGIN
+2026-12-15 22:55:39.729 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  content-security-policy: default-src 'self';style-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline';img-src 'self' data: https:;base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+2026-12-15 22:55:39.730 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  connection: keep-alive
+2026-12-15 22:55:39.730 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  access-control-allow-origin: *
+2026-12-15 22:55:39.730 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  strict-transport-security: max-age=15552000; includeSubDomains
+2026-12-15 22:55:39.730 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  referrer-policy: no-referrer
+2026-12-15 22:55:39.730 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  x-permitted-cross-domain-policies: none
+2026-12-15 22:55:39.730 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  access-control-max-age: 86400
+2026-12-15 22:55:39.730 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  content-type: application/json; charset=utf-8
+2026-12-15 22:55:39.730 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  cross-origin-opener-policy: same-origin
+2026-12-15 22:55:39.730 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  x-xss-protection: 0
+2026-12-15 22:55:39.730 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  access-control-allow-credentials: true
+2026-12-15 22:55:40.733 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+2026-12-15 22:55:40.733 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+2026-12-15 22:55:40.733 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  x-download-options: noopen
+2026-12-15 22:55:40.733 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  x-content-type-options: nosniff
+2026-12-15 22:55:40.733 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]  ratelimit-reset: 60
+2026-12-15 22:55:40.733 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] Response Text:
+2026-12-15 22:55:40.734 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] {"success":true,"audios":[{"id":25,"title":"Parameshwara... Jeeveshwara...","title_te":"పరమేశ్వరా... జీవేశ్వరా...","artist":"Traditional","description":"A devotional Jeeveshwara song .","audio_url":"https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/bhajans/Parameshwara_Jeeveshwara.mp3","thumbnail_url":"https://pub-355e960f52b74285b588743c0efff20b.r2.dev/GuruPoornima_2025.jpg","duration_seconds":245,"category":"bhajan","lyrics":"","language":"telugu","order_index":1,"play_count":0,"created_at":"2026-07-12T11:50:42.023Z","updated_at":"2026-12-12T10:17:36.793Z"},{"id":16,"title":"Sivoham Ringtone","title_te":"శివోహం రింగ్\040\^Lటోన్","artist":"SKS App","description":"Peaceful Sivoham chant as a phone ringtone","audio_url":"https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/chants/Sivoham_ringtone.mp3","thumbnail_url":"https://imagedelivery.net/JNNt29TDY0xWT64sZ4K8wQ/guruji-logo/public","duration_secon<…>
+2026-12-15 22:55:40.734 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository]
+2026-12-15 22:55:40.734 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] Response status: 200
+2026-12-15 22:55:40.735 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] Response data: {success: true, audios: [{id: 25, title: Parameshwara... Jeeveshwara..., title_te: పరమేశ్వరా... జీవేశ్వరా..., artist: Traditional, description: A devotional Jeeveshwara song ., audio_url: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/bhajans/Parameshwara_Jeeveshwara.mp3, thumbnail_url: https://pub-355e960f52b74285b588743c0efff20b.r2.dev/GuruPoornima_2025.jpg, duration_seconds: 245, category: bhajan, lyrics: , language: telugu, order_index: 1, play_count: 0, created_at: 2026-07-12T11:50:42.023Z, updated_at: 2026-12-12T10:17:36.793Z}, {id: 16, title: Sivoham Ringtone, title_te: శివోహం రింగ్\040\^Lటోన్, artist: SKS App, description: Peaceful Sivoham chant as a phone ringtone, audio_url: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/chants/Sivoham_ringtone.mp3, thumbnail_url: https://imagedelivery.net/JNNt29TDY0xWT64sZ4K8wQ/guruji-logo/public, duration_seconds: 30, category: rin<…>
+2026-12-15 22:55:41.739 Df Runner[43749:100cef2] (Flutter) flutter: [AudioRepository] Found 20 audios
+2026-12-15 22:55:41.739 Df Runner[43749:100cef2] (Flutter) flutter: [AudioProvider] Fetched 20 audios
+2026-12-15 22:55:41.739 Df Runner[43749:100cef2] (Flutter) flutter: [AudioProvider] - Bhajans: 7
+2026-12-15 22:55:41.739 Df Runner[43749:100cef2] (Flutter) flutter: [AudioProvider] - Meditations: 4
+2026-12-15 22:55:41.739 Df Runner[43749:100cef2] (Flutter) flutter: [AudioProvider] - Ringtones: 1
+2026-12-15 22:55:41.740 Df Runner[43749:100cef2] (Flutter) flutter: [startup] AudioProvider (deferred) took 1440ms (t+3020ms)
+2026-12-15 22:55:41.740 Df Runner[43749:100cef2] (Flutter) flutter: [startup] OneSignal post-runApp re-link took 0ms (t+3020ms)
+2026-12-15 22:55:41.740 Df Runner[43749:100cef2] (Flutter) flutter: [AudioProvider] Fetched 20 audios
+2026-12-15 22:55:41.740 Df Runner[43749:100cef2] (Flutter) flutter: [AudioProvider] - Bhajans: 7
+2026-12-15 22:55:41.740 Df Runner[43749:100cef2] (Flutter) flutter: [AudioProvider] - Meditations: 4
+2026-12-15 22:55:41.740 Df Runner[43749:100cef2] (Flutter) flutter: [AudioProvider] - Ringtones: 1
+2026-12-15 22:55:41.741 Df Runner[43749:100cef2] (Flutter) flutter: *** DioException ***:
+2026-12-15 22:55:41.741 Df Runner[43749:100cef2] (Flutter) flutter: uri: https://49.50.115.146/api/audios?category=meditation_sound&language=english&category=meditation_sound&language=english
+2026-12-15 22:55:41.741 Df Runner[43749:100cef2] (Flutter) flutter: DioException [bad response]: This exception was thrown because the response has a status code of 500 and RequestOptions.validateStatus was configured to throw for this status code.
+2026-12-15 22:55:41.741 Df Runner[43749:100cef2] (Flutter) flutter: The status code of 500 has the following meaning: "Server error - the server failed to fulfil an apparently valid request"
+2026-12-15 22:55:41.741 Df Runner[43749:100cef2] (Flutter) flutter: Read more about status codes at https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+2026-12-15 22:55:41.741 Df Runner[43749:100cef2] (Flutter) flutter: In order to resolve this exception you typically have either to verify and fix your request code or you have to fix the server code.
+2026-12-15 22:55:41.741 Df Runner[43749:100cef2] (Flutter) flutter:
+2026-12-15 22:55:41.742 Df Runner[43749:100cef2] (Flutter) flutter: uri: https://49.50.115.146/api/audios?category=meditation_sound&language=english&category=meditation_sound&language=english
+2026-12-15 22:55:41.742 Df Runner[43749:100cef2] (Flutter) flutter: statusCode: 500
+2026-12-15 22:55:41.742 Df Runner[43749:100cef2] (Flutter) flutter: headers:
+2026-12-15 22:55:41.742 Df Runner[43749:100cef2] (Flutter) flutter:  x-dns-prefetch-control: off
+2026-12-15 22:55:41.742 Df Runner[43749:100cef2] (Flutter) flutter:  ratelimit-limit: 10000
+2026-12-15 22:55:41.742 Df Runner[43749:100cef2] (Flutter) flutter:  date: Tue, 15 Dec 2026 17:25:47 GMT
+2026-12-15 22:55:41.742 Df Runner[43749:100cef2] (Flutter) flutter:  origin-agent-cluster: ?1
+2026-12-15 22:55:41.742 Df Runner[43749:100cef2] (Flutter) flutter:  vary: Origin
+2026-12-15 22:55:41.742 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-expose-headers: Content-Length,X-Request-Id
+2026-12-15 22:55:41.742 Df Runner[43749:100cef2] (Flutter) flutter:  ratelimit-remaining: 9992
+2026-12-15 22:55:41.743 Df Runner[43749:100cef2] (Flutter) flutter:  server: nginx/1.24.0
+2026-12-15 22:55:41.743 Df Runner[43749:100cef2] (Flutter) flutter:  ratelimit-policy: 10000;w=60
+2026-12-15 22:55:41.743 Df Runner[43749:100cef2] (Flutter) flutter:  x-request-id: e5b2fd4f-e53f-4abf-904d-a1cbcf043c59
+2026-12-15 22:55:41.743 Df Runner[43749:100cef2] (Flutter) flutter:  cross-origin-resource-policy: cross-origin
+2026-12-15 22:55:41.743 Df Runner[43749:100cef2] (Flutter) flutter:  content-length: 52
+2026-12-15 22:55:41.743 Df Runner[43749:100cef2] (Flutter) flutter:  etag: W/"34-SLDdLBBdhlV5dZ0oOBru/O5YrcE"
+2026-12-15 22:55:41.743 Df Runner[43749:100cef2] (Flutter) flutter:  x-frame-options: SAMEORIGIN
+2026-12-15 22:55:41.743 Df Runner[43749:100cef2] (Flutter) flutter:  content-security-policy: default-src 'self';style-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline';img-src 'self' data: https:;base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+2026-12-15 22:55:41.743 Df Runner[43749:100cef2] (Flutter) flutter:  connection: keep-alive
+2026-12-15 22:55:41.743 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-allow-origin: *
+2026-12-15 22:55:41.743 Df Runner[43749:100cef2] (Flutter) flutter:  strict-transport-security: max-age=15552000; includeSubDomains
+2026-12-15 22:55:41.744 Df Runner[43749:100cef2] (Flutter) flutter:  referrer-policy: no-referrer
+2026-12-15 22:55:41.744 Df Runner[43749:100cef2] (Flutter) flutter:  x-permitted-cross-domain-policies: none
+2026-12-15 22:55:41.744 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-max-age: 86400
+2026-12-15 22:55:41.744 Df Runner[43749:100cef2] (Flutter) flutter:  content-type: application/json; charset=utf-8
+2026-12-15 22:55:41.744 Df Runner[43749:100cef2] (Flutter) flutter:  cross-origin-opener-policy: same-origin
+2026-12-15 22:55:41.744 Df Runner[43749:100cef2] (Flutter) flutter:  x-xss-protection: 0
+2026-12-15 22:55:41.744 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-allow-credentials: true
+2026-12-15 22:55:41.744 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+2026-12-15 22:55:41.744 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+2026-12-15 22:55:41.744 Df Runner[43749:100cef2] (Flutter) flutter:  x-download-options: noopen
+2026-12-15 22:55:41.744 Df Runner[43749:100cef2] (Flutter) flutter:  x-content-type-options: nosniff
+2026-12-15 22:55:41.744 Df Runner[43749:100cef2] (Flutter) flutter:  ratelimit-reset: 60
+2026-12-15 22:55:41.745 Df Runner[43749:100cef2] (Flutter) flutter: Response Text:
+2026-12-15 22:55:41.745 Df Runner[43749:100cef2] (Flutter) flutter: {"success":false,"message":"Failed to fetch audios"}
+2026-12-15 22:55:41.745 Df Runner[43749:100cef2] (Flutter) flutter:
+2026-12-15 22:55:41.745 Df Runner[43749:100cef2] (Flutter) flutter:
+2026-12-15 22:55:41.745 Df Runner[43749:100cef2] (Flutter) flutter: *** DioException ***:
+2026-12-15 22:55:41.745 Df Runner[43749:100cef2] (Flutter) flutter: uri: https://49.50.115.146/api/audios?category=meditation_sound&language=english&category=meditation_sound&language=english
+2026-12-15 22:55:41.745 Df Runner[43749:100cef2] (Flutter) flutter: DioException [DioExceptionType.badResponse]: This exception was thrown because the response has a status code of 500 and RequestOptions.validateStatus was configured to throw for this status code.
+2026-12-15 22:55:41.745 Df Runner[43749:100cef2] (Flutter) flutter: The status code of 500 has the following meaning: "Server error - the server failed to fulfil an apparently valid request"
+2026-12-15 22:55:41.745 Df Runner[43749:100cef2] (Flutter) flutter: Read more about status codes at https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+2026-12-15 22:55:41.745 Df Runner[43749:100cef2] (Flutter) flutter: In order to resolve this exception you typically have either to verify and fix your request code or you have to fix the server code.
+2026-12-15 22:55:41.745 Df Runner[43749:100cef2] (Flutter) flutter:
+2026-12-15 22:55:41.745 Df Runner[43749:100cef2] (Flutter) flutter: Response status: 500
+2026-12-15 22:55:41.746 Df Runner[43749:100cef2] (Flutter) flutter: Response data: {success: false, message: Failed to fetch audios}
+2026-12-15 22:55:41.746 Df Runner[43749:100cef2] (Flutter) flutter: Downloading audio: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/meditation/kn/Meditation_end.mp3
+2026-12-15 22:55:41.746 Df Runner[43749:100cef2] (Flutter) flutter: *** Response ***
+2026-12-15 22:55:41.746 Df Runner[43749:100cef2] (Flutter) flutter: uri: https://49.50.115.146/api/gatherings
+2026-12-15 22:55:41.746 Df Runner[43749:100cef2] (Flutter) flutter: statusCode: 200
+2026-12-15 22:55:41.746 Df Runner[43749:100cef2] (Flutter) flutter: headers:
+2026-12-15 22:55:41.746 Df Runner[43749:100cef2] (Flutter) flutter:  x-dns-prefetch-control: off
+2026-12-15 22:55:41.746 Df Runner[43749:100cef2] (Flutter) flutter:  ratelimit-limit: 10000
+2026-12-15 22:55:41.746 Df Runner[43749:100cef2] (Flutter) flutter:  date: Tue, 15 Dec 2026 17:25:47 GMT
+2026-12-15 22:55:41.746 Df Runner[43749:100cef2] (Flutter) flutter:  origin-agent-cluster: ?1
+2026-12-15 22:55:41.746 Df Runner[43749:100cef2] (Flutter) flutter:  vary: Origin
+2026-12-15 22:55:41.746 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-expose-headers: Content-Length,X-Request-Id
+2026-12-15 22:55:41.746 Df Runner[43749:100cef2] (Flutter) flutter:  ratelimit-remaining: 9996
+2026-12-15 22:55:41.747 Df Runner[43749:100cef2] (Flutter) flutter:  server: nginx/1.24.0
+2026-12-15 22:55:41.747 Df Runner[43749:100cef2] (Flutter) flutter:  ratelimit-policy: 10000;w=60
+2026-12-15 22:55:41.747 Df Runner[43749:100cef2] (Flutter) flutter:  x-request-id: 8752920e-6aa5-4d36-beec-b9c6cd82f38b
+2026-12-15 22:55:41.747 Df Runner[43749:100cef2] (Flutter) flutter:  cross-origin-resource-policy: cross-origin
+2026-12-15 22:55:41.747 Df Runner[43749:100cef2] (Flutter) flutter:  content-length: 1215
+2026-12-15 22:55:41.747 Df Runner[43749:100cef2] (Flutter) flutter:  etag: W/"4bf-aEurB/n+u2zyqLpT5sKshhwriRE"
+2026-12-15 22:55:41.747 Df Runner[43749:100cef2] (Flutter) flutter:  x-frame-options: SAMEORIGIN
+2026-12-15 22:55:41.747 Df Runner[43749:100cef2] (Flutter) flutter:  content-security-policy: default-src 'self';style-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline';img-src 'self' data: https:;base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+2026-12-15 22:55:41.747 Df Runner[43749:100cef2] (Flutter) flutter:  connection: keep-alive
+2026-12-15 22:55:41.747 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-allow-origin: *
+2026-12-15 22:55:41.747 Df Runner[43749:100cef2] (Flutter) flutter:  strict-transport-security: max-age=15552000; includeSubDomains
+2026-12-15 22:55:41.747 Df Runner[43749:100cef2] (Flutter) flutter:  referrer-policy: no-referrer
+2026-12-15 22:55:41.747 Df Runner[43749:100cef2] (Flutter) flutter:  x-permitted-cross-domain-policies: none
+2026-12-15 22:55:41.747 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-max-age: 86400
+2026-12-15 22:55:41.748 Df Runner[43749:100cef2] (Flutter) flutter:  content-type: application/json; charset=utf-8
+2026-12-15 22:55:41.748 Df Runner[43749:100cef2] (Flutter) flutter:  cross-origin-opener-policy: same-origin
+2026-12-15 22:55:41.748 Df Runner[43749:100cef2] (Flutter) flutter:  x-xss-protection: 0
+2026-12-15 22:55:41.748 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-allow-credentials: true
+2026-12-15 22:55:41.748 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+2026-12-15 22:55:41.748 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+2026-12-15 22:55:41.748 Df Runner[43749:100cef2] (Flutter) flutter:  x-download-options: noopen
+2026-12-15 22:55:41.748 Df Runner[43749:100cef2] (Flutter) flutter:  x-content-type-options: nosniff
+2026-12-15 22:55:41.748 Df Runner[43749:100cef2] (Flutter) flutter:  ratelimit-reset: 60
+2026-12-15 22:55:41.748 Df Runner[43749:100cef2] (Flutter) flutter: Response Text:
+2026-12-15 22:55:41.748 Df Runner[43749:100cef2] (Flutter) flutter: {"success":true,"gatherings":[{"id":8,"title":"Vastra Daanam 2026","date":"October 2026","description":"Pujya Gurudev and his family conducted their heartfelt Vastra Daanam service activity in the Karwan area which is his birthplace on October 17, 2026.","imageUrl":"https://pub-355e960f52b74285b588743c0efff20b.r2.dev/Vastra_Daanam2026.jpg","videoUrl":"https://www.youtube.com/watch?v=F1bu-rMNhgs","participants":null,"createdAt":"2026-10-17T00:00:00.000Z"},{"id":7,"title":"Guru Mahotsavam 2026","date":"July 2026","description":"A day of gratitude and reverence—honoring Gurudev on Guru Poornima and his Janmadinam..","imageUrl":"https://pub-355e960f52b74285b588743c0efff20b.r2.dev/Guru%20Mahotsavam_2026.jpg","videoUrl":"https://www.youtube.com/watch?v=iBIGeTOCnQw","participants":"10000+","createdAt":"2026-07-27T11:13:17.756Z"},{"id":6,"title":"MahaSivaratri 2026","date":"February 2026","description":"Celebrate the divine night of Lord Shiva with meditation, prayers, and spiritual gatherings.","<…>
+2026-12-15 22:55:41.748 Df Runner[43749:100cef2] (Flutter) flutter:
+2026-12-15 22:55:41.749 Df Runner[43749:100cef2] (Flutter) flutter: *** Response ***
+2026-12-15 22:55:41.749 Df Runner[43749:100cef2] (Flutter) flutter: uri: https://49.50.115.146/api/spiritual-calendar?lang=en&days=60&lang=en&days=60
+2026-12-15 22:55:41.749 Df Runner[43749:100cef2] (Flutter) flutter: statusCode: 200
+2026-12-15 22:55:41.749 Df Runner[43749:100cef2] (Flutter) flutter: headers:
+2026-12-15 22:55:41.749 Df Runner[43749:100cef2] (Flutter) flutter:  x-dns-prefetch-control: off
+2026-12-15 22:55:41.749 Df Runner[43749:100cef2] (Flutter) flutter:  ratelimit-limit: 10000
+2026-12-15 22:55:41.749 Df Runner[43749:100cef2] (Flutter) flutter:  date: Tue, 15 Dec 2026 17:25:47 GMT
+2026-12-15 22:55:41.749 Df Runner[43749:100cef2] (Flutter) flutter:  origin-agent-cluster: ?1
+2026-12-15 22:55:41.749 Df Runner[43749:100cef2] (Flutter) flutter:  vary: Origin
+2026-12-15 22:55:41.749 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-expose-headers: Content-Length,X-Request-Id
+2026-12-15 22:55:41.749 Df Runner[43749:100cef2] (Flutter) flutter:  ratelimit-remaining: 9997
+2026-12-15 22:55:41.749 Df Runner[43749:100cef2] (Flutter) flutter:  server: nginx/1.24.0
+2026-12-15 22:55:41.749 Df Runner[43749:100cef2] (Flutter) flutter:  ratelimit-policy: 10000;w=60
+2026-12-15 22:55:41.749 Df Runner[43749:100cef2] (Flutter) flutter:  x-request-id: ba0cf9f1-b655-4e9a-bcc8-08ddef929e5a
+2026-12-15 22:55:41.750 Df Runner[43749:100cef2] (Flutter) flutter:  cross-origin-resource-policy: cross-origin
+2026-12-15 22:55:41.750 Df Runner[43749:100cef2] (Flutter) flutter:  content-length: 4097
+2026-12-15 22:55:41.750 Df Runner[43749:100cef2] (Flutter) flutter:  etag: W/"1001-90JVShhjiwhNuJRdl06t0zPdBf0"
+2026-12-15 22:55:41.750 Df Runner[43749:100cef2] (Flutter) flutter:  x-frame-options: SAMEORIGIN
+2026-12-15 22:55:41.750 Df Runner[43749:100cef2] (Flutter) flutter:  content-security-policy: default-src 'self';style-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline';img-src 'self' data: https:;base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+2026-12-15 22:55:41.750 Df Runner[43749:100cef2] (Flutter) flutter:  connection: keep-alive
+2026-12-15 22:55:41.750 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-allow-origin: *
+2026-12-15 22:55:41.750 Df Runner[43749:100cef2] (Flutter) flutter:  strict-transport-security: max-age=15552000; includeSubDomains
+2026-12-15 22:55:41.750 Df Runner[43749:100cef2] (Flutter) flutter:  referrer-policy: no-referrer
+2026-12-15 22:55:41.750 Df Runner[43749:100cef2] (Flutter) flutter:  x-permitted-cross-domain-policies: none
+2026-12-15 22:55:41.750 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-max-age: 86400
+2026-12-15 22:55:41.751 Df Runner[43749:100cef2] (Flutter) flutter:  content-type: application/json; charset=utf-8
+2026-12-15 22:55:41.751 Df Runner[43749:100cef2] (Flutter) flutter:  cross-origin-opener-policy: same-origin
+2026-12-15 22:55:41.751 Df Runner[43749:100cef2] (Flutter) flutter:  x-xss-protection: 0
+2026-12-15 22:55:41.751 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-allow-credentials: true
+2026-12-15 22:55:41.751 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+2026-12-15 22:55:41.751 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+2026-12-15 22:55:41.751 Df Runner[43749:100cef2] (Flutter) flutter:  x-download-options: noopen
+2026-12-15 22:55:41.751 Df Runner[43749:100cef2] (Flutter) flutter:  x-content-type-options: nosniff
+2026-12-15 22:55:41.751 Df Runner[43749:100cef2] (Flutter) flutter:  ratelimit-reset: 60
+2026-12-15 22:55:41.751 Df Runner[43749:100cef2] (Flutter) flutter: Response Text:
+2026-12-15 22:55:41.751 Df Runner[43749:100cef2] (Flutter) flutter: {"success":true,"events":[{"id":83,"title":"Vaikunta Ekadashi","titleEn":"Vaikunta Ekadashi","titleTe":"ముక్కోటి ఏకాదశి","description":"Vaikunta Ekadashi, called Mukkoti Ekadashi in Telugu, is the Shukla Ekadashi that falls during Dhanurmasa. It is one of the most sacred days for Lord Vishnu.","date":"2026-12-20T00:00:00.000Z","type":"ekadashi","emoji":"🌿","colorHex":"#1B5E20","isReminder":true,"reminderDays":3},{"id":84,"title":"Datta Jayanti","titleEn":"Datta Jayanti","titleTe":"దత్తాత్రేయ జయంతి","description":"Datta Jayanti marks the appearance of Lord Dattatreya, who embodies Brahma, Vishnu and Shiva in one form. It is celebrated on Margashira Purnima.","date":"2026-12-23T00:00:00.000Z","type":"festival","emoji":"🙏","colorHex":"#C4622D","isReminder":true,"reminderDays":1},{"id":85,"title":"SKS 9th Anniversary Celebrations","titleEn":"SKS 9th Anniversary Celebrations","titleTe":"SKS 9వ వార్షికోత్సవ <…>
+2026-12-15 22:55:41.752 Df Runner[43749:100cef2] (Flutter) flutter:
+2026-12-15 22:55:41.752 Df Runner[43749:100cef2] (Flutter) flutter: Failed to download audio: 404
+2026-12-15 22:55:41.752 Df Runner[43749:100cef2] (Flutter) flutter: Downloading audio: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/meditation/kn/Meditation_start.mp3
+2026-12-15 22:55:41.752 Df Runner[43749:100cef2] (Flutter) flutter: Failed to download audio: 404
+2026-12-15 22:55:41.752 Df Runner[43749:100cef2] (Flutter) flutter: Downloading audio: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/meditation/hi/Meditation_end.mp3
+2026-12-15 22:55:41.752 Df Runner[43749:100cef2] (Flutter) flutter: Failed to download audio: 404
+2026-12-15 22:55:41.752 Df Runner[43749:100cef2] (Flutter) flutter: Downloading audio: https://pub-feda269d36484d78b7cfc71353b6d67c.r2.dev/audio/meditation/hi/Meditation_start.mp3
+2026-12-15 22:55:41.753 Df Runner[43749:100cef2] (Flutter) flutter: Failed to download audio: 404
+2026-12-15 22:55:41.753 Df Runner[43749:100cef2] (Flutter) flutter: [AudioProvider] Fetching audios from API...
+2026-12-15 22:55:41.753 Df Runner[43749:100cef2] (Flutter) flutter: 📦 [AudioRepository] Using cached audios (20 items)
+2026-12-15 22:55:41.753 Df Runner[43749:100cef2] (Flutter) flutter: [AudioProvider] Fetched 20 audios
+2026-12-15 22:55:41.753 Df Runner[43749:100cef2] (Flutter) flutter: [AudioProvider] - Bhajans: 7
+2026-12-15 22:55:41.753 Df Runner[43749:100cef2] (Flutter) flutter: [AudioProvider] - Meditations: 4
+2026-12-15 22:55:41.753 Df Runner[43749:100cef2] (Flutter) flutter: [AudioProvider] - Ringtones: 1
+2026-12-15 22:58:04.688 Df Runner[43749:100cef2] (Flutter) flutter: ✅ Meditation cue start ← assets/audio/Meditation_start_english.mp3
+2026-12-15 22:58:04.689 Df Runner[43749:100cef2] (Flutter) flutter: ✅ Meditation cue end ← assets/audio/Meditation_end_english.mp3
+2026-12-15 23:06:21.758 Df Runner[43749:100cef2] [com.apple.UIKit:BackgroundTask] Will add backgroundTask with taskName: Flutter debug task, expirationHandler: <__NSMallocBlock__: 0x600000cff210>
+2026-12-15 23:06:21.758 Df Runner[43749:100cef2] [com.apple.UIKit:BackgroundTask] Created background task <_UIBackgroundTaskInfo: 0x6000017262c0>: taskID = 8, taskName = Flutter debug task, creationTime = 720459 (elapsed = 0).
+2026-12-15 23:06:56.759 E  Runner[43749:100cef2] [com.apple.UIKit:BackgroundTask] Background Task 8 ("Flutter debug task"), was created over 30 seconds ago. In applications running in the background, this creates a risk of termination. Remember to call UIApplication.endBackgroundTask(_:) for your task in a timely manner to avoid this.
+2026-12-15 23:11:46.805 Df Runner[43749:100cef2] [com.apple.UIKit:BackgroundTask] Ending task with identifier 8 and description: <_UIBackgroundTaskInfo: 0x6000017262c0>: taskID = 8, taskName = Flutter debug task, creationTime = 720459 (elapsed = 325), _expireHandler: <__NSMallocBlock__: 0x600000cff4b0>
+2026-12-15 23:11:46.805 Df Runner[43749:100cef2] [com.apple.UIKit:BackgroundTask] Decrementing reference count for assertion <BKSProcessAssertion: 0x60000211b7a0> (used by background task with identifier 8: <_UIBackgroundTaskInfo: 0x6000017262c0>: taskID = 8, taskName = Flutter debug task, creationTime = 720459 (elapsed = 325))
+2026-12-15 23:11:47.663 Df Runner[43749:100cef2] (Flutter) flutter: 🌍 Device timezone resolved: Asia/Kolkata
+2026-12-16 06:58:01.393 Df Runner[43749:100cef2] [com.apple.UIKit:BackgroundTask] Will add backgroundTask with taskName: Flutter debug task, expirationHandler: <__NSMallocBlock__: 0x600000c88b10>
+2026-12-16 06:58:01.393 Df Runner[43749:100cef2] [com.apple.UIKit:BackgroundTask] Created background task <_UIBackgroundTaskInfo: 0x600001738a40>: taskID = 21, taskName = Flutter debug task, creationTime = 722324 (elapsed = 0).
+2026-12-16 06:58:36.386 E  Runner[43749:100cef2] [com.apple.UIKit:BackgroundTask] Background Task 21 ("Flutter debug task"), was created over 30 seconds ago. In applications running in the background, this creates a risk of termination. Remember to call UIApplication.endBackgroundTask(_:) for your task in a timely manner to avoid this.
+2026-12-16 06:59:36.910 Df Runner[43749:100cef2] [com.apple.UIKit:BackgroundTask] Ending task with identifier 21 and description: <_UIBackgroundTaskInfo: 0x600001738a40>: taskID = 21, taskName = Flutter debug task, creationTime = 722324 (elapsed = 95), _expireHandler: <__NSMallocBlock__: 0x600000c84c30>
+2026-12-16 06:59:36.910 Df Runner[43749:100cef2] [com.apple.UIKit:BackgroundTask] Decrementing reference count for assertion <BKSProcessAssertion: 0x60000212d090> (used by background task with identifier 21: <_UIBackgroundTaskInfo: 0x600001738a40>: taskID = 21, taskName = Flutter debug task, creationTime = 722324 (elapsed = 95))
+2026-12-16 06:59:37.786 Df Runner[43749:100cef2] (Flutter) flutter: 🌍 Device timezone resolved: Asia/Kolkata
+2026-12-16 06:59:41.014 Df Runner[43749:100cef2] [com.apple.UIKit:BackgroundTask] Will add backgroundTask with taskName: Flutter debug task, expirationHandler: <__NSMallocBlock__: 0x600000d12700>
+2026-12-16 06:59:41.014 Df Runner[43749:100cef2] [com.apple.UIKit:BackgroundTask] Created background task <_UIBackgroundTaskInfo: 0x600001775040>: taskID = 31, taskName = Flutter debug task, creationTime = 722423 (elapsed = 0).
+2026-12-16 07:00:16.016 E  Runner[43749:100cef2] [com.apple.UIKit:BackgroundTask] Background Task 31 ("Flutter debug task"), was created over 30 seconds ago. In applications running in the background, this creates a risk of termination. Remember to call UIApplication.endBackgroundTask(_:) for your task in a timely manner to avoid this.
+2026-12-16 07:15:30.713 Df Runner[43749:100cef2] [com.apple.UIKit:BackgroundTask] Ending task with identifier 31 and description: <_UIBackgroundTaskInfo: 0x600001775040>: taskID = 31, taskName = Flutter debug task, creationTime = 722423 (elapsed = 950), _expireHandler: <__NSMallocBlock__: 0x600000d13150>
+2026-12-16 07:15:30.713 Df Runner[43749:100cef2] [com.apple.UIKit:BackgroundTask] Decrementing reference count for assertion <BKSProcessAssertion: 0x600002103700> (used by background task with identifier 31: <_UIBackgroundTaskInfo: 0x600001775040>: taskID = 31, taskName = Flutter debug task, creationTime = 722423 (elapsed = 950))
+2026-12-16 07:15:31.025 Df Runner[43749:100cef2] (Flutter) flutter: 🌍 Device timezone resolved: Asia/Kolkata
+2026-12-16 07:18:54.970 Df Runner[43749:100cef2] [com.apple.UIKit:KeyboardSceneDelegate] Reloading input views for key-window scene responder: <FlutterTextInputView: 0x1045b82e0; frame = (0 0; 1 1); > force:N
+2026-12-16 07:18:54.972 Df Runner[43749:100cef2] [com.apple.UIKit:KeyboardSceneDelegate] _inputViewsForResponder: <FlutterTextInputView: 0x1045b82e0; frame = (0 0; 1 1); >, automaticKeyboard: 1, force: 0
+2026-12-16 07:18:55.130 Df Runner[43749:100cef2] [com.apple.UIKit:InputSessionChange] -_teardownExistingDelegate:(nil) forSetDelegate:<FlutterTextInputView: 0x1045b82e0> force:NO delayEndInputSession:YES
+2026-12-16 07:19:39.292 Df Runner[43749:100cef2] (Flutter) flutter: ✅ SecureStorageService ready
+2026-12-16 07:19:39.299 Df Runner[43749:100cef2] [com.apple.UIKit:InputSessionChange] -_teardownExistingDelegate:<FlutterTextInputView: 0x1045b82e0> forSetDelegate:(nil) force:NO delayEndInputSession:NO
+2026-12-16 07:19:39.365 Df Runner[43749:100cef2] (Flutter) flutter: ℹ️ Using stored JWT access token (valid)
+2026-12-16 07:19:39.365 Df Runner[43749:100cef2] (Flutter) flutter: 📡 Recording meditation session...
+2026-12-16 07:19:39.365 Df Runner[43749:100cef2] (Flutter) flutter:    Start: 2026-12-16T06:56:38.310753
+2026-12-16 07:19:39.366 Df Runner[43749:100cef2] (Flutter) flutter:    End: 2026-12-16T07:17:10.562409
+2026-12-16 07:19:39.366 Df Runner[43749:100cef2] (Flutter) flutter:    Duration: 1232 seconds
+2026-12-16 07:19:39.369 Df Runner[43749:100cef2] (Flutter) flutter: ✅ SecureStorage encrypted round-trip OK
+2026-12-16 07:19:39.434 Df Runner[43749:100cef2] (Flutter) flutter: *** Request ***
+2026-12-16 07:19:39.434 Df Runner[43749:100cef2] (Flutter) flutter: uri: https://49.50.115.146/api/meditation/sessions
+2026-12-16 07:19:39.434 Df Runner[43749:100cef2] (Flutter) flutter: method: POST
+2026-12-16 07:19:39.435 Df Runner[43749:100cef2] (Flutter) flutter: responseType: ResponseType.json
+2026-12-16 07:19:39.435 Df Runner[43749:100cef2] (Flutter) flutter: followRedirects: true
+2026-12-16 07:19:39.435 Df Runner[43749:100cef2] (Flutter) flutter: persistentConnection: true
+2026-12-16 07:19:39.435 Df Runner[43749:100cef2] (Flutter) flutter: connectTimeout: 0:00:30.000000
+2026-12-16 07:19:39.435 Df Runner[43749:100cef2] (Flutter) flutter: sendTimeout: 0:00:30.000000
+2026-12-16 07:19:39.435 Df Runner[43749:100cef2] (Flutter) flutter: receiveTimeout: 0:00:30.000000
+2026-12-16 07:19:39.436 Df Runner[43749:100cef2] (Flutter) flutter: receiveDataWhenStatusError: true
+2026-12-16 07:19:39.436 Df Runner[43749:100cef2] (Flutter) flutter: extra: {}
+2026-12-16 07:19:39.436 Df Runner[43749:100cef2] (Flutter) flutter: headers:
+2026-12-16 07:19:39.436 Df Runner[43749:100cef2] (Flutter) flutter:  Content-Type: application/json
+2026-12-16 07:19:39.436 Df Runner[43749:100cef2] (Flutter) flutter:  Accept: application/json
+2026-12-16 07:19:39.436 Df Runner[43749:100cef2] (Flutter) flutter:  Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOiJTS1MwMUEwMDAwMTQiLCJtb2JpbGUiOiIrOTE4NTAwNDkyMDExIiwiZW1haWwiOm51bGwsImF1dGhfcHJvdmlkZXIiOiJwaG9uZSIsInJvbGUiOiJzdHVkZW50IiwiYWNjZXNzX2xldmVsIjoiZnJlZSIsImRldmljZV9pZCI6IjE3OTY3OTc5MDI0MTYiLCJpYXQiOjE3OTY3OTc5MDh9.t77XCleArDQ_Vsxw0Frrr3ull3tNBQux4TiQX1oP-6A
+2026-12-16 07:19:39.436 Df Runner[43749:100cef2] (Flutter) flutter:  Host: app.sivakundalini.org
+2026-12-16 07:19:39.436 Df Runner[43749:100cef2] (Flutter) flutter: data:
+2026-12-16 07:19:39.436 Df Runner[43749:100cef2] (Flutter) flutter: {started_at: 2026-12-16T06:56:38.310753, start_time: 2026-12-16T06:56:38.310753, ended_at: 2026-12-16T07:17:10.562409, end_time: 2026-12-16T07:17:10.562409, duration_seconds: 1232}
+2026-12-16 07:19:39.437 Df Runner[43749:100cef2] (Flutter) flutter:
+2026-12-16 07:19:39.839 Df Runner[43749:100cef2] (Flutter) flutter: *** Response ***
+2026-12-16 07:19:39.839 Df Runner[43749:100cef2] (Flutter) flutter: uri: https://49.50.115.146/api/meditation/sessions
+2026-12-16 07:19:39.840 Df Runner[43749:100cef2] (Flutter) flutter: statusCode: 200
+2026-12-16 07:19:39.840 Df Runner[43749:100cef2] (Flutter) flutter: headers:
+2026-12-16 07:19:39.840 Df Runner[43749:100cef2] (Flutter) flutter:  x-dns-prefetch-control: off
+2026-12-16 07:19:39.840 Df Runner[43749:100cef2] (Flutter) flutter:  ratelimit-limit: 1000
+2026-12-16 07:19:39.840 Df Runner[43749:100cef2] (Flutter) flutter:  date: Wed, 16 Dec 2026 01:49:51 GMT
+2026-12-16 07:19:39.840 Df Runner[43749:100cef2] (Flutter) flutter:  origin-agent-cluster: ?1
+2026-12-16 07:19:39.840 Df Runner[43749:100cef2] (Flutter) flutter:  vary: Origin
+2026-12-16 07:19:39.840 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-expose-headers: Content-Length,X-Request-Id
+2026-12-16 07:19:39.841 Df Runner[43749:100cef2] (Flutter) flutter:  ratelimit-remaining: 999
+2026-12-16 07:19:39.841 Df Runner[43749:100cef2] (Flutter) flutter:  server: nginx/1.24.0
+2026-12-16 07:19:39.841 Df Runner[43749:100cef2] (Flutter) flutter:  ratelimit-policy: 1000;w=900
+2026-12-16 07:19:39.841 Df Runner[43749:100cef2] (Flutter) flutter:  x-request-id: 0421bfac-3785-4a0d-9c88-ab1a267a3c59
+2026-12-16 07:19:39.841 Df Runner[43749:100cef2] (Flutter) flutter:  cross-origin-resource-policy: same-origin
+2026-12-16 07:19:39.841 Df Runner[43749:100cef2] (Flutter) flutter:  content-length: 63
+2026-12-16 07:19:39.841 Df Runner[43749:100cef2] (Flutter) flutter:  etag: W/"3f-DBRPfC6SzJpSRHcNLhcDgjeph/E"
+2026-12-16 07:19:39.841 Df Runner[43749:100cef2] (Flutter) flutter:  x-frame-options: SAMEORIGIN
+2026-12-16 07:19:39.841 Df Runner[43749:100cef2] (Flutter) flutter:  content-security-policy: default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' https: 'unsafe-inline';upgrade-insecure-requests
+2026-12-16 07:19:39.841 Df Runner[43749:100cef2] (Flutter) flutter:  connection: keep-alive
+2026-12-16 07:19:39.842 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-allow-origin: *
+2026-12-16 07:19:39.842 Df Runner[43749:100cef2] (Flutter) flutter: 	*
+2026-12-16 07:19:39.842 Df Runner[43749:100cef2] (Flutter) flutter:  strict-transport-security: max-age=15552000; includeSubDomains
+2026-12-16 07:19:39.842 Df Runner[43749:100cef2] (Flutter) flutter:  referrer-policy: no-referrer
+2026-12-16 07:19:39.842 Df Runner[43749:100cef2] (Flutter) flutter:  x-permitted-cross-domain-policies: none
+2026-12-16 07:19:39.842 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-max-age: 86400
+2026-12-16 07:19:39.842 Df Runner[43749:100cef2] (Flutter) flutter:  content-type: application/json; charset=utf-8
+2026-12-16 07:19:39.842 Df Runner[43749:100cef2] (Flutter) flutter:  cross-origin-opener-policy: same-origin
+2026-12-16 07:19:39.842 Df Runner[43749:100cef2] (Flutter) flutter:  x-xss-protection: 0
+2026-12-16 07:19:39.842 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-allow-credentials: true
+2026-12-16 07:19:39.842 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-allow-headers: Content-Type, Authorization, X-Requested-With, Accept, Origin, Cache-Control
+2026-12-16 07:19:39.843 Df Runner[43749:100cef2] (Flutter) flutter:  access-control-allow-methods: GET, POST, PUT, DELETE, PATCH, OPTIONS
+2026-12-16 07:19:39.843 Df Runner[43749:100cef2] (Flutter) flutter:  x-download-options: noopen
+2026-12-16 07:19:39.843 Df Runner[43749:100cef2] (Flutter) flutter:  x-content-type-options: nosniff
+2026-12-16 07:19:39.843 Df Runner[43749:100cef2] (Flutter) flutter:  ratelimit-reset: 900
+2026-12-16 07:19:39.843 Df Runner[43749:100cef2] (Flutter) flutter: Response Text:
+2026-12-16 07:19:39.843 Df Runner[43749:100cef2] (Flutter) flutter: {"success":true,"session_id":"78","message":"Session recorded"}
+2026-12-16 07:19:39.843 Df Runner[43749:100cef2] (Flutter) flutter:
+2026-12-16 07:19:39.844 Df Runner[43749:100cef2] (Flutter) flutter: ✅ Meditation session response: {success: true, session_id: 78, message: Session recorded}
+2026-12-16 07:29:34.308 Df Runner[43749:100cef2] [com.apple.UIKit:BackgroundTask] Will add backgroundTask with taskName: Flutter debug task, expirationHandler: <__NSMallocBlock__: 0x600000c18b70>
+2026-12-16 07:29:34.308 Df Runner[43749:100cef2] [com.apple.UIKit:BackgroundTask] Created background task <_UIBackgroundTaskInfo: 0x600001725a80>: taskID = 43, taskName = Flutter debug task, creationTime = 724217 (elapsed = 0).
+2026-12-16 07:30:09.321 E  Runner[43749:100cef2] [com.apple.UIKit:BackgroundTask] Background Task 43 ("Flutter debug task"), was created over 30 seconds ago. In applications running in the background, this creates a risk of termination. Remember to call UIApplication.endBackgroundTask(_:) for your task in a timely manner to avoid this.
+2026-12-16 07:31:07.467 Df Runner[43749:100cef2] [com.apple.UIKit:BackgroundTask] Ending task with identifier 43 and description: <_UIBackgroundTaskInfo: 0x600001725a80>: taskID = 43, taskName = Flutter debug task, creationTime = 724217 (elapsed = 93), _expireHandler: <__NSMallocBlock__: 0x600000c1ebb0>
+2026-12-16 07:31:07.467 Df Runner[43749:100cef2] [com.apple.UIKit:BackgroundTask] Decrementing reference count for assertion <BKSProcessAssertion: 0x6000021192c0> (used by background task with identifier 43: <_UIBackgroundTaskInfo: 0x600001725a80>: taskID = 43, taskName = Flutter debug task, creationTime = 724217 (elapsed = 93))
+2026-12-16 07:31:07.910 Df Runner[43749:100cef2] (Flutter) flutter: 🌍 Device timezone resolved: Asia/Kolkata
+2026-12-16 09:17:32.648 Df Runner[43749:100cef2] (Flutter) flutter: 🌐 Connectivity changed: offline
+2026-12-16 10:16:50.596 Df Runner[43749:100cef2] (Flutter) flutter: 🌐 Connectivity changed: online
+Child process terminated with signal 15: Terminated

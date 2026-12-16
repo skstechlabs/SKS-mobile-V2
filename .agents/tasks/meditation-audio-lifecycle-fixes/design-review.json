@@ -1,0 +1,150 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "id": 1,
+      "severity": "HIGH",
+      "title": "The silent keep-alive and the audio focus are held for the whole of awaitingDecision, which §2.4 allows to last 48 hours",
+      "where": "design.md §6.2 (_finish step 7 and the keep-alive-stopped-at-idle paragraph), invariant I5, §2.4 (deferred prompt), §7.2 (App Store 2.5.4 mitigation)",
+      "problem": "§2.4 accepts that a session completing on another tab or with the page disposed sits in awaitingDecision until the user next opens the timer page, up to 48 h. §6.2/§7.2/I5 say the keep-alive (silence_10s.wav, LoopMode.one, volume 0) plays and audio focus (AndroidAudioFocusGainType.gain) is held for all of awaitingDecision, released only on the transition to idle by save()/discard()/deferToLogin(). Combined, a completed-but-unanswered session leaves the app looping silence and holding media focus indefinitely in the background: on Android other media apps are told to stop, not duck, for that whole period, and because all three players are handleInterruptions: false (verified: just_audio.dart:302-348 puts the per-player subscriptions inside `if (handleInterruptions)`) nothing stops the keep-alive when another app takes focus either, since the controller's begin-edge handler is gated on phase == running. On iOS the app stays alive in the background playing silence. This directly contradicts §7.2's guideline-2.5.4 mitigation, which claims 'the silence is scoped to a user-initiated session and stops at idle'.",
+      "fix": "Stop the keep-alive and release focus when the end cue finishes rather than at idle; MeditationCuePlayer.cueCompleted already exists for this. Replace _finish step 7 with: `unawaited(_cues.playEnd()); _endCueWatchdog?.cancel(); _endCueDone?.cancel(); _endCueDone = _cues.cueCompleted.listen((_) => _settleAfterEndCue()); _endCueWatchdog = Timer(const Duration(seconds: 40), _settleAfterEndCue);` where `_settleAfterEndCue()` cancels both, returns early unless phase == awaitingDecision, then `await _cues.pauseKeepAlive(); await _releaseFocus();` (idempotent). Make 40 s a named constant beside kMaxInterruptionPause. Restate I5 as: focus is held while phase in {running, paused(interruption), paused(permanentAudioLoss), ending} and in awaitingDecision only while the end cue is still playing; released by _settleAfterEndCue(), by the transition to idle, and by pause(user). Add to §8 step 4 that a snapshot restored into awaitingDecision starts no keep-alive and requests no focus. Reword §7.2's 2.5.4 paragraph so it no longer claims the silence stops at idle."
+    },
+    {
+      "id": 2,
+      "severity": "HIGH",
+      "title": "§13's unit-test plan and NFR5 are not achievable with the forTest seam the design defines",
+      "where": "design.md §6.1 (MeditationSessionController.forTest), NFR5, §13, AC21",
+      "problem": "forTest injects only now, cues and store. The controller as specified also reaches un-injected for: AudioSession.instance/setActive in start(), resume(), _releaseFocus() and _configureAudioSession() (a MethodChannel, so MissingPluginException under flutter_test); Platform.isAndroid in the §6.3 interruption handler, which in flutter_test reports the HOST OS (macOS here) and is therefore always false, so §13's 'begin-unknown on Android -> paused(permanentAudioLoss)' assertion cannot be written at all and the iOS row passes for the wrong reason; AuthState().uid in start(); EnhancedAudioPlayerService().isPlaying/.pause() in start() and _releaseFocus(); and WidgetsBinding.instance.addObserver in ensurePrepared(). §13 is explicitly the only verification for the interruption matrix ('a phone call cannot be simulated in CI') and names end-unknown -> running as 'the regression this test exists to catch' - the bug revision 3 just fixed. With this seam that guard cannot exist, NFR5 is asserted but unmet, and AC21 is unsatisfiable for the rows that matter.",
+      "fix": "Widen the seam. Add an injectable `abstract class MeditationAudioFocus { Future<void> configure(); Future<bool> setActive(bool active); Stream<AudioInterruptionEvent> get interruptionEvents; Stream<void> get becomingNoisyEvents; }`, plus `bool isAndroid`, `String? Function() currentUid`, `bool Function() otherPlayerIsPlaying` and `Future<void> Function() pauseOtherPlayer`, defaulted in the private production constructor to AudioSessionFocus(), `!kIsWeb && Platform.isAndroid`, `() => AuthState().uid`, and the bhajan-service closures. Put _registerLifecycleObserver() behind a `bool registerLifecycleObserver = true` parameter so forTest skips it and §13 drives reconcile() directly. Add a §13 row asserting that start() on a forTest controller performs no platform-channel call."
+    },
+    {
+      "id": 3,
+      "severity": "MEDIUM",
+      "title": "The 15-minute interruption bound is applied only on app-resume, not on the interruption-end path, contradicting FR5 and §6.6",
+      "where": "design.md §6.2 transition table (paused(interruption) | interruption end | running), §6.6, §7.5 step 1, FR5",
+      "problem": "FR5 states the bound as a general rule ('an interruption pause longer than 15 minutes ends the session rather than resuming it') and §6.6 frames it as a property of interruption pauses, but it is implemented only in reconcile() step 1, reached only from AppLifecycleState.resumed. The §6.2 row for an interruption END event has no bound. That gap is reachable on Android, the platform that reliably delivers the end edge: AUDIOFOCUS_LOSS_TRANSIENT -> (true, pause) on answer and AUDIOFOCUS_GAIN -> (false, pause) on hang-up (verified, core.dart:254-285), so a 40-minute call resumes the session with 2 minutes elapsed - exactly the outcome §6.6 exists to prevent, and the case that violates §6.6's own 'longer than any plausible call' justification.",
+      "fix": "Route both triggers through one bounded helper: `void _resumeFromInterruption() { if (phase != MeditationPhase.paused) return; if (pauseReason == PauseReason.user) return; final span = _now().difference(pausedAt!); if (span >= kMaxInterruptionPause) { _finish(completed: false); return; } resume(); }` called from _onInterruptionEnded() and from reconcile() step 1. Update the §6.2 row to `paused(interruption) | interruption end | running or ending | _resumeFromInterruption()`. Add a §13 row: an interruption-end event after a 16-minute simulated pause ends the session instead of resuming it."
+    },
+    {
+      "id": 4,
+      "severity": "MEDIUM",
+      "title": "§9 item 1's `_seconds -> remainingOrElapsedSeconds` substitution is wrong at three of its call sites",
+      "where": "design.md §9 item 1, against meditation_timer_page.dart:961-966, :1026-1028, :1051",
+      "problem": "The blanket rule plus 'the clock Text becomes a ValueListenableBuilder over controller.elapsedListenable' does not survive the three places _seconds is read. (1) The clock at :961-966 reads `_isRunning || _seconds > 0 ? _formatDuration(_seconds) : _targetSeconds > 0 ? _formatDuration(_targetSeconds) : _formatDuration(0)`; elapsedListenable carries ELAPSED, not remaining, so following §9 item 1 literally makes a countdown count UP, and the design never states how to derive the displayed value inside the builder. (2) The stop-button visibility guard at :1026-1028, `if (_isRunning || _seconds > 0 || _targetSeconds > 0)`, is not mentioned at all - §9 item 2 only redefines the button's action. (3) The duration-picker guard at :1051, `if (!_isRunning && _seconds == 0)`: today the picker IS shown in the duration-set-but-not-started state because _seconds == 0, but under the substitution remainingOrElapsedSeconds == targetSeconds != 0, so the picker DISAPPEARS both there and in the new D28 retained-duration state that AC16/V27 require - the user can only Reset, never re-pick. That is a regression this design introduces.",
+      "fix": "Replace the blanket rule with three explicit expressions. Clock, inside ValueListenableBuilder<Duration>(valueListenable: c.elapsedListenable): `final shownSeconds = c.targetSeconds > 0 ? (c.targetSeconds - elapsed.inSeconds).clamp(0, c.targetSeconds) : elapsed.inSeconds; Text(_formatDuration(shownSeconds));`. Stop/Reset visibility (:1026): `final showStopOrReset = c.phase != MeditationPhase.idle || c.targetSeconds > 0;`. Duration-picker visibility (:1051): `final showDurationPicker = c.phase == MeditationPhase.idle;`. Add an AC/V row: in the idle-with-retained-target state both the Reset control and the Set-duration control are present."
+    },
+    {
+      "id": 5,
+      "severity": "MEDIUM",
+      "title": "The square control is cited at :446; it is at :1031, and §17 records the correction backwards",
+      "where": "design.md §3 row D12, §9 item 2, §17 preamble; meditation_timer_page.dart:1031 vs :446",
+      "problem": "`_isRunning ? _stopTimer : _resetTimer` occurs exactly once in the file, at :1031, inside _buildFooterPanel. Line 446 is `_seconds = 0;` inside _handleSessionEnd's reset block (:440-450). §17 compounds the error by listing 'the square control is at :446, not :1031' among the corrections it claims to have adopted - the correction is inverted - while §3 opens with 'Every defect below was read in the source at the cited line', so the citation reads as verified when it is not. An implementer opening :446 to apply §9 item 2 edits the session-reset block instead of the control.",
+      "fix": "Change D12 and §9 item 2 to cite :1031 and drop the inverted sentence from §17. Also cite the control's visibility guard, which is at :1026-1028 and is the subject of finding 4."
+    },
+    {
+      "id": 6,
+      "severity": "MEDIUM",
+      "title": "Who resolves the cue tier chain is undefined: _loadCues(lang) on the controller vs MeditationCuePlayer.prepare(language)",
+      "where": "design.md §5.2 (_ensureCuesForCurrentLanguage calls await _loadCues(lang)), §6.5 (MeditationCuePlayer.prepare / availability), §10 (setAsset/setFilePath row)",
+      "problem": "_loadCues(lang) is referenced in pseudocode and never defined, while the interface exposes a separate prepare(String language). Two readings are equally supported: the controller resolves the tier and hands the player a source - but MeditationCuePlayer has no method accepting a source, only prepare(language); or JustAudioCuePlayer.prepare() owns the whole four-tier chain - but then §13's 'cue tier selection with a stubbed asset manifest' must stub the manifest inside the PRODUCTION player, and every fake player in the other tests needs its own tier logic. The design also never says which component owns availability's per-cue booleans, nor whether tier-2 File.exists() results are cached across language switches.",
+      "fix": "Pick the second reading and split the resolver out so it is testable without a player: `class MeditationCueResolver { MeditationCueResolver({AssetManifest? manifest, FileProbe? probe}); Future<CueSource?> resolve(MeditationCue cue, String language); }` (pure, no AudioPlayer, null only when every tier is absent). State that prepare() is the only tier-resolving entry point - for each cue it resolves, then setAsset/setFilePath or records availability[cue] = false, and throws nothing - that §5.2's _loadCues(lang) is literally `await _cues.prepare(lang)` followed by reading _cues.availability, and that _cuesLoaded means every entry in availability is true. Cache the manifest once per process and resolved sources per (cue, language)."
+    },
+    {
+      "id": 7,
+      "severity": "MEDIUM",
+      "title": "_flushPendingStartCue() runs after a failed cue load and consumes _pendingStartCue, so the start cue is lost for good",
+      "where": "design.md §5.2 (_ensureCuesForCurrentLanguage ends with an unconditional _flushPendingStartCue()), §6.7, §10 (cue setAsset error row)",
+      "problem": "§5.2 calls _flushPendingStartCue() immediately after `await _loadCues(lang)` with no success test, and §6.7's implementation clears _pendingStartCue = false before checking anything about the player. §10 says a failed setAsset leaves _cuesLoaded == false so ensurePrepared()'s tail retries it - but the failed load has already consumed the pending flag, so when the retry succeeds nothing fires the cue. The user who tapped Start inside the load window gets a silent session even though the retry worked: requirement 1 failing silently with only a debugPrint.",
+      "fix": "Guard the flush and only consume the flag when a cue is actually issued: `void _flushPendingStartCue() { if (!_pendingStartCue) return; if (!_cuesLoaded) return; if (phase != MeditationPhase.running) { _pendingStartCue = false; return; } if (elapsed >= const Duration(seconds: 5)) { _pendingStartCue = false; return; } _pendingStartCue = false; unawaited(_cues.playStart()); }`. Add a §13 row: a first prepare() that fails followed by a successful retry inside the 5 s window plays the start cue exactly once."
+    },
+    {
+      "id": 8,
+      "severity": "MEDIUM",
+      "title": "The design silently changes the /api/meditation/sessions timestamp wire format from local-naive to UTC",
+      "where": "design.md §6.5 (SessionResult.toJson uses toUtc().toIso8601String()), §11 ('startedAt / endedAt sent to the API | required ISO-8601 UTC'), §2.4 (server changes out of scope)",
+      "problem": "Today the page sends local wall clock with no offset: startTime.toIso8601String() on a DateTime.now() (meditation_timer_page.dart:534-536), e.g. 2025-01-14T07:12:03.000. The design mandates UTC, e.g. 2025-01-14T01:42:03.000Z, and §11 applies the rule to the API call, not just the snapshot; §9 item 8 and §10 never say where the conversion happens in save(). For IST (+05:30) this moves any session started between 00:00 and 05:30 local onto the PREVIOUS calendar day in UTC. sks-meditation-service is not in this repository, so whether it parses the offset and buckets days in the user's timezone or naively slices started_at[0:10] is unverified; if it is naive, early-morning sadhana sessions land on the wrong day and break streaks, and §2.4 forbids fixing it server-side.",
+      "fix": "Keep the wire format unchanged and confine UTC to the snapshot. In §6.5 add a second serializer and name each caller: toJson() stays `startedAt.toUtc().toIso8601String()` for the on-disk snapshot (timezone-independent restore), and add `String get apiStartTime => startedAt.toLocal().toIso8601String();` / `apiEndTime` with a comment forbidding a switch to UTC until sks-meditation-service's day bucketing is confirmed. Change §11's row to 'startedAt/endedAt sent to the API: ISO-8601 LOCAL, matching the current payload; endedAt > startedAt'. If UTC is genuinely wanted, make confirming the server's bucketing a prerequisite alongside P1."
+    },
+    {
+      "id": 9,
+      "severity": "MEDIUM",
+      "title": "FR12's save-retry can duplicate a session the server already committed",
+      "where": "design.md FR12, §6.2 (awaitingDecision | save() row), §9 item 9, §10 (both recordMeditationSession rows), I6, AC18/V18",
+      "problem": "Converting a failed save from 'dropped' to 'retryable' is right for requirement 7, but every failure mode is treated as 'the server did not record it'. A Dio timeout, a TLS reset after the request was accepted, or a 5xx behind a proxy that already committed all leave phase == awaitingDecision with the snapshot intact; the user taps Save again and a second row appears in meditation history for the same session. recordMeditationSession (api_service.dart:1080-1106) sends no idempotency key or client-side id, and AC18/V18 ('tap Save with the network back on -> it appears in meditation history') would pass while silently double-counting. This conflicts with FR13's 'at most one saved session' and with I6.",
+      "fix": "Distinguish 'definitely not recorded' from 'unknown'. Treat {'success': false} with a server message (including the null-token case at api_service.dart:1086-1088) and connection-refused/DNS failures as not recorded -> straight retry. Treat a timeout or a 5xx as unknown -> before re-posting, GET /api/meditation/sessions for the session's day and skip the upload if a row with the same duration_seconds and a started_at within +/-60 s already exists. Split §10's two rows accordingly and assert the behaviour in §13 with an API fake. If a read-before-write is judged too costly, state the duplicate risk explicitly in §10 and add a V-row that checks history for duplicates after V18."
+    },
+    {
+      "id": 10,
+      "severity": "NIT",
+      "title": "Android's ringtone path probably never pauses the session, which contradicts how AC5/V6 describe it",
+      "where": "design.md §6.3, AC5, V6, V7",
+      "problem": "AC5 and V6 read 'on Android the timer is running again within 2 s of the ringing stopping', which implies it paused while ringing. Android telephony requests AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK for the ringtone on most OEMs; with androidWillPauseWhenDucked: false that maps to AudioInterruptionType.duck (verified, core.dart:274-282), which §6.3 filters out. The session most likely keeps running through the ringing and pauses only on answer (GAIN_TRANSIENT -> pause). That is the desired FR4/FR5 behaviour, but the acceptance criteria describe a resume that never happens because no pause happened.",
+      "fix": "Reword AC5/V6/V7 for Android to: 'the timer does not pause while the phone rings; if the call is answered it pauses on answer and resumes within ~2 s of hang-up; if it rings out the timer never stopped.' Keep the 'running again within 2 s' wording for the lossTransient case only."
+    },
+    {
+      "id": 11,
+      "severity": "NIT",
+      "title": "avAudioSessionSetActiveOptions: notifyOthersOnDeactivation is process-wide, not 'only affects our deactivation'",
+      "where": "design.md §6.4, first bullet",
+      "problem": "AudioSession.configure() installs one _configuration for the process and setActive reads configuration.avAudioSessionSetActiveOptions for every caller (core.dart:232-240). The bhajan stack also deactivates (audio_service-0.18.18/lib/audio_service.dart:1721-1727). The option is benign, arguably an improvement, but the justification as written is wrong and NFR3 is the requirement it is defending.",
+      "fix": "Reword to: 'it applies to every setActive(false) in the process, including audio_service's; the effect is that other apps are told they may resume, which is correct for the bhajan player too.'"
+    },
+    {
+      "id": 12,
+      "severity": "NIT",
+      "title": "login_screen.dart:379 is not context.go('/')",
+      "where": "design.md §2.4 (guest-login consequence), §9 item 5",
+      "problem": "Line 379 is `context.go(done ? '/' : '/onboarding');` and the branch above it at :375 goes to /profile-setup or /language-selection. The conclusion - the timer page is destroyed and the pending session is re-offered on the next page entry - holds for all four destinations, but the citation states one of them as if it were the only path.",
+      "fix": "Reword to: 'Login's success path calls context.go(...) to one of /, /onboarding, /profile-setup or /language-selection (login_screen.dart:375-380); all four replace the shell route and destroy the timer page.'"
+    },
+    {
+      "id": 13,
+      "severity": "NIT",
+      "title": "SessionResult.completed and .uid are never sent to the API and the design does not say so",
+      "where": "design.md §6.5, §9 item 8",
+      "problem": "recordMeditationSession accepts only startTime, endTime, durationSeconds and notes (api_service.dart:1080-1085). completed and uid are snapshot-only fields, but a reader of §6.5 can reasonably expect them on the wire, and §2.4 rules out server changes.",
+      "fix": "Add one line to §6.5: 'completed and uid exist for the snapshot and for the dialog's copy; neither is sent to /api/meditation/sessions, which accepts only the four fields at api_service.dart:1081-1085.'"
+    },
+    {
+      "id": 14,
+      "severity": "NIT",
+      "title": "backgroundContinuityDegraded is exposed with no consumer, the same defect that got cuesReady removed",
+      "where": "design.md §6.5 (bool get backgroundContinuityDegraded), §10 (keep-alive row)",
+      "problem": "Revision 3 removed cuesReady because nothing consumed it (prior finding 7). backgroundContinuityDegraded is in the same position: §10 sets it, §6.5 exposes it under 'observation' with a pointer back to §10, and no UI, log or test reads it. §13 does not assert it either.",
+      "fix": "Either drop it from the public surface and keep the debugPrint, or give it one consumer: §9 shows a one-time snackbar `meditation_background_degraded` on the first running frame when it is true, and §13 asserts it is set when the keep-alive setAsset fails."
+    },
+    {
+      "id": 15,
+      "severity": "NIT",
+      "title": "Cross-process snapshot restore, uid attribution and deferToLogin() exceed any stated requirement",
+      "where": "design.md §8, I8, §6.2 (deferToLogin()), D29, §11 snapshot rows, §13, V12/V25/V26",
+      "problem": "The user's seven fixes are language cues, call handling, lock-screen continuity and a non-dismissible dialog. The controller singleton (FR10) plus a non-dismissible dialog already satisfies 'users should not loose saving sessions' for every in-process case. The 48-hour cross-launch restore, the per-account uid attribution and the guest deferToLogin() re-offer path add a persistence schema, eleven §11 validation rules and roughly a third of §13's test list for a kill-the-app case no requirement mentions, against a request that asked for the fix 'a bit faster'. Not wrong, and §8 is coherent, but it deserves an explicit decision rather than silent absorption.",
+      "fix": "Either state in §2.5 that cross-process restore is a deliberate addition beyond the stated requirements, with the reason it is worth the cost, or split §8 (and its §11 rows, §13 rows and V12/V25/V26) into a follow-up task and ship revision 3 without the store - the dialog and the singleton cover requirement 7 on their own."
+    },
+    {
+      "id": 16,
+      "severity": "NIT",
+      "title": "After a snapshot restore into awaitingDecision, I5 is false and nothing re-establishes it",
+      "where": "design.md §8 step 4, §7.5 reconcile() steps 4-5, invariant I5",
+      "problem": "A restore into awaitingDecision sets the phase without requesting focus (reconcile() steps 4 and 5 are gated on phase == running) and without starting the keep-alive. I5 claims focus is held throughout awaitingDecision, so the invariant is violated on every restored pending session. Harmless in practice - save()'s _releaseFocus() tolerates _focusHeld == false - but an invariant that is routinely false is not an invariant.",
+      "fix": "Covered by finding 1's restatement of I5; additionally add to §8 step 4: 'no focus request and no keep-alive - the session already ended in a previous process and there is no cue to play.'"
+    },
+    {
+      "id": 17,
+      "severity": "NIT",
+      "title": "Line-number drift in several citations",
+      "where": "design.md §3 and §5.1 citations",
+      "problem": "Each is off by one to three lines against the worktree, which matters only because §3 claims every defect 'was read in the source at the cited line': localization_service.dart:26-29 -> :29-32 (supportedLocales); :58-62 -> :59-63 (_currentLocale = Locale(saved)); :90-95 -> :89-93 (changeLanguage coercion); meditation_timer_page.dart:107 -> :106 (duck filter); enhanced_audio_player_service.dart:326-332 -> :327-333 (isPlaying); just_audio.dart:2524 -> :2525 (SilenceAudioSource doc); audio_session/core.dart:65-80 -> :64-80 (iOS mapping); api_service.dart:1092-1105 -> :1098-1106 (payload); main_scaffold.dart:130 -> :131 (PopScope).",
+      "fix": "Correct the nine citations, or soften §3's preamble to 'read in the source' without the per-line claim."
+    },
+    {
+      "id": 18,
+      "severity": "NIT",
+      "title": "Requirement 3 asks for a manual resume after an answered call; the design auto-resumes",
+      "where": "design.md §6.3 ('Reconciling FR4 and FR5'), FR4; original request item 3",
+      "problem": "The user wrote 'meditation should be paused and user can resume and continue the meditation'. §6.3 chooses auto-resume on any interruption end, reasoning that the OS cannot distinguish answered from ignored (A2 - verified: core.dart:64-80 and :254-285 emit the same end edge for both). The reasoning is sound and the alternatives are correctly rejected, but the chosen behaviour departs from the literal request and the user has not seen it stated.",
+      "fix": "Add one line to FR4: 'The session resumes automatically when the call ends; it does not wait for a Resume tap, because the OS reports an answered and an unanswered call identically (A2).' Surface it in the paused state as 'Paused - resumes when the call ends', and flag the departure to the user before implementation so it is a decision rather than a surprise."
+    }
+  ],
+  "reviewDoc": "/Users/srinath/SKS Techlabs/SKS-mobile-V2/.agents/tasks/meditation-audio-lifecycle-fixes/design-review.md"
+}

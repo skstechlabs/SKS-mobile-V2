@@ -1,0 +1,54 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    {
+      "id": 1,
+      "title": "Discard pops the dialog after an await, with no in-flight guard",
+      "severity": "non-blocking",
+      "confidence": "confirmed",
+      "location": "lib/features/meditation/meditation_decision_dialog.dart (_onDiscard, MeditationGuestDialog Skip handler)",
+      "detail": "_onDiscard awaits controller.discard() — three player stops plus setActive(false) over a platform channel — and only then calls Navigator.pop. The button's `onPressed: _saving ? null : _onDiscard` disables it only while a save is in flight, so it stays live for the whole discard. Two taps inside that window run _onDiscard twice and the second Navigator.pop targets the topmost present entry, which is the route below the already-popping dialog — the timer page. The guest dialog's Skip handler has the identical shape. Fix: apply the same in-flight flag the Save path uses to Discard and Skip."
+    },
+    {
+      "id": 2,
+      "title": "End cue keeps playing through an incoming call",
+      "severity": "non-blocking",
+      "confidence": "likely",
+      "location": "lib/features/meditation/meditation_session_controller.dart (_onInterruptionBegan)",
+      "detail": "_onInterruptionBegan returns immediately unless the phase is running, and the end cue plays in awaitingDecision. With handleInterruptions: false on the players, just_audio will not pause them either, so a call arriving during the roughly 22-second end cue talks over the ringtone on Android (iOS mutes the hardware, so the cue is consumed silently instead). On main the end player used just_audio's default interruption handling and was paused by the platform event. The becoming-noisy handler was deliberately made phase-independent for the same reason, which makes the asymmetry look like an oversight. Fix: call _cues.stopCues() before the phase gate on any interruption begin."
+    },
+    {
+      "id": 3,
+      "title": "Start cue can outlive an immediate Pause",
+      "severity": "non-blocking",
+      "confidence": "likely",
+      "location": "lib/features/meditation/meditation_session_controller.dart (_beginAudioForStart), lib/features/meditation/meditation_cue_player.dart (_play)",
+      "detail": "_beginAudioForStart checks `_phase != running` once and then calls playStart(); pause() can still interleave inside _play's own seek/play awaits. pause() calls stopStart(), which short-circuits on `if (!player.playing) return` because the cue has not begun, and the following play() is unconditional, so the greeting plays over a paused clock with nothing left to stop it. The window is a few milliseconds warm but widens on a cold start where _requestFocus and prepare() are both inside it. Fix: re-check the phase inside MeditationCuePlayer._play, or have pause() bump a generation counter the cue checks."
+    },
+    {
+      "id": 4,
+      "title": "Fixed 400 ms delay after the login round trip",
+      "severity": "non-blocking",
+      "confidence": "confirmed",
+      "location": "lib/features/meditation/meditation_timer_page.dart (_goToLogin)",
+      "detail": "_goToLogin awaits context.push('/login') and then sleeps 400 ms so the navigator stack has settled before re-offering the decision. The push future resolves as the route starts popping, so some wait is needed, but 400 ms is a guess against a transition duration the framework owns: a slower device re-checks too early and silently drops the re-offer. The session is not at risk (it stays in awaitingDecision and the next page entry re-offers it). Fix: use a RouteObserver's didPopNext or a router location listener instead of a sleep."
+    },
+    {
+      "id": 5,
+      "title": "A pending decision can sit unpresented until the page rebuilds",
+      "severity": "non-blocking",
+      "confidence": "confirmed",
+      "location": "lib/features/meditation/meditation_timer_page.dart (_onControllerChanged, _maybeShowDecision)",
+      "detail": "When a session finishes while another route sits above the timer page, the route gates in _maybeShowDecision suppress the dialog, and the only re-presentation paths are initState, a page rebuild's post-frame callback, and a phase change. _onControllerChanged early-returns when the phase/pause/target triple is unchanged, so neither app resume nor reconcile() can re-offer it. go_router rebuilds the whole tree on a pop, so the rebuild normally arrives; if it does not, the user sees a timer view frozen in awaitingDecision with inert controls and must leave and re-enter the page. Fix: call _maybeShowDecision() before the dedup early return."
+    },
+    {
+      "id": 6,
+      "title": "Device checklist unexecuted for requirements 3, 4 and 6",
+      "severity": "non-blocking",
+      "confidence": "confirmed",
+      "location": ".agents/tasks/meditation-audio-lifecycle-fixes/verification-notes.md",
+      "detail": "The recorded evidence is static analysis, asset-manifest and APK content, translation-key parity, the theme-token scan and successful Android/iOS builds — all real, none of it touching behaviour. The 24-row device checklist in plan.md (answered call, declined call, locked screen for a full session, headphone unplug, bhajan hand-off) has no hardware evidence, and the three blocking fixes from pass 2 live exactly there. Not a defect and not fixable in this environment, but it must be run on an Android phone and an iPhone in profile or release mode before shipping."
+    }
+  ],
+  "reviewDoc": "/Users/srinath/SKS Techlabs/SKS-mobile-V2/.agents/tasks/meditation-audio-lifecycle-fixes/review.md"
+}

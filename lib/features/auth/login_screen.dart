@@ -614,7 +614,6 @@ class _LoginScreenState extends State<LoginScreen>
         PressScale(
           child: SizedBox(
             width: double.infinity,
-            height: 52,
             child: ElevatedButton(
               onPressed: _isLoading ? null : _sendOtp,
               style: ElevatedButton.styleFrom(
@@ -734,7 +733,6 @@ class _LoginScreenState extends State<LoginScreen>
         PressScale(
           child: SizedBox(
             width: double.infinity,
-            height: 52,
             child: ElevatedButton(
               onPressed: _isLoading ? null : _verifyOtp,
               style: ElevatedButton.styleFrom(
@@ -807,7 +805,6 @@ class _LoginScreenState extends State<LoginScreen>
   Widget _buildGoogleButton() {
     return SizedBox(
       width: double.infinity,
-      height: 52,
       child: OutlinedButton(
         onPressed: _isLoading ? null : _signInWithGoogle,
         style: OutlinedButton.styleFrom(
@@ -848,10 +845,12 @@ class _LoginScreenState extends State<LoginScreen>
                 ),
               ),
             const SizedBox(width: 10),
-            // Task 30.1 (Requirement 12.1): wrapped in Flexible with a
-            // visible ellipsis — at narrow phone widths (360–390lp) this
-            // label previously overflowed the button's Row without any
-            // truncation indicator.
+            // Task 30.1 (Requirement 12.1): wrapped in Flexible so the
+            // label gives up width instead of overflowing the button's Row
+            // at narrow phone widths (360–390lp). The `maxLines: 1` +
+            // ellipsis that used to sit here is gone: a button label must
+            // not be clipped at any OS font size, so it now wraps onto a
+            // second line and the button's 52lp theme minimum grows with it.
             Flexible(
               child: Text(
                 'Continue with Google',
@@ -862,8 +861,6 @@ class _LoginScreenState extends State<LoginScreen>
                       ? authTextSecondary(context)
                       : authTextPrimary(context),
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],

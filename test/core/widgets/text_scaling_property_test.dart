@@ -35,7 +35,31 @@
 // `test/core/icons/icon_size_clamping_property_test.dart`, except the
 // values themselves now come from a real `glados` `Generator` instead of
 // a hand-rolled `dart:math` call.
+//
+// WHAT THE layout-overflow-text-scaling TASK ADDED, AND WHY: the three
+// screens above were the only ones this property covered, so every
+// content screen the user actually reported — the quote/verse boxes on
+// Kalpataru, Kundalini, the chakra screens — was outside the property's
+// reach. The `_addedScreens` table below extends the same generated
+// [0.85, 2.0] sweep to `KalpataruPage`, `KundaliniSciencePage`,
+// `ChakraLandingPage`, `ChakraDetailPage`, `GuruJourneyPage`,
+// `EventsPage`, `LearningsPage`, `AllSongsPage` and `LoginScreen`. Those
+// screens load `AppImage.network` images, so they need the same
+// `path_provider` `MethodChannel` mock + `sqfliteFfiInit` setup
+// `test/features/kundalini_science/kundalini_science_page_test.dart`
+// installs; they also carry repeating animation controllers, un-cancelled
+// `Future.delayed`s and in-flight API calls, so each case pumps a bounded
+// amount of fake time instead of `pumpAndSettle`, and unmounts before
+// asserting so a failing case still cleans its timers up.
+//
+// NOTE: these screens are pumped at their FIRST slide only. Driving a
+// `PageView` through its later slides needs a drag per slide, which lives
+// in each screen's own test file (see
+// `test/features/kalpataru/kalpataru_page_test.dart` and siblings).
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 // `glados` re-exports the whole of `package:test`, which collides with the
 // leak-tracking-aware `group`/`expect`/`setUp`/`tearDown`/`test` that
@@ -43,16 +67,29 @@ import 'package:flutter_test/flutter_test.dart';
 // `test/core/theme/theme_preference_persistence_property_test.dart` for the
 // same issue). This file needs `flutter_test`'s versions (plus
 // `testWidgets`, which only `flutter_test` defines), so the colliding
-// names are hidden here; `Any`/`Generator`/`any` and the `doubleInRange`/
-// `choose`/`either` extension methods used below all come through fine.
-import 'package:glados/glados.dart' hide group, expect, setUp, tearDown, test;
+// names are hidden here — `setUpAll`/`tearDownAll` among them, for the
+// `path_provider`/`sqflite` block the added screens need; `Any`/
+// `Generator`/`any` and the `doubleInRange`/`choose`/`either` extension
+// methods used below all come through fine.
+import 'package:glados/glados.dart'
+    hide group, expect, setUp, setUpAll, tearDown, tearDownAll, test;
 import 'package:go_router/go_router.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:spiritual_app/core/icons/app_icon_registry_init.dart';
 import 'package:spiritual_app/core/icons/icon_registry.dart';
 import 'package:spiritual_app/core/widgets/main_scaffold.dart';
+import 'package:spiritual_app/features/auth/login_screen.dart';
+import 'package:spiritual_app/features/chakras/chakra_detail_page.dart';
+import 'package:spiritual_app/features/chakras/chakra_landing_page.dart';
+import 'package:spiritual_app/features/events/events_page.dart';
+import 'package:spiritual_app/features/guru_journey/guru_journey_page.dart';
 import 'package:spiritual_app/features/home/home_page.dart';
+import 'package:spiritual_app/features/kalpataru/kalpataru_page.dart';
+import 'package:spiritual_app/features/kundalini_science/kundalini_science_page.dart';
+import 'package:spiritual_app/features/learnings/learnings_page.dart';
 import 'package:spiritual_app/features/settings/ringtone_settings_page.dart';
+import 'package:spiritual_app/features/songs/all_songs_page.dart';
 
 /// Requirement 7.3's supported device text-scale range.
 const double _minSupportedTextScale = 0.85;
@@ -78,6 +115,23 @@ extension on Any {
         doubleInRange(_minSupportedTextScale, _maxSupportedTextScale),
       );
 }
+
+/// The screens the layout-overflow-text-scaling task added to this
+/// property, keyed by the name the generated test descriptions use. Each
+/// is pumped at its first slide across the same generated scale range as
+/// the three screens above.
+final Map<String, Widget Function()> _addedScreens =
+    <String, Widget Function()>{
+  'KalpataruPage': () => const KalpataruPage(),
+  'KundaliniSciencePage': () => const KundaliniSciencePage(),
+  'ChakraLandingPage': () => const ChakraLandingPage(),
+  'ChakraDetailPage': () => const ChakraDetailPage(),
+  'GuruJourneyPage': () => const GuruJourneyPage(),
+  'EventsPage': () => const EventsPage(),
+  'LearningsPage': () => const LearningsPage(),
+  'AllSongsPage': () => const AllSongsPage(),
+  'LoginScreen': () => const LoginScreen(),
+};
 
 /// Draws [_iterationsPerScreen] arbitrary text-scale factors from
 /// `any.supportedTextScale`, using a fixed seed so a failure is
@@ -211,4 +265,84 @@ void main() {
       });
     }
   });
+
+  // ── The content screens the user reported ──────────────────────────────
+  //
+  // `AppImage.network` goes through `flutter_cache_manager`, which opens a
+  // sqflite cache in a `path_provider` directory; without these two mocks
+  // every one of the screens below throws on its first image instead of
+  // laying its text out. Same block as
+  // `test/features/kundalini_science/kundalini_science_page_test.dart`.
+  const pathProviderChannel = MethodChannel('plugins.flutter.io/path_provider');
+  final binding = TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() {
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      pathProviderChannel,
+      (call) async => Directory.systemTemp.path,
+    );
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+  tearDownAll(() {
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      pathProviderChannel,
+      null,
+    );
+  });
+
+  for (final MapEntry<String, Widget Function()> screen
+      in _addedScreens.entries) {
+    group(
+        'Property 12 (Requirements 7.3, 7.5, 13.4): ${screen.key} renders '
+        'without overflow at arbitrary supported text-scale factors', () {
+      Widget buildApp() {
+        final router = GoRouter(
+          initialLocation: '/',
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (context, state) => screen.value(),
+            ),
+          ],
+        );
+        return MaterialApp.router(routerConfig: router);
+      }
+
+      for (final scale in _generateScaleFactors()) {
+        testWidgets('renders with no overflow at ${scale}x text scale',
+            (tester) async {
+          // A 390x844lp viewport — an iPhone-14-Pro-class phone, the
+          // narrowest shape these screens have to hold their quote boxes
+          // in. The default 800x600 test window is wider than any phone
+          // and hides exactly the horizontal overflow this property is
+          // looking for.
+          tester.view.physicalSize = const Size(390, 844);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.reset);
+
+          await tester.pumpWidget(
+            MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+              child: buildApp(),
+            ),
+          );
+          // Bounded, not `pumpAndSettle`: these screens drive repeating
+          // animation controllers that never settle. 6 seconds of fake
+          // time also clears the slide pages' un-cancelled 5-second
+          // swipe-hint `Future.delayed`.
+          await tester.pump(const Duration(seconds: 6));
+
+          // Read the exception BEFORE unmounting, then always unmount, so
+          // a failing case still disposes its controllers and timers and
+          // cannot cascade into the next one.
+          final dynamic exception = tester.takeException();
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump(const Duration(seconds: 6));
+
+          expect(exception, isNull,
+              reason: '${screen.key} overflowed at ${scale}x text scale');
+        });
+      }
+    });
+  }
 }

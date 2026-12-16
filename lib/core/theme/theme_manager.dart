@@ -544,6 +544,13 @@ class ThemeManager extends ChangeNotifier {
           backgroundColor: colors.accentFill,
           foregroundColor: colors.onAccent,
           elevation: 0,
+          // The 52lp resting height ten screens used to get by wrapping the
+          // button in a fixed-height SizedBox, moved into the theme as a
+          // FLOOR so the label can grow past it at large OS font sizes
+          // instead of being clipped. Width stays 0 — it still comes from
+          // the caller's SizedBox(width: double.infinity) or the button's
+          // own intrinsic width.
+          minimumSize: const Size(0, 52),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(radius[1]), // 12
@@ -565,6 +572,9 @@ class ThemeManager extends ChangeNotifier {
           // label's color, as it does today.
           foregroundColor: colors.accentText,
           side: BorderSide(color: colors.accentText, width: 1.5),
+          // Same 52lp floor as the elevated button, for the same reason —
+          // see the comment there.
+          minimumSize: const Size(0, 52),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(radius[1]), // 12

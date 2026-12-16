@@ -183,7 +183,6 @@ class _GroupCreateScreenState extends State<GroupCreateScreen> {
               padding: const EdgeInsets.all(16),
               child: SizedBox(
                 width: double.infinity,
-                height: 50,
                 child: ElevatedButton(
                   onPressed: _creating ? null : _createGroup,
                   style: ElevatedButton.styleFrom(

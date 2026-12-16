@@ -478,12 +478,16 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                             // Save Button
                             SizedBox(
                               width: double.infinity,
-                              height: 56,
                               child: ElevatedButton(
                                 onPressed: _isSaving ? null : _saveProfile,
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: colors.accentFill,
                                   foregroundColor: colors.onAccent,
+                                  // 56 as a floor instead of the fixed
+                                  // SizedBox height it replaces, so the
+                                  // label grows the button rather than
+                                  // being clipped by it.
+                                  minimumSize: const Size(0, 56),
                                   disabledBackgroundColor: colors.accentFill.withValues(alpha: 0.5),
                                   elevation: 0,
                                   shadowColor: colors.shadowColor,

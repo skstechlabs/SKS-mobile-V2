@@ -430,12 +430,16 @@ class _NotificationPermissionScreenState extends State<NotificationPermissionScr
                               // Allow Button
                               SizedBox(
                                 width: double.infinity,
-                                height: 56,
                                 child: ElevatedButton(
                                   onPressed: _isLoading ? null : _requestPermission,
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: colors.accentFill,
                                     foregroundColor: colors.onAccent,
+                                    // 56 as a floor instead of the fixed
+                                    // SizedBox height it replaces: same
+                                    // resting height, but the label can
+                                    // grow the button at large font sizes.
+                                    minimumSize: const Size(0, 56),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(16),
                                     ),

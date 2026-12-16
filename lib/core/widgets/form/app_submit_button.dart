@@ -285,7 +285,9 @@ class _SubmittingButtonState extends State<_SubmittingButton>
                   Icon(widget.icon, size: 18),
                   const SizedBox(width: 8),
                 ],
-                Text(widget.label),
+                // Flexible so a long label wraps inside the button instead
+                // of overflowing this Row at large OS font sizes.
+                Flexible(child: Text(widget.label)),
               ],
             ),
     );

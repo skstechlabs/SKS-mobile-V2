@@ -433,12 +433,15 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
                     // Continue button
                     SizedBox(
                       width: double.infinity,
-                      height: 56,
                       child: ElevatedButton(
                         onPressed: _isLoading ? null : _requestPermission,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: colors.accentFill,
                           foregroundColor: colors.onAccent,
+                          // 56 as a floor instead of the fixed SizedBox
+                          // height it replaces, so a long label grows the
+                          // button rather than being clipped by it.
+                          minimumSize: const Size(0, 56),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                           elevation: 2,
                         ),

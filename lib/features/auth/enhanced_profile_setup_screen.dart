@@ -381,7 +381,13 @@ class _EnhancedProfileSetupScreenState
 
           // ── Bottom button ─────────────────────────────────────────────
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+            // The bottom gap is the device inset plus 12, not a hardcoded
+            // 28: 28 was a stand-in for an inset that is 34 under an
+            // iPhone home indicator and up to 52 under Android 3-button
+            // navigation, which left the primary action inside the system
+            // UI region.
+            padding: EdgeInsets.fromLTRB(
+                20, 12, 20, 12 + MediaQuery.paddingOf(context).bottom),
             child: Semantics(
               label: _step == _totalSteps - 1
                   ? context.tr('save_profile')
@@ -400,7 +406,11 @@ class _EnhancedProfileSetupScreenState
                   onTap: _isLoading ? null : _next,
                   child: Container(
                     width: double.infinity,
-                    height: 52,
+                    // 52 is a floor, not a fixed height — this is a gradient
+                    // Container rather than a Material button, so it cannot
+                    // read the theme's `minimumSize`. At large OS font sizes
+                    // the label grows the box instead of being clipped by it.
+                    constraints: const BoxConstraints(minHeight: 52),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,

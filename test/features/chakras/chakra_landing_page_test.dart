@@ -309,4 +309,65 @@ void main() {
               'half did not, which is the reported defect.');
     });
   });
+
+  // ── Every slide, at every supported text scale ──────────────────────────
+  //
+  // Everything above pumps the COVER slide only. `PageView.builder` builds
+  // just the visible page, so no amount of resizing or rescaling a cover
+  // pump can see slide 4's layout — which is how the 250px overflow at
+  // `kundalini_science_page.dart:787` survived task 30.1 on the sibling
+  // screen. These cases drag the PageView once per slide and check for a
+  // rendering exception after each one.
+  //
+  // Exceptions are COLLECTED rather than asserted inline: an inline
+  // `expect` aborts at the first bad slide and hides the rest, and the
+  // point of this group is to name every slide that still overflows.
+  group(
+      'ChakraLandingPage drives every slide without overflow across the '
+      'supported text-scale range (Requirements 7.3, 7.5, 12.1)', () {
+    // Mirrors `_ChakraLandingPageState._totalSlides`, which is private.
+    const int totalSlides = 7;
+
+    for (final double scale in <double>[1.0, 1.5, 2.0]) {
+      testWidgets(
+          'every slide renders with no overflow at ${scale}x text scale',
+          (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+            child: buildApp(),
+          ),
+        );
+        // Flushes the page's un-cancelled 5-second swipe-hint
+        // `Future.delayed`, as the width group above does.
+        await tester.pump(const Duration(seconds: 6));
+
+        final List<String> overflowed = <String>[];
+        void check(int slide) {
+          final Object? exception = tester.takeException();
+          if (exception != null) overflowed.add('slide $slide: $exception');
+        }
+
+        check(0);
+        for (int slide = 1; slide < totalSlides; slide++) {
+          await tester.drag(
+              find.byType(PageView).first, const Offset(-400, 0));
+          await tester.pump(const Duration(seconds: 1));
+          check(slide);
+        }
+
+        // Unmount before asserting so a failing case still disposes the
+        // page's animation controllers and pending futures.
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(seconds: 6));
+
+        expect(overflowed, isEmpty,
+            reason: 'ChakraLandingPage overflowed at ${scale}x text scale');
+      });
+    }
+  });
 }

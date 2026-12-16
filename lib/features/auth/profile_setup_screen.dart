@@ -300,12 +300,16 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                             // Submit
                             SizedBox(
                               width: double.infinity,
-                              height: 56,
                               child: ElevatedButton(
                                 onPressed: _isLoading ? null : _submit,
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: colors.accentFill,
                                   foregroundColor: colors.onAccent,
+                                  // 56 as a floor instead of the fixed
+                                  // SizedBox height it replaces, so the
+                                  // label grows the button rather than
+                                  // being clipped by it.
+                                  minimumSize: const Size(0, 56),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(16),
                                   ),

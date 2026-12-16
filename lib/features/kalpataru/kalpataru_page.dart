@@ -277,12 +277,17 @@ class _ExperiencesGalleryState extends State<_ExperiencesGallery> {
                   Icon(Icons.touch_app_outlined,
                       size: 13, color: Colors.grey[400]),
                   const SizedBox(width: 4),
-                  Text(
-                    'Tap to view full screen',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Colors.grey[400],
-                      fontStyle: FontStyle.italic,
+                  // Task 30.4 (Requirement 7.3): the hint had no flex of its
+                  // own, so at a large text scale it pushed this Row past the
+                  // gallery's width. Flexible lets it wrap instead.
+                  Flexible(
+                    child: Text(
+                      'Tap to view full screen',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Colors.grey[400],
+                        fontStyle: FontStyle.italic,
+                      ),
                     ),
                   ),
                 ],
@@ -411,19 +416,24 @@ class _LightboxScreenState extends State<_LightboxScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: Colors.black54,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      '${_currentIndex + 1} / ${widget.images.length}',
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600),
+                  // Task 30.4 (Requirement 7.3): the counter badge had no flex,
+                  // so at a large text scale it crowded the close button out of
+                  // this Row. Flexible keeps the badge inside the bar.
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: Colors.black54,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        '${_currentIndex + 1} / ${widget.images.length}',
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600),
+                      ),
                     ),
                   ),
                   Semantics(
@@ -1774,81 +1784,89 @@ class _KalpataruPageState extends State<KalpataruPage>
             ),
           ]),
         ),
+        // Task 30.4 (Requirement 7.5): this was a GridView with
+        // `childAspectRatio: 0.87`, which gave every tile a height fixed by its
+        // width — so the title (maxLines 2) and description (maxLines 3) were
+        // cut off with an ellipsis as soon as the text scale grew. The same
+        // 2-column visual is now a Column of IntrinsicHeight Rows: each row
+        // grows to its tallest tile and both texts wrap in full.
         Container(
           margin: const EdgeInsets.fromLTRB(20, 0, 20, 0),
-          child: GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              childAspectRatio: 0.87,
-              crossAxisSpacing: 14,
-              mainAxisSpacing: 14,
-            ),
-            itemCount: benefits.length,
-            itemBuilder: (context, index) {
-              final b = benefits[index];
-              return Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  boxShadow: [
-                    BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.05),
-                        blurRadius: 16,
-                        offset: const Offset(0, 4))
-                  ],
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(colors: [
-                          accent.withValues(alpha: 0.18),
-                          AppTheme.gold.withValues(alpha: 0.12),
-                        ]),
-                        shape: BoxShape.circle,
+          child: Column(
+            children: [
+              for (int row = 0; row * 2 < benefits.length; row++) ...[
+                if (row > 0) const SizedBox(height: 14),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                          child: _buildBenefitTile(benefits[row * 2], accent)),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: row * 2 + 1 < benefits.length
+                            ? _buildBenefitTile(benefits[row * 2 + 1], accent)
+                            : const SizedBox.shrink(),
                       ),
-                      child:
-                          Icon(b['icon'] as IconData, size: 28, color: accent),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      _tr(b['titleKey'] as String),
-                      style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.grey[800]),
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 5),
-                    Flexible(
-                      child: Text(
-                        _tr(b['descKey'] as String),
-                        style: TextStyle(
-                            fontSize: 11.5,
-                            height: 1.4,
-                            color: Colors.grey[600]),
-                        textAlign: TextAlign.center,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              );
-            },
+              ],
+            ],
           ),
         ),
         const SizedBox(height: 100),
       ],
+    );
+  }
+
+  Widget _buildBenefitTile(Map<String, Object> benefit, Color accent) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 16,
+              offset: const Offset(0, 4))
+        ],
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(colors: [
+                accent.withValues(alpha: 0.18),
+                AppTheme.gold.withValues(alpha: 0.12),
+              ]),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(benefit['icon'] as IconData, size: 28, color: accent),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            _tr(benefit['titleKey'] as String),
+            style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: Colors.grey[800]),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 5),
+          Text(
+            _tr(benefit['descKey'] as String),
+            style:
+                TextStyle(fontSize: 11.5, height: 1.4, color: Colors.grey[600]),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
     );
   }
 
@@ -2208,7 +2226,12 @@ class _KalpataruPageState extends State<KalpataruPage>
               animation: _pulseCtrl,
               builder: (_, __) => Opacity(
                 opacity: 0.6 + (_pulseCtrl.value * 0.4),
+                // Task 30.4 (Requirement 7.3): the label had no flex, so at a
+                // large text scale the pill's Row grew past the screen width.
+                // The margin keeps the pill inside the screen and Flexible
+                // lets the label wrap inside it.
                 child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
                   padding:
                       const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
                   decoration: BoxDecoration(
@@ -2223,12 +2246,14 @@ class _KalpataruPageState extends State<KalpataruPage>
                       Icon(Icons.swipe_left_rounded,
                           color: AppTheme.gold, size: 16),
                       const SizedBox(width: 6),
-                      const Text('Swipe to Explore',
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.5)),
+                      const Flexible(
+                        child: Text('Swipe to Explore',
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.5)),
+                      ),
                     ],
                   ),
                 ),

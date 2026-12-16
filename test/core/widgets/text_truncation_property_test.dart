@@ -9,7 +9,9 @@
 // `home_page.dart` (3 pill-badge labels), `guru_journey_page.dart`
 // (`_coverStat` label), `kalpataru_page.dart` (benefit-tile title +
 // description), `chakra_detail_page.dart` (`_metaCard` value text), and
-// `native_hls_player.dart` (video error message). Each of those was only
+// `native_hls_player.dart` (video error message). Task 30.4 has since
+// REVERSED that decision for the content-bearing ones — see the task 30.4
+// note further down. Each of those was only
 // manually re-checked against the one short, fixed production string it
 // actually renders today (e.g. "Set now", a chakra's element name) — a
 // plausible but finite sample of the much larger space of content Flutter
@@ -32,16 +34,32 @@
 //
 // Three representative sites are covered below, chosen because each one's
 // real container genuinely bounds the text's available width (via
-// `Expanded`, a fixed `GridView` tile, or an `AspectRatio`) — i.e. sites
+// `Expanded`, a 2-column tile, or an `AspectRatio`) — i.e. sites
 // where Requirement 12.7's "available width or height of its container" is
 // a real, finite constraint rather than an unbounded intrinsic size:
-//   - `chakra_detail_page.dart`'s `_metaCard` value text (maxLines: 2,
-//     width bounded by two `Expanded` cards sharing a row).
-//   - `kalpataru_page.dart`'s benefit-tile title (maxLines: 2) and
-//     description (maxLines: 3), width bounded by a fixed 2-column
-//     `GridView` tile.
+//   - `chakra_detail_page.dart`'s `_metaCard` value text, width bounded by
+//     two `Expanded` cards sharing a row.
+//   - `kalpataru_page.dart`'s benefit-tile title and description, width
+//     bounded by a 2-column tile.
 //   - `native_hls_player.dart`'s error message (maxLines: 2), width bounded
 //     by the player's `AspectRatio(16 / 9)`.
+//
+// TASK 30.4 UPDATE — TWO OF THE THREE SITES NO LONGER TRUNCATE AT ALL.
+// The user's constraint for this round is that no content may be cut off at
+// any OS font size, so task 30.4 removed `maxLines` + `TextOverflow.ellipsis`
+// from the two sites that carry real content rather than chrome:
+//   - `chakra_detail_page.dart`'s `_metaCard` value (was maxLines: 2) — a
+//     chakra's location/element/deity/archetype now wraps and grows the card.
+//   - `kalpataru_page.dart`'s benefit-tile title (was maxLines: 2) and
+//     description (was maxLines: 3) — the tiles moved off a fixed
+//     `childAspectRatio` GridView onto a Column of `IntrinsicHeight` Rows, so
+//     each row grows to its tallest tile and both texts wrap in full.
+// Those two groups therefore assert the OPPOSITE property now: for arbitrary
+// generated content the rendered text is exactly as tall as an unbounded
+// reference layout (nothing cut short, nothing clipped) and the real widget
+// carries neither a `maxLines` bound nor an ellipsis. `native_hls_player`'s
+// error message is chrome, not content — it is unchanged, still
+// maxLines: 2 + ellipsis, and still checked the original way below.
 //
 // WHAT "visibly truncated, never silently clipped" MEANS AS A CHECKABLE
 // PROPERTY: for arbitrary generated content, this file independently
@@ -76,6 +94,7 @@
 // `glados`'s generator invoked directly in a seeded loop rather than
 // through `Glados(...).test()`.
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 // See `text_scaling_property_test.dart` for why the colliding
 // `group`/`expect`/`setUp`/`tearDown`/`test` names are hidden here in favor
@@ -133,14 +152,14 @@ List<String> _generateContents() {
 TextPainter _referenceLayout({
   required String content,
   required TextStyle style,
-  required int maxLines,
   required double maxWidth,
+  int? maxLines,
 }) {
   return TextPainter(
     text: TextSpan(text: content, style: style),
     maxLines: maxLines,
     textDirection: TextDirection.ltr,
-    ellipsis: '\u2026',
+    ellipsis: maxLines == null ? null : '\u2026',
   )..layout(maxWidth: maxWidth);
 }
 
@@ -187,22 +206,79 @@ void _expectVisibleWrapOrTruncation({
   }
 }
 
+/// Shared assertion for the two sites task 30.4 freed from `maxLines` +
+/// `TextOverflow.ellipsis` (`chakra_detail_page.dart`'s `_metaCard` value
+/// and `kalpataru_page.dart`'s benefit-tile title/description). Requires no
+/// rendering exception, a rendered height matching an UNBOUNDED reference
+/// layout at the same width (so every line of arbitrary content is laid
+/// out, and the box grows with it rather than stopping at a line bound),
+/// and that the real widget carries neither a `maxLines` bound nor an
+/// ellipsis — the user's constraint for this round is that content is never
+/// cut off, at any OS font size.
+void _expectWrapsInFull({
+  required WidgetTester tester,
+  required Key textKey,
+  required String content,
+  required double maxWidth,
+  required String caseLabel,
+}) {
+  expect(tester.takeException(), isNull,
+      reason: '$caseLabel threw/overflowed for a ${content.length}-char '
+          'generated content: "$content"');
+
+  final paragraph = tester.renderObject<RenderParagraph>(find.byKey(textKey));
+
+  expect(paragraph.size.width, lessThanOrEqualTo(maxWidth + 1.0),
+      reason: '$caseLabel: the harness no longer reproduces the real call '
+          "site's available width (${maxWidth}lp)");
+
+  // The reference layout is built from the paragraph's OWN span, which is
+  // the site's style already merged with the ambient `DefaultTextStyle` —
+  // a locally re-declared copy of the style drifts from that merge and
+  // wraps at a different line count. It is still an independent layout:
+  // `maxLines`/ellipsis are deliberately left unset, so its height is the
+  // height the content needs when nothing truncates it.
+  final reference = TextPainter(
+    text: paragraph.text,
+    textDirection: paragraph.textDirection,
+    textAlign: paragraph.textAlign,
+    textScaler: paragraph.textScaler,
+  )..layout(maxWidth: paragraph.size.width);
+
+  expect(paragraph.size.height, closeTo(reference.height, 1.0),
+      reason: '$caseLabel: rendered height did not match the full unbounded '
+          'layout for "$content", so some of the content is not being laid '
+          'out — it must wrap in full, not be cut off');
+  expect(paragraph.didExceedMaxLines, isFalse,
+      reason: '$caseLabel: the rendered paragraph reports it ran past a line '
+          'bound for "$content", which means content is being cut off');
+
+  final textWidget = tester.widget<Text>(find.byKey(textKey));
+  expect(textWidget.maxLines, isNull,
+      reason: '$caseLabel: this site carries content, not chrome, so it must '
+          'not re-acquire a maxLines bound');
+  expect(textWidget.overflow, isNot(TextOverflow.ellipsis),
+      reason: '$caseLabel: this site carries content, not chrome, so it must '
+          'not re-acquire an ellipsis');
+}
+
 void main() {
   final contents = _generateContents();
 
   group(
       'Property 26 (Requirement 12.7): chakra_detail_page.dart _metaCard '
-      'value text wraps/truncates visibly for arbitrary content', () {
+      'value text wraps in full for arbitrary content', () {
     // Mirrors `_buildMetaGrid`'s Row of two `Expanded(_metaCard(...))`
     // cards at a 390lp-wide screen with 20lp side margins (350lp row
     // width), each card padded 12lp horizontally — see
-    // `chakra_detail_page.dart`.
+    // `chakra_detail_page.dart`. Task 30.4 removed this site's
+    // `maxLines: 2` + `TextOverflow.ellipsis`, so the harness carries
+    // neither either.
     const rowWidth = 350.0;
     const cardGap = 12.0;
     const cardPadding = 12.0;
     const cardWidth = (rowWidth - cardGap) / 2;
     const textMaxWidth = cardWidth - 2 * cardPadding;
-    const maxLines = 2;
     // `height` is pinned explicitly (the real `_metaCard` doesn't set one)
     // so this file's reference `TextPainter` layout — computed outside the
     // widget tree — doesn't drift from the real `Text`'s line height,
@@ -215,34 +291,39 @@ void main() {
         height: 1.3);
     const textKey = Key('metaCardValue');
 
+    // The real meta grid sits in the page's `CustomScrollView`, so the
+    // harness gives the card the same unbounded vertical room: without a
+    // scroll view the generated 60-word content would be taller than the
+    // test surface and the harness itself — not the site under test —
+    // would be what overflows.
     Widget harness(String value) => MaterialApp(
           home: Scaffold(
-            body: Center(
-              child: SizedBox(
-                width: rowWidth,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: cardPadding, vertical: 14),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Text(
-                          value,
-                          key: textKey,
-                          style: style,
-                          textAlign: TextAlign.center,
-                          maxLines: maxLines,
-                          overflow: TextOverflow.ellipsis,
+            body: SingleChildScrollView(
+              child: Center(
+                child: SizedBox(
+                  width: rowWidth,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: cardPadding, vertical: 14),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Text(
+                            value,
+                            key: textKey,
+                            style: style,
+                            textAlign: TextAlign.center,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: cardGap),
-                    const Expanded(child: SizedBox()),
-                  ],
+                      const SizedBox(width: cardGap),
+                      const Expanded(child: SizedBox()),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -250,18 +331,15 @@ void main() {
         );
 
     for (final content in contents) {
-      testWidgets(
-          'wraps/truncates visibly for ${content.length}-char content',
+      testWidgets('wraps in full for ${content.length}-char content',
           (tester) async {
         await tester.pumpWidget(harness(content));
         await tester.pumpAndSettle();
 
-        _expectVisibleWrapOrTruncation(
+        _expectWrapsInFull(
           tester: tester,
           textKey: textKey,
           content: content,
-          style: style,
-          maxLines: maxLines,
           maxWidth: textMaxWidth,
           caseLabel: 'chakra_detail_page _metaCard value text',
         );
@@ -271,18 +349,19 @@ void main() {
 
   group(
       'Property 26 (Requirement 12.7): kalpataru_page.dart benefit-tile '
-      'title + description wrap/truncate visibly for arbitrary content',
-      () {
-    // Mirrors the benefit `GridView.builder`'s 2-column, 14lp-spaced tiles
-    // at a 390lp-wide screen with 20lp side margins (336lp grid width),
-    // each tile padded 16lp on all sides — see `kalpataru_page.dart`.
+      'title + description wrap in full for arbitrary content', () {
+    // Mirrors the benefit tiles at a 390lp-wide screen with 20lp side
+    // margins (336lp grid width), 2 per row with a 14lp gap, each tile
+    // padded 16lp on all sides — see `kalpataru_page.dart`. Task 30.4
+    // replaced the `GridView.builder` (whose `childAspectRatio: 0.87` fixed
+    // every tile's height) with a Column of `IntrinsicHeight` Rows of two
+    // `Expanded` tiles, and dropped both texts' `maxLines` +
+    // `TextOverflow.ellipsis`, so the harness has the same shape.
     const gridWidth = 336.0;
     const tileGap = 14.0;
     const tilePadding = 16.0;
     const tileWidth = (gridWidth - tileGap) / 2;
     const textMaxWidth = tileWidth - 2 * tilePadding;
-    const titleMaxLines = 2;
-    const descMaxLines = 3;
     // `height` is pinned explicitly on the title (the real benefit tile's
     // title doesn't set one) for the same reason as the chakra meta-card
     // style above; the description's `height: 1.4` already matches the
@@ -297,40 +376,51 @@ void main() {
     const titleKey = Key('benefitTileTitle');
     const descKey = Key('benefitTileDesc');
 
+    // Like the meta-card harness above, the tiles get a scroll view so the
+    // generated content's full height is the site's to use — the real tiles
+    // sit in the page's `CustomScrollView`.
     Widget harness(String content) => MaterialApp(
           home: Scaffold(
-            body: Center(
-              child: SizedBox(
-                width: tileWidth,
-                child: Container(
-                  padding: const EdgeInsets.all(tilePadding),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        content,
-                        key: titleKey,
-                        style: titleStyle,
-                        textAlign: TextAlign.center,
-                        maxLines: titleMaxLines,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 5),
-                      Flexible(
-                        child: Text(
-                          content,
-                          key: descKey,
-                          style: descStyle,
-                          textAlign: TextAlign.center,
-                          maxLines: descMaxLines,
-                          overflow: TextOverflow.ellipsis,
+            body: SingleChildScrollView(
+              child: Center(
+                child: SizedBox(
+                  width: gridWidth,
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.all(tilePadding),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  content,
+                                  key: titleKey,
+                                  style: titleStyle,
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  content,
+                                  key: descKey,
+                                  style: descStyle,
+                                  textAlign: TextAlign.center,
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: tileGap),
+                        const Expanded(child: SizedBox.shrink()),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -339,27 +429,22 @@ void main() {
         );
 
     for (final content in contents) {
-      testWidgets(
-          'wraps/truncates visibly for ${content.length}-char content',
+      testWidgets('wraps in full for ${content.length}-char content',
           (tester) async {
         await tester.pumpWidget(harness(content));
         await tester.pumpAndSettle();
 
-        _expectVisibleWrapOrTruncation(
+        _expectWrapsInFull(
           tester: tester,
           textKey: titleKey,
           content: content,
-          style: titleStyle,
-          maxLines: titleMaxLines,
           maxWidth: textMaxWidth,
           caseLabel: 'kalpataru_page benefit-tile title',
         );
-        _expectVisibleWrapOrTruncation(
+        _expectWrapsInFull(
           tester: tester,
           textKey: descKey,
           content: content,
-          style: descStyle,
-          maxLines: descMaxLines,
           maxWidth: textMaxWidth,
           caseLabel: 'kalpataru_page benefit-tile description',
         );
@@ -401,8 +486,8 @@ void main() {
                                 color: Colors.red, size: 36),
                             const SizedBox(height: 8),
                             const Text('Failed to load video',
-                                style:
-                                    TextStyle(color: Colors.white, fontSize: 13)),
+                                style: TextStyle(
+                                    color: Colors.white, fontSize: 13)),
                             const SizedBox(height: 4),
                             Text(
                               content,
@@ -424,8 +509,7 @@ void main() {
         );
 
     for (final content in contents) {
-      testWidgets(
-          'wraps/truncates visibly for ${content.length}-char content',
+      testWidgets('wraps/truncates visibly for ${content.length}-char content',
           (tester) async {
         await tester.pumpWidget(harness(content));
         await tester.pumpAndSettle();

@@ -722,132 +722,148 @@ class _KundaliniSciencePageState extends State<KundaliniSciencePage>
             ),
           ),
         ),
-        Positioned(
-          bottom: 100,
-          left: 24,
-          right: 24,
-          child: Column(children: [
-            _ornamentalRule(const Color(0xFF9C27B0)),
-            const SizedBox(height: 20),
-            // Pull quote card
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFF1A0033), Color(0xFF3A0066)],
-                ),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(
-                    color: const Color(0xFF9C27B0).withValues(alpha: 0.45),
-                    width: 1.5),
-                boxShadow: [
-                  BoxShadow(
-                      color: const Color(0xFF6A1B9A).withValues(alpha: 0.4),
-                      blurRadius: 24,
-                      offset: const Offset(0, 8))
-                ],
-              ),
-              child: Stack(children: [
-                Positioned(
-                    right: 12,
-                    top: 8,
-                    child: Text('ॐ',
-                        style: TextStyle(
-                            fontSize: 72,
-                            color: Colors.white.withValues(alpha: 0.04),
-                            height: 1))),
-                Column(children: [
-                  Icon(Icons.format_quote,
-                      size: 28,
-                      color: const Color(0xFFCE93D8).withValues(alpha: 0.7)),
-                  const SizedBox(height: 12),
-                  Text(
-                    _trc(context, 'kundalini_quote'),
-                    style: const TextStyle(
-                        fontSize: 15,
-                        height: 1.8,
-                        color: Colors.white,
-                        fontStyle: FontStyle.italic,
-                        letterSpacing: 0.3),
-                    textAlign: TextAlign.center,
+        // Task 30.4 (Requirement 12.5): this content used to be pinned by
+        // `Positioned(bottom: 100, left: 24, right: 24)`, which fixes the
+        // bottom edge while RenderStack caps the height at the stack's — so at
+        // a large text scale the column grew off the top and was clipped. A
+        // reverse SingleChildScrollView keeps it bottom-anchored (pixel
+        // identical while it fits) and scrolls once it no longer does.
+        Positioned.fill(
+          child: SingleChildScrollView(
+            reverse: true,
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 100),
+            child: Column(children: [
+              _ornamentalRule(const Color(0xFF9C27B0)),
+              const SizedBox(height: 20),
+              // Pull quote card
+              Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF1A0033), Color(0xFF3A0066)],
                   ),
-                  const SizedBox(height: 14),
-                  Container(
-                      width: 46,
-                      height: 1.5,
-                      decoration: BoxDecoration(
-                          gradient: LinearGradient(colors: [
-                        Colors.transparent,
-                        const Color(0xFFCE93D8).withValues(alpha: 0.7),
-                        Colors.transparent,
-                      ]))),
-                  const SizedBox(height: 10),
-                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                      color: const Color(0xFF9C27B0).withValues(alpha: 0.45),
+                      width: 1.5),
+                  boxShadow: [
+                    BoxShadow(
+                        color: const Color(0xFF6A1B9A).withValues(alpha: 0.4),
+                        blurRadius: 24,
+                        offset: const Offset(0, 8))
+                  ],
+                ),
+                child: Stack(children: [
+                  Positioned(
+                      right: 12,
+                      top: 8,
+                      child: Text('ॐ',
+                          style: TextStyle(
+                              fontSize: 72,
+                              color: Colors.white.withValues(alpha: 0.04),
+                              height: 1))),
+                  Column(children: [
+                    Icon(Icons.format_quote,
+                        size: 28,
+                        color: const Color(0xFFCE93D8).withValues(alpha: 0.7)),
+                    const SizedBox(height: 12),
+                    Text(
+                      _trc(context, 'kundalini_quote'),
+                      style: const TextStyle(
+                          fontSize: 15,
+                          height: 1.8,
+                          color: Colors.white,
+                          fontStyle: FontStyle.italic,
+                          letterSpacing: 0.3),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 14),
                     Container(
-                        width: 5,
-                        height: 5,
-                        decoration: const BoxDecoration(
-                            color: Color(0xFFCE93D8), shape: BoxShape.circle)),
-                    const SizedBox(width: 8),
-                    Text('— ${_trc(context, 'sri_jeeveswara_yogi')}',
-                        style: const TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFFCE93D8),
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.5)),
-                    const SizedBox(width: 8),
-                    Container(
-                        width: 5,
-                        height: 5,
-                        decoration: const BoxDecoration(
-                            color: Color(0xFFCE93D8), shape: BoxShape.circle)),
+                        width: 46,
+                        height: 1.5,
+                        decoration: BoxDecoration(
+                            gradient: LinearGradient(colors: [
+                          Colors.transparent,
+                          const Color(0xFFCE93D8).withValues(alpha: 0.7),
+                          Colors.transparent,
+                        ]))),
+                    const SizedBox(height: 10),
+                    Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Container(
+                          width: 5,
+                          height: 5,
+                          decoration: const BoxDecoration(
+                              color: Color(0xFFCE93D8),
+                              shape: BoxShape.circle)),
+                      const SizedBox(width: 8),
+                      // Task 30.4 (Requirement 7.3): the attribution claimed its
+                      // intrinsic width between the two dots, so it overflowed
+                      // the card by 250lp at 1.5x. Flexible lets it wrap.
+                      Flexible(
+                        child: Text('— ${_trc(context, 'sri_jeeveswara_yogi')}',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFFCE93D8),
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.5)),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                          width: 5,
+                          height: 5,
+                          decoration: const BoxDecoration(
+                              color: Color(0xFFCE93D8),
+                              shape: BoxShape.circle)),
+                    ]),
                   ]),
                 ]),
+              ),
+              const SizedBox(height: 20),
+              // Lotus divider
+              Row(children: [
+                Expanded(
+                    child: Container(
+                        height: 1,
+                        color: const Color(0xFF9C27B0).withValues(alpha: 0.3))),
+                const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 14),
+                    child: Text('🪷', style: TextStyle(fontSize: 22))),
+                Expanded(
+                    child: Container(
+                        height: 1,
+                        color: const Color(0xFF9C27B0).withValues(alpha: 0.3))),
               ]),
-            ),
-            const SizedBox(height: 20),
-            // Lotus divider
-            Row(children: [
-              Expanded(
-                  child: Container(
-                      height: 1,
-                      color: const Color(0xFF9C27B0).withValues(alpha: 0.3))),
-              const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 14),
-                  child: Text('🪷', style: TextStyle(fontSize: 22))),
-              Expanded(
-                  child: Container(
-                      height: 1,
-                      color: const Color(0xFF9C27B0).withValues(alpha: 0.3))),
+              const SizedBox(height: 18),
+              // CTA button
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 36, vertical: 14),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                      colors: [Color(0xFF6A1B9A), Color(0xFF4A148C)]),
+                  borderRadius: BorderRadius.circular(32),
+                  boxShadow: [
+                    BoxShadow(
+                        color: const Color(0xFF6A1B9A).withValues(alpha: 0.45),
+                        blurRadius: 18,
+                        offset: const Offset(0, 6))
+                  ],
+                ),
+                child: Text(
+                  _trc(context, 'awaken_inner_energy'),
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.8),
+                  textAlign: TextAlign.center,
+                ),
+              ),
             ]),
-            const SizedBox(height: 18),
-            // CTA button
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 14),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                    colors: [Color(0xFF6A1B9A), Color(0xFF4A148C)]),
-                borderRadius: BorderRadius.circular(32),
-                boxShadow: [
-                  BoxShadow(
-                      color: const Color(0xFF6A1B9A).withValues(alpha: 0.45),
-                      blurRadius: 18,
-                      offset: const Offset(0, 6))
-                ],
-              ),
-              child: Text(
-                _trc(context, 'awaken_inner_energy'),
-                style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.8),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ]),
+          ),
         ),
       ],
     );
@@ -882,7 +898,12 @@ class _KundaliniSciencePageState extends State<KundaliniSciencePage>
               animation: _pulseCtrl,
               builder: (_, __) => Opacity(
                 opacity: 0.6 + (_pulseCtrl.value * 0.4),
+                // Task 30.4 (Requirement 7.3): the label had no flex, so at a
+                // large text scale the pill's Row grew past the screen width.
+                // The margin keeps the pill inside the screen and Flexible
+                // lets the label wrap inside it.
                 child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
                   padding:
                       const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
                   decoration: BoxDecoration(
@@ -897,12 +918,14 @@ class _KundaliniSciencePageState extends State<KundaliniSciencePage>
                       Icon(Icons.swipe_left_rounded,
                           color: const Color(0xFFCE93D8), size: 16),
                       const SizedBox(width: 6),
-                      Text(_trc(context, 'swipe_to_explore'),
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.5)),
+                      Flexible(
+                        child: Text(_trc(context, 'swipe_to_explore'),
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.5)),
+                      ),
                     ],
                   ),
                 ),

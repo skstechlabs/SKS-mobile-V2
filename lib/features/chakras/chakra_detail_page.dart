@@ -252,17 +252,23 @@ class _ChakraDetailPageState extends State<ChakraDetailPage> {
               ),
             ),
           ),
-          const Spacer(),
-          Text(
-            context.tr('seven_chakras'),
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.85),
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              letterSpacing: 1,
+          // Task 30.4 (Requirement 7.3): the title used to sit between two
+          // Spacers with no flex of its own, so it claimed its intrinsic width
+          // first and overflowed the header by 99lp at 2.0x. One Expanded with
+          // a centred label keeps it centred between the 40lp back button and
+          // the 40lp balancing gap, and lets it wrap instead.
+          Expanded(
+            child: Text(
+              context.tr('seven_chakras'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.85),
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                letterSpacing: 1,
+              ),
             ),
           ),
-          const Spacer(),
           const SizedBox(width: 40),
         ],
       ),
@@ -412,14 +418,15 @@ class _ChakraDetailPageState extends State<ChakraDetailPage> {
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1)),
           const SizedBox(height: 4),
+          // Task 30.4 (Requirement 7.5): no maxLines/ellipsis — the location,
+          // element, deity and archetype values wrap and grow the card rather
+          // than being cut off at a large text scale.
           Text(value,
               style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
                   color: Colors.black87),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis),
+              textAlign: TextAlign.center),
         ],
       ),
     );

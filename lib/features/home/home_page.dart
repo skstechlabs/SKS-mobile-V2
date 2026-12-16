@@ -770,6 +770,9 @@ class _HomePageState extends State<HomePage>
       child: ClipRRect(
         borderRadius: BorderRadius.circular(20),
         child: Stack(
+          // Centre both sizing children: whichever of the image and the quote
+          // block is shorter stays vertically centred in the card.
+          alignment: Alignment.center,
           children: [
             // Full-width Guruji image — natural size, no crop
             dimmedInDark(
@@ -803,15 +806,23 @@ class _HomePageState extends State<HomePage>
                 ),
               ),
             ),
-            // Quote text — left side only, never overlaps Guruji
-            Positioned(
-              left: 18,
-              top: 18,
-              bottom: 18,
-              right: 160, // keeps text clear of Guruji image on right
+            // Quote text — left side only, never overlaps Guruji.
+            //
+            // Task 30.4 (Requirement 7.5): this used to be a
+            // `Positioned(left: 18, top: 18, bottom: 18, right: 160)`, so the
+            // quote was boxed into whatever height the Guruji image happened
+            // to have and the rotator had to cut itself off at 6 lines with an
+            // ellipsis. It is now a non-positioned child, so it sizes the
+            // Stack alongside the image: the card is as tall as the taller of
+            // the two and the quote is never truncated. At the default text
+            // scale the image is still the taller child, so the card renders
+            // exactly as before.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  18, 18, 160, 18), // right keeps text clear of Guruji
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   // Opening quote mark
                   Text(
@@ -2780,9 +2791,10 @@ class _QuoteRotatorWidgetState extends State<_QuoteRotatorWidget> {
           letterSpacing: 0.2,
           fontStyle: FontStyle.italic,
         ),
+        // Task 30.4 (Requirement 7.5): no maxLines/ellipsis — the daily quote
+        // is the content of this card, so it wraps in full and the card grows
+        // with it instead of cutting the quote off at six lines.
         textAlign: TextAlign.left,
-        maxLines: 6,
-        overflow: TextOverflow.ellipsis,
       ),
     );
   }

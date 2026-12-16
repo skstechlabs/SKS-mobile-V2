@@ -286,12 +286,18 @@ class _ExperienceCard extends StatelessWidget {
                         const Icon(Icons.zoom_in,
                             color: Colors.white, size: 14),
                         const SizedBox(width: 4),
-                        Text(
-                          'Tap to read',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.9),
-                            fontSize: 10,
-                            fontWeight: FontWeight.w500,
+                        // Task 30.4 (Requirement 7.3): the hint had no flex of
+                        // its own inside this 150lp-wide card, so it overflowed
+                        // the card by 107lp at 2.0x. Flexible lets it wrap.
+                        Flexible(
+                          child: Text(
+                            'Tap to read',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.9),
+                              fontSize: 10,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
                       ],

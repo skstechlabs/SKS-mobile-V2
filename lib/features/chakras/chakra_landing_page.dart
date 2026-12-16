@@ -712,13 +712,20 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
                         const Icon(Icons.explore_outlined,
                             color: Colors.white, size: 22),
                         const SizedBox(width: 10),
-                        Text(
-                          _tr(context, 'explore_chakras'),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.5,
+                        // Task 30.4 (Requirement 7.3): the label had no flex of
+                        // its own, so it claimed its intrinsic width between
+                        // the two icons and overflowed the button by 234lp at
+                        // 2.0x. Flexible lets it wrap inside the button.
+                        Flexible(
+                          child: Text(
+                            _tr(context, 'explore_chakras'),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 17,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.5,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -763,7 +770,12 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
               animation: _pulseCtrl,
               builder: (_, __) => Opacity(
                 opacity: 0.6 + (_pulseCtrl.value * 0.4),
+                // Task 30.4 (Requirement 7.3): the label had no flex, so at a
+                // large text scale the pill's Row grew past the screen width.
+                // The margin keeps the pill inside the screen and Flexible
+                // lets the label wrap inside it.
                 child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
                   padding:
                       const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
                   decoration: BoxDecoration(
@@ -779,12 +791,14 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
                           color: AppTheme.gold.withValues(alpha: 0.9),
                           size: 16),
                       const SizedBox(width: 6),
-                      Text(_tr(context, 'swipe_to_explore'),
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.5)),
+                      Flexible(
+                        child: Text(_tr(context, 'swipe_to_explore'),
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.5)),
+                      ),
                     ],
                   ),
                 ),

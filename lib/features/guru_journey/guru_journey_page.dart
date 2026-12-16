@@ -315,14 +315,15 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
           style: TextStyle(
               fontSize: 17, fontWeight: FontWeight.bold, color: AppTheme.gold)),
       const SizedBox(height: 3),
+      // Task 30.4 (Requirement 7.5): no maxLines/ellipsis — the caption is
+      // short, so wrapping to a third line is the right answer at a large
+      // text scale, not cutting the last word off.
       Text(label,
           style: TextStyle(
               fontSize: 9,
               color: Colors.white.withValues(alpha: 0.65),
               letterSpacing: 0.2),
-          textAlign: TextAlign.center,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis),
+          textAlign: TextAlign.center),
     ]);
   }
 
@@ -729,7 +730,12 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
               animation: _swipeHintCtrl,
               builder: (_, __) => Opacity(
                 opacity: 0.6 + (_swipeHintCtrl.value * 0.4),
+                // Task 30.4 (Requirement 7.3): the label had no flex, so at a
+                // large text scale the pill's Row grew past the screen width.
+                // The margin keeps the pill inside the screen and Flexible
+                // lets the label wrap inside it.
                 child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
                   padding:
                       const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
                   decoration: BoxDecoration(
@@ -744,13 +750,15 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
                       Icon(Icons.swipe_left_rounded,
                           color: AppTheme.gold, size: 16),
                       const SizedBox(width: 6),
-                      Text(
-                        context.tr('swipe_to_explore'),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.5,
+                      Flexible(
+                        child: Text(
+                          context.tr('swipe_to_explore'),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.5,
+                          ),
                         ),
                       ),
                     ],
@@ -910,8 +918,17 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
               offset: const Offset(0, 8))
         ],
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      // Task 30.4 (Requirement 7.3): these three stats used to sit in a
+      // centred Row with no flex, so together they claimed more width than the
+      // card had and spilled out of it — the worst site in the app, already
+      // over at the default text size on a narrow phone. A Wrap keeps each
+      // stat at its natural width (so the single-line look is unchanged while
+      // the three fit) and flows them onto a second line instead of
+      // overflowing once they no longer do.
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        runSpacing: 14,
         children: [
           _coverStat('1,00,000+', 'Lives Transformed'),
           _statDivider(),

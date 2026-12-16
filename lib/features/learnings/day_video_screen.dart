@@ -7,6 +7,7 @@ import '../../core/theme/content_screens_theme_helpers.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/localization_service.dart';
+import '../../core/widgets/bottom_chrome.dart';
 import 'widgets/cloudflare_video_player.dart';
 import 'widgets/native_hls_player.dart';
 import 'widgets/secure_screen_wrapper.dart';
@@ -1195,8 +1196,17 @@ class _DayVideoScreenState extends State<DayVideoScreen>
         Expanded(
           child: Container(
             color: contentSurface(context),
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+            // The info panel's bottom padding used to be a flat 20, which
+            // sits INSIDE the bottom chrome: this screen is pushed over the
+            // shell, so `BottomChromeInset` resolves to the footer's
+            // measured height (132lp at 2.0x text scale on a gesture-nav
+            // Pixel 9) and the last important note stayed behind the
+            // footer. Reserving the measured height keeps the same 20lp
+            // visual gap below the last line while clearing the chrome.
             child: SingleChildScrollView(
+              padding:
+                  EdgeInsets.only(bottom: 20 + bottomContentInset(context)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

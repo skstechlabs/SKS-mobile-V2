@@ -1,0 +1,7 @@
+{
+  "task_id": "task-layout-overflow-text-scaling",
+  "task_description": "Fix two reported Flutter layout defects across Android and iOS from one codebase. (1) Content is hidden behind the persistent bottom chrome and scrolling does not extend far enough, so buttons cannot be tapped: MainScaffold reserves a hardcoded 72lp while the real chrome measures 116-180lp (82lp nav bar + device bottom inset + the 64lp mini audio player when a song is loaded). Replace it with one centralized bottom-inset contract. (2) Text leaves its container when the OS font size is raised - reproduced at 1.5x and 2.0x in the quote box on Kundalini Science (250px horizontal overflow at kundalini_science_page.dart:787), Kalpataru (52-107px) and Chakra detail (8-99px). Fix by making containers grow with wrapping text; no clipping, no ellipsis on body copy, no shrink-to-fit. Audit covers all 154 Dart files under lib/.",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004"],
+  "blocked_reason": null
+}

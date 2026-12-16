@@ -1,0 +1,922 @@
+Resolving dependencies...
+Downloading packages...
+  _fe_analyzer_shared 91.0.0 (112.0.0 available)
+  _flutterfire_internals 1.3.59 (1.4.0 available)
+  analyzer 8.4.1 (14.8.0 available)
+  archive 4.0.7 (4.7.1 available)
+  async 2.13.0 (2.13.1 available)
+  audio_service 0.18.18 (0.18.19 available)
+  audio_session 0.1.25 (0.2.4 available)
+  bloc 8.1.4 (9.2.3 available)
+  cached_network_image 3.4.1 (4.1.1 available)
+  cached_network_image_platform_interface 4.1.1 (5.0.4 available)
+  cached_network_image_web 1.3.1 (2.0.5 available)
+  carousel_slider 5.1.1 (5.1.2 available)
+  characters 1.4.0 (1.4.1 available)
+  chewie 1.13.1 (1.18.1 available)
+  cli_util 0.4.2 (0.6.2 available)
+  clock 1.1.2 (1.1.3 available)
+  code_assets 1.2.1 (2.2.0 available)
+  cometchat_calls_sdk 5.0.10 (5.1.0 available)
+  cometchat_chat_uikit 6.0.1 (6.5.1 available)
+  cometchat_sdk 5.0.1 (5.1.3 available)
+  connectivity_plus 6.1.5 (7.3.2 available)
+  coverage 1.15.1 (1.16.2 available)
+  cross_file 0.3.5+1 (0.4.0 available)
+  crypto 3.0.7 (3.0.8 available)
+  cupertino_icons 1.0.8 (2.0.0 available)
+  dbus 0.7.12 (0.8.1 available)
+  diffutil_dart 3.0.0 (5.0.0 available)
+  dio 5.9.0 (5.11.1 available)
+  dio_web_adapter 2.1.1 (2.2.2 available)
+  dropdown_button2 3.1.0 (4.0.0 available)
+  equatable 2.1.0 (3.0.0 available)
+  ffi 2.1.4 (2.2.0 available)
+  file_selector_linux 0.9.4 (0.9.4+1 available)
+  file_selector_macos 0.9.5 (0.9.5+2 available)
+  file_selector_windows 0.9.3+5 (0.9.3+6 available)
+  firebase_auth 5.7.0 (7.2.0 available)
+  firebase_auth_platform_interface 7.7.3 (9.3.0 available)
+  firebase_auth_web 5.15.3 (6.5.0 available)
+  firebase_core 3.15.2 (5.3.0 available)
+  firebase_core_platform_interface 6.0.3 (8.2.0 available)
+  firebase_core_web 2.24.1 (4.3.0 available)
+  fl_chart 0.69.2 (1.3.2 available)
+  flutter_bloc 8.1.6 (9.1.3 available)
+  flutter_cache_manager 3.4.1 (3.6.0 available)
+  flutter_form_builder 10.3.0+2 (11.0.0 available)
+  flutter_lints 3.0.2 (6.0.0 available)
+  flutter_local_notifications 17.2.4 (23.2.0 available)
+  flutter_local_notifications_linux 4.0.1 (9.0.0 available)
+  flutter_local_notifications_platform_interface 7.2.0 (13.0.0 available)
+  flutter_native_splash 2.4.7 (2.4.8 available)
+  flutter_plugin_android_lifecycle 2.0.34 (2.0.35 available)
+  flutter_secure_storage 9.2.4 (11.2.0 available)
+  flutter_secure_storage_linux 1.2.3 (3.0.3 available)
+  flutter_secure_storage_macos 3.1.3 (4.0.0 available)
+  flutter_secure_storage_platform_interface 1.1.2 (2.1.1 available)
+  flutter_secure_storage_web 1.2.1 (2.1.1 available)
+  flutter_secure_storage_windows 3.1.2 (4.2.2 available)
+  flutter_shaders 0.1.3 (0.1.5 available)
+  flutter_svg 2.2.3 (2.6.0 available)
+  formz 0.8.0 (0.8.1 available)
+  frontend_server_client 4.1.0 (4.2.0 available)
+  get_it 7.7.0 (9.3.0 available)
+  go_router 12.1.3 (18.2.1 available)
+  google_fonts 6.3.3 (9.0.0 available)
+  google_sign_in_android 7.2.10 (7.2.20 available)
+  google_sign_in_ios 6.3.0 (6.4.1 available)
+  gpt_markdown 1.3.4 (1.4.2 available)
+  hooks 2.0.2 (2.2.0 available)
+  html 0.15.6 (0.15.8 available)
+  http 1.6.0 (1.7.0 available)
+  http_parser 4.1.2 (4.1.3 available)
+  idb_shim 2.9.2 (2.11.5 available)
+  image 4.7.2 (4.13.1 available)
+  image_picker 1.2.1 (1.2.4 available)
+  image_picker_android 0.8.13+16 (0.8.13+25 available)
+  image_picker_ios 0.8.13+6 (0.8.13+16 available)
+  image_picker_platform_interface 2.11.1 (2.11.2 available)
+  intl 0.20.2 (0.20.3 available)
+  js 0.6.7 (0.7.2 available)
+  json_annotation 4.9.0 (4.12.0 available)
+  just_audio 0.9.46 (0.10.6 available)
+  lints 3.0.0 (6.1.0 available)
+  lottie 3.3.3 (3.8.2 available)
+  matcher 0.12.17 (0.12.20 available)
+  material_color_utilities 0.11.1 (0.13.1 available)
+  meta 1.17.0 (1.19.0 available)
+  mime 1.0.6 (2.1.0 available)
+  native_toolchain_c 0.19.2 (0.19.6 available)
+  nm 0.5.0 (0.6.0 available)
+  octo_image 2.1.0 (2.3.0 available)
+  onesignal_flutter 5.4.6 (5.9.0 available)
+  package_config 2.2.0 (3.0.0 available)
+  package_info_plus 8.3.1 (10.2.2 available)
+  package_info_plus_platform_interface 3.2.1 (4.1.0 available)
+  path_provider 2.1.5 (2.1.6 available)
+  path_provider_android 2.2.22 (2.3.1 available)
+  path_provider_foundation 2.5.1 (2.6.0 available)
+  path_provider_linux 2.2.1 (2.2.2 available)
+  path_provider_platform_interface 2.1.2 (2.1.3 available)
+  permission_handler 11.4.0 (13.1.1 available)
+  permission_handler_android 12.1.0 (14.2.1 available)
+  permission_handler_apple 9.4.7 (9.7.0 available)
+  permission_handler_html 0.1.3+5 (0.1.5 available)
+  permission_handler_platform_interface 4.3.0 (4.5.0 available)
+  permission_handler_windows 0.2.1 (0.2.8 available)
+  petitparser 7.0.1 (7.3.0 available)
+  pinput 6.0.2 (7.0.0 available)
+  platform 3.1.6 (3.2.0 available)
+  posix 6.0.3 (6.5.4 available)
+  provider 6.1.5+1 (6.1.6 available)
+  record_use 0.6.0 (1.1.1 available)
+  sembast 3.8.6 (3.10.3+1 available)
+  share_plus 7.2.2 (13.3.1 available)
+  share_plus_platform_interface 3.4.0 (7.2.0 available)
+  shared_preferences 2.5.5 (2.5.6 available)
+  shared_preferences_android 2.4.23 (2.5.5 available)
+  shared_preferences_foundation 2.5.6 (2.6.2 available)
+  shelf_packages_handler 3.0.2 (3.0.3 available)
+  shelf_static 1.2.0 (1.2.1 available)
+  shimmer 3.0.0 (4.0.0 available)
+  smart_auth 3.2.0 (4.0.1 available)
+  source_span 1.10.1 (1.10.2 available)
+  sqflite 2.4.2 (2.4.7 available)
+  sqflite_android 2.4.2+2 (2.4.7 available)
+  sqflite_common 2.5.6 (2.5.18+1 available)
+  sqflite_common_ffi 2.4.0+3 (2.4.8 available)
+  sqflite_darwin 2.4.2 (2.4.6 available)
+  sqflite_platform_interface 2.4.0 (2.4.4+1 available)
+  sqlite3 3.5.2 (3.9.3 available)
+  stack_trace 1.12.1 (1.12.2 available)
+  synchronized 3.4.0 (3.6.1+3 available)
+  test 1.26.3 (1.34.0 available)
+  test_api 0.7.7 (0.7.16 available)
+  test_core 0.6.12 (0.6.22 available)
+  timezone 0.9.4 (0.11.2 available)
+  url_launcher 6.3.2 (6.3.3 available)
+  url_launcher_android 6.3.28 (6.3.35 available)
+  url_launcher_ios 6.3.6 (6.4.2 available)
+  url_launcher_linux 3.2.2 (3.2.3 available)
+  url_launcher_macos 3.2.5 (3.2.6 available)
+  url_launcher_web 2.4.1 (2.4.3 available)
+  url_launcher_windows 3.1.5 (3.1.7 available)
+  uuid 4.5.2 (4.7.0 available)
+  val_highlight 0.1.1 (1.0.0 available)
+  val_highlight_flutter 0.1.1 (1.0.0 available)
+  val_latex 0.1.3 (1.0.0 available)
+  val_latex_flutter 0.1.3 (1.0.0 available)
+  vector_graphics 1.1.19 (1.3.2 available)
+  vector_graphics_codec 1.1.13 (1.2.0 available)
+  vector_graphics_compiler 1.1.19 (1.3.9 available)
+  vector_math 2.2.0 (2.4.4 available)
+  video_player 2.11.1 (2.14.1 available)
+  video_player_android 2.9.5 (2.13.0 available)
+  video_player_avfoundation 2.9.7 (2.12.6 available)
+  video_player_platform_interface 6.7.0 (6.9.0 available)
+  vm_service 15.0.2 (15.4.0 available)
+  wakelock_plus 1.3.3 (1.8.2 available)
+  wakelock_plus_platform_interface 1.5.1 (1.7.0 available)
+  web 1.1.1 (1.1.2 available)
+  web_socket_channel 2.4.0 (3.0.3 available)
+  webview_flutter_android 4.12.0 (4.14.1 available)
+  webview_flutter_wkwebview 3.25.1 (3.27.2 available)
+  win32 5.15.0 (6.4.0 available)
+  xml 6.6.1 (7.2.0 available)
+  yaml 3.1.3 (3.1.4 available)
+  youtube_player_flutter 9.1.3 (11.0.0 available)
+  youtube_player_iframe 6.0.2 (6.0.4 available)
+  youtube_player_iframe_web 3.1.3 (3.1.5 available)
+Got dependencies!
+168 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/layout-overflow-text-scaling/test/zz_scratch_repro_test.dart                                                                    00:01 +0: loading /Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/layout-overflow-text-scaling/test/zz_scratch_repro_test.dart                                                                    00:02 +0: loading /Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/layout-overflow-text-scaling/test/zz_scratch_repro_test.dart                                                                    00:02 +0: (setUpAll)                                                                                                                                                                                   00:02 +0: kundalini LAST slide @ 1.0x                                                                                                                                                                  00:03 +0: kundalini LAST slide @ 1.0x                                                                                                                                                                  00:04 +0: kundalini LAST slide @ 1.0x                                                                                                                                                                  00:04 +0: kundalini LAST slide @ 1.0x                                                                                                                                                                  
+KUNDALINI-LAST scale=1.0 exception=null
+00:04 +1: kundalini LAST slide @ 1.0x                                                                                                                                                                  00:04 +1: kalpataru benefits slide @ 1.0x                                                                                                                                                              00:04 +1: kalpataru benefits slide @ 1.0x                                                                                                                                                              
+KALPATARU slide=0 scale=1.0 exception=null
+KALPATARU slide=1 scale=1.0 exception=null
+KALPATARU slide=2 scale=1.0 exception=null
+KALPATARU slide=3 scale=1.0 exception=null
+KALPATARU slide=4 scale=1.0 exception=null
+KALPATARU slide=5 scale=1.0 exception=null
+⚠️ ApiService._client accessed before initialize() — auto-initializing
+🔧 API Service Initializing...
+📍 Base URL: https://app.sivakundalini.org
+🌐 Environment API_BASE_URL: 
+✅ ApiService initialized with base URL: https://app.sivakundalini.org
+KALPATARU slide=6 scale=1.0 exception=null
+Pending timers:
+Timer (duration: 0:00:00.000000, periodic: false), created:
+#0      new FakeTimer._ (package:fake_async/fake_async.dart:342:62)
+#1      FakeAsync._createTimer (package:fake_async/fake_async.dart:260:29)
+#2      FakeAsync.run.<anonymous closure> (package:fake_async/fake_async.dart:185:15)
+#7      DioMixin.fetch (package:dio/src/dio_mixin.dart:466:30)
+#8      DioMixin.request (package:dio/src/dio_mixin.dart:374:12)
+#9      DioMixin.get (package:dio/src/dio_mixin.dart:71:12)
+#10     ApiService.getKalpataruExperiences (package:spiritual_app/core/services/api_service.dart:1838:38)
+#11     _KalpataruExperiencesWidgetState._loadImages (package:spiritual_app/features/kalpataru/kalpataru_experiences_widget.dart:54:43)
+#12     _KalpataruExperiencesWidgetState.initState (package:spiritual_app/features/kalpataru/kalpataru_experiences_widget.dart:49:15)
+#13     StatefulElement._firstBuild (package:flutter/src/widgets/framework.dart:5953:55)
+#14     ComponentElement.mount (package:flutter/src/widgets/framework.dart:5796:5)
+#15     Element.inflateWidget (package:flutter/src/widgets/framework.dart:4590:20)
+#16     MultiChildRenderObjectElement.inflateWidget (package:flutter/src/widgets/framework.dart:7269:36)
+#17     MultiChildRenderObjectElement.mount (package:flutter/src/widgets/framework.dart:7285:32)
+...     Normal element mounting (4 frames)
+#21     Element.inflateWidget (package:flutter/src/widgets/framework.dart:4590:20)
+#22     MultiChildRenderObjectElement.inflateWidget (package:flutter/src/widgets/framework.dart:7269:36)
+#23     MultiChildRenderObjectElement.mount (package:flutter/src/widgets/framework.dart:7285:32)
+#24     _ViewportElement.mount (package:flutter/src/widgets/viewport.dart:254:11)
+...     Normal element mounting (142 frames)
+#166    Element.inflateWidget (package:flutter/src/widgets/framework.dart:4590:20)
+#167    Element.updateChild (package:flutter/src/widgets/framework.dart:4059:18)
+#168    SliverMultiBoxAdaptorElement.updateChild (package:flutter/src/widgets/sliver.dart:1068:37)
+#169    SliverMultiBoxAdaptorElement.createChild.<anonymous closure> (package:flutter/src/widgets/sliver.dart:1052:20)
+#170    BuildOwner.buildScope (package:flutter/src/widgets/framework.dart:3101:19)
+#171    SliverMultiBoxAdaptorElement.createChild (package:flutter/src/widgets/sliver.dart:1042:12)
+#172    RenderSliverMultiBoxAdaptor._createOrObtainChild.<anonymous closure> (package:flutter/src/rendering/sliver_multi_box_adaptor.dart:372:23)
+#173    RenderObject.invokeLayoutCallback.<anonymous closure> (package:flutter/src/rendering/object.dart:2894:17)
+#174    PipelineOwner._enableMutationsToDirtySubtrees (package:flutter/src/rendering/object.dart:1219:15)
+#175    RenderObject.invokeLayoutCallback (package:flutter/src/rendering/object.dart:2893:14)
+#176    RenderSliverMultiBoxAdaptor._createOrObtainChild (package:flutter/src/rendering/sliver_multi_box_adaptor.dart:360:5)
+#177    RenderSliverMultiBoxAdaptor.insertAndLayoutChild (package:flutter/src/rendering/sliver_multi_box_adaptor.dart:523:5)
+#178    RenderSliverFixedExtentBoxAdaptor.performLayout (package:flutter/src/rendering/sliver_fixed_extent_list.dart:369:17)
+#179    RenderObject.layout (package:flutter/src/rendering/object.dart:2775:7)
+#180    RenderSliverEdgeInsetsPadding.performLayout (package:flutter/src/rendering/sliver_padding.dart:133:12)
+#181    _RenderSliverFractionalPadding.performLayout (package:flutter/src/widgets/sliver_fill.dart:162:11)
+#182    RenderObject.layout (package:flutter/src/rendering/object.dart:2775:7)
+#183    RenderViewportBase.layoutChildSequence (package:flutter/src/rendering/viewport.dart:673:13)
+#184    RenderViewport._attemptLayout (package:flutter/src/rendering/viewport.dart:1684:12)
+#185    RenderViewport.performLayout (package:flutter/src/rendering/viewport.dart:1575:20)
+#186    RenderObject._layoutWithoutResize (package:flutter/src/rendering/object.dart:2623:7)
+#187    PipelineOwner.flushLayout (package:flutter/src/rendering/object.dart:1170:18)
+#188    PipelineOwner.flushLayout (package:flutter/src/rendering/object.dart:1183:15)
+#189    AutomatedTestWidgetsFlutterBinding.drawFrame (package:flutter_test/src/binding.dart:1508:27)
+#190    RendererBinding._handlePersistentFrameCallback (package:flutter/src/rendering/binding.dart:495:5)
+#191    SchedulerBinding._invokeFrameCallback (package:flutter/src/scheduler/binding.dart:1434:15)
+#192    SchedulerBinding.handleDrawFrame (package:flutter/src/scheduler/binding.dart:1347:9)
+#193    AutomatedTestWidgetsFlutterBinding.pump.<anonymous closure> (package:flutter_test/src/binding.dart:1335:9)
+#196    TestAsyncUtils.guard (package:flutter_test/src/test_async_utils.dart:74:41)
+#197    AutomatedTestWidgetsFlutterBinding.pump (package:flutter_test/src/binding.dart:1324:27)
+#198    WidgetTester.pump.<anonymous closure> (package:flutter_test/src/widget_tester.dart:652:53)
+#201    TestAsyncUtils.guard (package:flutter_test/src/test_async_utils.dart:74:41)
+#202    WidgetTester.pump (package:flutter_test/src/widget_tester.dart:652:27)
+#203    main.<anonymous closure> (file:///Users/srinath/SKS%20Techlabs/SKS-mobile-V2/.worktrees/layout-overflow-text-scaling/test/zz_scratch_repro_test.dart:63:22)
+<asynchronous suspension>
+#204    testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#205    TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1059:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided 9 frames from dart:async and package:stack_trace)
+
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following assertion was thrown running a test:
+A Timer is still pending even after the widget tree was disposed.
+'package:flutter_test/src/binding.dart':
+Failed assertion: line 1617 pos 12: '!timersPending'
+
+When the exception was thrown, this was the stack:
+#2      AutomatedTestWidgetsFlutterBinding._verifyInvariants (package:flutter_test/src/binding.dart:1617:12)
+#3      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1078:7)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided 3 frames from class _AssertionError and package:stack_trace)
+
+The test description was:
+  kalpataru benefits slide @ 1.0x
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:04 +1 -1: kalpataru benefits slide @ 1.0x [E]                                                                                                                                                       
+  Test failed. See exception logs above.
+  The test description was: kalpataru benefits slide @ 1.0x
+  
+
+To run this test again: /Applications/Flutter/flutter/flutter/bin/cache/dart-sdk/bin/dart test /Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/layout-overflow-text-scaling/test/zz_scratch_repro_test.dart -p vm --plain-name 'kalpataru benefits slide @ 1.0x'
+00:04 +1 -1: chakra detail @ 1.0x                                                                                                                                                                      00:04 +1 -1: chakra detail @ 1.0x                                                                                                                                                                      
+CHAKRA-DETAIL scale=1.0 exception=null
+00:04 +2 -1: chakra detail @ 1.0x                                                                                                                                                                      00:04 +2 -1: kundalini LAST slide @ 1.5x                                                                                                                                                               00:05 +2 -1: kundalini LAST slide @ 1.5x                                                                                                                                                               00:05 +2 -1: kundalini LAST slide @ 1.5x                                                                                                                                                               
+KUNDALINI-LAST scale=1.5 exception=A RenderFlex overflowed by 124 pixels on the right.
+00:05 +3 -1: kundalini LAST slide @ 1.5x                                                                                                                                                               00:05 +3 -1: kalpataru benefits slide @ 1.5x                                                                                                                                                           00:05 +3 -1: kalpataru benefits slide @ 1.5x                                                                                                                                                           
+KALPATARU slide=0 scale=1.5 exception=null
+KALPATARU slide=1 scale=1.5 exception=null
+KALPATARU slide=2 scale=1.5 exception=null
+KALPATARU slide=3 scale=1.5 exception=null
+KALPATARU slide=4 scale=1.5 exception=null
+KALPATARU slide=5 scale=1.5 exception=null
+══╡ EXCEPTION CAUGHT BY RENDERING LIBRARY ╞═════════════════════════════════════════════════════════
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 52 pixels on the right.
+
+The relevant error-causing widget was:
+  Row
+  Row:file:///Users/srinath/SKS%20Techlabs/SKS-mobile-V2/.worktrees/layout-overflow-text-scaling/lib/features/kalpataru/kalpataru_experiences_widget.dart:283:28
+
+The overflowing RenderFlex has an orientation of Axis.horizontal.
+The edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and
+black striped pattern. This is usually caused by the contents being too big for the RenderFlex.
+Consider applying a flex factor (e.g. using an Expanded widget) to force the children of the
+RenderFlex to fit within the available space instead of being sized to their natural size.
+This is considered an error condition because it indicates that there is content that cannot be
+seen. If the content is legitimately bigger than the available space, consider clipping it with a
+ClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex,
+like a ListView.
+The specific RenderFlex in question is: RenderFlex#5b0c1 relayoutBoundary=up3 OVERFLOWING:
+  creator: Row ← Padding ← DecoratedBox ← Container ← Positioned ← Stack ← ClipRRect ← Padding ←
+    DecoratedBox ← ConstrainedBox ← Padding ← Container ← ⋯
+  parentData: offset=Offset(8.0, 16.0) (can use size)
+  constraints: BoxConstraints(w=134.0, 0.0<=h<=Infinity)
+  size: Size(134.0, 21.0)
+  direction: horizontal
+  mainAxisAlignment: center
+  mainAxisSize: max
+  crossAxisAlignment: center
+  textDirection: ltr
+  verticalDirection: down
+  spacing: 0.0
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+════════════════════════════════════════════════════════════════════════════════════════════════════
+══╡ EXCEPTION CAUGHT BY RENDERING LIBRARY ╞═════════════════════════════════════════════════════════
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 52 pixels on the right.
+
+The relevant error-causing widget was:
+  Row
+  Row:file:///Users/srinath/SKS%20Techlabs/SKS-mobile-V2/.worktrees/layout-overflow-text-scaling/lib/features/kalpataru/kalpataru_experiences_widget.dart:283:28
+
+The overflowing RenderFlex has an orientation of Axis.horizontal.
+The edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and
+black striped pattern. This is usually caused by the contents being too big for the RenderFlex.
+Consider applying a flex factor (e.g. using an Expanded widget) to force the children of the
+RenderFlex to fit within the available space instead of being sized to their natural size.
+This is considered an error condition because it indicates that there is content that cannot be
+seen. If the content is legitimately bigger than the available space, consider clipping it with a
+ClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex,
+like a ListView.
+The specific RenderFlex in question is: RenderFlex#6071f relayoutBoundary=up3 OVERFLOWING:
+  creator: Row ← Padding ← DecoratedBox ← Container ← Positioned ← Stack ← ClipRRect ← Padding ←
+    DecoratedBox ← ConstrainedBox ← Padding ← Container ← ⋯
+  parentData: offset=Offset(8.0, 16.0) (can use size)
+  constraints: BoxConstraints(w=134.0, 0.0<=h<=Infinity)
+  size: Size(134.0, 21.0)
+  direction: horizontal
+  mainAxisAlignment: center
+  mainAxisSize: max
+  crossAxisAlignment: center
+  textDirection: ltr
+  verticalDirection: down
+  spacing: 0.0
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+════════════════════════════════════════════════════════════════════════════════════════════════════
+══╡ EXCEPTION CAUGHT BY RENDERING LIBRARY ╞═════════════════════════════════════════════════════════
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 52 pixels on the right.
+
+The relevant error-causing widget was:
+  Row
+  Row:file:///Users/srinath/SKS%20Techlabs/SKS-mobile-V2/.worktrees/layout-overflow-text-scaling/lib/features/kalpataru/kalpataru_experiences_widget.dart:283:28
+
+The overflowing RenderFlex has an orientation of Axis.horizontal.
+The edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and
+black striped pattern. This is usually caused by the contents being too big for the RenderFlex.
+Consider applying a flex factor (e.g. using an Expanded widget) to force the children of the
+RenderFlex to fit within the available space instead of being sized to their natural size.
+This is considered an error condition because it indicates that there is content that cannot be
+seen. If the content is legitimately bigger than the available space, consider clipping it with a
+ClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex,
+like a ListView.
+The specific RenderFlex in question is: RenderFlex#fba3d relayoutBoundary=up3 OVERFLOWING:
+  creator: Row ← Padding ← DecoratedBox ← Container ← Positioned ← Stack ← ClipRRect ← Padding ←
+    DecoratedBox ← ConstrainedBox ← Padding ← Container ← ⋯
+  parentData: offset=Offset(8.0, 16.0) (can use size)
+  constraints: BoxConstraints(w=134.0, 0.0<=h<=Infinity)
+  size: Size(134.0, 21.0)
+  direction: horizontal
+  mainAxisAlignment: center
+  mainAxisSize: max
+  crossAxisAlignment: center
+  textDirection: ltr
+  verticalDirection: down
+  spacing: 0.0
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+════════════════════════════════════════════════════════════════════════════════════════════════════
+KALPATARU slide=6 scale=1.5 exception=Multiple exceptions (3) were detected during the running of the current test, and at least one was unexpected.
+Pending timers:
+Timer (duration: 0:00:00.000000, periodic: false), created:
+#0      new FakeTimer._ (package:fake_async/fake_async.dart:342:62)
+#1      FakeAsync._createTimer (package:fake_async/fake_async.dart:260:29)
+#2      FakeAsync.run.<anonymous closure> (package:fake_async/fake_async.dart:185:15)
+#7      DioMixin.fetch (package:dio/src/dio_mixin.dart:466:30)
+#8      DioMixin.request (package:dio/src/dio_mixin.dart:374:12)
+#9      DioMixin.get (package:dio/src/dio_mixin.dart:71:12)
+#10     ApiService.getKalpataruExperiences (package:spiritual_app/core/services/api_service.dart:1838:38)
+#11     _KalpataruExperiencesWidgetState._loadImages (package:spiritual_app/features/kalpataru/kalpataru_experiences_widget.dart:54:43)
+#12     _KalpataruExperiencesWidgetState.initState (package:spiritual_app/features/kalpataru/kalpataru_experiences_widget.dart:49:15)
+#13     StatefulElement._firstBuild (package:flutter/src/widgets/framework.dart:5953:55)
+#14     ComponentElement.mount (package:flutter/src/widgets/framework.dart:5796:5)
+#15     Element.inflateWidget (package:flutter/src/widgets/framework.dart:4590:20)
+#16     MultiChildRenderObjectElement.inflateWidget (package:flutter/src/widgets/framework.dart:7269:36)
+#17     MultiChildRenderObjectElement.mount (package:flutter/src/widgets/framework.dart:7285:32)
+...     Normal element mounting (4 frames)
+#21     Element.inflateWidget (package:flutter/src/widgets/framework.dart:4590:20)
+#22     MultiChildRenderObjectElement.inflateWidget (package:flutter/src/widgets/framework.dart:7269:36)
+#23     MultiChildRenderObjectElement.mount (package:flutter/src/widgets/framework.dart:7285:32)
+#24     _ViewportElement.mount (package:flutter/src/widgets/viewport.dart:254:11)
+...     Normal element mounting (142 frames)
+#166    Element.inflateWidget (package:flutter/src/widgets/framework.dart:4590:20)
+#167    Element.updateChild (package:flutter/src/widgets/framework.dart:4059:18)
+#168    SliverMultiBoxAdaptorElement.updateChild (package:flutter/src/widgets/sliver.dart:1068:37)
+#169    SliverMultiBoxAdaptorElement.createChild.<anonymous closure> (package:flutter/src/widgets/sliver.dart:1052:20)
+#170    BuildOwner.buildScope (package:flutter/src/widgets/framework.dart:3101:19)
+#171    SliverMultiBoxAdaptorElement.createChild (package:flutter/src/widgets/sliver.dart:1042:12)
+#172    RenderSliverMultiBoxAdaptor._createOrObtainChild.<anonymous closure> (package:flutter/src/rendering/sliver_multi_box_adaptor.dart:372:23)
+#173    RenderObject.invokeLayoutCallback.<anonymous closure> (package:flutter/src/rendering/object.dart:2894:17)
+#174    PipelineOwner._enableMutationsToDirtySubtrees (package:flutter/src/rendering/object.dart:1219:15)
+#175    RenderObject.invokeLayoutCallback (package:flutter/src/rendering/object.dart:2893:14)
+#176    RenderSliverMultiBoxAdaptor._createOrObtainChild (package:flutter/src/rendering/sliver_multi_box_adaptor.dart:360:5)
+#177    RenderSliverMultiBoxAdaptor.insertAndLayoutChild (package:flutter/src/rendering/sliver_multi_box_adaptor.dart:523:5)
+#178    RenderSliverFixedExtentBoxAdaptor.performLayout (package:flutter/src/rendering/sliver_fixed_extent_list.dart:369:17)
+#179    RenderObject.layout (package:flutter/src/rendering/object.dart:2775:7)
+#180    RenderSliverEdgeInsetsPadding.performLayout (package:flutter/src/rendering/sliver_padding.dart:133:12)
+#181    _RenderSliverFractionalPadding.performLayout (package:flutter/src/widgets/sliver_fill.dart:162:11)
+#182    RenderObject.layout (package:flutter/src/rendering/object.dart:2775:7)
+#183    RenderViewportBase.layoutChildSequence (package:flutter/src/rendering/viewport.dart:673:13)
+#184    RenderViewport._attemptLayout (package:flutter/src/rendering/viewport.dart:1684:12)
+#185    RenderViewport.performLayout (package:flutter/src/rendering/viewport.dart:1575:20)
+#186    RenderObject._layoutWithoutResize (package:flutter/src/rendering/object.dart:2623:7)
+#187    PipelineOwner.flushLayout (package:flutter/src/rendering/object.dart:1170:18)
+#188    PipelineOwner.flushLayout (package:flutter/src/rendering/object.dart:1183:15)
+#189    AutomatedTestWidgetsFlutterBinding.drawFrame (package:flutter_test/src/binding.dart:1508:27)
+#190    RendererBinding._handlePersistentFrameCallback (package:flutter/src/rendering/binding.dart:495:5)
+#191    SchedulerBinding._invokeFrameCallback (package:flutter/src/scheduler/binding.dart:1434:15)
+#192    SchedulerBinding.handleDrawFrame (package:flutter/src/scheduler/binding.dart:1347:9)
+#193    AutomatedTestWidgetsFlutterBinding.pump.<anonymous closure> (package:flutter_test/src/binding.dart:1335:9)
+#196    TestAsyncUtils.guard (package:flutter_test/src/test_async_utils.dart:74:41)
+#197    AutomatedTestWidgetsFlutterBinding.pump (package:flutter_test/src/binding.dart:1324:27)
+#198    WidgetTester.pump.<anonymous closure> (package:flutter_test/src/widget_tester.dart:652:53)
+#201    TestAsyncUtils.guard (package:flutter_test/src/test_async_utils.dart:74:41)
+#202    WidgetTester.pump (package:flutter_test/src/widget_tester.dart:652:27)
+#203    main.<anonymous closure> (file:///Users/srinath/SKS%20Techlabs/SKS-mobile-V2/.worktrees/layout-overflow-text-scaling/test/zz_scratch_repro_test.dart:63:22)
+<asynchronous suspension>
+#204    testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#205    TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1059:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided 9 frames from dart:async and package:stack_trace)
+
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following assertion was thrown running a test:
+A Timer is still pending even after the widget tree was disposed.
+'package:flutter_test/src/binding.dart':
+Failed assertion: line 1617 pos 12: '!timersPending'
+
+When the exception was thrown, this was the stack:
+#2      AutomatedTestWidgetsFlutterBinding._verifyInvariants (package:flutter_test/src/binding.dart:1617:12)
+#3      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1078:7)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided 3 frames from class _AssertionError and package:stack_trace)
+
+The test description was:
+  kalpataru benefits slide @ 1.5x
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:05 +3 -2: kalpataru benefits slide @ 1.5x [E]                                                                                                                                                       
+  Test failed. See exception logs above.
+  The test description was: kalpataru benefits slide @ 1.5x
+  
+
+To run this test again: /Applications/Flutter/flutter/flutter/bin/cache/dart-sdk/bin/dart test /Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/layout-overflow-text-scaling/test/zz_scratch_repro_test.dart -p vm --plain-name 'kalpataru benefits slide @ 1.5x'
+00:05 +3 -2: chakra detail @ 1.5x                                                                                                                                                                      00:05 +3 -2: chakra detail @ 1.5x                                                                                                                                                                      
+CHAKRA-DETAIL scale=1.5 exception=A RenderFlex overflowed by 8.0 pixels on the right.
+00:05 +4 -2: chakra detail @ 1.5x                                                                                                                                                                      00:05 +4 -2: kundalini LAST slide @ 2.0x                                                                                                                                                               00:05 +4 -2: kundalini LAST slide @ 2.0x                                                                                                                                                               
+══╡ EXCEPTION CAUGHT BY RENDERING LIBRARY ╞═════════════════════════════════════════════════════════
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 62 pixels on the right.
+
+The overflowing RenderFlex has an orientation of Axis.horizontal.
+The edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and
+black striped pattern. This is usually caused by the contents being too big for the RenderFlex.
+Consider applying a flex factor (e.g. using an Expanded widget) to force the children of the
+RenderFlex to fit within the available space instead of being sized to their natural size.
+This is considered an error condition because it indicates that there is content that cannot be
+seen. If the content is legitimately bigger than the available space, consider clipping it with a
+ClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex,
+like a ListView.
+The specific RenderFlex in question is: RenderFlex#f9d6e DISPOSED OVERFLOWING:
+  creator: MultiChildRenderObjectElement#62752(DEFUNCT) ←
+    SingleChildRenderObjectElement#5ef99(DEFUNCT) ← SingleChildRenderObjectElement#6860a(DEFUNCT) ←
+    StatelessElement#00354(DEFUNCT) ← SingleChildRenderObjectElement#25625(DEFUNCT) ←
+    StatefulElement#91215(DEFUNCT) ← SingleChildRenderObjectElement#71871(DEFUNCT) ←
+    ParentDataElement<StackParentData>#67a74(DEFUNCT) ← MultiChildRenderObjectElement#7e2f3(DEFUNCT)
+  parentData: offset=Offset(19.0, 9.0) (can use size)
+  constraints: BoxConstraints(0.0<=w<=352.0, 0.0<=h<=Infinity)
+  size: Size(352.0, 34.0)
+  direction: horizontal
+  mainAxisAlignment: start
+  mainAxisSize: min
+  crossAxisAlignment: center
+  textDirection: ltr
+  verticalDirection: down
+  spacing: 0.0
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+════════════════════════════════════════════════════════════════════════════════════════════════════
+══╡ EXCEPTION CAUGHT BY RENDERING LIBRARY ╞═════════════════════════════════════════════════════════
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 250 pixels on the right.
+
+The relevant error-causing widget was:
+  Row
+  Row:file:///Users/srinath/SKS%20Techlabs/SKS-mobile-V2/.worktrees/layout-overflow-text-scaling/lib/features/kundalini_science/kundalini_science_page.dart:787:19
+
+The overflowing RenderFlex has an orientation of Axis.horizontal.
+The edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and
+black striped pattern. This is usually caused by the contents being too big for the RenderFlex.
+Consider applying a flex factor (e.g. using an Expanded widget) to force the children of the
+RenderFlex to fit within the available space instead of being sized to their natural size.
+This is considered an error condition because it indicates that there is content that cannot be
+seen. If the content is legitimately bigger than the available space, consider clipping it with a
+ClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex,
+like a ListView.
+The specific RenderFlex in question is: RenderFlex#2fbe7 relayoutBoundary=up6 OVERFLOWING:
+  creator: Row ← Column ← Stack ← Padding ← DecoratedBox ← Container ← Column ← Positioned ← Stack ←
+    RepaintBoundary ← IndexedSemantics ← _SelectionKeepAlive ← ⋯
+  parentData: offset=Offset(0.0, 173.5); flex=null; fit=null (can use size)
+  constraints: BoxConstraints(0.0<=w<=291.0, 0.0<=h<=Infinity)
+  size: Size(291.0, 34.0)
+  direction: horizontal
+  mainAxisAlignment: center
+  mainAxisSize: max
+  crossAxisAlignment: center
+  textDirection: ltr
+  verticalDirection: down
+  spacing: 0.0
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+════════════════════════════════════════════════════════════════════════════════════════════════════
+══╡ EXCEPTION CAUGHT BY WIDGET INSPECTOR ╞══════════════════════════════════════════════════════════
+The following assertion was thrown:
+Looking up a deactivated widget's ancestor is unsafe.
+At this point the state of the widget's element tree is no longer stable.
+To safely refer to a widget's ancestor in its dispose() method, save a reference to the ancestor by
+calling dependOnInheritedWidgetOfExactType() in the widget's didChangeDependencies() method.
+
+When the exception was thrown, this was the stack:
+#0      Element._debugCheckStateIsActiveForAncestorLookup.<anonymous closure> (package:flutter/src/widgets/framework.dart:5052:9)
+#1      Element._debugCheckStateIsActiveForAncestorLookup (package:flutter/src/widgets/framework.dart:5066:6)
+#2      Element.visitAncestorElements (package:flutter/src/widgets/framework.dart:5177:12)
+#3      _describeRelevantUserCode (package:flutter/src/widgets/widget_inspector.dart:4244:13)
+#4      _parseDiagnosticsNode (package:flutter/src/widgets/widget_inspector.dart:4163:12)
+#5      debugTransformDebugCreator (package:flutter/src/widgets/widget_inspector.dart:4142:21)
+#6      _FlutterErrorDetailsNode.builder (package:flutter/src/foundation/assertions.dart:1310:31)
+#7      DiagnosticableNode.getProperties (package:flutter/src/foundation/diagnostics.dart:2945:68)
+#8      TextTreeRenderer._debugRender (package:flutter/src/foundation/diagnostics.dart:1270:63)
+#9      TextTreeRenderer.render (package:flutter/src/foundation/diagnostics.dart:1137:14)
+#10     FlutterError.dumpErrorToConsole (package:flutter/src/foundation/assertions.dart:1040:13)
+#11     TestWidgetsFlutterBinding._runTest.<anonymous closure> (package:flutter_test/src/binding.dart:886:24)
+#12     FlutterError.reportError (package:flutter/src/foundation/assertions.dart:1203:14)
+#13     DebugOverflowIndicatorMixin._reportOverflow (package:flutter/src/rendering/debug_overflow_indicator.dart:259:18)
+#14     DebugOverflowIndicatorMixin.paintOverflowIndicator (package:flutter/src/rendering/debug_overflow_indicator.dart:329:7)
+#15     RenderFlex.paint.<anonymous closure> (package:flutter/src/rendering/flex.dart:1364:7)
+#16     RenderFlex.paint (package:flutter/src/rendering/flex.dart:1372:6)
+#17     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3436:7)
+#18     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:261:13)
+#19     RenderBoxContainerDefaultsMixin.defaultPaint (package:flutter/src/rendering/box.dart:3367:15)
+#20     RenderFlex.paint (package:flutter/src/rendering/flex.dart:1317:7)
+#21     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3436:7)
+#22     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:261:13)
+#23     RenderBoxContainerDefaultsMixin.defaultPaint (package:flutter/src/rendering/box.dart:3367:15)
+#24     RenderStack.paintStack (package:flutter/src/rendering/stack.dart:711:5)
+#25     RenderStack.paint (package:flutter/src/rendering/stack.dart:727:7)
+#26     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3436:7)
+#27     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:261:13)
+#28     RenderShiftedBox.paint (package:flutter/src/rendering/shifted_box.dart:81:15)
+#29     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3436:7)
+#30     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:261:13)
+#31     RenderProxyBoxMixin.paint (package:flutter/src/rendering/proxy_box.dart:140:13)
+#32     RenderDecoratedBox.paint (package:flutter/src/rendering/proxy_box.dart:2444:11)
+#33     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3436:7)
+#34     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:261:13)
+#35     RenderBoxContainerDefaultsMixin.defaultPaint (package:flutter/src/rendering/box.dart:3367:15)
+#36     RenderFlex.paint (package:flutter/src/rendering/flex.dart:1317:7)
+#37     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3436:7)
+#38     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:261:13)
+#39     RenderBoxContainerDefaultsMixin.defaultPaint (package:flutter/src/rendering/box.dart:3367:15)
+#40     RenderStack.paintStack (package:flutter/src/rendering/stack.dart:711:5)
+#41     RenderStack.paint (package:flutter/src/rendering/stack.dart:727:7)
+#42     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3436:7)
+#43     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:261:13)
+#44     RenderProxyBoxMixin.paint (package:flutter/src/rendering/proxy_box.dart:140:13)
+#45     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3436:7)
+#46     PaintingContext._repaintCompositedChild (package:flutter/src/rendering/object.dart:176:11)
+#47     PaintingContext.repaintCompositedChild (package:flutter/src/rendering/object.dart:121:5)
+#48     PaintingContext._compositeChild (package:flutter/src/rendering/object.dart:272:7)
+#49     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:253:7)
+#50     RenderProxyBoxMixin.paint (package:flutter/src/rendering/proxy_box.dart:140:13)
+#51     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3436:7)
+#52     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:261:13)
+#53     RenderSliverMultiBoxAdaptor.paint (package:flutter/src/rendering/sliver_multi_box_adaptor.dart:753:17)
+#54     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3436:7)
+#55     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:261:13)
+#56     RenderSliverEdgeInsetsPadding.paint (package:flutter/src/rendering/sliver_padding.dart:272:15)
+#57     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3436:7)
+#58     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:261:13)
+#59     RenderViewportBase._paintContents (package:flutter/src/rendering/viewport.dart:851:17)
+#60     PaintingContext.pushLayer (package:flutter/src/rendering/object.dart:518:12)
+#61     PaintingContext.pushClipRect (package:flutter/src/rendering/object.dart:585:7)
+#62     RenderViewportBase.paint (package:flutter/src/rendering/viewport.dart:826:38)
+#63     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3436:7)
+#64     PaintingContext._repaintCompositedChild (package:flutter/src/rendering/object.dart:176:11)
+#65     PaintingContext.repaintCompositedChild (package:flutter/src/rendering/object.dart:121:5)
+#66     PipelineOwner.flushPaint (package:flutter/src/rendering/object.dart:1322:31)
+#67     PipelineOwner.flushPaint (package:flutter/src/rendering/object.dart:1332:15)
+#68     AutomatedTestWidgetsFlutterBinding.drawFrame (package:flutter_test/src/binding.dart:1512:31)
+#69     RendererBinding._handlePersistentFrameCallback (package:flutter/src/rendering/binding.dart:495:5)
+#70     SchedulerBinding._invokeFrameCallback (package:flutter/src/scheduler/binding.dart:1434:15)
+#71     SchedulerBinding.handleDrawFrame (package:flutter/src/scheduler/binding.dart:1347:9)
+#72     AutomatedTestWidgetsFlutterBinding.pump.<anonymous closure> (package:flutter_test/src/binding.dart:1335:9)
+#75     TestAsyncUtils.guard (package:flutter_test/src/test_async_utils.dart:74:41)
+#76     AutomatedTestWidgetsFlutterBinding.pump (package:flutter_test/src/binding.dart:1324:27)
+#77     WidgetTester.pump.<anonymous closure> (package:flutter_test/src/widget_tester.dart:652:53)
+#80     TestAsyncUtils.guard (package:flutter_test/src/test_async_utils.dart:74:41)
+#81     WidgetTester.pump (package:flutter_test/src/widget_tester.dart:652:27)
+#82     main.<anonymous closure> (file:///Users/srinath/SKS%20Techlabs/SKS-mobile-V2/.worktrees/layout-overflow-text-scaling/test/zz_scratch_repro_test.dart:47:22)
+<asynchronous suspension>
+#83     testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#84     TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1059:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided 5 frames from dart:async and package:stack_trace)
+
+This exception was caught while trying to describe the user-relevant code of another error.
+════════════════════════════════════════════════════════════════════════════════════════════════════
+══╡ EXCEPTION CAUGHT BY WIDGET INSPECTOR ╞══════════════════════════════════════════════════════════
+The following assertion was thrown:
+Looking up a deactivated widget's ancestor is unsafe.
+At this point the state of the widget's element tree is no longer stable.
+To safely refer to a widget's ancestor in its dispose() method, save a reference to the ancestor by
+calling dependOnInheritedWidgetOfExactType() in the widget's didChangeDependencies() method.
+
+When the exception was thrown, this was the stack:
+#0      Element._debugCheckStateIsActiveForAncestorLookup.<anonymous closure> (package:flutter/src/widgets/framework.dart:5052:9)
+#1      Element._debugCheckStateIsActiveForAncestorLookup (package:flutter/src/widgets/framework.dart:5066:6)
+#2      Element.visitAncestorElements (package:flutter/src/widgets/framework.dart:5177:12)
+#3      _describeRelevantUserCode (package:flutter/src/widgets/widget_inspector.dart:4244:13)
+#4      _parseDiagnosticsNode (package:flutter/src/widgets/widget_inspector.dart:4163:12)
+#5      debugTransformDebugCreator (package:flutter/src/widgets/widget_inspector.dart:4142:21)
+#6      _FlutterErrorDetailsNode.builder (package:flutter/src/foundation/assertions.dart:1310:31)
+#7      DiagnosticableNode.emptyBodyDescription (package:flutter/src/foundation/diagnostics.dart:2941:45)
+#8      TextTreeRenderer._debugRender (package:flutter/src/foundation/diagnostics.dart:1307:14)
+#9      TextTreeRenderer.render (package:flutter/src/foundation/diagnostics.dart:1137:14)
+#10     FlutterError.dumpErrorToConsole (package:flutter/src/foundation/assertions.dart:1040:13)
+#11     TestWidgetsFlutterBinding._runTest.<anonymous closure> (package:flutter_test/src/binding.dart:886:24)
+#12     FlutterError.reportError (package:flutter/src/foundation/assertions.dart:1203:14)
+#13     DebugOverflowIndicatorMixin._reportOverflow (package:flutter/src/rendering/debug_overflow_indicator.dart:259:18)
+#14     DebugOverflowIndicatorMixin.paintOverflowIndicator (package:flutter/src/rendering/debug_overflow_indicator.dart:329:7)
+#15     RenderFlex.paint.<anonymous closure> (package:flutter/src/rendering/flex.dart:1364:7)
+#16     RenderFlex.paint (package:flutter/src/rendering/flex.dart:1372:6)
+#17     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3436:7)
+#18     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:261:13)
+#19     RenderBoxContainerDefaultsMixin.defaultPaint (package:flutter/src/rendering/box.dart:3367:15)
+#20     RenderFlex.paint (package:flutter/src/rendering/flex.dart:1317:7)
+#21     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3436:7)
+#22     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:261:13)
+#23     RenderBoxContainerDefaultsMixin.defaultPaint (package:flutter/src/rendering/box.dart:3367:15)
+#24     RenderStack.paintStack (package:flutter/src/rendering/stack.dart:711:5)
+#25     RenderStack.paint (package:flutter/src/rendering/stack.dart:727:7)
+#26     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3436:7)
+#27     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:261:13)
+#28     RenderShiftedBox.paint (package:flutter/src/rendering/shifted_box.dart:81:15)
+#29     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3436:7)
+#30     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:261:13)
+#31     RenderProxyBoxMixin.paint (package:flutter/src/rendering/proxy_box.dart:140:13)
+#32     RenderDecoratedBox.paint (package:flutter/src/rendering/proxy_box.dart:2444:11)
+#33     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3436:7)
+#34     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:261:13)
+#35     RenderBoxContainerDefaultsMixin.defaultPaint (package:flutter/src/rendering/box.dart:3367:15)
+#36     RenderFlex.paint (package:flutter/src/rendering/flex.dart:1317:7)
+#37     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3436:7)
+#38     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:261:13)
+#39     RenderBoxContainerDefaultsMixin.defaultPaint (package:flutter/src/rendering/box.dart:3367:15)
+#40     RenderStack.paintStack (package:flutter/src/rendering/stack.dart:711:5)
+#41     RenderStack.paint (package:flutter/src/rendering/stack.dart:727:7)
+#42     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3436:7)
+#43     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:261:13)
+#44     RenderProxyBoxMixin.paint (package:flutter/src/rendering/proxy_box.dart:140:13)
+#45     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3436:7)
+#46     PaintingContext._repaintCompositedChild (package:flutter/src/rendering/object.dart:176:11)
+#47     PaintingContext.repaintCompositedChild (package:flutter/src/rendering/object.dart:121:5)
+#48     PaintingContext._compositeChild (package:flutter/src/rendering/object.dart:272:7)
+#49     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:253:7)
+#50     RenderProxyBoxMixin.paint (package:flutter/src/rendering/proxy_box.dart:140:13)
+#51     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3436:7)
+#52     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:261:13)
+#53     RenderSliverMultiBoxAdaptor.paint (package:flutter/src/rendering/sliver_multi_box_adaptor.dart:753:17)
+#54     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3436:7)
+#55     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:261:13)
+#56     RenderSliverEdgeInsetsPadding.paint (package:flutter/src/rendering/sliver_padding.dart:272:15)
+#57     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3436:7)
+#58     PaintingContext.paintChild (package:flutter/src/rendering/object.dart:261:13)
+#59     RenderViewportBase._paintContents (package:flutter/src/rendering/viewport.dart:851:17)
+#60     PaintingContext.pushLayer (package:flutter/src/rendering/object.dart:518:12)
+#61     PaintingContext.pushClipRect (package:flutter/src/rendering/object.dart:585:7)
+#62     RenderViewportBase.paint (package:flutter/src/rendering/viewport.dart:826:38)
+#63     RenderObject._paintWithContext (package:flutter/src/rendering/object.dart:3436:7)
+#64     PaintingContext._repaintCompositedChild (package:flutter/src/rendering/object.dart:176:11)
+#65     PaintingContext.repaintCompositedChild (package:flutter/src/rendering/object.dart:121:5)
+#66     PipelineOwner.flushPaint (package:flutter/src/rendering/object.dart:1322:31)
+#67     PipelineOwner.flushPaint (package:flutter/src/rendering/object.dart:1332:15)
+#68     AutomatedTestWidgetsFlutterBinding.drawFrame (package:flutter_test/src/binding.dart:1512:31)
+#69     RendererBinding._handlePersistentFrameCallback (package:flutter/src/rendering/binding.dart:495:5)
+#70     SchedulerBinding._invokeFrameCallback (package:flutter/src/scheduler/binding.dart:1434:15)
+#71     SchedulerBinding.handleDrawFrame (package:flutter/src/scheduler/binding.dart:1347:9)
+#72     AutomatedTestWidgetsFlutterBinding.pump.<anonymous closure> (package:flutter_test/src/binding.dart:1335:9)
+#75     TestAsyncUtils.guard (package:flutter_test/src/test_async_utils.dart:74:41)
+#76     AutomatedTestWidgetsFlutterBinding.pump (package:flutter_test/src/binding.dart:1324:27)
+#77     WidgetTester.pump.<anonymous closure> (package:flutter_test/src/widget_tester.dart:652:53)
+#80     TestAsyncUtils.guard (package:flutter_test/src/test_async_utils.dart:74:41)
+#81     WidgetTester.pump (package:flutter_test/src/widget_tester.dart:652:27)
+#82     main.<anonymous closure> (file:///Users/srinath/SKS%20Techlabs/SKS-mobile-V2/.worktrees/layout-overflow-text-scaling/test/zz_scratch_repro_test.dart:47:22)
+<asynchronous suspension>
+#83     testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#84     TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1059:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided 5 frames from dart:async and package:stack_trace)
+
+This exception was caught while trying to describe the user-relevant code of another error.
+════════════════════════════════════════════════════════════════════════════════════════════════════
+KUNDALINI-LAST scale=2.0 exception=Multiple exceptions (4) were detected during the running of the current test, and at least one was unexpected.
+00:05 +5 -2: kundalini LAST slide @ 2.0x                                                                                                                                                               00:05 +5 -2: kalpataru benefits slide @ 2.0x                                                                                                                                                           00:05 +5 -2: kalpataru benefits slide @ 2.0x                                                                                                                                                           
+KALPATARU slide=0 scale=2.0 exception=A RenderFlex overflowed by 62 pixels on the right.
+KALPATARU slide=1 scale=2.0 exception=null
+KALPATARU slide=2 scale=2.0 exception=null
+KALPATARU slide=3 scale=2.0 exception=null
+KALPATARU slide=4 scale=2.0 exception=null
+KALPATARU slide=5 scale=2.0 exception=null
+══╡ EXCEPTION CAUGHT BY RENDERING LIBRARY ╞═════════════════════════════════════════════════════════
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 107 pixels on the right.
+
+The relevant error-causing widget was:
+  Row
+  Row:file:///Users/srinath/SKS%20Techlabs/SKS-mobile-V2/.worktrees/layout-overflow-text-scaling/lib/features/kalpataru/kalpataru_experiences_widget.dart:283:28
+
+The overflowing RenderFlex has an orientation of Axis.horizontal.
+The edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and
+black striped pattern. This is usually caused by the contents being too big for the RenderFlex.
+Consider applying a flex factor (e.g. using an Expanded widget) to force the children of the
+RenderFlex to fit within the available space instead of being sized to their natural size.
+This is considered an error condition because it indicates that there is content that cannot be
+seen. If the content is legitimately bigger than the available space, consider clipping it with a
+ClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex,
+like a ListView.
+The specific RenderFlex in question is: RenderFlex#08c0f relayoutBoundary=up3 OVERFLOWING:
+  creator: Row ← Padding ← DecoratedBox ← Container ← Positioned ← Stack ← ClipRRect ← Padding ←
+    DecoratedBox ← ConstrainedBox ← Padding ← Container ← ⋯
+  parentData: offset=Offset(8.0, 16.0) (can use size)
+  constraints: BoxConstraints(w=134.0, 0.0<=h<=Infinity)
+  size: Size(134.0, 29.0)
+  direction: horizontal
+  mainAxisAlignment: center
+  mainAxisSize: max
+  crossAxisAlignment: center
+  textDirection: ltr
+  verticalDirection: down
+  spacing: 0.0
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+════════════════════════════════════════════════════════════════════════════════════════════════════
+══╡ EXCEPTION CAUGHT BY RENDERING LIBRARY ╞═════════════════════════════════════════════════════════
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 107 pixels on the right.
+
+The relevant error-causing widget was:
+  Row
+  Row:file:///Users/srinath/SKS%20Techlabs/SKS-mobile-V2/.worktrees/layout-overflow-text-scaling/lib/features/kalpataru/kalpataru_experiences_widget.dart:283:28
+
+The overflowing RenderFlex has an orientation of Axis.horizontal.
+The edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and
+black striped pattern. This is usually caused by the contents being too big for the RenderFlex.
+Consider applying a flex factor (e.g. using an Expanded widget) to force the children of the
+RenderFlex to fit within the available space instead of being sized to their natural size.
+This is considered an error condition because it indicates that there is content that cannot be
+seen. If the content is legitimately bigger than the available space, consider clipping it with a
+ClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex,
+like a ListView.
+The specific RenderFlex in question is: RenderFlex#98598 relayoutBoundary=up3 OVERFLOWING:
+  creator: Row ← Padding ← DecoratedBox ← Container ← Positioned ← Stack ← ClipRRect ← Padding ←
+    DecoratedBox ← ConstrainedBox ← Padding ← Container ← ⋯
+  parentData: offset=Offset(8.0, 16.0) (can use size)
+  constraints: BoxConstraints(w=134.0, 0.0<=h<=Infinity)
+  size: Size(134.0, 29.0)
+  direction: horizontal
+  mainAxisAlignment: center
+  mainAxisSize: max
+  crossAxisAlignment: center
+  textDirection: ltr
+  verticalDirection: down
+  spacing: 0.0
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+════════════════════════════════════════════════════════════════════════════════════════════════════
+══╡ EXCEPTION CAUGHT BY RENDERING LIBRARY ╞═════════════════════════════════════════════════════════
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 107 pixels on the right.
+
+The relevant error-causing widget was:
+  Row
+  Row:file:///Users/srinath/SKS%20Techlabs/SKS-mobile-V2/.worktrees/layout-overflow-text-scaling/lib/features/kalpataru/kalpataru_experiences_widget.dart:283:28
+
+The overflowing RenderFlex has an orientation of Axis.horizontal.
+The edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and
+black striped pattern. This is usually caused by the contents being too big for the RenderFlex.
+Consider applying a flex factor (e.g. using an Expanded widget) to force the children of the
+RenderFlex to fit within the available space instead of being sized to their natural size.
+This is considered an error condition because it indicates that there is content that cannot be
+seen. If the content is legitimately bigger than the available space, consider clipping it with a
+ClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex,
+like a ListView.
+The specific RenderFlex in question is: RenderFlex#799a2 relayoutBoundary=up3 OVERFLOWING:
+  creator: Row ← Padding ← DecoratedBox ← Container ← Positioned ← Stack ← ClipRRect ← Padding ←
+    DecoratedBox ← ConstrainedBox ← Padding ← Container ← ⋯
+  parentData: offset=Offset(8.0, 16.0) (can use size)
+  constraints: BoxConstraints(w=134.0, 0.0<=h<=Infinity)
+  size: Size(134.0, 29.0)
+  direction: horizontal
+  mainAxisAlignment: center
+  mainAxisSize: max
+  crossAxisAlignment: center
+  textDirection: ltr
+  verticalDirection: down
+  spacing: 0.0
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+════════════════════════════════════════════════════════════════════════════════════════════════════
+KALPATARU slide=6 scale=2.0 exception=Multiple exceptions (3) were detected during the running of the current test, and at least one was unexpected.
+Pending timers:
+Timer (duration: 0:00:00.000000, periodic: false), created:
+#0      new FakeTimer._ (package:fake_async/fake_async.dart:342:62)
+#1      FakeAsync._createTimer (package:fake_async/fake_async.dart:260:29)
+#2      FakeAsync.run.<anonymous closure> (package:fake_async/fake_async.dart:185:15)
+#7      DioMixin.fetch (package:dio/src/dio_mixin.dart:466:30)
+#8      DioMixin.request (package:dio/src/dio_mixin.dart:374:12)
+#9      DioMixin.get (package:dio/src/dio_mixin.dart:71:12)
+#10     ApiService.getKalpataruExperiences (package:spiritual_app/core/services/api_service.dart:1838:38)
+#11     _KalpataruExperiencesWidgetState._loadImages (package:spiritual_app/features/kalpataru/kalpataru_experiences_widget.dart:54:43)
+#12     _KalpataruExperiencesWidgetState.initState (package:spiritual_app/features/kalpataru/kalpataru_experiences_widget.dart:49:15)
+#13     StatefulElement._firstBuild (package:flutter/src/widgets/framework.dart:5953:55)
+#14     ComponentElement.mount (package:flutter/src/widgets/framework.dart:5796:5)
+#15     Element.inflateWidget (package:flutter/src/widgets/framework.dart:4590:20)
+#16     MultiChildRenderObjectElement.inflateWidget (package:flutter/src/widgets/framework.dart:7269:36)
+#17     MultiChildRenderObjectElement.mount (package:flutter/src/widgets/framework.dart:7285:32)
+...     Normal element mounting (4 frames)
+#21     Element.inflateWidget (package:flutter/src/widgets/framework.dart:4590:20)
+#22     MultiChildRenderObjectElement.inflateWidget (package:flutter/src/widgets/framework.dart:7269:36)
+#23     MultiChildRenderObjectElement.mount (package:flutter/src/widgets/framework.dart:7285:32)
+#24     _ViewportElement.mount (package:flutter/src/widgets/viewport.dart:254:11)
+...     Normal element mounting (142 frames)
+#166    Element.inflateWidget (package:flutter/src/widgets/framework.dart:4590:20)
+#167    Element.updateChild (package:flutter/src/widgets/framework.dart:4059:18)
+#168    SliverMultiBoxAdaptorElement.updateChild (package:flutter/src/widgets/sliver.dart:1068:37)
+#169    SliverMultiBoxAdaptorElement.createChild.<anonymous closure> (package:flutter/src/widgets/sliver.dart:1052:20)
+#170    BuildOwner.buildScope (package:flutter/src/widgets/framework.dart:3101:19)
+#171    SliverMultiBoxAdaptorElement.createChild (package:flutter/src/widgets/sliver.dart:1042:12)
+#172    RenderSliverMultiBoxAdaptor._createOrObtainChild.<anonymous closure> (package:flutter/src/rendering/sliver_multi_box_adaptor.dart:372:23)
+#173    RenderObject.invokeLayoutCallback.<anonymous closure> (package:flutter/src/rendering/object.dart:2894:17)
+#174    PipelineOwner._enableMutationsToDirtySubtrees (package:flutter/src/rendering/object.dart:1219:15)
+#175    RenderObject.invokeLayoutCallback (package:flutter/src/rendering/object.dart:2893:14)
+#176    RenderSliverMultiBoxAdaptor._createOrObtainChild (package:flutter/src/rendering/sliver_multi_box_adaptor.dart:360:5)
+#177    RenderSliverMultiBoxAdaptor.insertAndLayoutChild (package:flutter/src/rendering/sliver_multi_box_adaptor.dart:523:5)
+#178    RenderSliverFixedExtentBoxAdaptor.performLayout (package:flutter/src/rendering/sliver_fixed_extent_list.dart:369:17)
+#179    RenderObject.layout (package:flutter/src/rendering/object.dart:2775:7)
+#180    RenderSliverEdgeInsetsPadding.performLayout (package:flutter/src/rendering/sliver_padding.dart:133:12)
+#181    _RenderSliverFractionalPadding.performLayout (package:flutter/src/widgets/sliver_fill.dart:162:11)
+#182    RenderObject.layout (package:flutter/src/rendering/object.dart:2775:7)
+#183    RenderViewportBase.layoutChildSequence (package:flutter/src/rendering/viewport.dart:673:13)
+#184    RenderViewport._attemptLayout (package:flutter/src/rendering/viewport.dart:1684:12)
+#185    RenderViewport.performLayout (package:flutter/src/rendering/viewport.dart:1575:20)
+#186    RenderObject._layoutWithoutResize (package:flutter/src/rendering/object.dart:2623:7)
+#187    PipelineOwner.flushLayout (package:flutter/src/rendering/object.dart:1170:18)
+#188    PipelineOwner.flushLayout (package:flutter/src/rendering/object.dart:1183:15)
+#189    AutomatedTestWidgetsFlutterBinding.drawFrame (package:flutter_test/src/binding.dart:1508:27)
+#190    RendererBinding._handlePersistentFrameCallback (package:flutter/src/rendering/binding.dart:495:5)
+#191    SchedulerBinding._invokeFrameCallback (package:flutter/src/scheduler/binding.dart:1434:15)
+#192    SchedulerBinding.handleDrawFrame (package:flutter/src/scheduler/binding.dart:1347:9)
+#193    AutomatedTestWidgetsFlutterBinding.pump.<anonymous closure> (package:flutter_test/src/binding.dart:1335:9)
+#196    TestAsyncUtils.guard (package:flutter_test/src/test_async_utils.dart:74:41)
+#197    AutomatedTestWidgetsFlutterBinding.pump (package:flutter_test/src/binding.dart:1324:27)
+#198    WidgetTester.pump.<anonymous closure> (package:flutter_test/src/widget_tester.dart:652:53)
+#201    TestAsyncUtils.guard (package:flutter_test/src/test_async_utils.dart:74:41)
+#202    WidgetTester.pump (package:flutter_test/src/widget_tester.dart:652:27)
+#203    main.<anonymous closure> (file:///Users/srinath/SKS%20Techlabs/SKS-mobile-V2/.worktrees/layout-overflow-text-scaling/test/zz_scratch_repro_test.dart:63:22)
+<asynchronous suspension>
+#204    testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#205    TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1059:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided 9 frames from dart:async and package:stack_trace)
+
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following assertion was thrown running a test:
+A Timer is still pending even after the widget tree was disposed.
+'package:flutter_test/src/binding.dart':
+Failed assertion: line 1617 pos 12: '!timersPending'
+
+When the exception was thrown, this was the stack:
+#2      AutomatedTestWidgetsFlutterBinding._verifyInvariants (package:flutter_test/src/binding.dart:1617:12)
+#3      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1078:7)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided 3 frames from class _AssertionError and package:stack_trace)
+
+The test description was:
+  kalpataru benefits slide @ 2.0x
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:06 +5 -3: kalpataru benefits slide @ 2.0x [E]                                                                                                                                                       
+  Test failed. See exception logs above.
+  The test description was: kalpataru benefits slide @ 2.0x
+  
+
+To run this test again: /Applications/Flutter/flutter/flutter/bin/cache/dart-sdk/bin/dart test /Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/layout-overflow-text-scaling/test/zz_scratch_repro_test.dart -p vm --plain-name 'kalpataru benefits slide @ 2.0x'
+00:06 +5 -3: chakra detail @ 2.0x                                                                                                                                                                      00:06 +5 -3: chakra detail @ 2.0x                                                                                                                                                                      
+CHAKRA-DETAIL scale=2.0 exception=A RenderFlex overflowed by 99 pixels on the right.
+00:06 +6 -3: chakra detail @ 2.0x                                                                                                                                                                      00:06 +6 -3: (tearDownAll)                                                                                                                                                                             00:06 +6 -3: Some tests failed.                                                                                                                                                                        

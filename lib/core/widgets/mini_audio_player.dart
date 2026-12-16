@@ -3,9 +3,21 @@ import '../services/enhanced_audio_player_service.dart';
 import '../services/now_playing_state.dart';
 import '../theme/design_tokens.dart';
 import '../utils/audio_navigation.dart';
+import 'bottom_chrome.dart';
 
 class MiniAudioPlayer extends StatefulWidget {
   const MiniAudioPlayer({super.key});
+
+  /// Whether the mini player currently paints its plate (and therefore adds
+  /// [kMiniAudioPlayerHeight] to the bottom chrome) rather than collapsing to
+  /// nothing. It is hidden when no song is loaded, and while the full-screen
+  /// NowPlayingScreen is open (which would duplicate its controls).
+  ///
+  /// `build` applies exactly this predicate, so the rendered widget and
+  /// [bottomChromeHeight]'s reservation can never disagree.
+  static bool get isVisible =>
+      EnhancedAudioPlayerService().currentSong != null &&
+      !nowPlayingVisible.value;
 
   @override
   State<MiniAudioPlayer> createState() => _MiniAudioPlayerState();
@@ -45,28 +57,29 @@ class _MiniAudioPlayerState extends State<MiniAudioPlayer> {
 
   @override
   Widget build(BuildContext context) {
-    final song = _service.currentSong;
-
-    // Hide when:
-    //  - no song loaded
-    //  - full-screen NowPlayingScreen is open (avoids duplicate controls)
-    if (song == null || nowPlayingVisible.value) {
+    // Hide when no song is loaded, or while the full-screen
+    // NowPlayingScreen is open (avoids duplicate controls) — the predicate
+    // lives on the widget so bottomChromeHeight() reads the same one.
+    if (!MiniAudioPlayer.isVisible) {
       return const SizedBox.shrink();
     }
 
+    // Non-null by MiniAudioPlayer.isVisible above.
+    final song = _service.currentSong!;
     final AppColorTokens colors = DesignTokens.of(context).colors;
     final String title = song.title;
     final String artist = song.artist ?? song.description ?? 'Divine Chants';
 
-    // Fixed 64px — no SafeArea so it doesn't add bottom inset inside the
-    // bottomNavigationBar Column (BottomNavigationBar handles that already).
+    // Fixed kMiniAudioPlayerHeight — no SafeArea so it doesn't add a bottom
+    // inset inside the chrome Column (the nav bar below handles that
+    // already), and the same constant the body's reservation adds.
     return Semantics(
       label: 'Open now playing: $title',
       button: true,
       child: GestureDetector(
         onTap: _openPlayer,
         child: Container(
-          height: 64,
+          height: kMiniAudioPlayerHeight,
           decoration: BoxDecoration(
             // The accent gradient is a content-bearing plate, so every
             // foreground below is `onAccent` — the one color the contract

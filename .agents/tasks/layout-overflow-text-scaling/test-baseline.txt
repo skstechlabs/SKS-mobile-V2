@@ -1,0 +1,12 @@
+# flutter test baseline — worktree layout-overflow-text-scaling @ 739838a
+# Summary: +1852 ~1 -2. The two failures below are pre-existing and OUT OF SCOPE.
+
+Counter increments smoke test [E]                                          
+loading /Users/srinath/SKS Techlabs/SKS-mobile-V2/.worktrees/layout-overflow-text-scaling/test/audit/protected_asset_preservation_test.dart [E]                                     
+
+# Full run tail:
+01:35 +1850 ~1 -2: /Users/srinath/SKS ... sunriseJulianDay Hyderabad sunrise sits in a plausible annual band                                                                                           
+01:35 +1851 ~1 -2: /Users/srinath/SKS ... sunriseJulianDay Hyderabad sunrise sits in a plausible annual band                                                                                           
+01:35 +1851 ~1 -2: /Users/srinath/SKS ... sunriseJulianDay latest sunrise is in winter and earliest in late spring                                                                                     
+01:35 +1852 ~1 -2: /Users/srinath/SKS ... sunriseJulianDay latest sunrise is in winter and earliest in late spring                                                                                     
+01:35 +1852 ~1 -2: Some tests failed.                                                                                                                                                                  

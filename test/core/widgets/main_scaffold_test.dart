@@ -13,14 +13,23 @@
 // the full checklist this follows.
 //
 // _Requirements: 4.1, 4.3, 4.4, 4.6, 19.6, 19.8_
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:spiritual_app/core/icons/icon_system.dart';
+import 'package:spiritual_app/core/models/audio_model.dart';
+import 'package:spiritual_app/core/services/audio_bootstrap.dart';
+import 'package:spiritual_app/core/services/enhanced_audio_player_service.dart';
 import 'package:spiritual_app/core/theme/contrast_ratio.dart';
 import 'package:spiritual_app/core/theme/design_tokens.dart';
 import 'package:spiritual_app/core/theme/theme_manager.dart';
+import 'package:spiritual_app/core/widgets/bottom_chrome.dart';
 import 'package:spiritual_app/core/widgets/main_scaffold.dart';
+import 'package:spiritual_app/core/widgets/mini_audio_player.dart';
 import 'package:spiritual_app/core/widgets/offline_banner.dart';
 
 import '../theme/rendered_contrast.dart';
@@ -33,6 +42,37 @@ import '../theme/rendered_contrast.dart';
 // instead of fading in over its normal 220ms.
 
 void main() {
+  // `MainScaffold.initState` kicks off `AudioBootstrap.ensureStarted()`,
+  // which opens the audio cache (path_provider + sqflite via
+  // flutter_cache_manager). Unmocked, that future never completes — and
+  // because `ensureStarted` is single-flight PER PROCESS, the very first
+  // `pumpWidget` in this file is what creates the shared completer. So the
+  // mocks have to be installed file-wide, not inside the one group that
+  // needs a loaded song (see "Defect 1" below); otherwise that group's
+  // `setPlaylist` awaits a bootstrap already stuck from the first test.
+  const MethodChannel pathProviderChannel =
+      MethodChannel('plugins.flutter.io/path_provider');
+  final TestWidgetsFlutterBinding binding =
+      TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      pathProviderChannel,
+      (MethodCall call) async => Directory.systemTemp.path,
+    );
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    // Drives the bootstrap to completion HERE, on the real event loop.
+    // `testWidgets` bodies run under a fake clock, so a bootstrap first
+    // started from inside one never finishes — and since it is
+    // single-flight per process, every later caller would then await a
+    // completer abandoned in a dead zone.
+    await AudioBootstrap.ensureStarted();
+  });
+  tearDownAll(() {
+    binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(pathProviderChannel, null);
+  });
+
   /// Builds a minimal real `GoRouter` (not a lone `MaterialApp`) because
   /// `MainScaffold` reads `GoRouterState.of(context)` directly in
   /// `_buildAppBar`, and its nav items/app-bar actions navigate via
@@ -981,6 +1021,218 @@ void main() {
           reason: "an AppBar's own systemOverlayStyle wins over main.dart's "
               'ancestor AnnotatedRegion, which is how dark status-bar icons '
               'were forced onto every MainScaffold screen in dark mode');
+    });
+  });
+
+  // ── Defect 1: content hidden behind the footer ───────────────────────
+  //
+  // MainScaffold draws the mini audio player + bottom nav inside its body
+  // `Stack` rather than in `Scaffold.bottomNavigationBar` (the meditation
+  // button rises out of the bar via `Positioned(top: -riseAbove)` with
+  // `Clip.none` and would lose its hit test in a Scaffold slot — see
+  // bottom_chrome.dart), so the body has to reserve the chrome's height
+  // itself. It used to reserve a hardcoded 72lp while the chrome really
+  // measures the nav content (>=82lp) + the device's bottom inset + 64lp
+  // whenever a song is loaded, which left the last control on every shell
+  // screen partly or wholly behind the footer.
+  //
+  // These tests MEASURE the rendered chrome and compare it against the
+  // reservation, so the constants in bottom_chrome.dart cannot silently
+  // drift away from the padding again.
+  group('MainScaffold reserves the measured bottom-chrome height (Defect 1)',
+      () {
+    /// Unlike `buildApp`'s `SizedBox.shrink()` placeholder, these cases need
+    /// a real-sized `child`: the body `Stack` sizes itself from its
+    /// non-positioned child, and a zero-size child collapses the Stack (and
+    /// with it the bottom-pinned chrome's geometry) to a near-zero box.
+    Widget buildAppWithBody(Widget body) {
+      final router = GoRouter(
+        initialLocation: '/',
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (context, state) =>
+                MainScaffold(currentIndex: 0, child: body),
+          ),
+        ],
+      );
+      return MaterialApp.router(routerConfig: router);
+    }
+
+    /// The bottom-only `EdgeInsets` carried by the body `Stack`'s
+    /// non-positioned child — i.e. the room reserved for the chrome.
+    double reservedBottomPadding(WidgetTester tester) {
+      final Padding padding = tester
+          .widgetList<Padding>(find.ancestor(
+            of: find.byType(OfflineBanner),
+            matching: find.byType(Padding),
+          ))
+          .firstWhere((Padding p) {
+        final EdgeInsets insets = p.padding.resolve(TextDirection.ltr);
+        return insets.left == 0 &&
+            insets.top == 0 &&
+            insets.right == 0 &&
+            insets.bottom > 0;
+      });
+      return padding.padding.resolve(TextDirection.ltr).bottom;
+    }
+
+    /// The rendered box of the chrome `Column` (mini player above nav bar) —
+    /// the nearest `Column` ancestor of the `MiniAudioPlayer`.
+    Rect chromeRect(WidgetTester tester) => tester.getRect(find
+        .ancestor(
+            of: find.byType(MiniAudioPlayer), matching: find.byType(Column))
+        .first);
+
+    /// A song with an EMPTY `audioUrl` so `setPlaylist` returns before
+    /// `_loadCurrentSong` touches the just_audio platform channel, while
+    /// still making `currentSong` non-null — which is all
+    /// `MiniAudioPlayer.isVisible` reads.
+    AudioModel fakeSong() => AudioModel(
+          id: 1,
+          title: 'Test Chant',
+          artist: 'Test Artist',
+          audioUrl: '',
+          durationSeconds: 120,
+          category: 'chant',
+          language: 'sanskrit',
+          orderIndex: 0,
+          createdAt: DateTime(2024),
+        );
+
+    /// `runAsync` because `setPlaylist` awaits the audio bootstrap, whose
+    /// cache/database work only progresses on the REAL event loop — inside
+    /// the widget-test fake clock it would never complete.
+    Future<void> showMiniPlayer(WidgetTester tester) async {
+      final EnhancedAudioPlayerService service = EnhancedAudioPlayerService();
+      addTearDown(() => service.setPlaylist(<AudioModel>[]));
+      await tester.runAsync(
+          () => service.setPlaylist(<AudioModel>[fakeSong()]));
+      await tester.pump();
+    }
+
+    for (final double bottomInset in <double>[34, 0]) {
+      testWidgets(
+          'the reserved body padding equals the rendered chrome height with '
+          'the mini player HIDDEN at a ${bottomInset}lp bottom inset',
+          (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.padding = FakeViewPadding(bottom: bottomInset);
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(buildAppWithBody(Container(color: Colors.white)));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MiniAudioPlayer), findsOneWidget);
+        expect(MiniAudioPlayer.isVisible, isFalse,
+            reason: 'no song is loaded in this case');
+        expect(reservedBottomPadding(tester),
+            closeTo(chromeRect(tester).height, 0.01),
+            reason: 'the body must reserve exactly the chrome it is hidden '
+                'behind at a ${bottomInset}lp bottom inset');
+      });
+
+      testWidgets(
+          'the reserved body padding equals the rendered chrome height with '
+          'the mini player VISIBLE at a ${bottomInset}lp bottom inset',
+          (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.padding = FakeViewPadding(bottom: bottomInset);
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(buildAppWithBody(Container(color: Colors.white)));
+        await tester.pumpAndSettle();
+        final double hiddenHeight = chromeRect(tester).height;
+
+        await showMiniPlayer(tester);
+
+        expect(MiniAudioPlayer.isVisible, isTrue);
+        final double visibleHeight = chromeRect(tester).height;
+        expect(visibleHeight, closeTo(hiddenHeight + kMiniAudioPlayerHeight, 0.01),
+            reason: 'the visible mini player adds exactly '
+                'kMiniAudioPlayerHeight to the chrome');
+        expect(reservedBottomPadding(tester), closeTo(visibleHeight, 0.01),
+            reason: 'the reservation must grow with the mini player, not stay '
+                'at the nav-only height');
+      });
+    }
+
+    testWidgets(
+        'the last control of a long scrolling body sits fully above the '
+        "chrome's top edge once scrolled to the end", (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.padding = const FakeViewPadding(bottom: 34);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildAppWithBody(
+        ListView(
+          children: <Widget>[
+            for (int i = 0; i < 30; i++)
+              SizedBox(height: 60, child: Text('row $i')),
+            ElevatedButton(
+              key: const ValueKey('last-control'),
+              onPressed: () {},
+              child: const Text('Submit'),
+            ),
+          ],
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      // Drags well past the scroll extent; the physics clamp at the end.
+      await tester.drag(find.byType(ListView), const Offset(0, -3000));
+      await tester.pumpAndSettle();
+
+      final Rect control =
+          tester.getRect(find.byKey(const ValueKey('last-control')));
+      final Rect chrome = chromeRect(tester);
+      expect(control.bottom, lessThanOrEqualTo(chrome.top + 0.01),
+          reason: 'the last control ended $control, behind a chrome that '
+              'starts at y=${chrome.top} — this is the reported defect');
+    });
+
+    // The taller nav bar at large OS font sizes must neither overflow its own
+    // SizedBox nor fall out of sync with the body's reservation.
+    for (final double scale in <double>[1.0, 1.5, 2.0]) {
+      testWidgets(
+          'the nav bar renders without overflow at ${scale}x text scale and '
+          'the reservation still matches it', (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.padding = const FakeViewPadding(bottom: 34);
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+          child: buildAppWithBody(Container(color: Colors.white)),
+        ));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull,
+            reason: 'the bottom chrome overflowed at ${scale}x text scale');
+        expect(reservedBottomPadding(tester),
+            closeTo(chromeRect(tester).height, 0.01),
+            reason: 'the reservation drifted from the chrome at ${scale}x '
+                'text scale');
+      });
+    }
+
+    testWidgets('1.0x text scale leaves the nav bar at its historical 82lp',
+        (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.padding = FakeViewPadding.zero;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildAppWithBody(Container(color: Colors.white)));
+      await tester.pumpAndSettle();
+
+      // The 82lp floor exists so this fix moves nothing at the default font
+      // size; only the reservation changes there.
+      expect(chromeRect(tester).height, closeTo(82, 0.01));
     });
   });
 }

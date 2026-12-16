@@ -9,7 +9,9 @@ import '../services/audio_bootstrap.dart';
 import '../services/enhanced_audio_player_service.dart';
 import '../services/notification_storage_service.dart';
 import '../services/localization_service.dart';
+import '../services/now_playing_state.dart';
 import '../services/onesignal_service.dart';
+import 'bottom_chrome.dart';
 import 'mini_audio_player.dart';
 import 'offline_banner.dart';
 import 'press_scale.dart';
@@ -55,6 +57,11 @@ class _MainScaffoldState extends State<MainScaffold> {
     // single-flight, so this shares the post-first-frame call in main().
     AudioBootstrap.ensureStarted();
     _audioService.addListener(_onAudioStateChanged);
+    // The body's reserved bottom padding includes the mini player's height
+    // whenever it is visible, and the mini player also hides itself while
+    // NowPlayingScreen is open — so the inset has to recompute on that
+    // notifier too, not only when a song is loaded or cleared.
+    nowPlayingVisible.addListener(_onNowPlayingVisibilityChanged);
     _notificationService.addListener(_onNotificationsChanged);
     _updateUnreadCount();
   }
@@ -62,6 +69,7 @@ class _MainScaffoldState extends State<MainScaffold> {
   @override
   void dispose() {
     _audioService.removeListener(_onAudioStateChanged);
+    nowPlayingVisible.removeListener(_onNowPlayingVisibilityChanged);
     _notificationService.removeListener(_onNotificationsChanged);
     super.dispose();
   }
@@ -73,6 +81,10 @@ class _MainScaffoldState extends State<MainScaffold> {
       _hadAudio = hasAudio;
       setState(() {});
     }
+  }
+
+  void _onNowPlayingVisibilityChanged() {
+    if (mounted) setState(() {});
   }
 
   bool _hadAudio = false;
@@ -140,49 +152,68 @@ class _MainScaffoldState extends State<MainScaffold> {
       child: Scaffold(
         backgroundColor: DesignTokens.of(context).colors.background,
         appBar: _buildAppBar(context),
-        body: Stack(
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(bottom: 72),
-              // Fade + slide entrance each time the active tab changes
-              // (Requirement 8.1 — screen transition). Keying the Animate
-              // wrapper to currentIndex forces a fresh play on every tab
-              // switch instead of only on the very first build; this is
-              // purely presentational and does not alter navigation.
-              //
-              // Task 29.6 (Requirement 8.7): this transition is
-              // non-essential, so while reduce-motion is enabled its
-              // duration collapses to zero — `flutter_animate` renders a
-              // zero-duration animation at its end state immediately,
-              // i.e. the new tab appears instantly instead of fading in.
-              child: OfflineBanner(child: widget.child)
-                  .animate(key: ValueKey(widget.currentIndex))
-                  .fadeIn(
-                      duration: MediaQuery.disableAnimationsOf(context)
-                          ? Duration.zero
-                          : 220.ms)
-                  .slideY(
-                      begin: 0.03,
-                      end: 0,
-                      duration: MediaQuery.disableAnimationsOf(context)
-                          ? Duration.zero
-                          : 220.ms,
-                      curve: Curves.easeOut),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const MiniAudioPlayer(),
-                  _buildBottomNav(context),
-                ],
+        // The Builder resolves a MediaQuery BELOW the Scaffold, which is the
+        // same one the nav bar's own `SafeArea(top: false)` reads — Scaffold
+        // rewrites its body's MediaQuery (resizeToAvoidBottomInset consumes
+        // view insets there), so measuring the chrome from the outer context
+        // would reserve a different height than the chrome actually takes.
+        body: Builder(builder: (BuildContext innerContext) {
+          final double chromeHeight = bottomChromeHeight(innerContext);
+          return Stack(
+            children: [
+              Padding(
+                // The chrome floats over the body (it is NOT in
+                // Scaffold.bottomNavigationBar — see bottom_chrome.dart), so
+                // the body reserves its exact measured height instead of the
+                // old hardcoded 72 that left the last control behind the
+                // footer.
+                padding: EdgeInsets.only(bottom: chromeHeight),
+                // Published to the body's subtree so a screen that pins its
+                // own control to the bottom can read the same contract
+                // instead of hardcoding a spacer of its own.
+                child: BottomChromeInset(
+                  height: chromeHeight,
+                  // Fade + slide entrance each time the active tab changes
+                  // (Requirement 8.1 — screen transition). Keying the Animate
+                  // wrapper to currentIndex forces a fresh play on every tab
+                  // switch instead of only on the very first build; this is
+                  // purely presentational and does not alter navigation.
+                  //
+                  // Task 29.6 (Requirement 8.7): this transition is
+                  // non-essential, so while reduce-motion is enabled its
+                  // duration collapses to zero — `flutter_animate` renders a
+                  // zero-duration animation at its end state immediately,
+                  // i.e. the new tab appears instantly instead of fading in.
+                  child: OfflineBanner(child: widget.child)
+                      .animate(key: ValueKey(widget.currentIndex))
+                      .fadeIn(
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : 220.ms)
+                      .slideY(
+                          begin: 0.03,
+                          end: 0,
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : 220.ms,
+                          curve: Curves.easeOut),
+                ),
               ),
-            ),
-          ],
-        ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const MiniAudioPlayer(),
+                    _buildBottomNav(innerContext),
+                  ],
+                ),
+              ),
+            ],
+          );
+        }),
       ),
     );
   }
@@ -364,7 +395,10 @@ class _MainScaffoldState extends State<MainScaffold> {
   }
 
   Widget _buildBottomNav(BuildContext context) {
-    const double barHeight = 82;
+    // Read from the shared contract, not a literal, so the bar and the body
+    // padding that reserves room for it cannot drift apart. `riseAbove`
+    // below is derived from it and so adapts on its own.
+    final double barHeight = bottomNavContentHeight(context);
     // Responsive icon size — scales with screen width, clamped between 90–120px
     final double medIconSize =
         (MediaQuery.of(context).size.width * 0.26).clamp(90.0, 120.0);
@@ -585,13 +619,23 @@ class _NavImageItem extends StatelessWidget {
                 Text(
                   label,
                   style: TextStyle(
-                    fontSize: 11,
+                    // Font size and line height come from bottom_chrome.dart
+                    // because bottomNavContentHeight() reserves the bar's
+                    // room from those same two numbers — see the note there
+                    // on why the line height has to be explicit.
+                    fontSize: kBottomNavLabelFontSize,
+                    height: kBottomNavLabelLineHeight,
                     fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
                     color: isActive
                         ? colors.selectedIconColor
                         : colors.unselectedIconColor,
                   ),
-                  maxLines: 1,
+                  // Two lines, matching the room bottomNavContentHeight()
+                  // reserves: the slot is only width/5 (~78lp) and a label
+                  // like "Classes" needs ~90lp at 2.0x text scale, so one
+                  // line would clip it. The ellipsis stays only as the
+                  // past-two-lines backstop.
+                  maxLines: kBottomNavLabelMaxLines,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                 ),
@@ -659,13 +703,15 @@ class _NavIconItem extends StatelessWidget {
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: kBottomNavLabelFontSize,
+                  height: kBottomNavLabelLineHeight,
                   fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
                   color: isActive
                       ? colors.selectedIconColor
                       : colors.unselectedIconColor,
                 ),
-                maxLines: 1,
+                // Two lines — same reasoning as _NavImageItem above.
+                maxLines: kBottomNavLabelMaxLines,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
               ),

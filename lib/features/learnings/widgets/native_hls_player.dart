@@ -595,39 +595,49 @@ class _NativeHLSPlayerState extends State<NativeHLSPlayer>
   }
 
   Widget _buildError() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.error_outline, color: Colors.red, size: 36),
-            const SizedBox(height: 8),
-            const Text('Failed to load video',
-                style: TextStyle(color: Colors.white, fontSize: 13)),
-            const SizedBox(height: 4),
-            Text(_errorMessage ?? '',
-                style: const TextStyle(color: Colors.white54, fontSize: 10),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis),
-            const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: () {
-                setState(() {
-                  _hasError = false;
-                  _isInitialized = false;
-                });
-                _initializePlayer();
-              },
-              style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.red,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8)),
-              child: const Text('Retry',
-                  style: TextStyle(color: Colors.white, fontSize: 12)),
+    // Scrollable so the Retry button stays reachable when large text scales
+    // the content past the 16:9 box; centered when it fits.
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.error_outline, color: Colors.red, size: 36),
+                  const SizedBox(height: 8),
+                  const Text('Failed to load video',
+                      style: TextStyle(color: Colors.white, fontSize: 13)),
+                  const SizedBox(height: 4),
+                  Text(_errorMessage ?? '',
+                      style:
+                          const TextStyle(color: Colors.white54, fontSize: 10),
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis),
+                  const SizedBox(height: 12),
+                  ElevatedButton(
+                    onPressed: () {
+                      setState(() {
+                        _hasError = false;
+                        _isInitialized = false;
+                      });
+                      _initializePlayer();
+                    },
+                    style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.red,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 8)),
+                    child: const Text('Retry',
+                        style: TextStyle(color: Colors.white, fontSize: 12)),
+                  ),
+                ],
+              ),
             ),
-          ],
+          ),
         ),
       ),
     );

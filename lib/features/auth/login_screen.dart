@@ -589,7 +589,7 @@ class _LoginScreenState extends State<LoginScreen>
           name: 'mobile',
           label: 'Mobile Number',
           prefixText: '+91  ',
-          hintText: '9876543210',
+          hintText: '',
           initialValue: _phoneController.text,
           keyboardType: TextInputType.phone,
           textInputAction: TextInputAction.done,

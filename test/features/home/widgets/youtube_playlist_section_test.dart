@@ -116,7 +116,7 @@ void main() {
       testWidgets('the "View All" chip label is accent-as-text in $theme',
           (tester) async {
         await pumpSection(tester, dark: dark, fixedPalette: false);
-        final Finder chipLabel = findText('View All');
+        final Finder chipLabel = findText('yt_view_all');
         final Color label = renderedTextColor(tester, chipLabel);
         expect(label, tokens.accentText);
         // The chip sits in the section header on the PAGE CANVAS, so the

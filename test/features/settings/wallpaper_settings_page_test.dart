@@ -103,8 +103,8 @@ void main() {
     });
 
     testWidgets(
-        '1f: the "Set Wallpaper?" confirmation dialog SHALL offer a '
-        'Lock Screen / Home Screen / Both target choice (Property 6)',
+        '1f: the "Set Wallpaper?" confirmation dialog offers no Lock Screen '
+        '/ Both target choice (removed: unreliable on many devices)',
         (tester) async {
       SharedPreferences.setMockInitialValues({
         'wallpaper_cached_urls':
@@ -146,24 +146,11 @@ void main() {
       expect(find.text('Set Wallpaper?'), findsOneWidget,
           reason: 'Confirmation dialog did not open on tap.');
 
-      expect(
-        find.textContaining('Lock'),
-        findsWidgets,
-        reason: 'BUG CONFIRMED (1.6): the confirmation dialog offers no '
-            'Lock Screen choice — it only shows Cancel/"Set Wallpaper".',
-      );
-      expect(
-        find.textContaining('Home'),
-        findsWidgets,
-        reason: 'BUG CONFIRMED (1.6): the confirmation dialog offers no '
-            'Home Screen choice — it only shows Cancel/"Set Wallpaper".',
-      );
-      expect(
-        find.textContaining('Both'),
-        findsWidgets,
-        reason: 'BUG CONFIRMED (1.6): the confirmation dialog offers no '
-            '"Both" choice — it only shows Cancel/"Set Wallpaper".',
-      );
+      // Lock Screen and Both were removed: they did not work on many
+      // devices. Only Cancel / "Set Wallpaper" remain.
+      expect(find.byWidgetPredicate((w) => w is RadioListTile), findsNothing);
+      expect(find.textContaining('Lock'), findsNothing);
+      expect(find.text('Both'), findsNothing);
 
       // Dismiss without confirming so the test doesn't attempt a real
       // wallpaper-set (network download + native channel call).

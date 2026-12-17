@@ -80,9 +80,8 @@ void main() {
     });
 
     testWidgets(
-        'the "Set Wallpaper?" confirmation dialog renders exactly 3 '
-        'RadioListTile<WallpaperTarget> options (Lock Screen / Home '
-        'Screen / Both), with Home Screen selected by default',
+        'the "Set Wallpaper?" confirmation dialog offers no Lock Screen / '
+        'Both choice',
         (tester) async {
       // Pre-seeding lets `WallpaperService.getAvailableWallpapers()`
       // resolve from cache instead of a real CDN call (which never
@@ -125,32 +124,14 @@ void main() {
       expect(find.text('Set Wallpaper?'), findsOneWidget,
           reason: 'Confirmation dialog did not open on tap.');
 
-      final radioTiles = tester
-          .widgetList<RadioListTile<WallpaperTarget>>(
-              find.byType(RadioListTile<WallpaperTarget>))
-          .toList();
-
-      expect(radioTiles, hasLength(3),
-          reason: 'Expected exactly 3 RadioListTile<WallpaperTarget> '
-              'options (Lock Screen / Home Screen / Both) — found '
-              '${radioTiles.length}.');
-
-      final values = radioTiles.map((t) => t.value).toSet();
-      expect(values, WallpaperTarget.values.toSet(),
-          reason: 'The 3 RadioListTile options should cover every '
-              'WallpaperTarget value exactly once — found values: '
-              '$values.');
-
-      // All 3 tiles belong to the same radio group, so their
-      // `groupValue` is identical across all of them — checking it on
-      // every tile both confirms the dialog's default selection and that
-      // they really do share one group.
-      for (final tile in radioTiles) {
-        expect(tile.groupValue, WallpaperTarget.homeScreen,
-            reason: 'The dialog should default to Home Screen selected, '
-                'but the tile for ${tile.value} has groupValue '
-                '${tile.groupValue}.');
-      }
+      // Lock Screen and Both were removed (they did not work on many
+      // devices), so the dialog offers no target choice at all.
+      expect(find.byType(RadioListTile<WallpaperTarget>), findsNothing,
+          reason: 'The dialog must not offer a target choice.');
+      expect(find.text('Lock Screen'), findsNothing);
+      expect(find.text('Both'), findsNothing);
+      expect(find.widgetWithText(ElevatedButton, 'Set Wallpaper'),
+          findsOneWidget);
 
       // Dismiss without confirming so this test never reaches
       // `setWallpaperByIndex` (no network download or native channel

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/services/localization_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import '../../../core/theme/app_theme.dart';
@@ -385,7 +386,9 @@ Future<List<PlaylistVideo>> fetchPlaylistVideos(String playlistId,
         if (ids[i].isEmpty) continue;
         videos.add(PlaylistVideo(
           videoId: ids[i],
-          title: i < titles.length ? titles[i] : 'Video',
+          title: i < titles.length
+              ? titles[i]
+              : LocalizationService().translate('yt_video_fallback'),
           thumbnailUrl: i < thumbs.length
               ? thumbs[i]
               : 'https://i.ytimg.com/vi/${ids[i]}/hqdefault.jpg',
@@ -505,7 +508,7 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
               const SizedBox(width: 8),
               // View all button — fixed width so it never pushes title
               Semantics(
-                label: 'View all',
+                label: context.tr('yt_view_all'),
                 button: true,
                 child: GestureDetector(
                   onTap: _openFullPlaylist,
@@ -529,7 +532,7 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'View All',
+                          context.tr('yt_view_all'),
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
@@ -615,7 +618,7 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
         .toColor();
 
     return Semantics(
-      label: 'Play ${video.title}',
+      label: '${context.tr('yt_play')} ${video.title}',
       button: true,
       child: GestureDetector(
         onTap: () => _openVideo(video.videoId, video.title),
@@ -797,7 +800,7 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
 
   Widget _buildEmptyState(_SectionPalette palette) {
     return Semantics(
-      label: 'Watch playlist',
+      label: context.tr('yt_watch_playlist'),
       button: true,
       child: GestureDetector(
         onTap: _openFullPlaylist,
@@ -845,7 +848,7 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Watch Playlist',
+                      context.tr('yt_watch_playlist'),
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         color: palette.accentLabel,
@@ -855,7 +858,7 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Opens in YouTube app',
+                      context.tr('yt_opens_in_youtube'),
                       style: TextStyle(
                         fontSize: 12,
                         color: palette.bodyMuted,

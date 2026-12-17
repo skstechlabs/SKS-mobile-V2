@@ -615,20 +615,20 @@ class _EnhancedProfileSetupScreenState
         const SizedBox(height: 24),
         _field(
             label: 'Age *',
-            hint: 'e.g. 28',
+            hint: '',
             controller: _ageCtrl,
             icon: Icons.cake_outlined,
             keyboardType: TextInputType.number),
         const SizedBox(height: 16),
         _field(
             label: 'City *',
-            hint: 'e.g. Hyderabad',
+            hint: '',
             controller: _cityCtrl,
             icon: Icons.location_city_outlined),
         const SizedBox(height: 16),
         _field(
             label: 'Profession',
-            hint: 'e.g. Software Engineer',
+            hint: '',
             controller: _professionCtrl,
             icon: Icons.work_outline_rounded),
         const SizedBox(height: 16),

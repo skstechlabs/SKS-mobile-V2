@@ -389,29 +389,23 @@ class _HomePageState extends State<HomePage>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildGurujiHeaderSection(), // Guruji image + name (as before)
-          _buildQuickActions(), // About Guruji, Kundalini, Chakras, Kalpataru
+          _buildQuickActions(), // About SKS, Kundalini, Chakras, Kalpataru
           _buildDailyQuoteCard(), // Today's Inspiration (image card)
           _buildMeditationTimer(), // Daily Sadhana card
           _buildMeditationMusic(), // Chanting / Meditation music
           _buildSpiritualCalendar(), // Telugu Spiritual Calendar
+          _buildWallpaperSettings(), // Gurudev Wallpapers
           _buildRingtoneSettings(), // Sivoham Ringtone
-          _buildWallpaperSettings(), // Guruji Wallpapers
           _buildDailyReminders(), // Daily Reminders
+          _buildUpcomingSacredDays(), // Upcoming Sacred Days
           const SizedBox(height: 20),
           _buildRecentGatherings(),
           _buildUpcomingPrograms(),
           _buildYouTubePlaylists(),
-          // RepaintBoundary isolates these two purely-static, translation-only
-          // sections (no dependency on any _HomePageState field) from the
-          // quotes/events/gatherings/audio setState calls above, matching the
-          // quick-actions row's isolation (Requirement 15.3).
-          RepaintBoundary(child: _buildVisionMission()),
-          RepaintBoundary(child: _buildOurValues()),
-          // Task 30.9: the trailing SizedBox(height: 40) that used to sit
-          // here was a per-screen guess at the footer's height. MainScaffold
-          // now reserves the measured bottom-chrome height for every shell
-          // route, so this spacer only double-counted it; the last card's own
-          // 10lp bottom margin supplies the breathing room.
+          // Vision, Mission and Values moved to the About SKS page. This
+          // spacer is the breathing room above the footer (MainScaffold
+          // reserves the footer itself).
+          const SizedBox(height: 16),
         ],
       ),
     );
@@ -566,7 +560,7 @@ class _HomePageState extends State<HomePage>
       _QuickAction(
         iconId: 'home.guruji',
         label: context.tr('quick_about_guruji'),
-        onTap: () => context.push('/guru-journey'),
+        onTap: () => context.push('/about-sks'),
         imageAssetPath: 'assets/images/icons/guruji-icon.png',
       ),
       _QuickAction(
@@ -1036,12 +1030,6 @@ class _HomePageState extends State<HomePage>
     final now = DateTime.now();
     final events = _getSpiritualEvents(now);
     final todayEvents = events.where((e) => _isSameDay(e.date, now)).toList();
-    final upcomingEvents = events
-        .where((e) =>
-            e.date.isAfter(now) &&
-            e.date.isBefore(now.add(const Duration(days: 30))))
-        .toList()
-      ..sort((a, b) => a.date.compareTo(b.date));
     final AppColorTokens colors = DesignTokens.of(context).colors;
 
     return Padding(
@@ -1052,25 +1040,25 @@ class _HomePageState extends State<HomePage>
           // ── Section header ──────────────────────────────────────────
           Row(
             children: [
-              Container(
-                width: 4,
-                height: 22,
-                decoration: BoxDecoration(
-                  color: colors.secondary,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Flexible(
-                child: Text(
-                  _t('ఆధ్యాత్మిక పంచాంగం', 'Spiritual Calendar'),
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    color: colors.onBackground,
-                  ),
-                ),
-              ),
+              // Container(
+              //   width: 4,
+              //   height: 22,
+              //   decoration: BoxDecoration(
+              //     color: colors.secondary,
+              //     borderRadius: BorderRadius.circular(2),
+              //   ),
+              // ),
+              // const SizedBox(width: 10),
+              // Flexible(
+              //   child: Text(
+              //     _t('ఆధ్యాత్మిక పంచాంగం', 'Spiritual Calendar'),
+              //     style: TextStyle(
+              //       fontSize: 17,
+              //       fontWeight: FontWeight.bold,
+              //       color: colors.onBackground,
+              //     ),
+              //   ),
+              // ),
             ],
           ),
           const SizedBox(height: 12),
@@ -1188,10 +1176,25 @@ class _HomePageState extends State<HomePage>
             ),
           ),
 
-          const SizedBox(height: 12),
+        ],
+      ),
+    );
+  }
 
-          // ── Upcoming events list ─────────────────────────────────────
-          Container(
+
+  Widget _buildUpcomingSacredDays() {
+    final now = DateTime.now();
+    final upcomingEvents = _getSpiritualEvents(now)
+        .where((e) =>
+            e.date.isAfter(now) &&
+            e.date.isBefore(now.add(const Duration(days: 30))))
+        .toList()
+      ..sort((a, b) => a.date.compareTo(b.date));
+    final AppColorTokens colors = DesignTokens.of(context).colors;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      child: Container(
             decoration: BoxDecoration(
               color: colors.surface,
               borderRadius: BorderRadius.circular(20),
@@ -1260,11 +1263,8 @@ class _HomePageState extends State<HomePage>
               ],
             ),
           ),
-        ],
-      ),
     );
   }
-
 
   Widget _buildEventRow(_SpiritualEvent event, DateTime now) {
     final daysLeft = event.date.difference(now).inDays;
@@ -1785,262 +1785,43 @@ class _HomePageState extends State<HomePage>
   }
 
   Widget _buildYouTubePlaylists() {
-    return const Column(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(height: 24),
+        const SizedBox(height: 24),
         YouTubePlaylistSection(
           config: PlaylistConfig(
-            title: 'Energy and Aura',
-            subtitle: 'Pictures of Pujya Gurudev',
+            title: context.tr('yt_energy_aura_title'),
+            subtitle: context.tr('yt_energy_aura_subtitle'),
             playlistId: 'PL5n5gvsTFZLyL154q7-4Bp51EnACr2Kcr',
             // token-exempt: PlaylistConfig data, unused on the fixedPalette: false path
-            accentColor: Color(0xFFE65100),
+            accentColor: const Color(0xFFE65100),
             // token-exempt: PlaylistConfig data, unused on the fixedPalette: false path
-            bgColor: Color(0xFFFFF3EE),
+            bgColor: const Color(0xFFFFF3EE),
           ),
         ),
-        SizedBox(height: 28),
+        const SizedBox(height: 28),
         YouTubePlaylistSection(
           config: PlaylistConfig(
-            title: 'Journeys of Transformation',
-            subtitle: 'Stories of spiritual awakening',
+            title: context.tr('yt_journeys_title'),
+            subtitle: context.tr('yt_journeys_subtitle'),
             playlistId: 'PL5n5gvsTFZLxNeqKLWpTPYfdWBU84zKzE',
             // token-exempt: PlaylistConfig data, unused on the fixedPalette: false path
-            accentColor: Color(0xFF6A1B9A),
+            accentColor: const Color(0xFF6A1B9A),
             // token-exempt: PlaylistConfig data, unused on the fixedPalette: false path
-            bgColor: Color(0xFFFAF4FF),
+            bgColor: const Color(0xFFFAF4FF),
           ),
         ),
-        SizedBox(height: 24),
-      ],
-    );
-  }
-
-  Widget _buildVisionMission() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Column(
-        children: [
-          _buildInfoCard(
-            iconId: 'home.our-vision',
-            title: context.tr('our_vision'),
-            body: context.tr('vision_text'),
-          ),
-          const SizedBox(height: 16),
-          _buildInfoCard(
-            iconId: 'home.our-mission',
-            title: context.tr('our_mission'),
-            body: context.tr('mission_text'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Shared warm-themed card for Vision / Mission
-  Widget _buildInfoCard({
-    required AppIconId iconId,
-    required String title,
-    required String body,
-  }) {
-    final AppColorTokens colors = DesignTokens.of(context).colors;
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.parchmentBorder, width: 1),
-        boxShadow: [AppTheme.softShadow],
-      ),
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  color: colors.primary.withValues(alpha: 0.05),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: Center(child: AppIcon(iconId, size: 60)),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // H3 role (`headlineSmall`, 18/w600) for the card
-                    // heading — sourced from the typography scale
-                    // (Requirement 7.4) instead of a duplicated literal.
-                    Text(title,
-                        style:
-                            Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: colors.accentText,
-                                )),
-                    const SizedBox(height: 3),
-                    Container(
-                      height: 2,
-                      width: 48,
-                      decoration: BoxDecoration(
-                        gradient: AppTheme.goldGradient,
-                        borderRadius: BorderRadius.circular(1),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: colors.parchment,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              body,
-              // Body role (`bodyMedium`, 14/normal) from the typography
-              // scale, with the panel's OWN muted text color. This is the
-              // reported defect: inheriting the theme's body color here
-              // put near-white text on a near-white plate (1.86:1) in
-              // dark mode. The two typography properties are unchanged.
-              // token-exempt: typography reuse only, the colour is overridden below
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    height: 1.7,
-                    letterSpacing: 0.2,
-                    color: colors.onParchmentMuted,
-                  ),
-              textAlign: TextAlign.justify,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildOurValues() {
-    final AppColorTokens colors = DesignTokens.of(context).colors;
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.parchmentBorder, width: 1),
-        boxShadow: [AppTheme.softShadow],
-      ),
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header row
-          Row(
-            children: [
-              Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  color: colors.secondary.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const Padding(
-                  padding: EdgeInsets.all(6),
-                  child: Center(child: AppIcon('home.our-values', size: 60)),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // H3 role (`headlineSmall`, 18/w600) — sourced from
-                    // the typography scale (Requirement 7.4), matching
-                    // `_buildInfoCard`'s title style above.
-                    Text(context.tr('our_values'),
-                        style:
-                            Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: colors.accentText,
-                                )),
-                    const SizedBox(height: 3),
-                    Container(
-                      height: 2,
-                      width: 48,
-                      decoration: BoxDecoration(
-                        gradient: AppTheme.goldGradient,
-                        borderRadius: BorderRadius.circular(1),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          // Values list
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: colors.parchment,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildValueItem(
-                    context.tr('value_surrenderance'), Icons.favorite_border),
-                const SizedBox(height: 12),
-                _buildValueItem(
-                    context.tr('value_practice'), Icons.self_improvement),
-                const SizedBox(height: 12),
-                _buildValueItem(
-                    context.tr('value_service'), Icons.volunteer_activism),
-                const SizedBox(height: 12),
-                _buildValueItem(context.tr('value_gratitude'), Icons.spa),
-                const SizedBox(height: 12),
-                _buildValueItem(
-                    context.tr('value_acceptance_forgiveness'), Icons.healing),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildValueItem(String title, IconData icon) {
-    final AppColorTokens colors = DesignTokens.of(context).colors;
-    return Row(
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            // A content-bearing accent gradient, so it takes the gradient
-            // token and the one foreground legal on it.
-            gradient: LinearGradient(colors: colors.accentGradientStops),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(icon, color: colors.onAccent, size: 18),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            title,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              // These labels sit INSIDE the parchment panel above — this
-              // is the 1.06:1 pair from the field report.
-              color: colors.onParchment,
-            ),
+        const SizedBox(height: 24),
+        YouTubePlaylistSection(
+          config: PlaylistConfig(
+            title: context.tr('yt_level5_title'),
+            subtitle: context.tr('yt_level5_subtitle'),
+            playlistId: 'PL5n5gvsTFZLxypILsJmidciYgnvVnzEl3',
+            // token-exempt: PlaylistConfig data, unused on the fixedPalette: false path
+            accentColor: const Color(0xFFE65100),
+            // token-exempt: PlaylistConfig data, unused on the fixedPalette: false path
+            bgColor: const Color(0xFFFFF3EE),
           ),
         ),
       ],

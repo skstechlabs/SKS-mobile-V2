@@ -34,7 +34,7 @@ const String _featurePath = 'lib/features/learnings/learnings_page.dart';
 /// with a feature. The current set, with a reason per site, is listed in
 /// `.agents/tasks/dark-theme-overhaul/theme-token-scan.md`'s "Suppressions"
 /// section, which `dart run tool/audit/theme_token_scan.dart` regenerates.
-const int kExpectedSuppressionCount = 82;
+const int kExpectedSuppressionCount = 84;
 
 /// Walks upward from the test runner's working directory until a
 /// `pubspec.yaml` is found, so the live gate behaves the same regardless of

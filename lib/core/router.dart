@@ -29,6 +29,9 @@ import '../features/settings/theme_settings_page.dart';
 import '../features/settings/wallpaper_settings_page.dart';
 import '../features/audio/now_playing_screen.dart';
 import '../features/songs/all_songs_page.dart';
+import '../features/about/about_section_page.dart';
+import '../features/about/ashrams_page.dart';
+import '../features/about/about_sks_page.dart';
 import '../features/guru_journey/guru_journey_page.dart';
 import '../features/kundalini_science/kundalini_science_page.dart';
 import '../features/benefits/benefits_page.dart';
@@ -262,6 +265,31 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/guruji-connect',
       builder: (context, state) => const GurujiConnectPage(),
+    ),
+    GoRoute(
+      path: '/about-sks',
+      builder: (context, state) => const AboutSksPage(),
+      routes: [
+        GoRoute(
+          path: 'ashrams',
+          builder: (context, state) => const AshramsPage(),
+        ),
+        GoRoute(
+          path: 'mission',
+          builder: (context, state) =>
+              const AboutSectionPage(section: AboutSection.mission),
+        ),
+        GoRoute(
+          path: 'vision',
+          builder: (context, state) =>
+              const AboutSectionPage(section: AboutSection.vision),
+        ),
+        GoRoute(
+          path: 'values',
+          builder: (context, state) =>
+              const AboutSectionPage(section: AboutSection.coreValues),
+        ),
+      ],
     ),
     GoRoute(
       path: '/guru-journey',

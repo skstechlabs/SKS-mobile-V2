@@ -1956,9 +1956,9 @@ class _KalpataruPageState extends State<KalpataruPage>
         const KalpataruExperiencesWidget(),
         const SizedBox(height: 36),
         YouTubePlaylistSection(
-          config: const PlaylistConfig(
-            title: 'Healing & Manifestation Experiences',
-            subtitle: 'Real stories using Kalpataru Technique',
+          config: PlaylistConfig(
+            title: _tr('yt_healing_title'),
+            subtitle: _tr('yt_healing_subtitle'),
             playlistId: 'PL5n5gvsTFZLwrGFrtAa3sLgq5BVOpL7K_',
             accentColor: Color(0xFFC4622D),
             bgColor: Color(0xFFFFF3EE),

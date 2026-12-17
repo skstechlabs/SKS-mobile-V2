@@ -201,10 +201,6 @@ void main() {
           // --- to the native call's arguments, and that the resulting -
           // --- savedToPhotos outcome shows the success snackbar AND --
           // --- the tailored "Saved to Photos" instructional dialog. --
-          await tester.tap(find.widgetWithText(
-              RadioListTile<WallpaperTarget>, 'Lock Screen'));
-          await tester.pump();
-
           await tester.tap(find.widgetWithText(ElevatedButton, 'Set Wallpaper'));
           await tester.pump();
 
@@ -221,11 +217,11 @@ void main() {
               reason: 'Expected exactly one native setWallpaper call.');
           expect(
             capturedArgs.single['target'],
-            'lock',
-            reason: 'Selecting "Lock Screen" in the dialog and confirming '
-                'should thread WallpaperTarget.lockScreen through to '
+            'home',
+            reason: 'Confirming the dialog should thread '
+                'WallpaperTarget.homeScreen through to '
                 "setWallpaperByIndex's native channel call as "
-                "target: 'lock' — observed args were: "
+                "target: 'home' — observed args were: "
                 '${capturedArgs.single}',
           );
 
@@ -248,10 +244,10 @@ void main() {
                 'branch, which this host cannot exercise dynamically).',
           );
           expect(
-            find.textContaining('Lock Screen'),
+            find.textContaining('Home Screen'),
             findsWidgets,
             reason: 'The instructional dialog text should be tailored to '
-                'the chosen Lock Screen target.',
+                'the Home Screen target.',
           );
 
           // Dismiss the instructional dialog before starting Scenario B.

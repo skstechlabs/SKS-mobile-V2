@@ -53,9 +53,9 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
   }
 
   Future<void> _setSpecificWallpaper(int index) async {
-    // Show confirmation dialog first — lets the user pick which screen(s)
-    // the wallpaper should apply to before confirming.
-    WallpaperTarget selected = WallpaperTarget.homeScreen;
+    // Confirm first. Only the home screen is offered: lock screen and "both"
+    // did not work on many devices, so those options were removed.
+    const WallpaperTarget selected = WallpaperTarget.homeScreen;
     final chosenTarget = await showDialog<WallpaperTarget>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -71,44 +71,13 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
                   const Flexible(child: Text('Set Wallpaper?')),
                 ],
               ),
-              content: Column(
+              content: const Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'This image will be set as your device wallpaper.',
                     style: TextStyle(fontSize: 14, height: 1.5),
-                  ),
-                  const SizedBox(height: 8),
-                  RadioListTile<WallpaperTarget>(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    title: const Text('Lock Screen'),
-                    value: WallpaperTarget.lockScreen,
-                    groupValue: selected,
-                    onChanged: (value) {
-                      if (value != null) setSelected(() => selected = value);
-                    },
-                  ),
-                  RadioListTile<WallpaperTarget>(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    title: const Text('Home Screen'),
-                    value: WallpaperTarget.homeScreen,
-                    groupValue: selected,
-                    onChanged: (value) {
-                      if (value != null) setSelected(() => selected = value);
-                    },
-                  ),
-                  RadioListTile<WallpaperTarget>(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    title: const Text('Both'),
-                    value: WallpaperTarget.both,
-                    groupValue: selected,
-                    onChanged: (value) {
-                      if (value != null) setSelected(() => selected = value);
-                    },
                   ),
                 ],
               ),
@@ -421,27 +390,27 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
                     ),
 
                     // ── Section heading ──────────────────────────────────────
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            context.tr('available_wallpapers'),
-                            style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                                color: colors.onBackground),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Tap an image to set it as your wallpaper',
-                            style: TextStyle(
-                                fontSize: 13, color: colors.onSurfaceMuted),
-                          ),
-                        ],
-                      ),
-                    ),
+                    // Padding(
+                    //   padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                    //   child: Column(
+                    //     crossAxisAlignment: CrossAxisAlignment.start,
+                    //     children: [
+                    //       Text(
+                    //         context.tr('available_wallpapers'),
+                    //         style: TextStyle(
+                    //             fontSize: 20,
+                    //             fontWeight: FontWeight.bold,
+                    //             color: colors.onBackground),
+                    //       ),
+                    //       const SizedBox(height: 4),
+                    //       Text(
+                    //         'Tap an image to set it as your wallpaper',
+                    //         style: TextStyle(
+                    //             fontSize: 13, color: colors.onSurfaceMuted),
+                    //       ),
+                    //     ],
+                    //   ),
+                    // ),
 
                     // ── Wallpaper grid ───────────────────────────────────────
                     if (_availableWallpapers.isEmpty)

@@ -60,8 +60,8 @@ void main() {
           builder: (context, state) => const HomePage(),
         ),
         GoRoute(
-          path: '/guru-journey',
-          builder: (context, state) => destination('/guru-journey'),
+          path: '/about-sks',
+          builder: (context, state) => destination('/about-sks'),
         ),
         GoRoute(
           path: '/kundalini-science',
@@ -195,20 +195,19 @@ void main() {
       await unmount(tester);
     });
 
-    testWidgets('renders the Vision/Mission/Values info-card icons as '
-        'AppIcon with their approved AppIconIds', (tester) async {
+    testWidgets('no longer renders the Vision/Mission/Values info-card icons '
+        '(they moved to the About SKS page)', (tester) async {
       await pumpHomePage(tester);
 
-      const infoCardIds = <String>[
+      for (final id in const <String>[
         'home.our-vision',
         'home.our-mission',
         'home.our-values',
-      ];
-      for (final id in infoCardIds) {
+      ]) {
         expect(
           find.byWidgetPredicate((widget) => widget is AppIcon && widget.id == id),
-          findsOneWidget,
-          reason: 'expected exactly one AppIcon("$id")',
+          findsNothing,
+          reason: 'AppIcon("$id") must not be on the home page',
         );
       }
 
@@ -246,7 +245,7 @@ void main() {
         'tapping each migrated quick-action icon still navigates to its '
         'pre-migration route', (tester) async {
       const navigationByIconId = <String, String>{
-        'home.guruji': '/guru-journey',
+        'home.guruji': '/about-sks',
         'home.kundalini': '/kundalini-science',
         'home.chakras': '/chakras',
         'home.kalpatharu': '/kalpataru',
@@ -545,52 +544,6 @@ void main() {
           dark ? AppColorTokens.dark : AppColorTokens.light;
 
       testWidgets(
-          '_buildInfoCard body text clears 4.5:1 on its own panel in $theme',
-          (tester) async {
-        await pumpThemed(tester, dark: dark);
-        // `LocalizationService` is not initialized in these tests, so
-        // `context.tr(key)` returns the key itself — that is what is on
-        // screen.
-        for (final String key in <String>['vision_text', 'mission_text']) {
-          final Finder body = find.text(key);
-          expect(body, findsOneWidget);
-          final Color fg = renderedTextColor(tester, body);
-          final Color bg = requireFlatBackground(tester, body);
-          expect(bg, tokens.parchment,
-              reason: '$key must sit on the parchment panel, which is the '
-                  'panel its text color is bound to');
-          expect(contrastRatio(fg, bg), greaterThanOrEqualTo(bodyFloor),
-              reason: '$key measured '
-                  '${contrastRatio(fg, bg).toStringAsFixed(2)}:1 in $theme');
-        }
-        await unmount(tester);
-      });
-
-      testWidgets(
-          '_buildOurValues labels clear 4.5:1 on their own panel in $theme',
-          (tester) async {
-        await pumpThemed(tester, dark: dark);
-        const List<String> valueKeys = <String>[
-          'value_surrenderance',
-          'value_practice',
-          'value_service',
-          'value_gratitude',
-          'value_acceptance_forgiveness',
-        ];
-        for (final String key in valueKeys) {
-          final Finder label = find.text(key);
-          expect(label, findsOneWidget);
-          final Color fg = renderedTextColor(tester, label);
-          final Color bg = requireFlatBackground(tester, label);
-          expect(bg, tokens.parchment);
-          expect(contrastRatio(fg, bg), greaterThanOrEqualTo(bodyFloor),
-              reason: '$key measured '
-                  '${contrastRatio(fg, bg).toStringAsFixed(2)}:1 in $theme');
-        }
-        await unmount(tester);
-      });
-
-      testWidgets(
           'the quick-action label clears 4.5:1 against the page canvas in '
           '$theme', (tester) async {
         await pumpThemed(tester, dark: dark);
@@ -682,17 +635,5 @@ void main() {
         await unmount(tester);
       });
     }
-
-    testWidgets(
-        "the info-card body keeps its typography while gaining the panel's "
-        'own text color', (tester) async {
-      await pumpThemed(tester, dark: true);
-      final RenderParagraph paragraph =
-          tester.renderObject<RenderParagraph>(find.text('vision_text'));
-      expect(paragraph.text.style?.height, 1.7);
-      expect(paragraph.text.style?.letterSpacing, 0.2);
-      expect(paragraph.text.style?.color, AppColorTokens.dark.onParchmentMuted);
-      await unmount(tester);
-    });
   });
 }

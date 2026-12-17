@@ -12,6 +12,7 @@ import '../auth/auth_state.dart';
 import '../auth/user_model.dart';
 import '../../core/widgets/login_gate.dart';
 import '../../core/widgets/bottom_chrome.dart';
+import '../../core/widgets/app_bar_title.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -177,14 +178,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
         backgroundColor: colors.background,
         elevation: 0,
         scrolledUnderElevation: 0,
+        toolbarHeight: appBarToolbarHeight(context, titleFontSize: 22),
         leading: IconButton(
           icon: Icon(Icons.arrow_back_ios_rounded,
               color: colors.onBackground, size: 20),
           tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
-        title: Text(
+        title: AppBarTitleText(
           context.tr('profile'),
+          textAlign: TextAlign.center,
           style: TextStyle(
             color: colors.accentText,
             fontSize: 22,

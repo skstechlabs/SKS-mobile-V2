@@ -6,6 +6,7 @@ import '../../core/services/api_service.dart';
 import 'profile_model.dart';
 import 'profile_theme_helpers.dart';
 import '../../core/widgets/bottom_chrome.dart';
+import '../../core/widgets/app_bar_title.dart';
 
 class ProfilesListScreen extends StatefulWidget {
   const ProfilesListScreen({super.key});
@@ -126,6 +127,7 @@ class _ProfilesListScreenState extends State<ProfilesListScreen> {
       appBar: AppBar(
         backgroundColor: profileBackground(context),
         elevation: 0,
+        toolbarHeight: appBarToolbarHeight(context),
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back,
@@ -134,7 +136,7 @@ class _ProfilesListScreenState extends State<ProfilesListScreen> {
           tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
-        title: Text(
+        title: AppBarTitleText(
           'Manage Profiles',
           style: TextStyle(
             color: profileTextPrimary(context),

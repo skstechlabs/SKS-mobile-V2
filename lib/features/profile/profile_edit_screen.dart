@@ -7,6 +7,7 @@ import '../../core/widgets/auth_guard.dart';
 import '../auth/auth_service.dart';
 import 'profile_theme_helpers.dart';
 import '../../core/widgets/bottom_chrome.dart';
+import '../../core/widgets/app_bar_title.dart';
 
 class ProfileEditScreen extends StatefulWidget {
   const ProfileEditScreen({super.key});
@@ -161,7 +162,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         appBar: AppBar(
           elevation: 0,
           backgroundColor: profileBackground(context),
-          title: Text(
+          toolbarHeight: appBarToolbarHeight(context),
+          title: AppBarTitleText(
             context.tr('edit_profile'),
             style: TextStyle(
               color: profileTextPrimary(context),
@@ -177,16 +179,31 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             if (!_isLoading && !_isSaving)
               Padding(
                 padding: const EdgeInsets.only(right: 8),
-                child: TextButton.icon(
-                  onPressed: _saveProfile,
-                  icon: const Icon(Icons.check, size: 20),
-                  label: Text(context.tr('save')),
-                  style: TextButton.styleFrom(
-                    foregroundColor: colors.accentText,
-                    backgroundColor: colors.primary.withValues(alpha: 0.1),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                // Capped so a large-text Save button wraps its label instead of
+                // taking the whole toolbar from the title or being cropped at
+                // the screen edge.
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+                  ),
+                  child: TextButton.icon(
+                    onPressed: _saveProfile,
+                    icon: const Icon(Icons.check, size: 20),
+                    label: Text(
+                      context.tr('save'),
+                      maxLines: 2,
+                      softWrap: true,
+                      overflow: TextOverflow.visible,
+                      textAlign: TextAlign.center,
+                    ),
+                    style: TextButton.styleFrom(
+                      foregroundColor: colors.accentText,
+                      backgroundColor: colors.primary.withValues(alpha: 0.1),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 8),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                     ),
                   ),
                 ),

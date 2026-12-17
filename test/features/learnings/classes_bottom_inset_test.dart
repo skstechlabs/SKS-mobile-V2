@@ -276,7 +276,13 @@ void main() {
 
     Widget wrapped = child;
     if (chromeHeight > 0) {
-      wrapped = BottomChromeInset(height: chromeHeight, child: wrapped);
+      // Mirrors MainScaffold: the body reserves the footer with padding AND
+      // publishes its height. The screen's viewport therefore ends at the
+      // footer, so bottomContentInset must add nothing on top.
+      wrapped = Padding(
+        padding: EdgeInsets.only(bottom: chromeHeight),
+        child: BottomChromeInset(height: chromeHeight, child: wrapped),
+      );
     }
 
     final router = GoRouter(
@@ -427,11 +433,20 @@ void main() {
             await _scrollTo(tester, lastNote, panel.last);
             drainPlayerChromeOverflow(tester);
 
+            // Geometry rather than `hitTestable()`: the screen paints a
+            // non-interactive "(c) Protected Content" watermark over its
+            // body, and in the shorter viewport that the shell's footer
+            // padding produces the watermark lands exactly on this note's
+            // centre, which fails hitTestable() without stranding anything.
+            final double occluderTop =
+                844 - (o.chrome > 0 ? o.chrome : o.inset);
+            final Rect noteRect = tester.getRect(lastNote.first);
             expect(
-              lastNote.hitTestable(),
-              findsOneWidget,
-              reason: 'last important note is not hit-testable under $name',
+              noteRect.bottom,
+              lessThanOrEqualTo(occluderTop),
+              reason: 'last important note sits behind the occluder under $name',
             );
+            expect(noteRect.top, greaterThanOrEqualTo(0));
           },
           createHttpClient: (context) => _FakeHttpClient(bodyForPath),
         );

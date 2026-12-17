@@ -1,0 +1,14 @@
+{
+  "step": "fix-hls-error-state",
+  "status": "PASS",
+  "file": "lib/features/learnings/widgets/native_hls_player.dart",
+  "method": "_buildError",
+  "finding": "Error-state Column overflowed at 2.0x text scale inside the 16:9 player box",
+  "fix": "Wrapped in LayoutBuilder + SingleChildScrollView + ConstrainedBox(minHeight) + Center. Centered when it fits, scrollable when it does not. Text, styling and existing maxLines/ellipsis on the error detail unchanged.",
+  "test": "test/features/learnings/native_hls_player_error_test.dart",
+  "test_without_fix": "FAIL: RenderFlex overflowed by 94 pixels on the bottom (320px wide, 2.0x scale)",
+  "test_with_fix": "PASS, 0 overflow exceptions",
+  "analyze": "No issues found (file and test)",
+  "logs": ["logs/hls-before.txt", "logs/hls-after.txt", "logs/hls-analyze.txt"],
+  "note": "Original report was 55px at the player's real width; test uses 320px width so number differs."
+}

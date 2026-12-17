@@ -1,0 +1,196 @@
+{
+  "step": "android-named-3button",
+  "platform": "android",
+  "device": "emulator-5554 (Pixel_9, Android 17 / SDK 37, 1080x2424 @420dpi)",
+  "navMode": "threebutton",
+  "navModeEvidence": {
+    "howSwitched": "adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton, then adb shell cmd overlay disable com.android.internal.systemui.navbar.gestural (enabling threebutton alone is not enough - gestural stays active until explicitly disabled).",
+    "confirmed": "settings get secure navigation_mode returned 0 (3-button).",
+    "insetMeasured": "dumpsys window displays: InsetsSource type=navigationBars frame=[0,2298][1080,2424] = 126px = 48lp, versus 63px / 24lp under gesture navigation. 3-button really does carry double the bottom device inset, so this is the stronger repro as the task assumed."
+  },
+  "exercised": true,
+  "passed": false,
+  "passedReason": "5 of 7 assigned routes pass on device at both font scales under 3-button navigation. /classes/:classId/days and /classes/days/:dayId/video remain blocked-needs-session and are NOT counted as passing.",
+  "overflowLogHits": 0,
+  "overflowLogPattern": "RenderFlex overflowed|overflowed by|A RenderFlex|RenderBox was not laid out",
+  "log": ".agents/tasks/layout-overflow-text-scaling/logs/android-named-3button.log",
+  "logLines": 4378,
+  "fontScales": {
+    "default": "1.0 (settings put system font_scale 1.0)",
+    "max": "2.0 (settings put system font_scale 2.0) - Android's maximum"
+  },
+  "screens": [
+    {
+      "route": "/profile",
+      "scale": "default (1.0)",
+      "player": "hidden",
+      "screenshot": "screenshots/android-profile-default-noplayer-3button.png",
+      "lastControl": "Logout",
+      "lastControlTapped": true,
+      "result": "pass",
+      "evidence": "Scrolled to the end; Logout sits well clear of the footer. Tapping it opened the logout confirmation dialog, which fits inside its box. Dismissed with Cancel; session preserved."
+    },
+    {
+      "route": "/profile",
+      "scale": "max (2.0)",
+      "player": "hidden",
+      "screenshot": "screenshots/android-profile-max-noplayer-3button.png",
+      "lastControl": "Logout",
+      "lastControlTapped": true,
+      "result": "pass",
+      "evidence": "Logout fully visible and clear of the footer at 2.0x with the 48lp 3-button inset. Tapping it opened the dialog; its title, body and Cancel/Logout actions all fit inside the box at 2.0x. Dismissed with Cancel."
+    },
+    {
+      "route": "/profile/edit",
+      "scale": "default (1.0)",
+      "player": "hidden",
+      "screenshot": "screenshots/android-profile-edit-default-noplayer-3button.png",
+      "lastControl": "Save Changes",
+      "lastControlTapped": true,
+      "result": "pass",
+      "evidence": "Whole form fits without scrolling; Save Changes clear of the footer. Tapping it fired the 'Please enter your name' validation, proving the control is live rather than merely painted.",
+      "reachedVia": "temporary navigation hook - the route is orphaned, nothing in the app pushes /profile/edit (reverted, see cleanup)"
+    },
+    {
+      "route": "/profile/edit",
+      "scale": "max (2.0)",
+      "player": "hidden",
+      "screenshot": "screenshots/android-profile-edit-max-noplayer-3button.png",
+      "lastControl": "Save Changes",
+      "lastControlTapped": true,
+      "result": "pass",
+      "evidence": "Scrolled to the end; Save Changes fully visible and clear of the footer. Tapping it fired the name validation, and the validation message rendered in full above the button without pushing it behind the footer.",
+      "reachedVia": "temporary navigation hook (reverted)"
+    },
+    {
+      "route": "/profile/list",
+      "scale": "default (1.0)",
+      "player": "hidden",
+      "screenshot": "screenshots/android-profile-list-default-noplayer-3button.png",
+      "lastControl": "app-bar back button - the screen's ONLY interactive control; the profile card is display-only",
+      "lastControlTapped": true,
+      "result": "pass",
+      "evidence": "The whole screen fits without scrolling and nothing sits behind the footer. Back returned to /profile.",
+      "reachedVia": "temporary navigation hook - orphaned route (reverted)"
+    },
+    {
+      "route": "/profile/list",
+      "scale": "max (2.0)",
+      "player": "hidden",
+      "screenshot": "screenshots/android-profile-list-max-noplayer-3button.png",
+      "lastControl": "app-bar back button",
+      "lastControlTapped": true,
+      "result": "pass",
+      "evidence": "Scrolled to the end at 2.0x; the profile card and its 'Primary Profile' chip are fully visible and clear of the footer, and the chip text fits inside the chip. Tapping back returned to /profile.",
+      "reachedVia": "temporary navigation hook (reverted)"
+    },
+    {
+      "route": "/edit-profile",
+      "scale": "default (1.0)",
+      "player": "hidden",
+      "screenshot": "screenshots/android-edit-profile-default-noplayer-3button.png",
+      "lastControl": "Continue",
+      "lastControlTapped": true,
+      "result": "pass",
+      "evidence": "Continue fully visible and clear of the footer. Tapping it advanced step 1 -> step 2, confirmed by the step title, progress bar and field set all changing."
+    },
+    {
+      "route": "/edit-profile",
+      "scale": "max (2.0)",
+      "player": "hidden",
+      "screenshot": "screenshots/android-edit-profile-max-noplayer-3button.png",
+      "lastControl": "Continue",
+      "lastControlTapped": true,
+      "result": "pass",
+      "evidence": "At 2.0x the step title and subtitle wrap in full and Continue stays clear of the footer. Tapping it advanced step 1 -> step 2; the step-2 fields (Age, City) and their labels also fit."
+    },
+    {
+      "route": "/all-songs",
+      "scale": "default (1.0)",
+      "player": "hidden",
+      "screenshot": "screenshots/android-all-songs-default-noplayer-3button.png",
+      "lastControl": "song 7 play control ('Ni Namamalo Undhi Moksha Dwaram')",
+      "lastControlTapped": true,
+      "result": "pass",
+      "evidence": "The last list item is fully visible and clears the footer. Tapping its play control started playback and opened Now Playing."
+    },
+    {
+      "route": "/all-songs",
+      "scale": "default (1.0)",
+      "player": "visible",
+      "screenshot": "screenshots/android-all-songs-default-player-3button.png",
+      "lastControl": "song 7 play control",
+      "lastControlTapped": true,
+      "result": "pass",
+      "evidence": "With the mini player plate up, song 7 clears both the plate and the footer. The plate's two lines (title and artist) fit inside it. Tapping the item's control re-opened Now Playing on that track."
+    },
+    {
+      "route": "/all-songs",
+      "scale": "max (2.0)",
+      "player": "hidden",
+      "screenshot": "screenshots/android-all-songs-max-noplayer-3button.png",
+      "lastControl": "song 7 play control",
+      "lastControlTapped": true,
+      "result": "pass",
+      "evidence": "At 2.0x song 7 is fully visible and clears the footer; its title and artist ellipsize inside the row rather than spilling out. Tapping the control started playback."
+    },
+    {
+      "route": "/all-songs",
+      "scale": "max (2.0)",
+      "player": "visible",
+      "screenshot": "screenshots/android-all-songs-max-player-3button.png",
+      "lastControl": "song 7 play control",
+      "lastControlTapped": true,
+      "result": "pass",
+      "evidence": "The worst case for this route: 2.0x text, mini player plate AND footer AND the 48lp 3-button inset all stacked. Song 7 still clears every one of them, and the plate's two lines fit inside the taller plate (commit 455375f). Tapping the control worked."
+    },
+    {
+      "route": "/classes/:classId/days",
+      "scale": "not reached",
+      "player": "hidden",
+      "screenshot": "screenshots/android-learnings-max-noplayer-3button-locked.png",
+      "lastControl": null,
+      "lastControlTapped": false,
+      "result": "blocked-needs-session"
+    },
+    {
+      "route": "/classes/days/:dayId/video",
+      "scale": "not reached",
+      "player": "hidden",
+      "screenshot": "screenshots/android-learnings-max-noplayer-3button-locked.png",
+      "lastControl": null,
+      "lastControlTapped": false,
+      "result": "blocked-needs-session"
+    }
+  ],
+  "routesBlocked": [
+    {
+      "routes": ["/classes/:classId/days", "/classes/days/:dayId/video"],
+      "status": "blocked-needs-session",
+      "why": "The same invalid session the gesture step hit, still unresolved. GET /api/auth/verify and GET /api/level-progression/access both return 401 {\"success\":false,\"message\":\"Unauthorized\",\"error_code\":\"TOKEN_INVALID\"} against https://49.50.115.146 (20 matching log lines). Because level-progression/access fails, every Learnings card stays locked - Level 1 shows a padlock and an 'Available' chip that does not navigate - so the routes cannot be opened through the UI at all. Tapping the Level 1 card produced no navigation.",
+      "notALayoutDefect": "This is an environment/auth blocker, not a layout one. Nothing was observed clipped on the route that IS reachable: at 2.0x the Learnings cards wrap their level titles and status chips inside their boxes with no clipping (see screenshot).",
+      "committedFixNotRedone": "40bb6a7 (fix(classes): reserve the bottom chrome under the day video info panel) was already committed by the gesture step and is covered by test/features/learnings/classes_bottom_inset_test.dart (commit daa620a). Per the task instruction not to redo recorded fixes, it was left untouched and not re-verified here."
+    }
+  ],
+  "fixesCommitted": [],
+  "whyNoFixes": "Nothing on the five reachable routes was unreachable or clipped under 3-button navigation at either font scale. Every last interactive control was fully visible, cleared the footer (and the mini player plate where present), and responded to a real tap. The overflow log count is 0 across 4378 lines. The bottom-chrome work committed earlier in this task (dccead0, 30c532e, 455375f, 40bb6a7) already measures the footer plus the live device inset via bottomContentInset(), so the larger 48lp 3-button inset is absorbed without any further change.",
+  "observationNotADefect": {
+    "what": "At 2.0x the footer label 'Classes' wraps to two lines ('Classe' / 's') and 'Events' sits close to the right screen edge.",
+    "verdict": "Intended behaviour, not a regression and not clipping.",
+    "evidence": "lib/core/widgets/main_scaffold.dart:634-639 documents the decision: the label slot is only width/5 (~78lp) and 'Classes' needs ~90lp at 2.0x, so maxLines is kBottomNavLabelMaxLines (2) with TextOverflow.ellipsis only as the past-two-lines backstop, and bottomNavContentHeight() reserves room for both lines. No label is cut off and no glyph leaves the bar.",
+    "notChanged": "Tightening this further (smaller label font, abbreviated labels, or single-line ellipsis) would change what the user sees in the footer on every screen, which is a product decision rather than an overflow fix, so it was left alone."
+  },
+  "cleanup": {
+    "temporaryNavigationHook": "/profile/edit and /profile/list are orphaned - nothing in the app navigates to them - so profile_screen.dart's _openEditProfile was temporarily pointed at each in turn and hot-reloaded. It is back to context.push('/edit-profile').",
+    "verified": "git status --porcelain reports lib/ clean; the revert was hot-reloaded and re-confirmed on device (tapping Edit Profile opens the real /edit-profile step flow).",
+    "deviceSettings": "font_scale left at 2.0 and the threebutton overlay left enabled for any follow-up step; reset with 'settings put system font_scale 1.0' and 'cmd overlay enable com.android.internal.systemui.navbar.gestural'."
+  },
+  "alsoNoted": [
+    "/profile/edit still renders an untranslated key, 'contact_information' (already recorded by the gesture step).",
+    "The app's launcher activity is com.spiritual.app/.MainActivity; there is no deep-link intent-filter in AndroidManifest.xml, which is why orphaned routes need an in-code hook rather than an adb VIEW intent."
+  ],
+  "notVerified": [
+    "/classes/:classId/days populated day list and its last control, ON DEVICE (blocked-needs-session)",
+    "/classes/days/:dayId/video at either font scale ON DEVICE, including the committed fix 40bb6a7 (blocked-needs-session)"
+  ]
+}

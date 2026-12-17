@@ -1,0 +1,183 @@
+{
+  "step": "android-named-gesture",
+  "platform": "android",
+  "device": "emulator-5554 (Pixel_9, Android 17, 1080x2424 @420dpi, gesture navigation)",
+  "navMode": "gestural",
+  "exercised": true,
+  "passed": false,
+  "passedReason": "5 of 7 assigned routes pass on device. /classes/:classId/days and /classes/days/:dayId/video are blocked-needs-session and are NOT counted as passing.",
+  "overflowLogHits": 0,
+  "overflowLogPattern": "RenderFlex overflowed|overflowed by|A RenderFlex|RenderBox was not laid out",
+  "log": ".agents/tasks/layout-overflow-text-scaling/logs/android-named-gesture.log",
+
+  "keyFinding": {
+    "summary": "BottomChromeInset resolves on the PUSHED top-level routes, so the footer - not the device inset - is the occluder there.",
+    "evidence": "A temporary debugPrint on /profile measured chrome=132.0 inset=132.0 mq=24.0 at 2.0x text scale: bottomContentInset() returned the full footer height (nav 108lp + 24lp device inset), not the 24lp device inset.",
+    "consequence": "FEAT-004-scope-addendum.md's premise that top-level routes carry no footer is wrong for pushed routes. bottomContentInset() handles both cases, so screens already calling it are correct; screens with a hardcoded bottom padding are occluded by the full 132lp. This is what made day_video_screen.dart's hardcoded EdgeInsets.all(20) a real bug rather than a cosmetic one.",
+    "cleanup": "The debugPrint and all temporary navigation hooks were reverted; lib/ carries only the committed fix."
+  },
+
+  "routesPassedOnDevice": [
+    {
+      "route": "/profile",
+      "scales": ["default (1.0)", "max (2.0)"],
+      "players": ["hidden", "visible"],
+      "screenshots": [
+        "screenshots/android-profile-max-noplayer.png",
+        "screenshots/android-profile-default-player.png"
+      ],
+      "lastControl": "Logout",
+      "lastControlTapped": true,
+      "evidence": "At both scales Logout is fully visible and clear of the footer (and of the mini player plate in the player-visible run). Tapping it opened the logout confirmation dialog, whose body text and Cancel/Logout actions fit inside the box at 2.0x. Dialog dismissed with Cancel; session preserved."
+    },
+    {
+      "route": "/profile/edit",
+      "scales": ["default (1.0)", "max (2.0)"],
+      "players": ["hidden"],
+      "screenshots": [
+        "screenshots/android-profile-edit-max-noplayer.png",
+        "screenshots/android-profile-edit-default-noplayer.png"
+      ],
+      "lastControl": "Save Changes",
+      "lastControlTapped": true,
+      "evidence": "Scrolled to the end at both scales; Save Changes fully visible and clear of the footer. Tapping it fired the 'Please enter your name' validation, proving the control is live and not merely painted.",
+      "reachedVia": "temporary navigation hook - the route is orphaned, nothing in the app pushes /profile/edit (reverted)"
+    },
+    {
+      "route": "/profile/list",
+      "scales": ["default (1.0)", "max (2.0)"],
+      "players": ["hidden"],
+      "screenshots": [
+        "screenshots/android-profile-list-max-noplayer.png",
+        "screenshots/android-profile-list-default-noplayer.png"
+      ],
+      "lastControl": "app-bar back button - the screen's ONLY interactive control; the profile card is display-only (profiles_list_screen.dart has a single onPressed, at :135)",
+      "lastControlTapped": true,
+      "evidence": "The whole screen fits without scrolling even at 2.0x, with no content behind the footer. Tapping the profile card produced no state change because it is not interactive; the back control works and returned to /profile.",
+      "reachedVia": "temporary navigation hook - orphaned route (reverted)"
+    },
+    {
+      "route": "/edit-profile",
+      "scales": ["default (1.0)", "max (2.0)"],
+      "players": ["hidden", "visible"],
+      "screenshots": [
+        "screenshots/android-edit-profile-max-noplayer.png",
+        "screenshots/android-edit-profile-default-player.png"
+      ],
+      "lastControl": "Continue",
+      "lastControlTapped": true,
+      "evidence": "Continue fully visible and clear of the footer and mini player at both scales; tapping it advanced step 1 -> step 2, confirmed by the step content and progress bar changing. At the top of scroll the step title and subtitle render in full and wrap; the mid-scroll appearance of clipped text was scroll position, not clipping. The only ellipsis is the progress-row title ('Location & Profes...'), the documented keep at plan.md section 2e line 15 (enhanced_profile_setup_screen.dart:358), left alone."
+    },
+    {
+      "route": "/all-songs",
+      "scales": ["default (1.0)", "max (2.0)"],
+      "players": ["hidden", "visible"],
+      "screenshots": [
+        "screenshots/android-all-songs-max-noplayer.png",
+        "screenshots/android-all-songs-max-player.png",
+        "screenshots/android-all-songs-default-player.png",
+        "screenshots/android-all-songs-default-noplayer.png"
+      ],
+      "lastControl": "song 7 play control ('Ni Namamalo Undhi Moksha Dwaram')",
+      "lastControlTapped": true,
+      "evidence": "All four scale x player combinations checked. The last list item is fully visible and clears the footer, and in the player-visible runs it clears the mini player plate as well; the plate's two lines fit inside it at 2.0x (commit 455375f). Tapping the last item's control started playback and opened Now Playing, whose 3-line title wraps in full (screenshots/android-now-playing-max-player.png). Song title/subtitle ellipsis in the tiles is the documented keep at section 2e item 20.",
+      "caveat": "The tap was exercised in 3 of the 4 combinations; in default-scale/player-hidden only the layout was screenshotted, since the same control had already been tapped at default scale with the player visible and at max scale with it hidden."
+    }
+  ],
+
+  "routesBlocked": [
+    {
+      "route": "/classes/:classId/days",
+      "status": "blocked-needs-session",
+      "screenshot": "screenshots/android-class-days-max-noplayer-unauthorized.png",
+      "lastControlTapped": false,
+      "why": "The backend rejects this session for every classes endpoint: GET /api/classes-v2/1/days and POST /api/classes/1/enroll both return 401 {\"success\":false,\"message\":\"Unauthorized\",\"error_code\":\"TOKEN_INVALID\"}. The Learnings cards are also locked (isUnlocked false at learnings_page.dart:421), so the route is not reachable through the UI at all. Only the Unauthorized/Retry error state rendered; that state itself is laid out correctly and clear of the footer.",
+      "staticRead": "Commit 30c532e DID cover this file: class_days_list_screen.dart:678 uses 'bottom: 16 + bottomContentInset(context)'.",
+      "closedBy": "a real device check once a valid session exists"
+    },
+    {
+      "route": "/classes/days/:dayId/video",
+      "status": "blocked-needs-session",
+      "screenshot": null,
+      "lastControlTapped": false,
+      "why": "Unreachable for the same TOKEN_INVALID reason - the day list never populates, so no day can be opened.",
+      "staticRead": "Commit 30c532e only PARTIALLY covered this file: it fixed text overflow (Flexible wrappers) but left the portrait info panel's bottom padding as a hardcoded EdgeInsets.all(20) with no SafeArea and no inset helper, so at 2.0x the last important note sat behind 132lp of footer. Fixed in commit 40bb6a7.",
+      "closedBy": "a real device check once a valid session exists"
+    }
+  ],
+
+  "supplementaryEvidence": {
+    "disclaimer": "SUPPLEMENTARY, NOT A DEVICE PASS. This does not close the two blocked routes above; their status stays blocked-needs-session until a real device check.",
+    "test": "test/features/learnings/classes_bottom_inset_test.dart",
+    "commit": "daa620a",
+    "result": "6/6 pass; analyzer clean",
+    "whatItDoes": "Pumps BOTH real classes screens with stubbed class data (14 unlocked days with long titles) at 2.0x text scale on a 390x844lp phone, under each of the three bottom occluders the app actually has, then scrolls to the end and asserts the last control is hitTestable - not merely visible - and taps it on the days list.",
+    "occludersCovered": {
+      "34lp": "iOS home indicator",
+      "52lp": "Android 3-button navigation bar, the widest device inset",
+      "132lp": "the measured bottom chrome published by BottomChromeInset, which is the real occluder on these pushed routes per keyFinding above"
+    },
+    "stubbing": "Faked only at the dart:io HttpClient seam, reusing the pattern already proven in test/features/auth/login_screen_test.dart, plus a mock for the flutter_secure_storage channel (without a readable JWT, ApiService returns 'Not authenticated' before making any HTTP call). No stub, mock or debug override was added to lib/.",
+    "negativeControl": "Verified the harness actually catches the bug: with commit 40bb6a7's padding reverted to EdgeInsets.all(20), all three DayVideoScreen cases FAIL with 'last important note is not hit-testable' under 34lp, 52lp and 132lp; with the fix restored all three pass. So these assertions are load-bearing, not vacuous.",
+    "limits": [
+      "A widget test is not a device: it does not exercise the real Android window insets, the real gesture-nav bar, platform views, or the live backend payload shape.",
+      "The day list and video config are stubbed, so a shape mismatch against the real API would not be caught here.",
+      "The DayVideoScreen cases run with the HLS player in its error state (a stub URL cannot initialise a real stream), so the player itself is not exercised - only the info panel below it, which is the region the fix touched."
+    ]
+  },
+
+  "newFindingNotFixed": {
+    "site": "lib/features/learnings/widgets/native_hls_player.dart:601 (_buildError)",
+    "symptom": "At 2.0x text scale the error-state Column overflows its fixed 16:9 player box by 55 pixels (surfaced by the supplementary harness, which drains this known exception so it cannot mask the info-panel assertions).",
+    "whyNotFixed": "plan.md's exclusions deliberately scope out video-player chrome ('a 16:9 AspectRatio is a hard constraint of the medium; its overlay controls are fixed-size by platform convention'), naming only native_hls_player.dart:613's error text as in scope, and that keeps its ellipsis per section 2e. Changing how the player's error state is presented is a product decision against a documented plan exclusion, not a fix to make inside this loop.",
+    "userVisible": "Only when a video fails to load AND the OS font size is large. Striped overflow in debug; clipped content in release.",
+    "needsDecision": true
+  },
+
+  "commit30c532eCoverage": {
+    "class_days_list_screen.dart": "COVERED - bottomContentInset at :678",
+    "day_video_screen.dart": "PARTIAL - text overflow covered, bottom inset was NOT; fixed in 40bb6a7"
+  },
+
+  "fixesCommitted": [
+    {
+      "hash": "40bb6a7",
+      "message": "fix(classes): reserve the bottom chrome under the day video info panel",
+      "file": "lib/features/learnings/day_video_screen.dart",
+      "change": "Container padding EdgeInsets.all(20) -> fromLTRB(20,20,20,0), and the SingleChildScrollView now carries 'padding: EdgeInsets.only(bottom: 20 + bottomContentInset(context))'.",
+      "deviceVerified": false,
+      "supplementaryVerified": true,
+      "reason": "Route unreachable on this session (TOKEN_INVALID). Uses the same central helper already proven on device for /profile, /profile/edit and /profile/list, and is covered by the negative-controlled widget test above."
+    },
+    {
+      "hash": "daa620a",
+      "message": "test(classes): cover the classes screens' bottom inset at max text scale",
+      "file": "test/features/learnings/classes_bottom_inset_test.dart",
+      "change": "Adds the supplementary harness described above."
+    }
+  ],
+
+  "tests": {
+    "command": "flutter test",
+    "result": "+2113 ~1 -2",
+    "baselineResult": "+2107 ~1 -2 (test-after.txt, pre-change)",
+    "delta": "+6 from the new classes harness; failure count unchanged",
+    "regression": false,
+    "failingSuite": "test/audit/protected_asset_preservation_test.dart (asset audit, unrelated to layout; identical to baseline)",
+    "targeted": [
+      "test/core/widgets/main_scaffold_test.dart - 55/55 pass",
+      "test/features/learnings/classes_bottom_inset_test.dart - 6/6 pass"
+    ]
+  },
+
+  "notVerified": [
+    "/classes/:classId/days populated day list and its last control, ON DEVICE",
+    "/classes/days/:dayId/video at either font scale ON DEVICE, including the committed fix",
+    "3-button navigation mode (assigned to a separate step)"
+  ],
+
+  "alsoNoted": [
+    "/profile/edit and /profile/list are orphaned routes - nothing in the app navigates to them.",
+    "/profile/edit renders an untranslated key, 'contact_information'."
+  ]
+}

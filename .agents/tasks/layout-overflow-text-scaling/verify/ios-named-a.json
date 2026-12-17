@@ -1,0 +1,78 @@
+{
+  "step": "ios-named-a",
+  "platform": "ios",
+  "device": "iPhone 17 Pro (iOS 26.2, 402x874pt, bottom inset 34pt, home-indicator, no 3-button mode)",
+  "navMode": "home indicator (bottom safe-area inset 34pt)",
+  "language": "Telugu (app locale on the simulator session)",
+  "playerState": "hidden (no audio loaded) - player-visible not exercised",
+  "method": "Temporary debug hook (reverted, never committed): semantics-tree dump in logical px, jumpTo(maxScrollExtent) on vertical Scrollables, pointer-down logging. Taps via cliclick on the Simulator window, calibrated against the logged pointer positions. Text size via 'xcrun simctl ui content_size'. Screenshots saved to disk; only 2 downscaled images were viewed.",
+  "fontScales": {
+    "default": "large (1.0)",
+    "maxslider": "extra-extra-extra-large (1.353)",
+    "ax3xl": "accessibility-extra-extra-extra-large (3.118)"
+  },
+  "overflowHits": 0,
+  "overflowLogPattern": "RenderFlex overflowed|overflowed by|A RenderFlex|RenderBox was not laid out|EXCEPTION CAUGHT",
+  "log": ".agents/tasks/layout-overflow-text-scaling/logs/ios-named-a.log",
+  "codeChanges": "none (no fix needed for scroll/inset)",
+  "routes": [
+    {
+      "route": "/profile",
+      "scales": {
+        "default": "PASS",
+        "maxslider": "PASS",
+        "ax3xl": "PASS"
+      },
+      "lastControl": "Log out",
+      "lastControlTapped": "no - destructive; verified via hierarchy instead",
+      "evidence": "After scroll-to-end the Log out node is hidden=false and its bottom is above the footer top at every scale (default 602 vs 742.7, max 585.6 vs 738.6, ax3xl 550 vs 729.7). Before scrolling, Log out and Help were hidden=true at all three scales, so scrolling is required and works. Max scroll extent: 310 / 457 / 812.",
+      "screenshots": [
+        "screenshots/ios-profile-default-noplayer.png",
+        "screenshots/ios-profile-maxslider-noplayer.png",
+        "screenshots/ios-profile-ax3xl-noplayer.png"
+      ],
+      "status": "PASS"
+    },
+    {
+      "route": "/profile/edit",
+      "scales": {
+        "default": "PASS",
+        "maxslider": "PASS",
+        "ax3xl": "FAIL-pending-decision"
+      },
+      "lastControl": "Save Changes",
+      "lastControlTapped": "no - submits the signed-in profile to the API; verified via hierarchy instead",
+      "evidence": "Save Changes is hidden=false and clear of the footer after scroll-to-end (default 602 vs 742.7, max 585.6 vs 738.6, ax3xl 550 vs 729.7). The route is orphaned (nothing in the app pushes it); reached through the temporary hook.",
+      "openFinding": "At ax3xl the screenshot shows the AppBar title 'edit_profile' ellipsized and the AppBar 'Save' action label cropped at the right edge (profile_edit_screen.dart:161-190 single-line stock AppBar title). Needs a product decision; see send_message.",
+      "screenshots": [
+        "screenshots/ios-profile-edit-default-noplayer.png",
+        "screenshots/ios-profile-edit-maxslider-noplayer.png",
+        "screenshots/ios-profile-edit-ax3xl-noplayer.png"
+      ],
+      "status": "FAIL (ax3xl header only; default and maxslider scroll/inset PASS)"
+    },
+    {
+      "route": "/profile/list",
+      "scales": {
+        "default": "PASS",
+        "maxslider": "PASS",
+        "ax3xl": "PASS"
+      },
+      "lastControl": "app-bar back button (only control; profile card is display-only)",
+      "lastControlTapped": "yes, at all three scales",
+      "evidence": "Content fits or scrolls clear of the footer (ax3xl max extent 241, last content bottom 544 vs chrome 729.7). Tapping back popped to /profile at each scale (ax3xl needed a second tap because the first did not reach the app after the text-size change).",
+      "screenshots": [
+        "screenshots/ios-profile-list-default-noplayer.png",
+        "screenshots/ios-profile-list-maxslider-noplayer.png",
+        "screenshots/ios-profile-list-ax3xl-noplayer.png"
+      ],
+      "status": "PASS"
+    }
+  ],
+  "observations": [
+    "ProfileScreen and ProfileEditScreen pad the scroll body with bottomContentInset (full footer height) although MainScaffold already reserves the same height around the body. Result: about 140pt of empty space after the last control. Nothing is clipped or unreachable. Not changed.",
+    "Shared footer at ax3xl: the 'ఈవెంట్స్' label looks clipped at the right edge and 'తరగతులు' wraps. Footer is outside these three routes and was not audited here.",
+    "Header ellipsis was inspected visually only on /profile/edit at ax3xl (image budget); /profile and /profile/list headers at max sizes were not viewed."
+  ],
+  "status": "PASS for scroll, bottom inset and last-control reachability on all 3 routes x 3 scales; open finding on /profile/edit ax3xl header ellipsis"
+}

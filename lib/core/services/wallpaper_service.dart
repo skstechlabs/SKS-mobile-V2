@@ -15,7 +15,7 @@ enum WallpaperTarget { lockScreen, homeScreen, both }
 /// has denied (or restricted) the Photos "Add Only" permission required to
 /// save the wallpaper image, i.e. a
 /// `PlatformException(code: 'PHOTOS_PERMISSION_DENIED')` from the
-/// `com.spiritual.app/wallpaper` channel.
+/// `app.sivakundalini.org/wallpaper` channel.
 class PhotosPermissionDeniedException implements Exception {
   final String message;
 
@@ -61,7 +61,7 @@ class WallpaperService {
   factory WallpaperService() => _instance;
   WallpaperService._internal();
 
-  static const platform = MethodChannel('com.spiritual.app/wallpaper');
+  static const platform = MethodChannel('app.sivakundalini.org/wallpaper');
   static const String _prefKeyEnabled = 'wallpaper_rotation_enabled';
   static const String _prefKeyCurrentIndex = 'wallpaper_current_index';
   static const String _prefKeyLastUpdate = 'wallpaper_last_update';

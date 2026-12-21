@@ -90,7 +90,7 @@ if [ "$install_choice" = "y" ] || [ "$install_choice" = "Y" ]; then
     
     # Uninstall old version first
     echo -e "${YELLOW}🗑️  Uninstalling old version...${NC}"
-    adb uninstall com.spiritual.app 2>/dev/null || echo "No previous installation found"
+    adb uninstall app.sivakundalini.org 2>/dev/null || echo "No previous installation found"
     
     # Install new APK
     echo -e "${YELLOW}📲 Installing new APK...${NC}"

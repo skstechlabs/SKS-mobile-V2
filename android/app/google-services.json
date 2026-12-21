@@ -7,6 +7,58 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:294856785598:android:e37b67688c6222429da8ef",
+        "android_client_info": {
+          "package_name": "app.sivakundalini.org"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "294856785598-41bqhfu7aeks3sl8d339c5je0sgrl4hu.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.sivakundalini.org",
+            "certificate_hash": "e86a515c68af408a6148871ef70b4b48ab5fc78a"
+          }
+        },
+        {
+          "client_id": "294856785598-l875vfslneb9pntkba8tjgc3b4l0noll.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.sivakundalini.org",
+            "certificate_hash": "ffe75b3eee2c36546c8e4037788af066ba1e4e7d"
+          }
+        },
+        {
+          "client_id": "294856785598-qivhqf2ehn5p0rs1830dt9mt030ort9p.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBXUN42KBq3eGoMgib4ZWDbYYFFc0Ft458"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "294856785598-qivhqf2ehn5p0rs1830dt9mt030ort9p.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "294856785598-2aailfbatjcbmqare2ankjcvc5974cfp.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "org.sks"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:294856785598:android:c5a6e5f6685abcef9da8ef",
         "android_client_info": {
           "package_name": "com.spiritual.app"
@@ -35,6 +87,14 @@
           "android_info": {
             "package_name": "com.spiritual.app",
             "certificate_hash": "e86a515c68af408a6148871ef70b4b48ab5fc78a"
+          }
+        },
+        {
+          "client_id": "294856785598-ptnt5a4n4etuu6gunl38puqop0rovkno.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.spiritual.app",
+            "certificate_hash": "09fb865a59b746fab39ee11ffd959559595910dc"
           }
         },
         {

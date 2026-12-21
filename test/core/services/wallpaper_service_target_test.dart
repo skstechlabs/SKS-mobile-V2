@@ -98,7 +98,7 @@ void main() {
 
   const pathProviderChannel =
       MethodChannel('plugins.flutter.io/path_provider');
-  const wallpaperChannel = MethodChannel('com.spiritual.app/wallpaper');
+  const wallpaperChannel = MethodChannel('app.sivakundalini.org/wallpaper');
 
   testWidgets(
       '7.8: setWallpaperByIndex maps every WallpaperTarget to the correct '

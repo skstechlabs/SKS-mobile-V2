@@ -7,19 +7,19 @@
 // behavior. It originally ran against the UNFIXED
 // `WallpaperService.setWallpaperByIndex` and FAILED there, which was the
 // counterexample confirming bug 1.5 existed (an iOS call to
-// `setWallpaper` on the `com.spiritual.app/wallpaper` channel, which had
+// `setWallpaper` on the `app.sivakundalini.org/wallpaper` channel, which had
 // no iOS native handler, let a raw `MissingPluginException` propagate
 // uncaught).
 //
 // Tasks 3–5 have since added and registered a real native
-// `WallpaperChannel.swift` handler for `com.spiritual.app/wallpaper` on
+// `WallpaperChannel.swift` handler for `app.sivakundalini.org/wallpaper` on
 // iOS (see `AppDelegate.swift`). That means the channel is no longer
 // "unregistered" in the reality this test must simulate — leaving it
 // completely unmocked, as sub-case 1e originally did, would only ever
 // reproduce the OLD pre-fix state (no handler at all), not the post-fix
 // one. A pure-Dart `flutter test` cannot execute the real Swift code, so
 // each scenario below now registers a mock handler for
-// `com.spiritual.app/wallpaper` that stands in for that real native
+// `app.sivakundalini.org/wallpaper` that stands in for that real native
 // handler's behavior (success, or a `PHOTOS_PERMISSION_DENIED`
 // `PlatformException`), which is the only way to exercise the fixed
 // Dart-side exception handling in `setWallpaperByIndex` end-to-end here.
@@ -64,7 +64,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const pathProviderChannel = MethodChannel('plugins.flutter.io/path_provider');
-  const wallpaperChannel = MethodChannel('com.spiritual.app/wallpaper');
+  const wallpaperChannel = MethodChannel('app.sivakundalini.org/wallpaper');
 
   testWidgets(
       '1e: setWallpaperByIndex on iOS SHALL NOT let a MissingPluginException '
@@ -149,7 +149,7 @@ void main() {
             fail(
               'BUG CONFIRMED (1.5): setWallpaperByIndex let a '
               'MissingPluginException propagate uncaught on the '
-              'com.spiritual.app/wallpaper channel: $e',
+              'app.sivakundalini.org/wallpaper channel: $e',
             );
           }
 
@@ -178,7 +178,7 @@ void main() {
             fail(
               'BUG CONFIRMED (1.5): setWallpaperByIndex let a '
               'MissingPluginException propagate uncaught on the '
-              'com.spiritual.app/wallpaper channel: $e',
+              'app.sivakundalini.org/wallpaper channel: $e',
             );
           } on PhotosPermissionDeniedException {
             // Expected: the typed exception, not a raw PlatformException.

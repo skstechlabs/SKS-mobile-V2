@@ -3,9 +3,11 @@
 <plist version="1.0">
 <dict>
 	<key>CLIENT_ID</key>
-	<string>294856785598-2aailfbatjcbmqare2ankjcvc5974cfp.apps.googleusercontent.com</string>
+	<string>294856785598-rn1gee0kfvlnkq3s7ltanj9qqhr5gc11.apps.googleusercontent.com</string>
 	<key>REVERSED_CLIENT_ID</key>
-	<string>com.googleusercontent.apps.294856785598-2aailfbatjcbmqare2ankjcvc5974cfp</string>
+	<string>com.googleusercontent.apps.294856785598-rn1gee0kfvlnkq3s7ltanj9qqhr5gc11</string>
+	<key>ANDROID_CLIENT_ID</key>
+	<string>294856785598-3nldud9avmc0ctim0s8vc2004bhflbfc.apps.googleusercontent.com</string>
 	<key>API_KEY</key>
 	<string>AIzaSyDUHxriv0aZbMXrx4-NIdXdHp3AgwzBxYE</string>
 	<key>GCM_SENDER_ID</key>
@@ -13,7 +15,7 @@
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>org.sks</string>
+	<string>app.sivakundalini.org</string>
 	<key>PROJECT_ID</key>
 	<string>sks-login-mobile</string>
 	<key>STORAGE_BUCKET</key>
@@ -29,6 +31,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:294856785598:ios:0205f6cf47bea0d39da8ef</string>
+	<string>1:294856785598:ios:bf831493491c2af99da8ef</string>
 </dict>
 </plist>

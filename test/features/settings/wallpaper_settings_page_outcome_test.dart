@@ -95,7 +95,7 @@ void main() {
 
   const pathProviderChannel =
       MethodChannel('plugins.flutter.io/path_provider');
-  const wallpaperChannel = MethodChannel('com.spiritual.app/wallpaper');
+  const wallpaperChannel = MethodChannel('app.sivakundalini.org/wallpaper');
 
   // A genuine, tiny, decodable 1x1 transparent GIF (the well-known
   // "tracking pixel" byte sequence) — served by the local HttpServer

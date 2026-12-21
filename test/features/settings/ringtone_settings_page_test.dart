@@ -238,7 +238,7 @@ void main() {
   //
   // _Requirements: 1.1, 1.2, 1.3, 1.4_
   group('Bug condition exploration (Task 1, Properties 1-4)', () {
-    const ringtoneChannel = MethodChannel('com.spiritual.app/ringtone');
+    const ringtoneChannel = MethodChannel('app.sivakundalini.org/ringtone');
     final binding = TestWidgetsFlutterBinding.ensureInitialized();
     final List<String> invokedMethods = [];
 
@@ -380,7 +380,7 @@ void main() {
   //
   // _Requirements: 2.1, 2.2, 2.3, 2.4_
   group('iOS ringtone-page behavior coverage (Task 6.9)', () {
-    const ringtoneChannel = MethodChannel('com.spiritual.app/ringtone');
+    const ringtoneChannel = MethodChannel('app.sivakundalini.org/ringtone');
     final binding = TestWidgetsFlutterBinding.ensureInitialized();
     final List<String> invokedMethods = [];
 
@@ -440,7 +440,7 @@ void main() {
         invokedMethods,
         equals(afterLoad),
         reason: "_set('ringtone') on iOS must never invoke the "
-            'com.spiritual.app/ringtone channel at all — the iOS guidance '
+            'app.sivakundalini.org/ringtone channel at all — the iOS guidance '
             'dialog is shown entirely locally, with no native call. '
             'Invoked methods were: $invokedMethods',
       );
@@ -464,7 +464,7 @@ void main() {
       // (`path_provider_platform_interface`'s
       // `MethodChannelPathProvider.getExternalStoragePath()`) — this host
       // is never Android, so that throw happens regardless of how the
-      // `com.spiritual.app/ringtone` channel itself is mocked, before
+      // `app.sivakundalini.org/ringtone` channel itself is mocked, before
       // `setAppNotification` could ever be invoked. The DENIED path below
       // is unaffected by that and still proves the required ordering:
       // `setAppNotification` must never appear in the invocation log

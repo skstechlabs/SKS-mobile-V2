@@ -19,7 +19,7 @@ class SecureScreenWrapper extends StatefulWidget {
 }
 
 class _SecureScreenWrapperState extends State<SecureScreenWrapper> with WidgetsBindingObserver {
-  static const platform = MethodChannel('com.spiritual.app/security');
+  static const platform = MethodChannel('app.sivakundalini.org/security');
   bool _isSecure = false;
 
   @override

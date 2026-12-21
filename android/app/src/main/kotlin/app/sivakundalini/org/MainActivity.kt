@@ -1,4 +1,4 @@
-package com.spiritual.app
+package app.sivakundalini.org
 
 import android.app.AlarmManager
 import android.app.NotificationChannel
@@ -25,9 +25,9 @@ import java.io.FileInputStream
 
 class MainActivity : AudioServiceFragmentActivity() {
 
-    private val SECURITY_CHANNEL = "com.spiritual.app/security"
-    private val RINGTONE_CHANNEL  = "com.spiritual.app/ringtone"
-    private val WALLPAPER_CHANNEL = "com.spiritual.app/wallpaper"
+    private val SECURITY_CHANNEL = "app.sivakundalini.org/security"
+    private val RINGTONE_CHANNEL  = "app.sivakundalini.org/ringtone"
+    private val WALLPAPER_CHANNEL = "app.sivakundalini.org/wallpaper"
     private var isSecureMode = false
 
     companion object {

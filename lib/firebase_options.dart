@@ -31,7 +31,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyBXUN42KBq3eGoMgib4ZWDbYYFFc0Ft458',
-    appId: '1:294856785598:android:c5a6e5f6685abcef9da8ef',
+    appId: '1:294856785598:android:e37b67688c6222429da8ef',
     messagingSenderId: '294856785598',
     projectId: 'sks-login-mobile',
     storageBucket: 'sks-login-mobile.firebasestorage.app',
@@ -39,10 +39,10 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyDUHxriv0aZbMXrx4-NIdXdHp3AgwzBxYE',
-    appId: '1:294856785598:ios:0205f6cf47bea0d39da8ef',
+    appId: '1:294856785598:ios:bf831493491c2af99da8ef',
     messagingSenderId: '294856785598',
     projectId: 'sks-login-mobile',
     storageBucket: 'sks-login-mobile.firebasestorage.app',
-    iosBundleId: 'org.sks',
+    iosBundleId: 'app.sivakundalini.org',
   );
 }

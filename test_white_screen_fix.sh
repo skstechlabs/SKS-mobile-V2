@@ -24,7 +24,7 @@ echo ""
 
 # Uninstall old version
 echo "🗑️  Uninstalling old version..."
-adb uninstall com.spiritual.app 2>/dev/null
+adb uninstall app.sivakundalini.org 2>/dev/null
 echo -e "${GREEN}✅ Old version uninstalled${NC}"
 echo ""
 
@@ -53,7 +53,7 @@ echo ""
 
 # Start app
 echo "🚀 Starting app..."
-adb shell am start -n com.spiritual.app/.MainActivity
+adb shell am start -n app.sivakundalini.org/.MainActivity
 sleep 2
 echo ""
 
@@ -171,7 +171,7 @@ else
     echo "Please check:"
     echo "1. Device logs: adb logcat | grep -E 'flutter|Exception|Error'"
     echo "2. Try restarting the app"
-    echo "3. Try clearing app data: adb shell pm clear com.spiritual.app"
+    echo "3. Try clearing app data: adb shell pm clear app.sivakundalini.org"
     echo "4. Check WHITE_SCREEN_FIX.md for more debugging steps"
 fi
 

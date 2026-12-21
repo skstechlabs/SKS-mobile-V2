@@ -30,7 +30,7 @@ echo ""
 
 # Step 1: Uninstall old version
 echo "🗑️  Step 1: Uninstalling old version..."
-adb uninstall com.spiritual.app 2>/dev/null
+adb uninstall app.sivakundalini.org 2>/dev/null
 if [ $? -eq 0 ]; then
     echo "✅ Old version uninstalled"
 else
@@ -40,7 +40,7 @@ echo ""
 
 # Step 2: Clear app data
 echo "🧹 Step 2: Clearing app data..."
-adb shell pm clear com.spiritual.app 2>/dev/null
+adb shell pm clear app.sivakundalini.org 2>/dev/null
 echo "✅ App data cleared"
 echo ""
 
@@ -78,7 +78,7 @@ echo ""
 
 # Step 5: Verify installation
 echo "🔍 Step 5: Verifying installation..."
-INSTALLED=$(adb shell pm list packages | grep "com.spiritual.app")
+INSTALLED=$(adb shell pm list packages | grep "app.sivakundalini.org")
 
 if [ -n "$INSTALLED" ]; then
     echo "✅ App installed: $INSTALLED"
@@ -90,7 +90,7 @@ echo ""
 
 # Step 6: Launch app
 echo "🚀 Step 6: Launching app..."
-adb shell am start -n com.spiritual.app/.MainActivity
+adb shell am start -n app.sivakundalini.org/.MainActivity
 
 if [ $? -eq 0 ]; then
     echo "✅ App launched successfully!"

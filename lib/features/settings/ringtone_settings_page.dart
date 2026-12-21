@@ -56,7 +56,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
   // Pending action to retry after returning from system settings
   String? _pendingType;
 
-  static const _channel = MethodChannel('com.spiritual.app/ringtone');
+  static const _channel = MethodChannel('app.sivakundalini.org/ringtone');
 
   // ── Lifecycle ──────────────────────────────────────────────────────────────
 

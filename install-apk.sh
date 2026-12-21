@@ -36,8 +36,8 @@ adb devices
 echo ""
 
 # Uninstall old app
-echo "🗑️  Uninstalling old app (com.spiritual.app)..."
-adb uninstall com.spiritual.app 2>/dev/null
+echo "🗑️  Uninstalling old app (app.sivakundalini.org)..."
+adb uninstall app.sivakundalini.org 2>/dev/null
 
 if [ $? -eq 0 ]; then
     echo "✅ Old app uninstalled successfully"

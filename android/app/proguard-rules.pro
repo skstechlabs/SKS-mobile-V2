@@ -117,8 +117,8 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # App entry points
 # ─────────────────────────────────────────────────────────────────────────────
--keep class com.spiritual.app.** { *; }
--keep class com.spiritual.app.MainActivity { *; }
+-keep class app.sivakundalini.org.** { *; }
+-keep class app.sivakundalini.org.MainActivity { *; }
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Kotlin

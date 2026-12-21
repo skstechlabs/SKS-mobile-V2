@@ -44,7 +44,7 @@ void main() {
 
   const pathProviderChannel =
       MethodChannel('plugins.flutter.io/path_provider');
-  const wallpaperChannel = MethodChannel('com.spiritual.app/wallpaper');
+  const wallpaperChannel = MethodChannel('app.sivakundalini.org/wallpaper');
 
   group('Preservation (Task 2, Property 9 — sub-case 2b): default-target '
       'Android wallpaper call unchanged', () {

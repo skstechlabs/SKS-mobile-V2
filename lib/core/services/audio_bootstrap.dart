@@ -46,7 +46,7 @@ class AudioBootstrap {
         await AudioService.init(
           builder: () => MyAudioHandler(),
           config: const AudioServiceConfig(
-            androidNotificationChannelId: 'com.spiritual.app.channel.audio',
+            androidNotificationChannelId: 'app.sivakundalini.org.channel.audio',
             androidNotificationChannelName: 'SKS Audio',
             androidNotificationChannelDescription: 'SKS Audio Playback',
             androidNotificationOngoing: false,

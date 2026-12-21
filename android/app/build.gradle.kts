@@ -23,7 +23,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.spiritual.app"
+    namespace = "app.sivakundalini.org"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -50,7 +50,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.spiritual.app"
+        applicationId = "app.sivakundalini.org"
         // minSdk stays at 26 (it was raised for the now-removed CometChat calls
         // SDK). It could be lowered to flutter.minSdkVersion as a separate
         // product decision.

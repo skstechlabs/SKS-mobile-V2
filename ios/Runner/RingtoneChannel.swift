@@ -8,7 +8,7 @@ import UserNotifications
 /// permission-state branching (`.notDetermined`/`.authorized`/`.denied`)
 /// cannot otherwise be exercised by unit tests, since the real
 /// `UNUserNotificationCenter.current()` singleton reflects live OS state
-/// that a test cannot control. It does not change the `com.spiritual.app/
+/// that a test cannot control. It does not change the `app.sivakundalini.org/
 /// ringtone` Dart-facing channel contract or `RingtoneChannel`'s external
 /// behavior — production code always uses `SystemNotificationAuthorizationProvider`,
 /// a thin pass-through to the real API. Tests substitute a stub conforming
@@ -40,7 +40,7 @@ struct SystemNotificationAuthorizationProvider: NotificationAuthorizationProvidi
     }
 }
 
-/// Native iOS handler for the `com.spiritual.app/ringtone` method channel.
+/// Native iOS handler for the `app.sivakundalini.org/ringtone` method channel.
 ///
 /// Android's `MainActivity.kt` (`setupRingtoneChannel`) fully implements this
 /// channel using system APIs iOS does not expose to third-party apps (setting
@@ -56,7 +56,7 @@ final class RingtoneChannel: NSObject {
 
     /// Must match the Dart-side channel name used by `ringtone_settings_page.dart`
     /// and the Android implementation in `MainActivity.kt`.
-    private static let channelName = "com.spiritual.app/ringtone"
+    private static let channelName = "app.sivakundalini.org/ringtone"
 
     /// `UserDefaults` flag persisted once the bundled Sivoham sound has been
     /// installed as the app's notification sound. Read back by

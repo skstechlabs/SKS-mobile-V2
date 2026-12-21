@@ -10,7 +10,7 @@ import UIKit
 /// `.denied`/`.restricted`) cannot otherwise be exercised by unit tests,
 /// since the real `PHPhotoLibrary.authorizationStatus(for:)` reflects live
 /// OS state that a test cannot control. It does not change the
-/// `com.spiritual.app/wallpaper` Dart-facing channel contract or
+/// `app.sivakundalini.org/wallpaper` Dart-facing channel contract or
 /// `WallpaperChannel`'s external behavior — production code always uses
 /// `SystemPhotosAuthorizationProvider`, a thin pass-through to the real API.
 /// Tests substitute a stub conforming to this protocol via
@@ -53,7 +53,7 @@ struct SystemPhotoLibrarySaver: PhotoLibrarySaving {
     }
 }
 
-/// Native iOS handler for the `com.spiritual.app/wallpaper` method channel.
+/// Native iOS handler for the `app.sivakundalini.org/wallpaper` method channel.
 ///
 /// Android's `MainActivity.kt` (`setupWallpaperChannel`) sets the wallpaper
 /// directly via `WallpaperManager`, an API iOS does not expose to
@@ -70,7 +70,7 @@ final class WallpaperChannel: NSObject {
     /// Must match the Dart-side channel name used by
     /// `wallpaper_service.dart`/`wallpaper_settings_page.dart` and the
     /// Android implementation in `MainActivity.kt`.
-    private static let channelName = "com.spiritual.app/wallpaper"
+    private static let channelName = "app.sivakundalini.org/wallpaper"
 
     /// Swappable Photos-authorization seam — see
     /// `PhotosAuthorizationProviding`. Always

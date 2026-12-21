@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../../core/services/localization_service.dart';
 import 'package:go_router/go_router.dart';
@@ -426,15 +427,31 @@ class YouTubePlaylistSection extends StatefulWidget {
 class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
   late Future<List<PlaylistVideo>> _future;
 
+  /// Videos already loaded for the carousel, handed to the "View All" screen
+  /// so it can paint instantly while it fetches the rest.
+  List<PlaylistVideo> _loaded = const [];
+
   @override
   void initState() {
     super.initState();
-    _future = fetchPlaylistVideos(widget.config.playlistId);
+    _future = fetchPlaylistVideos(widget.config.playlistId).then((videos) {
+      _loaded = videos;
+      return videos;
+    });
   }
 
   void _openVideo(String videoId, String title) {
     context
         .push('/youtube-player', extra: {'videoId': videoId, 'title': title});
+  }
+
+  /// "View All": opens the in-app screen listing every video of the playlist.
+  void _openAllVideos() {
+    context.push('/youtube-playlist', extra: {
+      'playlistId': widget.config.playlistId,
+      'title': widget.config.title,
+      'videos': _loaded,
+    });
   }
 
   Future<void> _openFullPlaylist() async {
@@ -511,7 +528,7 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                 label: context.tr('yt_view_all'),
                 button: true,
                 child: GestureDetector(
-                  onTap: _openFullPlaylist,
+                  onTap: _openAllVideos,
                   child: Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -658,12 +675,13 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                         ),
                       ),
                       // Network thumbnail on top when available
-                      Image.network(
-                        video.thumbnailUrl,
+                      CachedNetworkImage(
+                        imageUrl: video.thumbnailUrl,
                         fit: BoxFit.cover,
-                        loadingBuilder: (_, child, prog) =>
-                            prog == null ? child : const SizedBox.shrink(),
-                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                        memCacheWidth: 400,
+                        fadeInDuration: const Duration(milliseconds: 120),
+                        placeholder: (_, __) => const SizedBox.shrink(),
+                        errorWidget: (_, __, ___) => const SizedBox.shrink(),
                       ),
                       // Bottom vignette
                       Container(

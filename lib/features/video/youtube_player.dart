@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
@@ -26,6 +27,7 @@ class _YouTubeVideoPlayerState extends State<YouTubeVideoPlayer> {
   YoutubePlayerController? _controller;
   bool _hasError = false;
   bool _launched = false;
+  bool _showPoster = true;
 
   bool get _isPlaylist =>
       widget.videoId.startsWith('PL') ||
@@ -54,20 +56,34 @@ class _YouTubeVideoPlayerState extends State<YouTubeVideoPlayer> {
   void initState() {
     super.initState();
 
-    _controller = YoutubePlayerController(
-      params: YoutubePlayerParams(
-        showControls: true,
-        showFullscreenButton: true,
-        enableCaption: false,
-        playsInline: true,
-        strictRelatedVideos: !_isPlaylist,
-        loop: false,
-        origin: _embedOrigin,
-      ),
+    final params = YoutubePlayerParams(
+      showControls: true,
+      showFullscreenButton: true,
+      enableCaption: false,
+      playsInline: true,
+      strictRelatedVideos: !_isPlaylist,
+      loop: false,
+      origin: _embedOrigin,
     );
+    // Single video: the id is handed to the controller up front so the
+    // iframe starts playing it as soon as the player is ready, instead of
+    // waiting for a post-frame `loadVideoById` round trip.
+    _controller = _isPlaylist
+        ? YoutubePlayerController(params: params)
+        : YoutubePlayerController.fromVideoId(
+            videoId: widget.videoId,
+            autoPlay: true,
+            params: params,
+          );
 
     // Listen for errors — auto-launch external if embedding is blocked
     _controller!.listen((value) {
+      if (_showPoster &&
+          mounted &&
+          value.playerState != PlayerState.unknown &&
+          value.playerState != PlayerState.unStarted) {
+        setState(() => _showPoster = false);
+      }
       if (value.hasError && !_hasError && mounted) {
         debugPrint('YouTube IFrame error: ${value.error} — opening external');
         setState(() => _hasError = true);
@@ -75,16 +91,14 @@ class _YouTubeVideoPlayerState extends State<YouTubeVideoPlayer> {
       }
     });
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_isPlaylist) {
+    if (_isPlaylist) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
         _controller!.loadPlaylist(
           list: [_listId],
           listType: ListType.playlist,
         );
-      } else {
-        _controller!.loadVideoById(videoId: widget.videoId);
-      }
-    });
+      });
+    }
   }
 
   @override
@@ -187,7 +201,31 @@ class _YouTubeVideoPlayerState extends State<YouTubeVideoPlayer> {
         ),
         body: Column(
           children: [
-            player,
+            AspectRatio(
+              aspectRatio: 16 / 9,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  player,
+                  // Thumbnail (already in the image cache from the list)
+                  // covers the blank WebView until the player starts.
+                  if (!_isPlaylist && _showPoster)
+                    IgnorePointer(
+                      child: ColoredBox(
+                        color: Colors.black,
+                        child: CachedNetworkImage(
+                          imageUrl:
+                              'https://i.ytimg.com/vi/${widget.videoId}/hqdefault.jpg',
+                          fit: BoxFit.cover,
+                          fadeInDuration: Duration.zero,
+                          errorWidget: (_, __, ___) =>
+                              const SizedBox.shrink(),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
             Expanded(
               child: Container(
                 color: const Color(0xFF0F0F0F),

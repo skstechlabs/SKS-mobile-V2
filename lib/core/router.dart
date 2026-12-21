@@ -37,6 +37,8 @@ import '../features/kundalini_science/kundalini_science_page.dart';
 import '../features/benefits/benefits_page.dart';
 import '../features/chakras/chakra_detail_page.dart';
 import '../features/chakras/chakra_landing_page.dart';
+import '../features/home/widgets/youtube_playlist_section.dart' show PlaylistVideo;
+import '../features/video/playlist_videos_page.dart';
 import '../features/video/youtube_player.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import 'widgets/main_scaffold.dart';
@@ -273,6 +275,19 @@ final GoRouter appRouter = GoRouter(
         return YouTubeVideoPlayer(
           videoId: extra?['videoId'] as String? ?? '',
           title: extra?['title'] as String? ?? '',
+        );
+      },
+    ),
+    GoRoute(
+      path: '/youtube-playlist',
+      builder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>?;
+        return PlaylistVideosPage(
+          playlistId: extra?['playlistId'] as String? ?? '',
+          title: extra?['title'] as String? ?? '',
+          initialVideos:
+              (extra?['videos'] as List?)?.whereType<PlaylistVideo>().toList() ??
+                  const [],
         );
       },
     ),

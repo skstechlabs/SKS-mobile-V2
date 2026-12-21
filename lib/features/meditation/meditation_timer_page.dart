@@ -176,6 +176,15 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
     _maybeShowDecision();
   }
 
+  /// Back (the app bar arrow, Android system back, iOS back gesture): ends
+  /// any session in progress without saving, then returns home. A normal
+  /// completion or the Stop button still goes through the save/discard
+  /// decision dialog; this path never does.
+  void _endSessionAndExit() {
+    _controller.abandon();
+    if (mounted) context.go('/');
+  }
+
   void _resetTarget() => _controller.setTarget(0);
 
   /// A snackbar's content row.
@@ -492,7 +501,13 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowDecision());
 
     final AppColorTokens colors = DesignTokens.of(context).colors;
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _endSessionAndExit();
+      },
+      child: Scaffold(
       backgroundColor: colors.background,
       appBar: AppBar(
         // token-exempt: the photo fills the screen behind this app bar
@@ -516,13 +531,14 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                   color: Colors.white,
                   size: 20),
               tooltip: 'Back',
-              onPressed: () => context.go('/'),
+              onPressed: _endSessionAndExit,
             ),
           ),
         ),
       ),
       extendBodyBehindAppBar: true,
       body: showTimer ? _buildTimerView(isSmall) : _buildHomeView(isSmall),
+      ),
     );
   }
 

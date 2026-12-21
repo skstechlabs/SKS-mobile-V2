@@ -42,6 +42,10 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
   final EnhancedAudioPlayerService _service = EnhancedAudioPlayerService();
   late AnimationController _artController;
   late Animation<double> _artScale;
+  final ScrollController _queueController = ScrollController();
+  // Width of one queue thumbnail plus its right margin (56 + 12).
+  static const double _queueItemExtent = 68;
+  int _lastQueueIndex = -1;
 
   @override
   void initState() {
@@ -62,6 +66,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
     );
 
     if (_service.isPlaying) _artController.forward();
+    _scrollQueueToCurrent();
   }
 
   @override
@@ -71,6 +76,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
     _service.removeListener(_onStateChanged);
     LocalizationService().removeListener(_onLocaleChanged);
     _artController.dispose();
+    _queueController.dispose();
     super.dispose();
   }
 
@@ -88,6 +94,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
     // Only rebuild if we still have a song — never rebuild to show empty state
     if (_service.currentSong != null) {
       setState(() {});
+      _scrollQueueToCurrent();
     }
     // When stop() clears the playlist, pop the screen.
     // Schedule after the current frame so we don't pop mid-build.
@@ -96,6 +103,22 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
         if (mounted) Navigator.of(context).pop();
       });
     }
+  }
+
+  /// Keeps the queue strip positioned on the current track whenever it
+  /// changes (tap, next, previous, auto-advance), so the songs after it are
+  /// the ones in view.
+  void _scrollQueueToCurrent() {
+    final idx = _service.currentIndex;
+    if (idx == _lastQueueIndex) return;
+    _lastQueueIndex = idx;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_queueController.hasClients) return;
+      final target = (idx * _queueItemExtent)
+          .clamp(0.0, _queueController.position.maxScrollExtent);
+      _queueController.animateTo(target,
+          duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    });
   }
 
   String _fmt(Duration d) {
@@ -264,6 +287,8 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                           children: [
                             Text(
                               song?.displayTitle ?? 'No song playing',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 22,
@@ -275,6 +300,8 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                               song?.artist ??
                                   song?.description ??
                                   'Divine Chants',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.7),
                                 fontSize: 15,
@@ -479,29 +506,16 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
 
                 const SizedBox(height: 16),
 
-                // ── Queue / Playlist strip — flexible so it disappears if
-                //    there's not enough vertical space ────────────────────
+                // ── Queue / Playlist strip ───────────────────────────────
                 //
-                // Task 30.9 (Requirement 7.5): "disappears" is now actually
-                // implemented. `Flexible` alone only caps the box it hands
-                // the strip; the strip's own Column still laid out at its
-                // natural height inside it, so at a large OS font size — where
-                // the wrapped track title leaves this flex child ~28lp — the
-                // strip overflowed the screen by 79lp (measured on
-                // emulator-5554 at font_scale 2.0). When the room left is
-                // less than the rail needs, the strip is dropped instead of
-                // being clipped: it is a shortcut to the same queue
-                // /all-songs shows in full.
-                if (playlist.length > 1)
-                  Flexible(
-                    flex: 2,
-                    child: LayoutBuilder(
-                      builder: (context, constraints) =>
-                          constraints.maxHeight < _queueStripContentHeight()
-                              ? const SizedBox.shrink()
-                              : _buildQueueStrip(playlist, idx),
-                    ),
-                  ),
+                // Fixed height (never dropped by a layout check): the album
+                // art above is the only flexible block, so it is what shrinks
+                // when a long track title or a large OS font eats vertical
+                // space. The strip used to sit in a Flexible + LayoutBuilder
+                // that returned an empty box whenever the leftover space was
+                // smaller than the strip, which made "UP NEXT" vanish for
+                // songs with long/wrapping titles.
+                if (playlist.length > 1) _buildQueueStrip(playlist, idx),
 
                 const SizedBox(height: 16),
               ],
@@ -531,14 +545,6 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
               _queueLabelLineHeight)
       .clamp(_queueStripMinHeight, double.infinity);
 
-  /// Height the whole strip needs — the "UP NEXT" heading, its gap and the
-  /// rail. Read by the caller to decide whether there is room to show it.
-  double _queueStripContentHeight() =>
-      MediaQuery.textScalerOf(context).scale(_queueHeadingFontSize) *
-          _queueHeadingLineHeight +
-      _queueHeadingGap +
-      _queueRailHeight();
-
   Widget _buildQueueStrip(List<AudioModel> playlist, int currentIdx) {
     final double queueStripHeight = _queueRailHeight();
     return Column(
@@ -562,6 +568,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
         SizedBox(
           height: queueStripHeight,
           child: ListView.builder(
+            controller: _queueController,
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 28),
             itemCount: playlist.length,

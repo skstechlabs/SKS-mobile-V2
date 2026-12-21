@@ -328,7 +328,12 @@ class MeditationSessionController extends ChangeNotifier
     // from before an in-app language change. A no-op when they already match.
     await _ensureCuesForCurrentLanguage(atSessionStart: true);
     await _cues.startKeepAlive();
-    if (_phase != MeditationPhase.running) return;
+    if (_phase != MeditationPhase.running) {
+      // Ended (e.g. abandoned with Back) while the audio was still coming up:
+      // the keep-alive just started must not be left playing.
+      if (_phase == MeditationPhase.idle) unawaited(_cues.stopAll());
+      return;
+    }
     if (_cues.availability[MeditationCue.start] == true) {
       unawaited(_cues.playStart());
       return;
@@ -595,6 +600,17 @@ class MeditationSessionController extends ChangeNotifier
       debugPrint('❌ Meditation save threw: ${e.runtimeType}');
       return false;
     }
+  }
+
+  /// The user left the screen with Back mid-session: ends the session from
+  /// any phase, silences the audio and clears the chosen duration. Nothing is
+  /// recorded — there is no pending result and no API call. Synchronous on
+  /// purpose so the screen can navigate away in the same tap.
+  void abandon() {
+    unawaited(_cues.stopAll());
+    unawaited(_releaseFocus());
+    _resetToIdle();
+    setTarget(0);
   }
 
   Future<void> discard() async {

@@ -11,6 +11,7 @@ import '../services/notification_storage_service.dart';
 import '../services/localization_service.dart';
 import '../services/now_playing_state.dart';
 import '../services/onesignal_service.dart';
+import '../utils/audio_navigation.dart';
 import 'bottom_chrome.dart';
 import 'mini_audio_player.dart';
 import 'offline_banner.dart';
@@ -127,6 +128,14 @@ class _MainScaffoldState extends State<MainScaffold> {
     // On any other tab — back always goes to Home, never exits app
     if (mounted) context.go('/');
     return false;
+  }
+
+  /// Footer tab navigation. Dismisses the full-screen player first when it is
+  /// open (it can sit on the shell navigator with the bar still visible), so
+  /// a tab tap is never swallowed by it. Playback keeps running.
+  void _goTab(String location) {
+    if (nowPlayingVisible.value) closeNowPlaying();
+    context.go(location);
   }
 
   Future<void> _onNotificationTap(BuildContext context) async {
@@ -468,14 +477,14 @@ class _MainScaffoldState extends State<MainScaffold> {
                       iconId: 'nav.home',
                       label: context.tr('home'),
                       isActive: widget.currentIndex == 0,
-                      onTap: () => context.go('/'),
+                      onTap: () => _goTab('/'),
                       sortOrder: 0,
                     ),
                     _NavImageItem(
                       iconId: 'nav.classes',
                       label: context.tr('classes'),
                       isActive: widget.currentIndex == 1,
-                      onTap: () => context.go('/learnings'),
+                      onTap: () => _goTab('/learnings'),
                       sortOrder: 1,
                     ),
                     // Centre placeholder — same width keeps spacing symmetric
@@ -484,14 +493,14 @@ class _MainScaffoldState extends State<MainScaffold> {
                       iconId: 'nav.songs',
                       label: context.tr('songs'),
                       isActive: widget.currentIndex == 3,
-                      onTap: () => context.go('/all-songs'),
+                      onTap: () => _goTab('/all-songs'),
                       sortOrder: 3,
                     ),
                     _NavImageItem(
                       iconId: 'nav.events',
                       label: context.tr('events'),
                       isActive: widget.currentIndex == 4,
-                      onTap: () => context.go('/events'),
+                      onTap: () => _goTab('/events'),
                       iconSize: 46,
                       sortOrder: 4,
                     ),
@@ -511,7 +520,7 @@ class _MainScaffoldState extends State<MainScaffold> {
                     sortKey: const OrdinalSortKey(2),
                     child: PressScale(
                       child: GestureDetector(
-                        onTap: () => context.go('/meditation/timer'),
+                        onTap: () => _goTab('/meditation/timer'),
                         behavior: HitTestBehavior.opaque,
                         child: SizedBox(
                           width: medIconSize,

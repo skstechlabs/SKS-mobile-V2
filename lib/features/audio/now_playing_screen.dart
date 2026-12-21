@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/models/audio_model.dart';
 import '../../core/services/enhanced_audio_player_service.dart';
+import '../../core/services/localization_service.dart';
 import '../../core/services/now_playing_state.dart';
 import '../../core/services/sks_cache_manager.dart';
 import '../../core/theme/app_theme.dart';
@@ -50,6 +51,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
     nowPlayingVisible.value = true;
 
     _service.addListener(_onStateChanged);
+    LocalizationService().addListener(_onLocaleChanged);
 
     _artController = AnimationController(
       vsync: this,
@@ -67,8 +69,13 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
     // Signal that the full-screen player is gone — show mini player again.
     nowPlayingVisible.value = false;
     _service.removeListener(_onStateChanged);
+    LocalizationService().removeListener(_onLocaleChanged);
     _artController.dispose();
     super.dispose();
+  }
+
+  void _onLocaleChanged() {
+    if (mounted && _service.currentSong != null) setState(() {});
   }
 
   void _onStateChanged() {
@@ -256,7 +263,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              song?.title ?? 'No song playing',
+                              song?.displayTitle ?? 'No song playing',
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 22,
@@ -563,7 +570,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
               final isCurrent = i == currentIdx;
               final thumb = s.thumbnailUrl ?? '';
               return Semantics(
-                label: 'Play ${s.title}',
+                label: 'Play ${s.displayTitle}',
                 button: true,
                 selected: isCurrent,
                 child: GestureDetector(
@@ -604,7 +611,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                         ),
                         const SizedBox(height: _queueLabelGap),
                         Text(
-                          s.title,
+                          s.displayTitle,
                           style: TextStyle(
                             color:
                                 isCurrent ? AppTheme.saffron : Colors.white54,

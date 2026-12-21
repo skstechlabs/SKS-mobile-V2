@@ -8,6 +8,7 @@ import '../models/audio_model.dart';
 import 'audio_bootstrap.dart';
 import 'audio_cache_service.dart';
 import 'audio_handler.dart';
+import 'localization_service.dart';
 
 enum LoopMode { off, all, one }
 
@@ -15,7 +16,18 @@ class EnhancedAudioPlayerService extends ChangeNotifier {
   static final EnhancedAudioPlayerService _instance =
       EnhancedAudioPlayerService._internal();
   factory EnhancedAudioPlayerService() => _instance;
-  EnhancedAudioPlayerService._internal();
+  EnhancedAudioPlayerService._internal() {
+    // Keep the lock-screen / notification title (Android media notification,
+    // iOS Control Center) in sync with the selected app language.
+    LocalizationService().addListener(_refreshMediaItemTitle);
+  }
+
+  void _refreshMediaItemTitle() {
+    final h = _audioHandler;
+    final song = currentSong;
+    if (h == null || song == null) return;
+    h.setMediaItem(song.displayTitle, song.artist ?? song.description ?? '');
+  }
 
   // Nullable instead of late final — prevents LateInitializationError on
   // warm restart where the Dart singleton survives but initialize() is called
@@ -188,7 +200,7 @@ class EnhancedAudioPlayerService extends ChangeNotifier {
         _downloadProgress = 1.0;
         if (h != null) {
           await h.player.setFilePath(path);
-          h.setMediaItem(song.title, meta);
+          h.setMediaItem(song.displayTitle, meta);
         } else {
           await player.setFilePath(path);
         }
@@ -197,7 +209,7 @@ class EnhancedAudioPlayerService extends ChangeNotifier {
       Future<void> streamOnly() async {
         if (h != null) {
           await h.setUrl(url);
-          h.setMediaItem(song.title, meta);
+          h.setMediaItem(song.displayTitle, meta);
         } else {
           await player.setUrl(url);
         }
@@ -232,7 +244,7 @@ class EnhancedAudioPlayerService extends ChangeNotifier {
         developer.log('Streaming audio and caching: ${song.title}');
         final source = await _cacheService.streamingSourceFor(url);
         await (h?.player ?? player).setAudioSource(source, preload: true);
-        h?.setMediaItem(song.title, meta);
+        h?.setMediaItem(song.displayTitle, meta);
       }
     } catch (e) {
       developer.log('Error loading audio: $e');

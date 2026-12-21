@@ -54,6 +54,8 @@ class _AllSongsPageState extends State<AllSongsPage> {
     _service.addListener(_onAudioChanged);
     // Repaint when a background refresh updates the song list.
     _provider.addListener(_onAudioChanged);
+    // Rebuild song titles when the user switches language (en <-> te).
+    LocalizationService().addListener(_onAudioChanged);
     _loadSongs();
   }
 
@@ -61,6 +63,7 @@ class _AllSongsPageState extends State<AllSongsPage> {
   void dispose() {
     _service.removeListener(_onAudioChanged);
     _provider.removeListener(_onAudioChanged);
+    LocalizationService().removeListener(_onAudioChanged);
     super.dispose();
   }
 
@@ -307,7 +310,9 @@ class _SongTile extends StatelessWidget {
     final isPlay = _isPlaying;
 
     return Semantics(
-      label: isCur ? 'Open now playing: ${song.title}' : 'Play ${song.title}',
+      label: isCur
+          ? 'Open now playing: ${song.displayTitle}'
+          : 'Play ${song.displayTitle}',
       button: true,
       selected: isCur,
       child: GestureDetector(
@@ -400,7 +405,7 @@ class _SongTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    song.title,
+                    song.displayTitle,
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,

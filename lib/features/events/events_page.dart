@@ -5,6 +5,7 @@ import '../../core/services/localization_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/content_screens_theme_helpers.dart';
 import '../../core/theme/design_tokens.dart';
+import '../../core/utils/event_localization.dart';
 
 class EventsPage extends StatefulWidget {
   const EventsPage({super.key});
@@ -25,6 +26,18 @@ class _EventsPageState extends State<EventsPage> {
     super.initState();
     // Load events on init
     _loadEvents(forceRefresh: true);
+    // Rebuild so event text follows the selected language (en <-> te).
+    LocalizationService().addListener(_onLocaleChanged);
+  }
+
+  @override
+  void dispose() {
+    LocalizationService().removeListener(_onLocaleChanged);
+    super.dispose();
+  }
+
+  void _onLocaleChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
@@ -210,11 +223,11 @@ class _EventsPageState extends State<EventsPage> {
   Widget _buildEventCard(Map<String, dynamic> event) {
     final AppColorTokens colors = DesignTokens.of(context).colors;
     final eventId = event['id'] as int;
-    final title = event['title'] as String;
-    final description = event['description'] as String?;
+    final title = localizedEventField(event, 'title') ?? '';
+    final description = localizedEventField(event, 'description');
     final eventDate = event['eventDate'] as String?;
     final eventTime = event['eventTime'] as String?;
-    final location = event['location'] as String?;
+    final location = localizedEventField(event, 'location');
     final imageUrl = event['imageUrl'] as String?;
     final registrationLink = event['registrationLink'] as String?;
     final isRegistered = event['isRegistered'] as bool? ?? false;

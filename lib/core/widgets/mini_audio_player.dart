@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/enhanced_audio_player_service.dart';
+import '../services/localization_service.dart';
 import '../services/now_playing_state.dart';
 import '../theme/design_tokens.dart';
 import '../utils/audio_navigation.dart';
@@ -34,12 +35,15 @@ class _MiniAudioPlayerState extends State<MiniAudioPlayer> {
     // Listen to the global notifier so we rebuild when NowPlayingScreen
     // opens or closes — regardless of who pushed it.
     nowPlayingVisible.addListener(_onPlayerVisibilityChanged);
+    // Rebuild so the song title follows the selected language.
+    LocalizationService().addListener(_onAudioStateChanged);
   }
 
   @override
   void dispose() {
     _service.removeListener(_onAudioStateChanged);
     nowPlayingVisible.removeListener(_onPlayerVisibilityChanged);
+    LocalizationService().removeListener(_onAudioStateChanged);
     super.dispose();
   }
 
@@ -67,7 +71,7 @@ class _MiniAudioPlayerState extends State<MiniAudioPlayer> {
     // Non-null by MiniAudioPlayer.isVisible above.
     final song = _service.currentSong!;
     final AppColorTokens colors = DesignTokens.of(context).colors;
-    final String title = song.title;
+    final String title = song.displayTitle;
     final String artist = song.artist ?? song.description ?? 'Divine Chants';
 
     // Height from miniAudioPlayerHeight() — kMiniAudioPlayerHeight at the

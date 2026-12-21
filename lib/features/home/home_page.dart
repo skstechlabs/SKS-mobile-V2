@@ -21,6 +21,7 @@ import '../../core/widgets/app_image.dart';
 import '../../core/widgets/press_scale.dart';
 import 'widgets/youtube_playlist_section.dart';
 import '../../core/utils/audio_navigation.dart';
+import '../../core/utils/event_localization.dart';
 
 // Color roles on this screen (dark-theme overhaul,
 // `.agents/tasks/dark-theme-overhaul/design.md`).
@@ -2375,9 +2376,9 @@ class _HomePageState extends State<HomePage>
   }
 
   Widget _buildEventCard(Map<String, dynamic> event) {
-    final title = event['title'] as String? ?? 'Untitled Event';
+    final title = localizedEventField(event, 'title') ?? 'Untitled Event';
     final rawDate = event['eventDate'] as String? ?? '';
-    final location = event['location'] as String? ?? '';
+    final location = localizedEventField(event, 'location') ?? '';
     final imageUrl = event['imageUrl'] as String?;
 
     // Format ISO date to readable string

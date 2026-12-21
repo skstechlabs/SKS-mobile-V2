@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
 import '../../core/services/enhanced_audio_player_service.dart';
+import '../../core/services/localization_service.dart';
 import '../../core/models/audio_model.dart';
 import '../../core/services/sks_cache_manager.dart';
 import '../../core/theme/design_tokens.dart';
@@ -62,11 +63,13 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
     super.initState();
     _audioService.initialize();
     _audioService.addListener(_onAudioStateChanged);
+    LocalizationService().addListener(_onAudioStateChanged);
   }
 
   @override
   void dispose() {
     _audioService.removeListener(_onAudioStateChanged);
+    LocalizationService().removeListener(_onAudioStateChanged);
     super.dispose();
   }
 
@@ -162,7 +165,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                             : null,
                       ),
                       title: Text(
-                        song.title,
+                        song.displayTitle,
                         style: TextStyle(
                           fontWeight: isCurrentSong
                               ? FontWeight.bold
@@ -202,8 +205,8 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                                 color: colors.primary,
                               ),
                               tooltip: isCurrentSong && _audioService.isPlaying
-                                  ? 'Pause ${song.title}'
-                                  : 'Play ${song.title}',
+                                  ? 'Pause ${song.displayTitle}'
+                                  : 'Play ${song.displayTitle}',
                               onPressed: () async {
                                 if (isCurrentSong && _audioService.isPlaying) {
                                   await _audioService.pause();

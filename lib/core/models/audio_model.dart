@@ -1,6 +1,9 @@
+import '../services/localization_service.dart';
+
 class AudioModel {
   final int id;
-  final String title;
+  final String title; // English title (canonical)
+  final String? titleTe; // Telugu title (from backend `title_te`)
   final String? artist;
   final String? description;
   final String audioUrl; // Cloudflare R2 URL
@@ -17,6 +20,7 @@ class AudioModel {
   AudioModel({
     required this.id,
     required this.title,
+    this.titleTe,
     this.artist,
     this.description,
     required this.audioUrl,
@@ -36,6 +40,7 @@ class AudioModel {
     return AudioModel(
       id: json['id'] as int,
       title: json['title'] as String,
+      titleTe: json['title_te'] as String?,
       artist: json['artist'] as String?,
       description: json['description'] as String?,
       audioUrl: json['audio_url'] as String,
@@ -58,6 +63,7 @@ class AudioModel {
     return {
       'id': id,
       'title': title,
+      'title_te': titleTe,
       'artist': artist,
       'description': description,
       'audio_url': audioUrl,
@@ -77,7 +83,7 @@ class AudioModel {
   Map<String, String> toPlayerMap() {
     return {
       'id': id.toString(),
-      'title': title,
+      'title': displayTitle,
       'artist': artist ?? description ?? '',
       'url': audioUrl,
       'imageUrl': thumbnailUrl ?? '',
@@ -85,6 +91,37 @@ class AudioModel {
       'duration': formatDuration(durationSeconds),
     };
   }
+
+  /// Bundled Telugu titles, used only when the backend (or an older cached
+  /// payload) doesn't provide `title_te`. Keyed by English title.
+  static const Map<String, String> _teFallbackTitles = {
+    'Sri Jeeveswarastakam': 'శ్రీ జీవేశ్వరాష్టకం',
+    'Gundello Gudi': 'గుండెల్లో గుడి',
+    'Nirvana Shatkam': 'నిర్వాణ షట్కం',
+    'Jeeveswara Yogi Taluva': 'జీవేశ్వర యోగి తలువ',
+    'Pralaya Kala Beekara': 'ప్రళయ కాల భీకర',
+    'Ni Namamalo Undhi Moksha Dwaram': 'నీ నామములో ఉంది మోక్ష ద్వారం',
+    'Sivoham Chanting (15 min)': 'శివోహం జపం (15 నిమి)',
+    'Sivoham Chanting (10 min)': 'శివోహం జపం (10 నిమి)',
+    'Meditation Start': 'ధ్యానం ప్రారంభం',
+    'Meditation End': 'ధ్యానం ముగింపు',
+    'Sivoham Ringtone': 'శివోహం రింగ్‌టోన్',
+  };
+
+  /// Title for a given app language code ('en' / 'te').
+  /// Falls back to the English title when no Telugu title is available.
+  String titleFor(String languageCode) {
+    if (languageCode == 'te') {
+      final te = titleTe?.trim();
+      if (te != null && te.isNotEmpty) return te;
+      return _teFallbackTitles[title] ?? title;
+    }
+    return title;
+  }
+
+  /// Title in the app's currently selected language. Use this for UI.
+  String get displayTitle =>
+      titleFor(LocalizationService().currentLocale.languageCode);
 
   // Format duration as MM:SS
   String formatDuration(int seconds) {
@@ -97,6 +134,7 @@ class AudioModel {
   AudioModel copyWith({
     int? id,
     String? title,
+    String? titleTe,
     String? artist,
     String? description,
     String? audioUrl,
@@ -113,6 +151,7 @@ class AudioModel {
     return AudioModel(
       id: id ?? this.id,
       title: title ?? this.title,
+      titleTe: titleTe ?? this.titleTe,
       artist: artist ?? this.artist,
       description: description ?? this.description,
       audioUrl: audioUrl ?? this.audioUrl,

@@ -82,6 +82,9 @@ class AppDropdownField<T> extends StatelessWidget {
     this.enabled = true,
     this.autovalidateMode = AutovalidateMode.onUserInteraction,
     this.onChanged,
+    this.searchTermsBuilder,
+    this.searchHintText,
+    this.noResultsText,
   });
 
   /// The field name this value is registered under in the surrounding
@@ -118,6 +121,19 @@ class AppDropdownField<T> extends StatelessWidget {
 
   final ValueChanged<T?>? onChanged;
 
+  /// Makes the dropdown searchable. When set, the open menu shows a search
+  /// box at the top and only lists options where one of the returned terms
+  /// contains the typed text (case-insensitive). Return every name a user
+  /// might type for the option, e.g. its English and Telugu names. Defaults
+  /// to `null` (plain dropdown), so every existing call site is unaffected.
+  final List<String> Function(T value)? searchTermsBuilder;
+
+  /// Placeholder inside the search box.
+  final String? searchHintText;
+
+  /// Shown in the menu when no option matches the search.
+  final String? noResultsText;
+
   @override
   Widget build(BuildContext context) {
     return _AnnouncingDropdownField<T>(
@@ -131,6 +147,9 @@ class AppDropdownField<T> extends StatelessWidget {
       enabled: enabled,
       autovalidateMode: autovalidateMode,
       onChanged: onChanged,
+      searchTermsBuilder: searchTermsBuilder,
+      searchHintText: searchHintText,
+      noResultsText: noResultsText,
     );
   }
 }
@@ -152,6 +171,9 @@ class _AnnouncingDropdownField<T> extends StatefulWidget {
     required this.enabled,
     required this.autovalidateMode,
     required this.onChanged,
+    required this.searchTermsBuilder,
+    required this.searchHintText,
+    required this.noResultsText,
   });
 
   final String name;
@@ -164,6 +186,9 @@ class _AnnouncingDropdownField<T> extends StatefulWidget {
   final bool enabled;
   final AutovalidateMode autovalidateMode;
   final ValueChanged<T?>? onChanged;
+  final List<String> Function(T value)? searchTermsBuilder;
+  final String? searchHintText;
+  final String? noResultsText;
 
   @override
   State<_AnnouncingDropdownField<T>> createState() =>
@@ -229,6 +254,9 @@ class _AnnouncingDropdownFieldState<T>
           enabled: widget.enabled,
           autovalidateMode: widget.autovalidateMode,
           onChanged: widget.onChanged,
+          searchTermsBuilder: widget.searchTermsBuilder,
+          searchHintText: widget.searchHintText,
+          noResultsText: widget.noResultsText,
         ),
       ],
     );
@@ -257,6 +285,9 @@ class _DropdownButton2Field<T> extends FormBuilderFieldDecoration<T> {
     required super.enabled,
     required AutovalidateMode autovalidateMode,
     required super.onChanged,
+    List<String> Function(T value)? searchTermsBuilder,
+    String? searchHintText,
+    String? noResultsText,
   }) : super(
          autovalidateMode: autovalidateMode,
          builder: (field) {
@@ -266,6 +297,7 @@ class _DropdownButton2Field<T> extends FormBuilderFieldDecoration<T> {
            final decoration = state.decoration.applyDefaults(
              Theme.of(state.context).inputDecorationTheme,
            );
+           final searchable = searchTermsBuilder != null;
            return InputDecorator(
              decoration: decoration,
              isEmpty: !hasValue,
@@ -283,6 +315,52 @@ class _DropdownButton2Field<T> extends FormBuilderFieldDecoration<T> {
                  valueListenable: state._valueListenable,
                  hint: hintText == null ? null : Text(hintText),
                  onChanged: state.enabled ? field.didChange : null,
+                 // Long searchable lists (e.g. every country) get a fixed
+                 // menu height so the search box stays on screen.
+                 dropdownStyleData: searchable
+                     ? const DropdownStyleData(maxHeight: 360)
+                     : const DropdownStyleData(),
+                 dropdownSearchData: searchable
+                     ? DropdownSearchData<T>(
+                         searchController: state._searchController,
+                         searchBarWidgetHeight: 64,
+                         searchBarWidget: Padding(
+                           padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+                           child: TextField(
+                             controller: state._searchController,
+                             autofocus: true,
+                             textInputAction: TextInputAction.search,
+                             decoration: InputDecoration(
+                               isDense: true,
+                               prefixIcon: const Icon(Icons.search, size: 20),
+                               hintText: searchHintText,
+                               contentPadding: const EdgeInsets.symmetric(
+                                   horizontal: 10, vertical: 10),
+                             ),
+                           ),
+                         ),
+                         noResultsWidget: noResultsText == null
+                             ? null
+                             : Padding(
+                                 padding: const EdgeInsets.all(16),
+                                 child: Text(noResultsText),
+                               ),
+                         searchMatchFn: (item, search) {
+                           final q = search.trim().toLowerCase();
+                           if (q.isEmpty) return true;
+                           final v = item.value;
+                           if (v == null) return false;
+                           return searchTermsBuilder(v)
+                               .any((t) => t.toLowerCase().contains(q));
+                         },
+                       )
+                     : null,
+                 // Start every search from an empty box.
+                 onMenuStateChange: searchable
+                     ? (isOpen) {
+                         if (!isOpen) state._searchController.clear();
+                       }
+                     : null,
                ),
              ),
            );
@@ -297,6 +375,9 @@ class _DropdownButton2Field<T> extends FormBuilderFieldDecoration<T> {
 class _DropdownButton2FieldState<T>
     extends FormBuilderFieldDecorationState<_DropdownButton2Field<T>, T> {
   late final ValueNotifier<T?> _valueListenable;
+
+  /// Search box text; only used when the field is searchable.
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -340,6 +421,7 @@ class _DropdownButton2FieldState<T>
   void dispose() {
     effectiveFocusNode.removeListener(_handleFocusChange);
     _valueListenable.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 }

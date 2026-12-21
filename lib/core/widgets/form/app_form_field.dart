@@ -73,6 +73,7 @@ class AppFormField extends StatelessWidget {
     this.prefixText,
     this.inputFormatters,
     this.onSubmitted,
+    this.suffixIcon,
   });
 
   /// The field name this value is registered under in the surrounding
@@ -133,6 +134,11 @@ class AppFormField extends StatelessWidget {
   /// existing call site is unaffected.
   final ValueChanged<String?>? onSubmitted;
 
+  /// Optional widget shown at the end of the field (e.g. a calendar
+  /// button), forwarded to `InputDecoration.suffixIcon`. Defaults to
+  /// `null`, so every existing call site is unaffected.
+  final Widget? suffixIcon;
+
   @override
   Widget build(BuildContext context) {
     return _AnnouncingFormField(
@@ -155,6 +161,7 @@ class AppFormField extends StatelessWidget {
       prefixText: prefixText,
       inputFormatters: inputFormatters,
       onSubmitted: onSubmitted,
+      suffixIcon: suffixIcon,
     );
   }
 }
@@ -184,6 +191,7 @@ class _AnnouncingFormField extends StatefulWidget {
     required this.prefixText,
     required this.inputFormatters,
     required this.onSubmitted,
+    required this.suffixIcon,
   });
 
   final String name;
@@ -205,6 +213,7 @@ class _AnnouncingFormField extends StatefulWidget {
   final String? prefixText;
   final List<TextInputFormatter>? inputFormatters;
   final ValueChanged<String?>? onSubmitted;
+  final Widget? suffixIcon;
 
   @override
   State<_AnnouncingFormField> createState() => _AnnouncingFormFieldState();
@@ -341,6 +350,7 @@ class _AnnouncingFormFieldState extends State<_AnnouncingFormField> {
           decoration: InputDecoration(
             hintText: widget.hintText,
             prefixText: widget.prefixText,
+            suffixIcon: widget.suffixIcon,
           ),
         ),
       ],

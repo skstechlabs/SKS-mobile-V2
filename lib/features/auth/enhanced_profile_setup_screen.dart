@@ -1,31 +1,44 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
+import '../../core/constants/countries.dart';
+import '../../core/constants/profile_options.dart';
+import '../../core/constants/relations.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/localization_service.dart';
+import '../../core/utils/date_of_birth.dart';
 import '../../core/widgets/form/app_dropdown_field.dart';
 import '../../core/widgets/form/app_form_field.dart';
 import '../../core/widgets/press_scale.dart';
 import 'auth_state.dart';
 import 'auth_theme_helpers.dart';
 
-const List<String> _countries = ['India', 'Others'];
-const List<String> _languages = [
-  'English',
-  'తెలుగు (Telugu)'
-];
-const List<String> _referralSources = [
-  'Friends-Family',
-  'SKS YouTube Videos',
-  'Facebook',
-  'Instagram',
-  'Gurudev Interview in PMC',
-  'Gurudev Interview in Other Channels',
-  'Other',
-];
+/// Field ids. Used as each field's `FormBuilder` name, as the key of
+/// [_EnhancedProfileSetupScreenState._errors], and in widget `Key`s
+/// (`profile_field_<id>`), so they must stay stable and language-neutral.
+class _F {
+  static const name = 'full_name';
+  static const mobile = 'mobile';
+  static const gender = 'gender';
+  static const dob = 'date_of_birth';
+  static const city = 'city';
+  static const profession = 'profession';
+  static const nativeLanguage = 'native_language';
+  static const country = 'country';
+  static const address = 'full_address';
+  static const referral = 'how_did_you_know';
+  static const referralOther = 'how_did_you_know_other';
+  static const referrerName = 'referrer_name';
+  static const referrerMobile = 'referrer_mobile';
+  static const referrerRelation = 'referrer_relation';
+  static const comments = 'comments';
+}
+
+final RegExp _mobileRe = RegExp(r'^\+?[0-9]{7,15}$');
 
 class EnhancedProfileSetupScreen extends StatefulWidget {
   final bool isEditMode;
@@ -54,23 +67,28 @@ class _EnhancedProfileSetupScreenState
   bool _isGoogleUser = false;
   bool _mobileEditable = false;
 
-  // Step 2 controllers
-  final _ageCtrl = TextEditingController();
+  // Step 2: Address & Profession
+  final _dobCtrl = TextEditingController();
   final _cityCtrl = TextEditingController();
   final _professionCtrl = TextEditingController();
+  final _fullAddressCtrl = TextEditingController();
   String? _selectedLanguage;
   String? _selectedCountry;
-  final _countryOtherCtrl = TextEditingController();
 
-  // Step 3 controllers
+  // Step 3: A few more details
   String? _selectedReferral;
   final _referralOtherCtrl = TextEditingController();
   final _referrerNameCtrl = TextEditingController();
   final _referrerMobileCtrl = TextEditingController();
-  final _fullAddressCtrl = TextEditingController();
+  String? _selectedRelation;
   final _commentsCtrl = TextEditingController();
 
   bool _isLoading = false;
+
+  /// Validation errors shown under each field, keyed by [_F] id. Filled
+  /// when the user taps Continue / Save; a field's error is cleared as
+  /// soon as that field changes.
+  final Map<String, String> _errors = {};
 
   // Task 26.8 (Form_Component migration): `AppFormField`/`AppDropdownField`
   // only honor their `initialValue` the first time a given field is built
@@ -87,36 +105,53 @@ class _EnhancedProfileSetupScreenState
   @override
   void initState() {
     super.initState();
-    _selectedLanguage = 'English';
-    _selectedCountry = 'India';
+    _selectedLanguage = 'Telugu';
+    _selectedCountry = CountryConstants.defaultCountry;
     final user = _authState.user;
     if (user != null) {
       _isGoogleUser = user.authProvider == 'google';
-      final hasMobile = user.mobile.isNotEmpty &&
-          RegExp(r'^\+?[0-9]{7,15}$').hasMatch(user.mobile);
+      final hasMobile = user.mobile.isNotEmpty && _mobileRe.hasMatch(user.mobile);
       _mobileEditable = _isGoogleUser && !hasMobile;
       if (!_mobileEditable) _mobileCtrl.text = user.mobile;
       if (user.name.isNotEmpty) _nameCtrl.text = user.name;
     }
+    // Labels, option names and error messages follow the app language.
+    LocalizationService().addListener(_onLocaleChanged);
     if (widget.isEditMode) _loadProfile();
   }
 
   @override
   void dispose() {
+    LocalizationService().removeListener(_onLocaleChanged);
     for (final c in [
       _nameCtrl,
       _mobileCtrl,
-      _ageCtrl,
+      _dobCtrl,
       _cityCtrl,
       _professionCtrl,
-      _countryOtherCtrl,
+      _fullAddressCtrl,
       _referralOtherCtrl,
       _referrerNameCtrl,
       _referrerMobileCtrl,
-      _fullAddressCtrl,
       _commentsCtrl,
-    ]) c.dispose();
+    ]) {
+      c.dispose();
+    }
     super.dispose();
+  }
+
+  void _onLocaleChanged() {
+    if (!mounted) return;
+    // Re-validate the visible errors so they show in the new language.
+    if (_errors.isNotEmpty) {
+      final shown = _errors.keys.toSet();
+      final fresh = _stepErrors(_step)
+        ..removeWhere((k, _) => !shown.contains(k));
+      _errors
+        ..clear()
+        ..addAll(fresh);
+    }
+    setState(() {});
   }
 
   Future<void> _loadProfile() async {
@@ -129,24 +164,33 @@ class _EnhancedProfileSetupScreenState
           _selectedGender = d['gender'] as String?;
           _cityCtrl.text = d['city'] as String? ?? '';
           _professionCtrl.text = d['profession'] as String? ?? '';
-          _selectedLanguage = d['preferred_language'] as String? ?? 'English';
-          _selectedCountry = d['country'] as String? ?? 'India';
-          _fullAddressCtrl.text = d['full_address'] as String? ?? '';
+          _fullAddressCtrl.text =
+              (d['full_address'] as String?) ?? (d['address'] as String?) ?? '';
           _commentsCtrl.text = d['comments'] as String? ?? '';
-          _selectedReferral = d['how_did_you_know'] as String?;
           _referrerNameCtrl.text = d['referrer_name'] as String? ?? '';
           _referrerMobileCtrl.text = d['referrer_mobile'] as String? ?? '';
+          _referralOtherCtrl.text = d['how_did_you_know_other'] as String? ?? '';
 
-          // Age — use direct age field first, fall back to calculating from DOB
-          final ageVal = d['age'];
-          if (ageVal != null && ageVal != 0) {
-            _ageCtrl.text = ageVal.toString();
-          } else if (d['date_of_birth'] != null) {
-            try {
-              final dob = DateTime.parse(d['date_of_birth'] as String);
-              _ageCtrl.text = (DateTime.now().year - dob.year).toString();
-            } catch (_) {}
-          }
+          // Older profiles stored 'English' / 'తెలుగు (Telugu)' as
+          // preferred_language; map them onto the native-language list.
+          _selectedLanguage = NativeLanguages.match(
+                  d['native_language'] as String? ??
+                      d['preferred_language'] as String?) ??
+              _selectedLanguage;
+
+          // Older profiles may hold free text from the old "Others" field.
+          // A value that isn't in the list is left unselected so the user
+          // picks it again, rather than being silently replaced.
+          final storedCountry = (d['country'] as String?)?.trim();
+          _selectedCountry = storedCountry == null || storedCountry.isEmpty
+              ? CountryConstants.defaultCountry
+              : CountryConstants.match(storedCountry);
+
+          _selectedReferral = ReferralSources.match(d['how_did_you_know'] as String?);
+          final rel = d['referrer_relation'] as String?;
+          _selectedRelation = RelationConstants.isValid(rel) ? rel : null;
+
+          _dobCtrl.text = DateOfBirth.fromApi(d['date_of_birth']) ?? '';
 
           _profileLoadToken++;
         });
@@ -164,37 +208,111 @@ class _EnhancedProfileSetupScreenState
   }
 
   void _back() {
-    if (_step > 0) setState(() => _step--);
+    if (_step > 0) {
+      setState(() {
+        _errors.clear();
+        _step--;
+      });
+    }
   }
 
-  bool _validateStep() {
-    if (_step == 0) {
-      if (_nameCtrl.text.trim().length < 2) {
-        _snack('Please enter your full name');
-        return false;
-      }
-      if (_selectedGender == null) {
-        _snack('Please select your gender');
-        return false;
-      }
+  /// Every rule for the fields on [step], as field id -> message.
+  Map<String, String> _stepErrors(int step) {
+    final e = <String, String>{};
+    String t(String k) => context.tr(k);
+    switch (step) {
+      case 0:
+        if (_nameCtrl.text.trim().length < 2) {
+          e[_F.name] = t('pf_err_name');
+        }
+        if (_mobileEditable) {
+          final m = _mobileCtrl.text.replaceAll(RegExp(r'[\s-]'), '');
+          if (m.isEmpty) {
+            e[_F.mobile] = t('pf_err_mobile_required');
+          } else if (!_mobileRe.hasMatch(m)) {
+            e[_F.mobile] = t('pf_err_mobile_invalid');
+          }
+        }
+        if (_selectedGender == null) e[_F.gender] = t('pf_err_gender');
+        break;
+      case 1:
+        final dobError = DateOfBirth.validate(_dobCtrl.text);
+        if (dobError != null) {
+          e[_F.dob] = switch (dobError) {
+            DobError.required => t('pf_err_dob_required'),
+            DobError.format => t('pf_err_dob_format'),
+            DobError.invalid => t('pf_err_dob_invalid'),
+            DobError.future => t('pf_err_dob_future'),
+            DobError.age => t('pf_err_dob_age'),
+          };
+        }
+        if (_cityCtrl.text.trim().isEmpty) e[_F.city] = t('pf_err_city');
+        if (_selectedLanguage == null) {
+          e[_F.nativeLanguage] = t('pf_err_native_language');
+        }
+        if (_selectedCountry == null) e[_F.country] = t('pf_err_country');
+        if (_fullAddressCtrl.text.trim().length > 1000) {
+          e[_F.address] = t('pf_err_address_long');
+        }
+        break;
+      case 2:
+        if (_selectedReferral == ReferralSources.other &&
+            _referralOtherCtrl.text.trim().isEmpty) {
+          e[_F.referralOther] = t('pf_err_specify');
+        }
+        final rm = _referrerMobileCtrl.text.replaceAll(RegExp(r'[\s-]'), '');
+        if (rm.isNotEmpty && !_mobileRe.hasMatch(rm)) {
+          e[_F.referrerMobile] = t('pf_err_mobile_invalid');
+        }
+        if (_commentsCtrl.text.trim().length > 2000) {
+          e[_F.comments] = t('pf_err_comments_long');
+        }
+        break;
     }
-    if (_step == 1) {
-      if (_ageCtrl.text.trim().isEmpty) {
-        _snack('Please enter your age');
-        return false;
-      }
-      if (_cityCtrl.text.trim().isEmpty) {
-        _snack('Please enter your city');
+    return e;
+  }
+
+  /// Shows every failing rule under its own field. Returns true when the
+  /// current step is valid.
+  bool _validateStep() {
+    final e = _stepErrors(_step);
+    setState(() {
+      _errors
+        ..clear()
+        ..addAll(e);
+    });
+    return e.isEmpty;
+  }
+
+  /// Validates every step before saving. If an earlier step has a problem
+  /// (e.g. edit mode with an incomplete older profile), that step is shown
+  /// with its errors.
+  bool _validateAll() {
+    for (var s = 0; s < _totalSteps; s++) {
+      final e = _stepErrors(s);
+      if (e.isNotEmpty) {
+        setState(() {
+          _step = s;
+          _errors
+            ..clear()
+            ..addAll(e);
+        });
         return false;
       }
     }
     return true;
   }
 
+  /// Clears [id]'s error once the user edits that field.
+  void _clearError(String id) {
+    if (_errors.remove(id) != null) setState(() {});
+  }
+
   Future<void> _pickImage() async {
     final status = await Permission.photos.request();
+    if (!mounted) return;
     if (!status.isGranted) {
-      _snack('Gallery permission required');
+      _snack(context.tr('pf_gallery_permission'));
       return;
     }
     final img = await _imagePicker.pickImage(
@@ -202,53 +320,60 @@ class _EnhancedProfileSetupScreenState
     if (img != null) setState(() => _profileImage = File(img.path));
   }
 
+  String? _opt(TextEditingController c) {
+    final v = c.text.trim();
+    return v.isEmpty ? null : v;
+  }
+
   Future<void> _submit() async {
-    if (!_validateStep()) return;
+    if (!_validateAll()) return;
     setState(() => _isLoading = true);
     try {
-      final country = _selectedCountry == 'Others'
-          ? _countryOtherCtrl.text.trim()
-          : _selectedCountry!;
+      final dob = _dobCtrl.text.trim();
+      final referral = _selectedReferral;
+      final referralOther =
+          referral == ReferralSources.other ? _opt(_referralOtherCtrl) : null;
+      final referrerMobile = _opt(_referrerMobileCtrl)?.replaceAll(RegExp(r'[\s-]'), '');
       final result = widget.isEditMode
           ? await _apiService.updateProfile({
               'name': _nameCtrl.text.trim(),
               'gender': _selectedGender,
-              'age': int.tryParse(_ageCtrl.text.trim()) ?? 0,
+              'date_of_birth': dob,
               'city': _cityCtrl.text.trim(),
               'profession': _professionCtrl.text.trim(),
+              'native_language': _selectedLanguage,
               'preferred_language': _selectedLanguage,
-              'country': country,
-              'how_did_you_know': _selectedReferral ?? '',
-              'referrer_name': _referrerNameCtrl.text.trim().isNotEmpty
-                  ? _referrerNameCtrl.text.trim()
-                  : null,
-              'full_address': _fullAddressCtrl.text.trim().isNotEmpty
-                  ? _fullAddressCtrl.text.trim()
-                  : null,
-              'comments': _commentsCtrl.text.trim().isNotEmpty
-                  ? _commentsCtrl.text.trim()
-                  : null,
+              'country': _selectedCountry,
+              'full_address': _opt(_fullAddressCtrl),
+              'how_did_you_know': referral ?? '',
+              'how_did_you_know_other': referralOther,
+              'referrer_name': _opt(_referrerNameCtrl),
+              'referrer_mobile': referrerMobile,
+              'referrer_relation': _selectedRelation,
+              'comments': _opt(_commentsCtrl),
             })
           : await _apiService.completeProfile(
               name: _nameCtrl.text.trim(),
               gender: _selectedGender ?? 'Other',
-              age: int.tryParse(_ageCtrl.text.trim()) ?? 0,
+              dateOfBirth: dob,
               city: _cityCtrl.text.trim(),
-              profession: _professionCtrl.text.trim().isNotEmpty
-                  ? _professionCtrl.text.trim()
-                  : 'Sadhak',
-              preferredLanguage: _selectedLanguage ?? 'English',
-              country: country,
-              howDidYouKnow: _selectedReferral ?? 'Friends-Family',
-              fullAddress: _fullAddressCtrl.text.trim().isNotEmpty
-                  ? _fullAddressCtrl.text.trim()
-                  : null,
+              profession: _opt(_professionCtrl) ?? 'Sadhak',
+              nativeLanguage: _selectedLanguage!,
+              country: _selectedCountry!,
+              fullAddress: _opt(_fullAddressCtrl),
+              howDidYouKnow: referral ?? 'Friends-Family',
+              howDidYouKnowOther: referralOther,
+              referrerName: _opt(_referrerNameCtrl),
+              referrerMobile: referrerMobile,
+              referrerRelation: _selectedRelation,
+              comments: _opt(_commentsCtrl),
               mobile: _mobileEditable && _mobileCtrl.text.trim().isNotEmpty
-                  ? _mobileCtrl.text.trim()
+                  ? _mobileCtrl.text.replaceAll(RegExp(r'[\s-]'), '')
                   : null,
             );
+      if (!mounted) return;
       setState(() => _isLoading = false);
-      if (result['success'] == true && mounted) {
+      if (result['success'] == true) {
         if (result['user'] != null) {
           final u = _authState.user!.copyWith(
             name: (result['user'] as Map)['name'] as String?,
@@ -256,18 +381,20 @@ class _EnhancedProfileSetupScreenState
           );
           await _authState.updateProfile(u);
         }
+        if (!mounted) return;
         if (widget.isEditMode) {
           context.pop();
-          _snack('Profile updated successfully');
+          _snack(context.tr('profile_updated'));
         } else {
           context.go('/notification-permission');
         }
       } else {
-        _snack(result['message'] ?? 'Failed to save profile');
+        _snack(result['message'] ?? context.tr('failed_to_save_profile'));
       }
     } catch (e) {
+      if (!mounted) return;
       setState(() => _isLoading = false);
-      _snack('Something went wrong. Please try again.');
+      _snack(context.tr('pf_err_generic'));
     }
   }
 
@@ -453,7 +580,7 @@ class _EnhancedProfileSetupScreenState
 
   List<String> get _stepTitles => [
         context.tr('step_personal_info'),
-        context.tr('step_location_profession'),
+        context.tr('step_address_profession'),
         context.tr('step_additional_details'),
       ];
 
@@ -470,9 +597,12 @@ class _EnhancedProfileSetupScreenState
     }
   }
 
+  String _req(String key) => '${context.tr(key)} *';
+
   // ── Step 1: Name, Gender, Photo ────────────────────────────────────────────
   Widget _buildStep1() {
     final AppColorTokens colors = DesignTokens.of(context).colors;
+    final genderError = _errors[_F.gender];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -482,14 +612,14 @@ class _EnhancedProfileSetupScreenState
                 fontWeight: FontWeight.bold,
                 color: authTextPrimary(context))),
         const SizedBox(height: 4),
-        Text('Your basic identity in the spiritual journey',
+        Text(context.tr('your_basic_identity'),
             style: TextStyle(fontSize: 13, color: authTextSecondary(context))),
         const SizedBox(height: 24),
 
         // Photo picker
         Center(
           child: Semantics(
-            label: 'Add profile photo',
+            label: context.tr('tap_to_add_photo'),
             button: true,
             child: GestureDetector(
               onTap: _pickImage,
@@ -538,39 +668,45 @@ class _EnhancedProfileSetupScreenState
         const SizedBox(height: 24),
 
         _field(
-            label: 'Full Name *',
+            id: _F.name,
+            label: _req('full_name'),
             hint: '',
             controller: _nameCtrl,
-            icon: Icons.person_outline_rounded),
+            textCapitalization: TextCapitalization.words),
         const SizedBox(height: 16),
 
         if (_mobileEditable) ...[
           _field(
-              label: 'Mobile Number *',
-              hint: 'Enter 10-digit mobile',
+              id: _F.mobile,
+              label: _req('mobile_number'),
+              hint: context.tr('pf_mobile_hint'),
               controller: _mobileCtrl,
-              icon: Icons.phone_outlined,
               keyboardType: TextInputType.phone),
           const SizedBox(height: 16),
         ],
 
         // Gender
-        Text('Gender *',
+        Text(_req('gender'),
             style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: authTextPrimary(context))),
         const SizedBox(height: 8),
         Row(
+          key: const ValueKey('profile_gender_row'),
           children: ['Male', 'Female', 'Other'].map((g) {
             final sel = _selectedGender == g;
+            final label = context.tr(g.toLowerCase());
             return Expanded(
               child: Semantics(
-                label: g,
+                label: label,
                 button: true,
                 selected: sel,
                 child: GestureDetector(
-                  onTap: () => setState(() => _selectedGender = g),
+                  onTap: () {
+                    setState(() => _selectedGender = g);
+                    _clearError(_F.gender);
+                  },
                   child: Container(
                     margin: EdgeInsets.only(right: g != 'Other' ? 8 : 0),
                     padding: const EdgeInsets.symmetric(vertical: 12),
@@ -578,9 +714,13 @@ class _EnhancedProfileSetupScreenState
                       color: sel ? colors.accentFill : authSurface(context),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                          color: sel ? colors.accentFill : colors.outline),
+                          color: sel
+                              ? colors.accentFill
+                              : genderError != null
+                                  ? Theme.of(context).colorScheme.error
+                                  : colors.outline),
                     ),
-                    child: Text(g,
+                    child: Text(label,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                             color: sel
@@ -594,17 +734,27 @@ class _EnhancedProfileSetupScreenState
             );
           }).toList(),
         ),
+        if (genderError != null) ...[
+          const SizedBox(height: 6),
+          Padding(
+            padding: const EdgeInsets.only(left: 12),
+            child: Text(genderError,
+                key: const ValueKey('profile_error_gender'),
+                style: TextStyle(
+                    fontSize: 12, color: Theme.of(context).colorScheme.error)),
+          ),
+        ],
         const SizedBox(height: 24),
       ],
     );
   }
 
-  // ── Step 2: Age, City, Profession, Language, Country ──────────────────────
+  // ── Step 2: Address & Profession ───────────────────────────────────────────
   Widget _buildStep2() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(context.tr('step_location_profession'),
+        Text(context.tr('step_address_profession'),
             style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
@@ -614,56 +764,98 @@ class _EnhancedProfileSetupScreenState
             style: TextStyle(fontSize: 13, color: authTextSecondary(context))),
         const SizedBox(height: 24),
         _field(
-            label: 'Age *',
-            hint: '',
-            controller: _ageCtrl,
-            icon: Icons.cake_outlined,
-            keyboardType: TextInputType.number),
-        const SizedBox(height: 16),
-        _field(
-            label: 'City *',
-            hint: '',
-            controller: _cityCtrl,
-            icon: Icons.location_city_outlined),
-        const SizedBox(height: 16),
-        _field(
-            label: 'Profession',
-            hint: '',
-            controller: _professionCtrl,
-            icon: Icons.work_outline_rounded),
+            id: _F.dob,
+            label: _req('date_of_birth'),
+            hint: context.tr('pf_dob_hint'),
+            controller: _dobCtrl,
+            keyboardType: TextInputType.number,
+            inputFormatters: [DobInputFormatter()],
+            remountToken: _dobToken,
+            suffixIcon: IconButton(
+              key: const ValueKey('profile_dob_picker'),
+              icon: const Icon(Icons.calendar_month_outlined),
+              tooltip: context.tr('pf_pick_date'),
+              onPressed: _pickDob,
+            )),
         const SizedBox(height: 16),
         _dropdown(
-            label: 'Preferred Language *',
+            id: _F.nativeLanguage,
+            label: _req('native_language'),
             value: _selectedLanguage,
-            items: _languages,
-            icon: Icons.language_outlined,
+            items: NativeLanguages.values,
+            labelOf: NativeLanguages.label,
             onChanged: (v) => setState(() => _selectedLanguage = v)),
         const SizedBox(height: 16),
+        _field(
+            id: _F.profession,
+            label: context.tr('pf_profession'),
+            hint: context.tr('optional'),
+            controller: _professionCtrl,
+            textCapitalization: TextCapitalization.words),
+        const SizedBox(height: 16),
+        _field(
+            id: _F.address,
+            label: context.tr('pf_full_address'),
+            hint: context.tr('pf_address_hint'),
+            controller: _fullAddressCtrl,
+            maxLines: 3,
+            textCapitalization: TextCapitalization.sentences),
+        const SizedBox(height: 16),
+        _field(
+            id: _F.city,
+            label: _req('pf_city'),
+            hint: '',
+            controller: _cityCtrl,
+            textCapitalization: TextCapitalization.words),
+        const SizedBox(height: 16),
         _dropdown(
-            label: 'Country *',
+            id: _F.country,
+            label: _req('country'),
             value: _selectedCountry,
-            items: _countries,
-            icon: Icons.public_outlined,
+            items: CountryConstants.pickerNames,
+            labelOf: CountryConstants.label,
+            searchTermsOf: CountryConstants.searchTerms,
             onChanged: (v) => setState(() => _selectedCountry = v)),
-        if (_selectedCountry == 'Others') ...[
-          const SizedBox(height: 12),
-          _field(
-              label: 'Specify Country',
-              hint: 'Your country',
-              controller: _countryOtherCtrl,
-              icon: Icons.public_outlined),
-        ],
         const SizedBox(height: 24),
       ],
     );
   }
 
-  // ── Step 3: Referral, Address, Comments ───────────────────────────────────
+  /// Bumped when the date picker sets the DOB, so the DOB field remounts
+  /// and shows the picked date (see [_field]).
+  int _dobToken = 0;
+
+  Future<void> _pickDob() async {
+    FocusScope.of(context).unfocus();
+    final first = DateOfBirth.firstAllowed;
+    final last = DateOfBirth.lastAllowed;
+    var initial = DateOfBirth.parse(_dobCtrl.text) ?? DateTime(last.year - 20);
+    if (initial.isBefore(first)) initial = first;
+    if (initial.isAfter(last)) initial = last;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: first,
+      lastDate: last,
+      initialEntryMode: DatePickerEntryMode.calendar,
+      initialDatePickerMode: DatePickerMode.year,
+      helpText: context.tr('date_of_birth'),
+      fieldHintText: context.tr('pf_dob_hint'),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _dobCtrl.text = DateOfBirth.format(picked);
+      _errors.remove(_F.dob);
+      _dobToken++;
+    });
+  }
+
+  // ── Step 3: A few more details ─────────────────────────────────────────────
   Widget _buildStep3() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('A Few More Details',
+        Text(context.tr('pf_few_more_details'),
             style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
@@ -673,46 +865,54 @@ class _EnhancedProfileSetupScreenState
             style: TextStyle(fontSize: 13, color: authTextSecondary(context))),
         const SizedBox(height: 24),
         _dropdown(
-            label: 'How did you know about us?',
+            id: _F.referral,
+            label: context.tr('pf_how_did_you_know'),
             value: _selectedReferral,
-            items: _referralSources,
-            icon: Icons.info_outline_rounded,
-            onChanged: (v) => setState(() => _selectedReferral = v)),
-        if (_selectedReferral == 'Other') ...[
+            items: ReferralSources.values,
+            labelOf: ReferralSources.label,
+            onChanged: (v) {
+              setState(() => _selectedReferral = v);
+              if (v != ReferralSources.other) _clearError(_F.referralOther);
+            }),
+        if (_selectedReferral == ReferralSources.other) ...[
           const SizedBox(height: 12),
           _field(
-              label: 'Please specify',
-              hint: 'How did you know?',
-              controller: _referralOtherCtrl,
-              icon: Icons.edit_outlined),
+              id: _F.referralOther,
+              label: _req('please_specify'),
+              hint: context.tr('pf_specify_hint'),
+              controller: _referralOtherCtrl),
         ],
         const SizedBox(height: 16),
         _field(
-            label: 'Referred by (Name)',
-            hint: 'Optional',
+            id: _F.referrerName,
+            label: context.tr('pf_referred_by_name'),
+            hint: context.tr('optional'),
             controller: _referrerNameCtrl,
-            icon: Icons.person_add_outlined),
+            textCapitalization: TextCapitalization.words),
+        const SizedBox(height: 16),
+        _dropdown(
+            id: _F.referrerRelation,
+            label: context.tr('referred_relation'),
+            value: _selectedRelation,
+            items: RelationConstants.values,
+            labelOf: RelationConstants.label,
+            searchTermsOf: RelationConstants.searchTerms,
+            onChanged: (v) => setState(() => _selectedRelation = v)),
         const SizedBox(height: 16),
         _field(
-            label: 'Referrer\'s Mobile',
-            hint: 'Optional',
+            id: _F.referrerMobile,
+            label: context.tr('pf_referrer_mobile'),
+            hint: context.tr('optional'),
             controller: _referrerMobileCtrl,
-            icon: Icons.phone_outlined,
             keyboardType: TextInputType.phone),
         const SizedBox(height: 16),
         _field(
-            label: 'Full Address',
-            hint: 'Optional',
-            controller: _fullAddressCtrl,
-            icon: Icons.home_outlined,
-            maxLines: 2),
-        const SizedBox(height: 16),
-        _field(
-            label: 'Any message for Gurudev',
-            hint: 'Optional',
+            id: _F.comments,
+            label: context.tr('pf_message_gurudev'),
+            hint: context.tr('optional'),
             controller: _commentsCtrl,
-            icon: Icons.message_outlined,
-            maxLines: 3),
+            maxLines: 3,
+            textCapitalization: TextCapitalization.sentences),
         const SizedBox(height: 24),
       ],
     );
@@ -720,91 +920,87 @@ class _EnhancedProfileSetupScreenState
 
   // ── Shared field widget ───────────────────────────────────────────────────
   //
-  // Task 26.8 (Form_Component migration): renders `AppFormField` instead of
-  // a raw `TextFormField`, keeping this helper's call-site signature
-  // unchanged across all of its call sites in `_buildStep1`/`_buildStep2`/
-  // `_buildStep3`.
+  // Renders `AppFormField`. The `TextEditingController`s stay the single
+  // source of truth `_stepErrors()`/`_submit()` read from:
+  // `AppFormField.initialValue` seeds the field from the controller and
+  // `onChanged` writes every keystroke back into it.
   //
-  // Design decision (controller vs. `FormBuilder`): `AppFormField` has no
-  // `controller` parameter — it is a `FormBuilderTextField` registered under
-  // `name`, driven by `initialValue`/`onChanged` rather than a
-  // `TextEditingController` (see `app_form_field.dart`). Rather than wrap
-  // this whole 3-step wizard in one `FormBuilder` and switch `_submit()`/
-  // `_validateStep()` over to reading `FormBuilderState.value` (a much larger
-  // change, and one that would still need to reconcile with non-Form_Component
-  // state like `_selectedGender`/`_profileImage` that never went through a
-  // `FormBuilder` field), the existing `TextEditingController`s are kept as
-  // the single, unchanged source of truth `_submit()`/`_validateStep()` already
-  // read from: `AppFormField.initialValue` seeds the field from the
-  // controller's current text, and `onChanged` writes every keystroke straight
-  // back into that same controller. `AppFormField`'s own field-level
-  // `validator` is intentionally left unset — `_validateStep()`'s existing
-  // checks remain the sole validation gate, so no validation *rule* changes
-  // (Requirement 11.4/11.11), only the rendered input widget does.
+  // Validation errors are shown on the field itself. The field's
+  // `validator` reads this screen's `_errors` map and runs on every build
+  // (`AutovalidateMode.always`), so an error appears under the field as
+  // soon as Continue/Save finds it and disappears as soon as the user edits
+  // that field (`_clearError`).
   //
-  // `initialValue` (and therefore an `AppFormField`'s displayed text) is only
-  // honored once, at the field's first build — it will not pick up a later
-  // out-of-band `controller.text` write the way the old controller-bound
-  // `TextFormField` did. `_loadProfile()` (edit mode) is the one place that
-  // writes to a controller after these fields may already have been built,
-  // so `_profileLoadToken` (bumped there) is folded into each field's `Key`,
-  // forcing a fresh mount — and therefore a fresh `initialValue` read — the
-  // moment profile data finishes loading.
+  // `initialValue` is only read when a field first mounts, so the field's
+  // `Key` includes `_profileLoadToken` (bumped once edit-mode data loads)
+  // and an optional [remountToken] (the DOB date picker), which forces a
+  // fresh mount that picks up the new controller text.
   Widget _field({
+    required String id,
     required String label,
     required String hint,
     required TextEditingController controller,
-    required IconData icon,
     TextInputType keyboardType = TextInputType.text,
+    TextCapitalization textCapitalization = TextCapitalization.none,
     int maxLines = 1,
+    List<TextInputFormatter>? inputFormatters,
+    Widget? suffixIcon,
+    int remountToken = 0,
   }) {
     return AppFormField(
-      key: ValueKey('profile_field_${_slug(label)}_$_profileLoadToken'),
-      name: _slug(label),
+      key: ValueKey('profile_field_${id}_${_profileLoadToken}_$remountToken'),
+      name: id,
       label: label,
       initialValue: controller.text,
       hintText: hint,
       keyboardType: keyboardType,
+      textCapitalization: textCapitalization,
       maxLines: maxLines,
-      onChanged: (value) => controller.text = value ?? '',
+      inputFormatters: inputFormatters,
+      suffixIcon: suffixIcon,
+      autovalidateMode: AutovalidateMode.always,
+      validator: (_) => _errors[id],
+      onChanged: (value) {
+        controller.text = value ?? '';
+        _clearError(id);
+      },
     );
   }
 
   // ── Shared dropdown widget ────────────────────────────────────────────────
   //
-  // Task 26.8: renders `AppDropdownField<String>` instead of a raw
-  // `DropdownButtonFormField<String>`, keeping this helper's call-site
-  // signature unchanged. Unlike `_field()`, every call site already passes
-  // the live selection (`value`) and the exact `setState` callback
-  // (`onChanged`) the screen already used, so no controller/state bridging
-  // is needed here beyond the same `_profileLoadToken`-keyed remount
-  // `_field()` uses, for the same `_loadProfile()`-after-first-build reason.
+  // Renders `AppDropdownField<String>`. Values are the canonical English
+  // values saved to the backend; [labelOf] shows them in the app language.
+  // Passing [searchTermsOf] makes the dropdown searchable: the open menu
+  // has a search box and lists only options matching the typed text (in
+  // English or Telugu). Errors are shown on the field the same way
+  // `_field()` shows them.
   Widget _dropdown({
+    required String id,
     required String label,
     required String? value,
     required List<String> items,
-    required IconData icon,
+    required String Function(String) labelOf,
     required ValueChanged<String?> onChanged,
+    List<String> Function(String)? searchTermsOf,
   }) {
     return AppDropdownField<String>(
-      key: ValueKey('profile_dropdown_${_slug(label)}_$_profileLoadToken'),
-      name: _slug(label),
+      key: ValueKey('profile_dropdown_${id}_$_profileLoadToken'),
+      name: id,
       label: label,
       items: items,
       initialValue: value,
-      hintText: 'Select...',
-      onChanged: onChanged,
+      hintText: context.tr('pf_select'),
+      itemLabelBuilder: labelOf,
+      searchTermsBuilder: searchTermsOf,
+      searchHintText: context.tr('pf_search'),
+      noResultsText: context.tr('pf_no_matches'),
+      autovalidateMode: AutovalidateMode.always,
+      validator: (_) => _errors[id],
+      onChanged: (v) {
+        onChanged(v);
+        _clearError(id);
+      },
     );
   }
-
-  /// Derives a stable `FormBuilder` field `name` from a call site's visible
-  /// [label] (e.g. `"Full Name *"` → `"full_name"`). These fields have no
-  /// `FormBuilder` ancestor (see `_field()`'s design-decision note), so the
-  /// resulting name is never read back out of a `FormBuilderState` — it only
-  /// needs to be non-empty and distinct per field, which every call site's
-  /// label already is.
-  String _slug(String label) => label
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
-      .replaceAll(RegExp(r'^_+|_+$'), '');
 }

@@ -126,7 +126,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
           ? _addressController.text.trim() 
           : 'Not specified',
       profession: 'Not specified',
-      preferredLanguage: 'English',
+      nativeLanguage: 'English',
       country: 'India',
       dateOfBirth: _dobController.text.isNotEmpty ? _dobController.text : null,
       address: _addressController.text.trim().isNotEmpty 

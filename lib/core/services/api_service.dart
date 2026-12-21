@@ -594,13 +594,18 @@ class ApiService {
   }
 
   // ── 2. POST /api/user/profile ──────────────────────────────────────────────
+  //
+  // `dateOfBirth` (DD/MM/YYYY) is the primary input; the backend derives
+  // `age` from it. `age` is still accepted for callers that have no DOB.
+  // `nativeLanguage` is sent as both `native_language` and
+  // `preferred_language` so an older backend build also accepts it.
   Future<Map<String, dynamic>> completeProfile({
     required String name,
     required String gender,
-    required int age,
+    int? age,
     required String city,
     required String profession,
-    required String preferredLanguage,
+    required String nativeLanguage,
     required String country,
     String? dateOfBirth,
     String? address,
@@ -610,6 +615,7 @@ class ApiService {
     String? howDidYouKnowOther,
     String? referrerName,
     String? referrerMobile,
+    String? referrerRelation,
     String? fullAddress,
     String? comments,
     String? mobile, // For Google users adding their phone number
@@ -626,10 +632,11 @@ class ApiService {
         data: {
           'name': name,
           'gender': gender,
-          'age': age,
+          if (age != null) 'age': age,
           'city': city,
           'profession': profession,
-          'preferred_language': preferredLanguage,
+          'native_language': nativeLanguage,
+          'preferred_language': nativeLanguage,
           'country': country,
           if (dateOfBirth != null) 'date_of_birth': dateOfBirth,
           if (address != null) 'address': address,
@@ -639,6 +646,7 @@ class ApiService {
           if (howDidYouKnowOther != null) 'how_did_you_know_other': howDidYouKnowOther,
           if (referrerName != null) 'referrer_name': referrerName,
           if (referrerMobile != null) 'referrer_mobile': referrerMobile,
+          if (referrerRelation != null) 'referrer_relation': referrerRelation,
           if (fullAddress != null) 'full_address': fullAddress,
           if (comments != null) 'comments': comments,
           if (mobile != null && mobile.isNotEmpty) 'mobile': mobile,

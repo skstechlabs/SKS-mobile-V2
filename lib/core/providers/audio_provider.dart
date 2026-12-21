@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import '../models/audio_model.dart';
 import '../repositories/audio_repository.dart';
@@ -6,7 +7,7 @@ import '../services/enhanced_audio_player_service.dart';
 /// Provider for managing audio data fetched from API
 /// Replaces static AppConstants.bhajans and AppConstants.meditationMusic
 class AudioProvider extends ChangeNotifier {
-  final AudioRepository _repository = AudioRepository();
+  final AudioRepository _repository;
   final EnhancedAudioPlayerService _playerService = EnhancedAudioPlayerService();
   
   List<AudioModel> _allAudios = [];
@@ -18,6 +19,11 @@ class AudioProvider extends ChangeNotifier {
   bool _isInitialized = false;
   String? _error;
   DateTime? _lastFetchTime;
+  bool _disposed = false;
+
+  /// [repository] is a test seam; production code uses the default.
+  AudioProvider({AudioRepository? repository})
+      : _repository = repository ?? AudioRepository();
   
   // Getters
   List<AudioModel> get allAudios => _allAudios;
@@ -53,19 +59,13 @@ class AudioProvider extends ChangeNotifier {
     try {
       debugPrint('[AudioProvider] Fetching audios from API...');
       
-      final audios = await _repository.fetchAllAudios(forceRefresh: forceRefresh);
-      
+      final audios = await _repository.fetchAllAudios(
+        forceRefresh: forceRefresh,
+        onRefreshed: _onBackgroundRefresh,
+      );
+
       if (audios.isNotEmpty) {
-        _allAudios = audios;
-        
-        // Categorize audios
-        _bhajans = audios.where((a) => a.category == 'bhajan').toList();
-        _meditations = audios.where((a) => a.category == 'meditation').toList();
-        _ringtones = audios.where((a) => a.category == 'ringtone').toList();
-        
-        _isInitialized = true;
-        _lastFetchTime = DateTime.now();
-        
+        _applyAudios(audios);
         debugPrint('[AudioProvider] Fetched ${audios.length} audios');
         debugPrint('[AudioProvider] - Bhajans: ${_bhajans.length}');
         debugPrint('[AudioProvider] - Meditations: ${_meditations.length}');
@@ -83,6 +83,40 @@ class AudioProvider extends ChangeNotifier {
     }
   }
   
+  /// Stores [audios] and recomputes the category lists. Returns false when the
+  /// list is identical to the one already held.
+  bool _applyAudios(List<AudioModel> audios) {
+    final changed = !_isInitialized || _signature(audios) != _signature(_allAudios);
+    _allAudios = audios;
+    _bhajans = audios.where((a) => a.category == 'bhajan').toList();
+    _meditations = audios.where((a) => a.category == 'meditation').toList();
+    _ringtones = audios.where((a) => a.category == 'ringtone').toList();
+    _isInitialized = true;
+    _lastFetchTime = DateTime.now();
+    return changed;
+  }
+
+  String _signature(List<AudioModel> audios) =>
+      jsonEncode(audios.map((a) => a.toJson()).toList());
+
+  /// Called when the repository finishes a background refresh after it
+  /// returned the saved list. Only successful refreshes arrive here, so a
+  /// failed one can neither show an error nor wipe the list.
+  void _onBackgroundRefresh(List<AudioModel> fresh) {
+    if (_disposed || fresh.isEmpty) return;
+    if (_applyAudios(fresh)) {
+      _error = null;
+      debugPrint('[AudioProvider] Background refresh updated ${fresh.length} audios');
+      notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
   /// Fetch audios by category
   Future<List<AudioModel>> fetchByCategory(String category) async {
     try {

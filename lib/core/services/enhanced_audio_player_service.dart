@@ -1,5 +1,6 @@
 import 'package:just_audio/just_audio.dart' as just_audio;
 import 'package:just_audio/just_audio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'dart:developer' as developer;
@@ -180,37 +181,62 @@ class EnhancedAudioPlayerService extends ChangeNotifier {
       _downloadProgress = 0.0;
       notifyListeners();
 
-      final cached = await _cacheService.getCachedFilePath(url);
+      final h = _audioHandler;
+      final meta = song.artist ?? song.description ?? '';
+
+      Future<void> playFile(String path) async {
+        _downloadProgress = 1.0;
+        if (h != null) {
+          await h.player.setFilePath(path);
+          h.setMediaItem(song.title, meta);
+        } else {
+          await player.setFilePath(path);
+        }
+      }
+
+      Future<void> streamOnly() async {
+        if (h != null) {
+          await h.setUrl(url);
+          h.setMediaItem(song.title, meta);
+        } else {
+          await player.setUrl(url);
+        }
+      }
+
+      var cached = await _cacheService.getCachedFilePath(url);
+
+      // The preload of the next track may already be downloading this URL.
+      // Wait briefly for it instead of starting a second transfer.
+      if (cached == null) {
+        final inFlight = _cacheService.inFlightDownload(url);
+        if (inFlight != null) {
+          await inFlight.timeout(const Duration(seconds: 3), onTimeout: () => null);
+          cached = await _cacheService.getCachedFilePath(url);
+        }
+      }
 
       if (cached != null) {
         developer.log('Using cached audio: ${song.title}');
-        _downloadProgress = 1.0;
-        final h = _audioHandler;
-        if (h != null) {
-          await h.player.setFilePath(cached);
-          h.setMediaItem(song.title, song.artist ?? song.description ?? '');
-        } else {
-          await player.setFilePath(cached);
-        }
-      } else {
+        await playFile(cached);
+      } else if (_cacheService.inFlightDownload(url) != null) {
+        // Preload still running: play from the network, the preload will
+        // finish the cache file. No second download.
+        developer.log('Streaming audio (preload in flight): ${song.title}');
+        await streamOnly();
+      } else if (kIsWeb) {
         developer.log('Streaming audio: ${song.title}');
-        final h = _audioHandler;
-        if (h != null) {
-          await h.setUrl(url);
-          h.setMediaItem(song.title, song.artist ?? song.description ?? '');
-        } else {
-          await player.setAudioSource(
-            LockCachingAudioSource(Uri.parse(url)),
-            preload: true,
-          );
-        }
-        // Cache in background
-        _cacheService.downloadAndCache(url).then((p) {
-          if (p != null) developer.log('Audio cached: ${song.title}');
-        }).catchError((e) { developer.log('Background cache failed: $e'); });
+        await streamOnly();
+      } else {
+        // One transfer: just_audio plays while writing the same cache file
+        // AudioCacheService reads, so no separate download is started.
+        developer.log('Streaming audio and caching: ${song.title}');
+        final source = await _cacheService.streamingSourceFor(url);
+        await (h?.player ?? player).setAudioSource(source, preload: true);
+        h?.setMediaItem(song.title, meta);
       }
     } catch (e) {
       developer.log('Error loading audio: $e');
+      debugPrint('[AudioPlayer] fallback=plain-setUrl title=${song.title} error=$e');
       try {
         await player.setUrl(url);
       } catch (fe) {

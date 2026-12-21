@@ -18,7 +18,6 @@ import '../auth/user_model.dart';
 import '../../core/services/image_preloader_service.dart';
 import '../../core/services/asset_cache_service.dart';
 import '../../core/services/asset_sync_service.dart';
-import '../chat/services/chat_service.dart';
 import '../../core/services/startup_futures.dart';
 import '../../core/utils/startup_trace.dart';
 import 'dart:developer' as developer;
@@ -259,18 +258,6 @@ class _SplashScreenState extends State<SplashScreen>
       } catch (e) {
         developer.log('⚠️ OneSignal re-link failed: $e');
       }
-      // Fire-and-forget: CometChat's init is now deferred past the first
-      // frame, and login() waits for it internally and returns false rather
-      // than throwing — so awaiting it here would put a CometChat round-trip
-      // (websocket handshake, no timeout in its chain) in front of the
-      // navigation decision.
-      ChatService().login(user.uid).then((bool ok) {
-        developer.log(ok
-            ? '✅ ChatService re-linked for cached user ${user.uid}'
-            : '⚠️ ChatService login (cached restore) returned false');
-      }).catchError((Object e) {
-        developer.log('⚠️ ChatService login (cached restore) failed: $e');
-      });
     }
 
     String destination;
@@ -441,11 +428,6 @@ class _SplashScreenState extends State<SplashScreen>
         } catch (e) {
           developer.log('⚠️ OneSignal login failed: $e');
         }
-        // Fire-and-forget, for the same reason as the cached-user path above.
-        ChatService().login(user.uid).catchError((Object e) {
-          developer.log('⚠️ ChatService login (silent Google restore) failed: $e');
-          return false;
-        });
       }
 
       String destination;
@@ -510,7 +492,7 @@ class _SplashScreenState extends State<SplashScreen>
           .preloadCriticalImages(context)
           .timeout(const Duration(seconds: 3));
     } catch (_) {}
-    // 3. Schedule the full bulk sync (all images + all audio) — does not
+    // 3. Schedule the full bulk sync (all CDN images) — does not
     //    block splash navigation, matches the two calls above's existing
     //    non-blocking pattern. Not awaited, not inside the 3s timeout, and
     //    not part of _performInitialization's/_navigate's navigation-

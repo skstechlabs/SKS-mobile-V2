@@ -27,7 +27,6 @@ import 'core/utils/environment_checker.dart';
 import 'core/utils/startup_trace.dart';
 import 'core/widgets/sks_loader.dart';
 import 'features/auth/auth_state.dart';
-import 'features/chat/services/chat_service.dart';
 import 'core/services/connectivity_service.dart';
 import 'core/services/reminder_notification_service.dart';
 import 'core/repositories/reminder_repository.dart';
@@ -198,14 +197,6 @@ void main() async {
       });
     }
 
-    // CometChat: NOT awaited. `CometChatUIKit.init` opens a websocket with
-    // autoEstablishSocketConnection = true and has no timeout anywhere in its
-    // chain, so on a bad network it can hang for tens of seconds. Nothing at
-    // launch needs it: conversations_screen.dart awaits ChatService().init()
-    // itself, and ChatService.login() waits for init internally.
-    if (!kIsWeb) {
-      _safe('CometChat (deferred)', () => ChatService().init());
-    }
 
     // Audio stack: NOT awaited. Nothing plays at launch, and the playback
     // entry points await AudioBootstrap.ensureStarted() themselves.

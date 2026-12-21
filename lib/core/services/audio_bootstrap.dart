@@ -17,8 +17,7 @@ import 'enhanced_audio_player_service.dart';
 /// playback entry points `await ensureStarted()` so a user who taps play
 /// before that lands still gets a fully wired player.
 ///
-/// [ensureStarted] is single-flight (one [Completer], same pattern as
-/// `ChatService.init()`) and never throws.
+/// [ensureStarted] is single-flight (one [Completer]) and never throws.
 class AudioBootstrap {
   AudioBootstrap._();
 

@@ -52,12 +52,15 @@ class _AllSongsPageState extends State<AllSongsPage> {
     super.initState();
     _service.initialize();
     _service.addListener(_onAudioChanged);
+    // Repaint when a background refresh updates the song list.
+    _provider.addListener(_onAudioChanged);
     _loadSongs();
   }
 
   @override
   void dispose() {
     _service.removeListener(_onAudioChanged);
+    _provider.removeListener(_onAudioChanged);
     super.dispose();
   }
 

@@ -12,7 +12,6 @@ import '../../core/widgets/form/app_form_field.dart';
 import '../../core/widgets/form/app_otp_field.dart';
 import '../../core/services/otp_sms_retriever.dart';
 import '../../core/widgets/press_scale.dart';
-import '../chat/services/chat_service.dart';
 import '../onboarding/onboarding_screen.dart';
 import 'auth_service.dart';
 import 'auth_state.dart';
@@ -356,14 +355,6 @@ class _LoginScreenState extends State<LoginScreen>
       debugPrint('⚠️ registerDeviceWithBackend failed (non-fatal): $e');
     });
 
-    // CometChat — mirrors the OneSignal registration above. A CometChat
-    // login failure must never block navigation to home (Requirement 2).
-    try {
-      await ChatService().login(user.uid);
-      debugPrint('✅ ChatService.login(${user.uid}) called');
-    } catch (e) {
-      debugPrint('❌ CometChat login failed (non-fatal): $e');
-    }
 
     if (!mounted) return;
 

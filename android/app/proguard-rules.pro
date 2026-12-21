@@ -52,13 +52,6 @@
 -keep class com.onesignal.** { *; }
 -dontwarn com.onesignal.**
 
-# ─────────────────────────────────────────────────────────────────────────────
-# CometChat
-# ─────────────────────────────────────────────────────────────────────────────
--keep class com.cometchat.** { *; }
--dontwarn com.cometchat.**
--keep class org.greenrobot.eventbus.** { *; }
--dontwarn org.greenrobot.eventbus.**
 
 # ─────────────────────────────────────────────────────────────────────────────
 # WebView (for video players and HLS streaming)

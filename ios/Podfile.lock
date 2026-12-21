@@ -16,14 +16,6 @@ PODS:
     - FlutterMacOS
   - audio_session (0.0.1):
     - Flutter
-  - cometchat_calls_sdk (5.0.10):
-    - CometChatCallsSDK (= 5.0.4)
-    - Flutter
-  - cometchat_chat_uikit (5.2.13):
-    - Flutter
-  - CometChatCallsSDK (5.0.4):
-    - CometChatWebRTC (~> 124.0.4)
-  - CometChatWebRTC (124.0.4)
   - connectivity_plus (0.0.1):
     - Flutter
   - Firebase/Auth (11.15.0):
@@ -181,10 +173,6 @@ PODS:
   - PromisesSwift (2.4.1):
     - PromisesObjC (= 2.4.1)
   - RecaptchaInterop (101.0.0)
-  - rive_native (0.0.1):
-    - Flutter
-  - share_plus (0.0.1):
-    - Flutter
   - shared_preferences_foundation (0.0.1):
     - Flutter
     - FlutterMacOS
@@ -205,8 +193,6 @@ PODS:
 DEPENDENCIES:
   - audio_service (from `.symlinks/plugins/audio_service/darwin`)
   - audio_session (from `.symlinks/plugins/audio_session/ios`)
-  - cometchat_calls_sdk (from `.symlinks/plugins/cometchat_calls_sdk/ios`)
-  - cometchat_chat_uikit (from `.symlinks/plugins/cometchat_chat_uikit/ios`)
   - connectivity_plus (from `.symlinks/plugins/connectivity_plus/ios`)
   - firebase_auth (from `.symlinks/plugins/firebase_auth/ios`)
   - firebase_core (from `.symlinks/plugins/firebase_core/ios`)
@@ -223,8 +209,6 @@ DEPENDENCIES:
   - package_info_plus (from `.symlinks/plugins/package_info_plus/ios`)
   - path_provider_foundation (from `.symlinks/plugins/path_provider_foundation/darwin`)
   - permission_handler_apple (from `.symlinks/plugins/permission_handler_apple/ios`)
-  - rive_native (from `.symlinks/plugins/rive_native/ios`)
-  - share_plus (from `.symlinks/plugins/share_plus/ios`)
   - shared_preferences_foundation (from `.symlinks/plugins/shared_preferences_foundation/darwin`)
   - sqflite_darwin (from `.symlinks/plugins/sqflite_darwin/darwin`)
   - url_launcher_ios (from `.symlinks/plugins/url_launcher_ios/ios`)
@@ -236,8 +220,6 @@ SPEC REPOS:
   trunk:
     - AppAuth
     - AppCheckCore
-    - CometChatCallsSDK
-    - CometChatWebRTC
     - Firebase
     - FirebaseAppCheckInterop
     - FirebaseAuth
@@ -260,10 +242,6 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/audio_service/darwin"
   audio_session:
     :path: ".symlinks/plugins/audio_session/ios"
-  cometchat_calls_sdk:
-    :path: ".symlinks/plugins/cometchat_calls_sdk/ios"
-  cometchat_chat_uikit:
-    :path: ".symlinks/plugins/cometchat_chat_uikit/ios"
   connectivity_plus:
     :path: ".symlinks/plugins/connectivity_plus/ios"
   firebase_auth:
@@ -296,10 +274,6 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/path_provider_foundation/darwin"
   permission_handler_apple:
     :path: ".symlinks/plugins/permission_handler_apple/ios"
-  rive_native:
-    :path: ".symlinks/plugins/rive_native/ios"
-  share_plus:
-    :path: ".symlinks/plugins/share_plus/ios"
   shared_preferences_foundation:
     :path: ".symlinks/plugins/shared_preferences_foundation/darwin"
   sqflite_darwin:
@@ -318,10 +292,6 @@ SPEC CHECKSUMS:
   AppCheckCore: be8fce5469f68d7f6a29aa94b25f097409ff7fdc
   audio_service: aa99a6ba2ae7565996015322b0bb024e1d25c6fd
   audio_session: 9bb7f6c970f21241b19f5a3658097ae459681ba0
-  cometchat_calls_sdk: b04fe7b8b15a0e4127c923f59c5789c1c539d06a
-  cometchat_chat_uikit: b4baf365811b343ee18c13450fc48f54516e6e4c
-  CometChatCallsSDK: 8052f014b7ce6f75d334ed0cd44a344da5e3d1ea
-  CometChatWebRTC: 45d400d7f0135ab3923d6b4291715b61582e8c46
   connectivity_plus: cb623214f4e1f6ef8fe7403d580fdad517d2f7dd
   Firebase: d99ac19b909cd2c548339c2241ecd0d1599ab02e
   firebase_auth: 50af8366c87bb88c80ebeae62eb60189c7246b9b
@@ -354,8 +324,6 @@ SPEC CHECKSUMS:
   PromisesObjC: 752c3227f599e3467650e47ea36f433eeb10c273
   PromisesSwift: 217dea0fd5d2ad65222a109c48698add13cc1c5b
   RecaptchaInterop: 11e0b637842dfb48308d242afc3f448062325aba
-  rive_native: c8fbe631855835dc84f7d59befcdb43de3ac48d4
-  share_plus: de6030e33b4e106470e09322d87cf2a4258d2d1d
   shared_preferences_foundation: 7036424c3d8ec98dfe75ff1667cb0cd531ec82bb
   sqflite_darwin: 20b2a3a3b70e43edae938624ce550a3cbf66a3d0
   url_launcher_ios: 7a95fa5b60cc718a708b8f2966718e93db0cef1b
@@ -363,6 +331,6 @@ SPEC CHECKSUMS:
   wakelock_plus: e29112ab3ef0b318e58cfa5c32326458be66b556
   webview_flutter_wkwebview: 8ebf4fded22593026f7dbff1fbff31ea98573c8d
 
-PODFILE CHECKSUM: a21a565bd068dd44a9632b10b5a1becfff38cc4a
+PODFILE CHECKSUM: b29885fbc77b2031dc2d158322d98ae5090d0206
 
 COCOAPODS: 1.16.2

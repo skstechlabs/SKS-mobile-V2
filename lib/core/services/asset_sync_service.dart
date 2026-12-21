@@ -4,22 +4,17 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constants/cdn_images.dart';
-import '../providers/audio_provider.dart';
-import 'audio_cache_service.dart';
 import 'sks_cache_manager.dart';
 
 /// Orchestrates a first-launch-and-every-launch background sync of
-/// [CdnImages.syncableImageUrls] (images) and the current audio catalog's
-/// URLs (audio) through the EXISTING download paths that already own each
-/// content type — [SksCacheManager] for images, [AudioCacheService] for
-/// audio. This class does not download anything itself; it only enumerates
-/// URLs and hands each one to the existing cache it belongs to, tracking a
-/// locally-computed manifest so already-cached assets are never
-/// re-requested over the network.
+/// [CdnImages.syncableImageUrls] (images) through [SksCacheManager], the
+/// existing image cache. Audio is NOT synced here: songs are downloaded on
+/// demand when played (and the next track is preloaded) by
+/// [AudioCacheService] / `EnhancedAudioPlayerService`.
 ///
-/// No new HTTP client, no new on-disk cache directory — every byte lands in
-/// the exact same cache bucket the rest of the app already reads from/writes
-/// to.
+/// This class does not download anything itself; it only enumerates URLs and
+/// hands each one to the existing cache, tracking a locally-computed manifest
+/// so already-cached assets are never re-requested over the network.
 class AssetSyncService {
   static final AssetSyncService _instance = AssetSyncService._internal();
   factory AssetSyncService() => _instance;
@@ -40,7 +35,7 @@ class AssetSyncService {
   @visibleForTesting
   int debugAssetsSkippedAsCached = 0;
 
-  /// Runs one full sync pass: images then audio. Never throws out of this
+  /// Runs one sync pass over the CDN images. Never throws out of this
   /// public method — every internal step is wrapped in its own try/catch so
   /// one failing asset cannot abort the rest of the pass. Rewrites the
   /// manifest after the pass completes, success-or-partial.
@@ -50,7 +45,6 @@ class AssetSyncService {
     final imageUrlHash = computeImageUrlHash(CdnImages.syncableImageUrls);
 
     await _syncImages();
-    await _syncAudio();
 
     await _writeManifest(imageUrlHash);
   }
@@ -86,42 +80,8 @@ class AssetSyncService {
       } catch (e) {
         debugPrint('⚠️ AssetSyncService: image sync failed for $url: $e');
         // Non-fatal — this one URL is simply not cached yet; retried next
-        // pass. Does not abort the loop or the audio half of the sync.
+        // pass. Does not abort the loop.
       }
-    }
-  }
-
-  /// Constructs a disposable, locally-scoped AudioProvider (NOT a singleton
-  /// — confirmed plain constructor) and downloads any of its audio URLs not
-  /// already cached via the existing AudioCacheService download path.
-  /// Wrapped in its own try/catch so a total network failure here cannot
-  /// abort `_syncImages`'s results or crash `syncInBackground`.
-  Future<void> _syncAudio() async {
-    try {
-      final provider = AudioProvider();
-      if (!provider.isInitialized) {
-        await provider.initialize();
-      }
-
-      final urls = provider.allAudios
-          .map((a) => a.audioUrl)
-          .where((u) => u.isNotEmpty)
-          .toSet();
-
-      for (final url in urls) {
-        try {
-          if (await AudioCacheService().isCached(url)) {
-            // Already present — no re-fetch.
-            debugAssetsSkippedAsCached++;
-            continue;
-          }
-          await AudioCacheService().downloadAndCache(url);
-        } catch (e) {
-          debugPrint('⚠️ AssetSyncService: audio sync failed for $url: $e');
-        }
-      }
-    } catch (e) {
-      debugPrint('⚠️ AssetSyncService: audio sync pass failed: $e');
     }
   }
 
@@ -133,27 +93,11 @@ class AssetSyncService {
         'lastSyncedAt': DateTime.now().toIso8601String(),
         'imageUrlHash': imageUrlHash,
         'syncedImageCount': CdnImages.syncableImageUrls.length,
-        'syncedAudioUrls': await _currentAudioUrls(),
+        'syncedAudioUrls': const <String>[],
       };
       await prefs.setString(_manifestKey, jsonEncode(manifest));
     } catch (e) {
       debugPrint('⚠️ AssetSyncService: failed to write manifest: $e');
-    }
-  }
-
-  Future<List<String>> _currentAudioUrls() async {
-    try {
-      final provider = AudioProvider();
-      if (!provider.isInitialized) {
-        await provider.initialize();
-      }
-      return provider.allAudios
-          .map((a) => a.audioUrl)
-          .where((u) => u.isNotEmpty)
-          .toSet()
-          .toList();
-    } catch (_) {
-      return const [];
     }
   }
 

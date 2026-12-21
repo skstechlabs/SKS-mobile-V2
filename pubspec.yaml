@@ -114,16 +114,6 @@ dependencies:
   # Pinned to 6.0.2: 6.0.3+ needs Dart 3.12 via webview_flutter_wkwebview.
   youtube_player_iframe: 6.0.2
 
-  # Chat (CometChat) — exact pins, see COMETCHAT_SETUP.md (repo root) for why
-  # these specific versions are required. cometchat_sdk MUST stay at 5.0.1
-  # (chat_uikit 6.0.1's own declared minimum): cometchat_sdk 5.0.2+ defines
-  # its own CardMessage class that collides with cometchat_chat_uikit
-  # 6.0.1's internal CardMessage (ambiguous export), which fails at kernel
-  # compile time (flutter test / flutter build) even though flutter pub get
-  # and flutter analyze do not catch it.
-  cometchat_sdk: 5.0.1
-  cometchat_chat_uikit: 6.0.1
-
   # UI Modernization — Icon_System (Phase 2/3, Requirement 5.5)
   lucide_icons_flutter: ^4.0.5
   phosphor_flutter: ^2.1.0
@@ -134,12 +124,6 @@ dependencies:
 
   # UI Modernization — animations & micro-interactions (Phase 3/5, Requirement 5.5)
   flutter_animate: ^4.5.2
-  # lottie pinned below its latest published version (3.8.2, requires Dart
-  # >=3.13.0); 3.3.3 is the newest published version compatible with the
-  # installed Dart 3.10.4 (SDK lower bound >=3.9.0). See dependency-report.md.
-  lottie: ^3.3.3
-  rive: ^0.14.11
-
   # UI Modernization — Form_Component family (Phase 3/5, Requirement 5.5)
   # flutter_form_builder, dropdown_button2, and pinput are all pinned
   # below their latest published versions because those latest versions

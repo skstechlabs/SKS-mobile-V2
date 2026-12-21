@@ -117,7 +117,7 @@ class _MeditationDecisionDialogState extends State<MeditationDecisionDialog> {
         actions: [
           TextButton(
             onPressed: _saving ? null : _onDiscard,
-            child: const Text('Discard'),
+            child: Text(context.tr('discard')),
           ),
           ElevatedButton(
             onPressed: _saving ? null : _onSave,
@@ -132,7 +132,7 @@ class _MeditationDecisionDialogState extends State<MeditationDecisionDialog> {
                     child: CircularProgressIndicator(
                         strokeWidth: 2, color: colors.onAccent),
                   )
-                : const Text('Save'),
+                : Text(context.tr('save')),
           ),
         ],
       ),
@@ -182,7 +182,7 @@ class MeditationGuestDialog extends StatelessWidget {
               await MeditationSessionController().discard();
               if (context.mounted) Navigator.pop(context);
             },
-            child: const Text('Skip'),
+            child: Text(context.tr('skip')),
           ),
           ElevatedButton(
             onPressed: () {
@@ -195,7 +195,7 @@ class MeditationGuestDialog extends StatelessWidget {
               backgroundColor: colors.accentFill,
               foregroundColor: colors.onAccent,
             ),
-            child: const Text('Login'),
+            child: Text(context.tr('login')),
           ),
         ],
       ),
@@ -235,7 +235,7 @@ class _MeditationJournalDialogState extends State<MeditationJournalDialog> {
           children: [
             Icon(Icons.edit_note, color: colors.primary),
             const SizedBox(width: 12),
-            const Expanded(child: Text('Your Experiences')),
+            Expanded(child: Text(context.tr('your_experiences'))),
           ],
         ),
         content: Column(
@@ -243,7 +243,7 @@ class _MeditationJournalDialogState extends State<MeditationJournalDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'How was your meditation? Share your thoughts, feelings, or insights.',
+              context.tr('meditation_experience_prompt'),
               style: TextStyle(fontSize: 14, color: colors.onSurfaceMuted),
             ),
             const SizedBox(height: 16),
@@ -252,7 +252,7 @@ class _MeditationJournalDialogState extends State<MeditationJournalDialog> {
               maxLines: 4,
               maxLength: 500,
               decoration: InputDecoration(
-                hintText: 'I felt peaceful and calm...',
+                hintText: context.tr('meditation_experience_hint'),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -268,7 +268,7 @@ class _MeditationJournalDialogState extends State<MeditationJournalDialog> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, ''),
-            child: const Text('Skip'),
+            child: Text(context.tr('skip')),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, _notes.text.trim()),
@@ -276,7 +276,7 @@ class _MeditationJournalDialogState extends State<MeditationJournalDialog> {
               backgroundColor: colors.accentFill,
               foregroundColor: colors.onAccent,
             ),
-            child: const Text('Save'),
+            child: Text(context.tr('save')),
           ),
         ],
       ),

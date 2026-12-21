@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'dart:convert';
+import '../../../core/services/localization_service.dart';
 
 /// HLS Video Player for multi-language video streaming
 ///
@@ -1463,7 +1464,7 @@ class _HLSVideoPlayerState extends State<HLSVideoPlayer> {
               left: 16,
               child: SafeArea(
                 child: Semantics(
-                  label: 'Exit fullscreen',
+                  label: context.tr('exit_fullscreen'),
                   button: true,
                   child: GestureDetector(
                     onTap: () async {
@@ -1543,9 +1544,9 @@ class _HLSVideoPlayerState extends State<HLSVideoPlayer> {
                             color: Colors.green, size: 72),
                       ),
                       const SizedBox(height: 20),
-                      const Text(
-                        'Video Completed!',
-                        style: TextStyle(
+                      Text(
+                        context.tr('video_completed'),
+                        style: const TextStyle(
                             color: Colors.white,
                             fontSize: 24,
                             fontWeight: FontWeight.bold),
@@ -1561,9 +1562,9 @@ class _HLSVideoPlayerState extends State<HLSVideoPlayer> {
                               color: Colors.green.withValues(alpha: 0.5),
                               width: 1.5),
                         ),
-                        child: const Text(
-                          '✓ Progress saved',
-                          style: TextStyle(
+                        child: Text(
+                          context.tr('progress_saved'),
+                          style: const TextStyle(
                               color: Colors.white,
                               fontSize: 15,
                               fontWeight: FontWeight.w500),

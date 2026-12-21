@@ -175,7 +175,7 @@ class _MiniAudioPlayerState extends State<MiniAudioPlayer> {
                             const BoxConstraints(minWidth: 36, minHeight: 36),
                         icon: Icon(Icons.skip_previous_rounded,
                             color: colors.onAccent, size: 26),
-                        tooltip: 'Previous song',
+                        tooltip: context.tr('previous_song'),
                         onPressed: () => _service.previousSong(),
                       ),
 
@@ -222,7 +222,7 @@ class _MiniAudioPlayerState extends State<MiniAudioPlayer> {
                             const BoxConstraints(minWidth: 36, minHeight: 36),
                         icon: Icon(Icons.skip_next_rounded,
                             color: colors.onAccent, size: 26),
-                        tooltip: 'Next song',
+                        tooltip: context.tr('next_song'),
                         onPressed: () => _service.nextSong(),
                       ),
 
@@ -235,7 +235,7 @@ class _MiniAudioPlayerState extends State<MiniAudioPlayer> {
                         icon: Icon(Icons.close,
                             color: colors.onAccent.withValues(alpha: 0.7),
                             size: 20),
-                        tooltip: 'Stop playback',
+                        tooltip: context.tr('stop_playback'),
                         onPressed: () => _service.stop(),
                       ),
                     ],

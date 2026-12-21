@@ -68,7 +68,7 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
                   Icon(Icons.wallpaper,
                       color: DesignTokens.of(context).colors.primary),
                   const SizedBox(width: 10),
-                  const Flexible(child: Text('Set Wallpaper?')),
+                  Flexible(child: Text(context.tr('set_wallpaper_question'))),
                 ],
               ),
               content: const Column(
@@ -84,7 +84,7 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: const Text('Cancel'),
+                  child: Text(context.tr('cancel')),
                 ),
                 ElevatedButton(
                   onPressed: () =>
@@ -97,7 +97,7 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10)),
                   ),
-                  child: const Text('Set Wallpaper'),
+                  child: Text(context.tr('set_wallpaper')),
                 ),
               ],
           );
@@ -173,7 +173,7 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
                   Icon(Icons.info_outline,
                       color: DesignTokens.of(context).colors.primary),
                   const SizedBox(width: 12),
-                  const Expanded(child: Text('Mobile Only Feature')),
+                  Expanded(child: Text(context.tr('mobile_only_feature'))),
                 ],
               ),
               content: const Text(
@@ -183,7 +183,7 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Got it'),
+                  child: Text(context.tr('got_it')),
                 ),
               ],
             ),
@@ -246,7 +246,7 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
             Icon(Icons.photo_library_outlined,
                 color: DesignTokens.of(context).colors.primary),
             const SizedBox(width: 10),
-            const Flexible(child: Text('Saved to Photos')),
+            Flexible(child: Text(context.tr('saved_to_photos'))),
           ],
         ),
         content: Text(
@@ -257,7 +257,7 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Got it'),
+            child: Text(context.tr('got_it')),
           ),
         ],
       ),
@@ -278,7 +278,7 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
             Icon(Icons.settings,
                 color: DesignTokens.of(dialogContext).colors.primary),
             const SizedBox(width: 10),
-            const Expanded(child: Text('Permission Required')),
+            Expanded(child: Text(context.tr('permission_required'))),
           ],
         ),
         content: const Text(
@@ -290,7 +290,7 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
+            child: Text(context.tr('cancel')),
           ),
           ElevatedButton.icon(
             onPressed: () async {
@@ -302,7 +302,7 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
               }
             },
             icon: const Icon(Icons.open_in_new, size: 16),
-            label: const Text('Open Settings'),
+            label: Text(context.tr('open_settings')),
             style: ElevatedButton.styleFrom(
               backgroundColor:
                   DesignTokens.of(dialogContext).colors.accentFill,
@@ -324,7 +324,7 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          tooltip: 'Back',
+          tooltip: context.tr('back'),
           onPressed: () => context.pop(),
         ),
         title: Text(context.tr('wisdom_wallpapers_title')),
@@ -531,7 +531,7 @@ class _WallpaperSettingsPageState extends State<WallpaperSettingsPage> {
                         Icon(Icons.check_circle,
                             color: colors.onAccent, size: 13),
                         const SizedBox(width: 4),
-                        Text('Current',
+                        Text(context.tr('current'),
                             style: TextStyle(
                                 color: colors.onAccent,
                                 fontSize: 11,

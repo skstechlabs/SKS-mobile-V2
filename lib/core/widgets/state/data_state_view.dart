@@ -37,6 +37,7 @@ import 'package:shimmer/shimmer.dart';
 
 import '../../theme/design_tokens.dart';
 import 'request_state.dart';
+import '../../services/localization_service.dart';
 
 /// Renders the single visible outcome of a [RequestState<T>] — never more
 /// than one of loading/success/empty/error at a time (Property 16,
@@ -143,7 +144,7 @@ class _DefaultEmptyState extends StatelessWidget {
             ),
             SizedBox(height: tokens.spacing[1]), // 8lp
             Text(
-              'Nothing here yet.',
+              context.tr('nothing_here_yet'),
               style: tokens.typography.body.copyWith(
                 color: tokens.colors.unselectedIconColor,
               ),
@@ -199,7 +200,7 @@ class _DefaultErrorState extends StatelessWidget {
             SizedBox(height: tokens.spacing[2]), // 16lp
             ElevatedButton(
               onPressed: retry,
-              child: const Text('Retry'),
+              child: Text(context.tr('retry')),
             ),
           ],
         ),

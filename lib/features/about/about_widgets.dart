@@ -5,6 +5,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/content_screens_theme_helpers.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../core/widgets/app_bar_title.dart';
+import '../../core/services/localization_service.dart';
 
 /// Icons for the About SKS sections. Plain Material glyphs tinted with the
 /// theme's gold, so they follow the light and dark themes like the rest of the
@@ -34,7 +35,7 @@ PreferredSizeWidget aboutAppBar(BuildContext context, String title) {
     toolbarHeight: appBarToolbarHeight(context, titleFontSize: 18),
     leading: IconButton(
       icon: Icon(Icons.arrow_back, color: contentTextPrimary(context)),
-      tooltip: 'Back',
+      tooltip: context.tr('back'),
       onPressed: () => aboutBack(context),
     ),
     title: AppBarTitleText(

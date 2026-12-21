@@ -7,6 +7,7 @@ import 'profile_model.dart';
 import 'profile_theme_helpers.dart';
 import '../../core/widgets/bottom_chrome.dart';
 import '../../core/widgets/app_bar_title.dart';
+import '../../core/services/localization_service.dart';
 
 class ProfilesListScreen extends StatefulWidget {
   const ProfilesListScreen({super.key});
@@ -133,7 +134,7 @@ class _ProfilesListScreenState extends State<ProfilesListScreen> {
             Icons.arrow_back,
             color: profileTextPrimary(context),
           ),
-          tooltip: 'Back',
+          tooltip: context.tr('back'),
           onPressed: () => context.pop(),
         ),
         title: AppBarTitleText(

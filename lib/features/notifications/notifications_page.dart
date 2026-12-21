@@ -369,7 +369,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
         elevation: 0,
         leading: IconButton(
           icon: Icon(Icons.arrow_back, color: contentTextPrimary(context)),
-          tooltip: 'Back',
+          tooltip: context.tr('back'),
           onPressed: () => context.pop(),
         ),
         title: Row(

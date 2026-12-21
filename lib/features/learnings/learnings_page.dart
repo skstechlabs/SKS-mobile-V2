@@ -175,7 +175,7 @@ class _LearningsPageState extends State<LearningsPage> {
     // Show offline screen if no connection
     if (ConnectivityService().isOffline) {
       return OfflineScreen(
-        message: 'Classes require an internet connection to load.',
+        message: context.tr('classes_require_internet'),
         onRetry: _loadLevelAccess,
       );
     }

@@ -109,7 +109,7 @@ class _MainScaffoldState extends State<MainScaffold> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Text('Press back again to exit'),
+              content: Text(context.tr('press_back_again_to_exit')),
               duration: const Duration(seconds: 2),
               behavior: SnackBarBehavior.floating,
               // No backgroundColor: the themed snackBarTheme plate
@@ -256,7 +256,7 @@ class _MainScaffoldState extends State<MainScaffold> {
           ? IconButton(
               icon: Icon(Icons.arrow_back_ios_new_rounded,
                   color: colors.primary, size: 20),
-              tooltip: 'Back to home',
+              tooltip: context.tr('back_to_home'),
               onPressed: () => context.go('/'),
             )
           : null,
@@ -281,7 +281,7 @@ class _MainScaffoldState extends State<MainScaffold> {
       actions: [
         // Notification icon — small tight circle, icon clearly visible
         Semantics(
-          label: 'Notifications',
+          label: context.tr('notifications'),
           button: true,
           child: PressScale(
             child: GestureDetector(
@@ -357,7 +357,7 @@ class _MainScaffoldState extends State<MainScaffold> {
         const SizedBox(width: 6),
         // Profile icon — same tight circle
         Semantics(
-          label: 'Profile',
+          label: context.tr('profile'),
           button: true,
           child: PressScale(
             child: GestureDetector(
@@ -514,7 +514,7 @@ class _MainScaffoldState extends State<MainScaffold> {
                 right: 0,
                 child: Center(
                   child: Semantics(
-                    label: 'Meditation timer',
+                    label: context.tr('meditation_timer'),
                     button: true,
                     selected: widget.currentIndex == 2,
                     sortKey: const OrdinalSortKey(2),

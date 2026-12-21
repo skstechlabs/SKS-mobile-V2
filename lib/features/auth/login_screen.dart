@@ -556,7 +556,7 @@ class _LoginScreenState extends State<LoginScreen>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Sign in with Mobile OTP',
+          context.tr('sign_in_with_mobile_otp'),
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w600,
@@ -578,7 +578,7 @@ class _LoginScreenState extends State<LoginScreen>
         // behavior verbatim.
         AppFormField(
           name: 'mobile',
-          label: 'Mobile Number',
+          label: context.tr('mobile_number'),
           prefixText: '+91  ',
           hintText: '',
           initialValue: _phoneController.text,
@@ -623,7 +623,7 @@ class _LoginScreenState extends State<LoginScreen>
                           color: colors.onAccent, strokeWidth: 2.5),
                     )
                   : Text(
-                      'Send OTP',
+                      context.tr('send_otp'),
                       style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
@@ -647,7 +647,7 @@ class _LoginScreenState extends State<LoginScreen>
         Row(
           children: [
             Semantics(
-              label: 'Go back',
+              label: context.tr('go_back'),
               button: true,
               enabled: !_isLoading,
               child: GestureDetector(
@@ -672,7 +672,7 @@ class _LoginScreenState extends State<LoginScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Enter OTP',
+                    context.tr('enter_otp'),
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
@@ -708,7 +708,7 @@ class _LoginScreenState extends State<LoginScreen>
         AppOtpField(
           key: ValueKey('otp_field_$_otpResetToken'),
           name: 'otp',
-          label: 'OTP Code',
+          label: context.tr('otp_code'),
           length: 4,
           focusNode: _otpFocus,
           smsRetriever: _smsRetriever,
@@ -741,7 +741,7 @@ class _LoginScreenState extends State<LoginScreen>
                           color: colors.onAccent, strokeWidth: 2.5),
                     )
                   : Text(
-                      'Verify OTP',
+                      context.tr('verify_otp'),
                       style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
@@ -767,7 +767,7 @@ class _LoginScreenState extends State<LoginScreen>
               style: TextStyle(fontSize: 13, color: authTextSecondary(context)),
             ),
             Semantics(
-              label: 'Resend OTP',
+              label: context.tr('resend_otp'),
               button: true,
               enabled: !(_resendCooldown > 0 || _isResending || _isLoading),
               child: GestureDetector(
@@ -848,7 +848,7 @@ class _LoginScreenState extends State<LoginScreen>
             // second line and the button's 52lp theme minimum grows with it.
             Flexible(
               child: Text(
-                'Continue with Google',
+                context.tr('continue_with_google'),
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,

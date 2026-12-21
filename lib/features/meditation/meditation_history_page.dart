@@ -7,6 +7,7 @@ import '../../core/services/api_service.dart';
 import '../../core/widgets/login_gate.dart';
 import '../auth/auth_state.dart';
 import '../../core/widgets/bottom_chrome.dart';
+import '../../core/services/localization_service.dart';
 
 // Theme-responsive helpers (UI Modernization & Production Readiness,
 // Requirement 14.7) — see `meditation_sessions_page.dart`'s identical
@@ -234,7 +235,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
     // Show login prompt if not logged in
     if (!_isLoggedIn) {
       return LoginGate(
-        title: 'Meditation History',
+        title: context.tr('meditation_history'),
         featureHint:
             '🧘 Track your sessions, daily practice record and progress',
         showBackButton: true,
@@ -246,15 +247,15 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          tooltip: 'Back',
+          tooltip: context.tr('back'),
           onPressed: () => context.pop(),
         ),
-        title: const Text('Meditation Journey'),
+        title: Text(context.tr('meditation_journey')),
         actions: [
           IconButton(
             icon: const Icon(Icons.timer),
             onPressed: () => context.push('/meditation/timer'),
-            tooltip: 'Start Meditation',
+            tooltip: context.tr('start_meditation'),
           ),
         ],
       ),
@@ -306,7 +307,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
         backgroundColor: DesignTokens.of(context).colors.accentFill,
         foregroundColor: DesignTokens.of(context).colors.onAccent,
         icon: const Icon(Icons.self_improvement),
-        label: const Text('Meditate'),
+        label: Text(context.tr('meditate')),
       ),
     );
   }
@@ -381,7 +382,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Last 7 Days',
+              context.tr('last_7_days'),
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
@@ -405,14 +406,14 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'No data to display',
+                      context.tr('no_data_to_display'),
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                             color: _appTextSecondary(context),
                           ),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Start meditating to see your progress',
+                      context.tr('start_meditating_to_see_progress'),
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             color: _appTextSecondary(context),
                             fontSize: 13,
@@ -464,7 +465,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Last 7 Days',
+            context.tr('last_7_days'),
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -738,7 +739,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
       child: Row(
         children: [
           Text(
-            'Statistics',
+            context.tr('statistics'),
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -748,11 +749,11 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
           DropdownButton<String>(
             value: _selectedPeriod,
             underline: const SizedBox(),
-            items: const [
-              DropdownMenuItem(value: 'day', child: Text('Today')),
-              DropdownMenuItem(value: 'week', child: Text('Week')),
-              DropdownMenuItem(value: 'month', child: Text('Month')),
-              DropdownMenuItem(value: 'year', child: Text('Year')),
+            items: [
+              DropdownMenuItem(value: 'day', child: Text(context.tr('today'))),
+              DropdownMenuItem(value: 'week', child: Text(context.tr('week'))),
+              DropdownMenuItem(value: 'month', child: Text(context.tr('month'))),
+              DropdownMenuItem(value: 'year', child: Text(context.tr('year'))),
             ],
             onChanged: (value) {
               if (value != null) {
@@ -894,7 +895,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(
-            'Recent Sessions',
+            context.tr('recent_sessions'),
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -1042,7 +1043,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                                   const SizedBox(width: 4),
                                   Flexible(
                                     child: Text(
-                                      'Journal',
+                                      context.tr('journal'),
                                       style: TextStyle(
                                         fontSize: 10,
                                         color: DesignTokens.of(context)
@@ -1144,7 +1145,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
               ),
             ),
             const SizedBox(width: 12),
-            const Expanded(child: Text('Meditation Session')),
+            Expanded(child: Text(context.tr('meditation_session'))),
           ],
         ),
         content: SingleChildScrollView(
@@ -1195,7 +1196,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        'Journal Entry',
+                        context.tr('journal_entry'),
                         style:
                             Theme.of(context).textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.bold,
@@ -1237,7 +1238,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+            child: Text(context.tr('close')),
           ),
         ],
       ),

@@ -6,6 +6,7 @@ import '../../core/theme/design_tokens.dart';
 import '../../core/services/notification_storage_service.dart';
 import 'package:intl/intl.dart';
 import '../../core/widgets/bottom_chrome.dart';
+import '../../core/services/localization_service.dart';
 
 class NotificationDetailScreen extends StatefulWidget {
   final String notificationId;
@@ -120,12 +121,12 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
           elevation: 0,
           leading: IconButton(
             icon: Icon(Icons.arrow_back, color: contentTextPrimary(context)),
-            tooltip: 'Back',
+            tooltip: context.tr('back'),
             onPressed: () => context.pop(),
           ),
         ),
-        body: const Center(
-          child: Text('Notification not found'),
+        body: Center(
+          child: Text(context.tr('notification_not_found')),
         ),
       );
     }
@@ -207,7 +208,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
         elevation: 0,
         leading: IconButton(
           icon: Icon(Icons.arrow_back, color: contentTextPrimary(context)),
-          tooltip: 'Back',
+          tooltip: context.tr('back'),
           onPressed: () => context.pop(),
         ),
         title: Text(
@@ -221,7 +222,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
         actions: [
           IconButton(
             icon: Icon(Icons.delete_outline, color: contentTextPrimary(context)),
-            tooltip: 'Delete notification',
+            tooltip: context.tr('delete_notification'),
             onPressed: () async {
               await _storageService.deleteNotification(widget.notificationId);
               if (mounted) {
@@ -385,7 +386,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
                         child: OutlinedButton.icon(
                           onPressed: () => _openUrl(additionalUrl),
                           icon: const Icon(Icons.link, size: 20),
-                          label: const Text('Open Additional Link'),
+                          label: Text(context.tr('open_additional_link')),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: colors.accentText,
                             padding: const EdgeInsets.symmetric(vertical: 14),

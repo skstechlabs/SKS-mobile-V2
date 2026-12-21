@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/services/api_service.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/services/localization_service.dart';
 
 // Checkpoint 32 (Requirement 14.7) — intentional fixed-palette exception.
 //
@@ -122,7 +123,7 @@ class _KalpataruExperiencesWidgetState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Kalpataru Experiences',
+                          context.tr('kalpataru_experiences'),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
@@ -131,7 +132,7 @@ class _KalpataruExperiencesWidgetState
                           ),
                         ),
                         Text(
-                          'Real healing & manifestation stories',
+                          context.tr('kalpataru_healing_stories'),
                           style: TextStyle(
                             fontSize: 11,
                             color: AppTheme.textSecondary,
@@ -291,7 +292,7 @@ class _ExperienceCard extends StatelessWidget {
                         // the card by 107lp at 2.0x. Flexible lets it wrap.
                         Flexible(
                           child: Text(
-                            'Tap to read',
+                            context.tr('tap_to_read'),
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: Colors.white.withValues(alpha: 0.9),
@@ -375,7 +376,7 @@ class _FullImageViewerState extends State<_FullImageViewer> {
                         Icon(Icons.broken_image,
                             color: Colors.white54, size: 64),
                         const SizedBox(height: 12),
-                        const Text('Image not available',
+                        Text(context.tr('image_not_available'),
                             style: TextStyle(color: Colors.white54)),
                       ],
                     ),
@@ -404,7 +405,7 @@ class _FullImageViewerState extends State<_FullImageViewer> {
                 child: Row(
                   children: [
                     Semantics(
-                      label: 'Close',
+                      label: context.tr('close'),
                       button: true,
                       child: GestureDetector(
                         onTap: () => Navigator.pop(context),

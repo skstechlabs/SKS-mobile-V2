@@ -233,7 +233,7 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
             return AlertDialog(
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20)),
-              title: const Text('Set Meditation Duration'),
+              title: Text(context.tr('set_meditation_duration')),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -277,7 +277,7 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                         children: [
                           IconButton(
                             icon: const Icon(Icons.arrow_drop_up),
-                            tooltip: 'Increase hours',
+                            tooltip: context.tr('increase_hours'),
                             onPressed: () {
                               setDialogState(() {
                                 selectedHours = (selectedHours + 1) % 24;
@@ -312,7 +312,7 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                           ),
                           IconButton(
                             icon: const Icon(Icons.arrow_drop_down),
-                            tooltip: 'Decrease hours',
+                            tooltip: context.tr('decrease_hours'),
                             onPressed: () {
                               setDialogState(() {
                                 selectedHours =
@@ -324,10 +324,10 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                           // (Requirement 7.5): without it the label widens
                           // its Column at a large OS font size and the
                           // hours/minutes Row overflows the dialog.
-                          const SizedBox(
+                          SizedBox(
                             width: 60,
-                            child: Text('Hours',
-                                style: TextStyle(fontSize: 12),
+                            child: Text(context.tr('hours_label'),
+                                style: const TextStyle(fontSize: 12),
                                 textAlign: TextAlign.center),
                           ),
                         ],
@@ -342,7 +342,7 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                         children: [
                           IconButton(
                             icon: const Icon(Icons.arrow_drop_up),
-                            tooltip: 'Increase minutes',
+                            tooltip: context.tr('increase_minutes'),
                             onPressed: () {
                               setDialogState(() {
                                 selectedMinutes = (selectedMinutes + 1) % 60;
@@ -377,7 +377,7 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                           ),
                           IconButton(
                             icon: const Icon(Icons.arrow_drop_down),
-                            tooltip: 'Decrease minutes',
+                            tooltip: context.tr('decrease_minutes'),
                             onPressed: () {
                               setDialogState(() {
                                 selectedMinutes = selectedMinutes > 0
@@ -390,10 +390,10 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                           // (Requirement 7.5): without it the label widens
                           // its Column at a large OS font size and the
                           // hours/minutes Row overflows the dialog.
-                          const SizedBox(
+                          SizedBox(
                             width: 60,
-                            child: Text('Minutes',
-                                style: TextStyle(fontSize: 12),
+                            child: Text(context.tr('minutes_label'),
+                                style: const TextStyle(fontSize: 12),
                                 textAlign: TextAlign.center),
                           ),
                         ],
@@ -405,7 +405,7 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Cancel'),
+                  child: Text(context.tr('cancel')),
                 ),
                 ElevatedButton(
                   // The "at least 1 minute" guard lives on the result handler
@@ -421,7 +421,7 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                     backgroundColor: DesignTokens.of(context).colors.accentFill,
                     foregroundColor: DesignTokens.of(context).colors.onAccent,
                   ),
-                  child: const Text('Set'),
+                  child: Text(context.tr('set_label')),
                 ),
               ],
             );
@@ -530,7 +530,7 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                   // token-exempt: white glyph on the media scrim
                   color: Colors.white,
                   size: 20),
-              tooltip: 'Back',
+              tooltip: context.tr('back'),
               onPressed: _endSessionAndExit,
             ),
           ),
@@ -746,7 +746,7 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                               bg: colors.mediaControlPlate,
                               iconColor: colors.onMediaControl,
                               size: small,
-                              label: 'Set duration',
+                              label: context.tr('set_duration'),
                             ),
                           ],
                         ],
@@ -760,7 +760,7 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                             bg: colors.mediaControlPlate,
                             iconColor: colors.onMediaControl,
                             size: small,
-                            label: 'Set duration',
+                            label: context.tr('set_duration'),
                           ),
                           SizedBox(width: screenW * 0.06),
                           _buildRoundBtn(
@@ -769,7 +769,7 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                             bg: colors.mediaControlPlate,
                             iconColor: colors.onMediaControl,
                             size: large,
-                            label: 'Start meditation',
+                            label: context.tr('start_meditation'),
                           ),
                           SizedBox(width: screenW * 0.06),
                           _buildRoundBtn(
@@ -778,7 +778,7 @@ class _MeditationTimerPageState extends State<MeditationTimerPage>
                             bg: colors.mediaControlPlate,
                             iconColor: colors.onMediaControl,
                             size: small,
-                            label: 'Meditation history',
+                            label: context.tr('meditation_history'),
                           ),
                         ],
                       );

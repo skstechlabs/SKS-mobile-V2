@@ -443,7 +443,7 @@ void main() {
         containsAllInOrder(<Matcher>[
           containsSemantics(label: 'home\nhome'),
           containsSemantics(label: 'classes\nclasses'),
-          containsSemantics(label: 'Meditation timer'),
+          containsSemantics(label: 'meditation_timer'),
           containsSemantics(label: 'songs\nsongs'),
           containsSemantics(label: 'events\nevents'),
         ]),
@@ -485,7 +485,7 @@ void main() {
           containsAllInOrder(<Matcher>[
             containsSemantics(label: 'home\nhome'),
             containsSemantics(label: 'classes\nclasses'),
-            containsSemantics(label: 'Meditation timer'),
+            containsSemantics(label: 'meditation_timer'),
             containsSemantics(label: 'songs\nsongs'),
             containsSemantics(label: 'events\nevents'),
           ]),

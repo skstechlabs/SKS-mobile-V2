@@ -164,12 +164,12 @@ class _AllSongsPageState extends State<AllSongsPage> {
                       const SizedBox(height: 16),
                       ElevatedButton(
                           onPressed: _loadSongs,
-                          child: const Text('Retry')),
+                          child: Text(context.tr('retry'))),
                     ],
                   ),
                 )
               : _songs.isEmpty
-                  ? const Center(child: Text('No songs available'))
+                  ? Center(child: Text(context.tr('no_songs_available')))
                   : Column(
                       children: [
                         // ── Play All / Shuffle buttons ─────────────────

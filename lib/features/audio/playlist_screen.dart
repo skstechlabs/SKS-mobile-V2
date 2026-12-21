@@ -100,7 +100,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                 if (mounted) _openPlayer();
               }
             },
-            tooltip: 'Play All',
+            tooltip: context.tr('play_all'),
           ),
         ],
       ),
@@ -117,7 +117,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                         size: 64, color: _emptyStateColor(context)),
                     const SizedBox(height: 16),
                     Text(
-                      'No songs available',
+                      context.tr('no_songs_available'),
                       style: TextStyle(
                           fontSize: 18, color: _emptyStateColor(context)),
                     ),

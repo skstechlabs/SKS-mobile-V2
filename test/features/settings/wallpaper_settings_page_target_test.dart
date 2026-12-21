@@ -121,7 +121,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.text('Set Wallpaper?'), findsOneWidget,
+      expect(find.text('set_wallpaper_question'), findsOneWidget,
           reason: 'Confirmation dialog did not open on tap.');
 
       // Lock Screen and Both were removed (they did not work on many
@@ -130,14 +130,14 @@ void main() {
           reason: 'The dialog must not offer a target choice.');
       expect(find.text('Lock Screen'), findsNothing);
       expect(find.text('Both'), findsNothing);
-      expect(find.widgetWithText(ElevatedButton, 'Set Wallpaper'),
+      expect(find.widgetWithText(ElevatedButton, 'set_wallpaper'),
           findsOneWidget);
 
       // Dismiss without confirming so this test never reaches
       // `setWallpaperByIndex` (no network download or native channel
       // call) — see `wallpaper_settings_page_outcome_test.dart` for that
       // coverage.
-      await tester.tap(find.text('Cancel'));
+      await tester.tap(find.text('cancel'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
     });

@@ -118,7 +118,7 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
                   Icons.arrow_back,
                   color: _appTextPrimary(context),
                 ),
-                tooltip: 'Back',
+                tooltip: context.tr('back'),
                 onPressed: () => context.pop(),
               ),
               title: Text(

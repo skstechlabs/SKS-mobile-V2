@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'package:chewie/chewie.dart';
+import '../../../core/services/localization_service.dart';
 
 /// SIMPLE HLS Video Player using native Android/iOS video player
 /// This works with SSL certificates that WebView rejects
@@ -78,7 +79,7 @@ class _SimpleHLSPlayerState extends State<SimpleHLSPlayer> {
                 const Icon(Icons.error, color: Colors.red, size: 60),
                 const SizedBox(height: 16),
                 Text(
-                  'Video Error',
+                  context.tr('video_error'),
                   style: const TextStyle(color: Colors.white, fontSize: 18),
                 ),
                 const SizedBox(height: 8),
@@ -92,7 +93,7 @@ class _SimpleHLSPlayerState extends State<SimpleHLSPlayer> {
                   onPressed: () {
                     _retry();
                   },
-                  child: const Text('Retry'),
+                  child: Text(context.tr('retry')),
                 ),
               ],
             ),
@@ -188,8 +189,8 @@ class _SimpleHLSPlayerState extends State<SimpleHLSPlayer> {
           children: [
             const Icon(Icons.error_outline, size: 60, color: Colors.red),
             const SizedBox(height: 16),
-            const Text(
-              'Failed to load video',
+            Text(
+              context.tr('failed_to_load_video'),
               style: TextStyle(fontSize: 18, color: Colors.white),
             ),
             const SizedBox(height: 8),
@@ -201,7 +202,7 @@ class _SimpleHLSPlayerState extends State<SimpleHLSPlayer> {
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: _retry,
-              child: const Text('Retry'),
+              child: Text(context.tr('retry')),
             ),
           ],
         ),

@@ -172,7 +172,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
           ),
           leading: IconButton(
             icon: Icon(Icons.arrow_back, color: profileTextPrimary(context)),
-            tooltip: 'Back',
+            tooltip: context.tr('back'),
             onPressed: () => context.pop(),
           ),
           actions: [

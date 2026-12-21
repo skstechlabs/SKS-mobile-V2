@@ -140,7 +140,7 @@ class _KundaliniSciencePageState extends State<KundaliniSciencePage>
             ),
             child: IconButton(
               icon: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
-              tooltip: 'Back',
+              tooltip: context.tr('back'),
               onPressed: () => Navigator.pop(context),
             ),
           ),
@@ -971,7 +971,7 @@ class _KundaliniSciencePageState extends State<KundaliniSciencePage>
         children: [
           if (_currentPage > 0)
             Semantics(
-              label: 'Previous slide',
+              label: context.tr('previous_slide'),
               button: true,
               child: GestureDetector(
                 onTap: () => _pageController.previousPage(
@@ -1019,7 +1019,7 @@ class _KundaliniSciencePageState extends State<KundaliniSciencePage>
           const SizedBox(width: 12),
           if (_currentPage < _totalSlides - 1)
             Semantics(
-              label: 'Next slide',
+              label: context.tr('next_slide'),
               button: true,
               child: GestureDetector(
                 onTap: () => _pageController.nextPage(

@@ -212,7 +212,7 @@ void main() {
           // success on attempt `failureCount + 1`.
           for (var attempt = 1; attempt <= generatedCase.failureCount; attempt++) {
             expect(
-              find.text('Retry'),
+              find.text('retry'),
               findsOneWidget,
               reason: '$generatedCase: expected a Retry button after '
                   'attempt $attempt failed',
@@ -232,7 +232,7 @@ void main() {
                   'generated error ("$expectedErrorText") to be visible',
             );
 
-            await tester.tap(find.text('Retry'));
+            await tester.tap(find.text('retry'));
             await tester.pumpAndSettle();
 
             expect(
@@ -265,7 +265,7 @@ void main() {
             reason: '$generatedCase',
           );
           expect(find.text('data: 7'), findsOneWidget, reason: '$generatedCase');
-          expect(find.text('Retry'), findsNothing, reason: '$generatedCase');
+          expect(find.text('retry'), findsNothing, reason: '$generatedCase');
         });
       }
     },

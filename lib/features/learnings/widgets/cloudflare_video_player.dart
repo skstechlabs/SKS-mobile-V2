@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'dart:convert';
+import '../../../core/services/localization_service.dart';
 
 /// Cloudflare Stream video player.
 ///
@@ -428,7 +429,7 @@ class _CloudflareVideoPlayerState extends State<CloudflareVideoPlayer> {
         if (!_iframeLoaded)
           Positioned.fill(
             child: Semantics(
-              label: 'Play video',
+              label: context.tr('play_video'),
               button: true,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -451,9 +452,9 @@ class _CloudflareVideoPlayerState extends State<CloudflareVideoPlayer> {
                               color: Colors.white, size: 48),
                         ),
                         const SizedBox(height: 16),
-                        const Text(
-                          'Tap to play',
-                          style: TextStyle(
+                        Text(
+                          context.tr('tap_to_play'),
+                          style: const TextStyle(
                             color: Colors.white70,
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
@@ -505,9 +506,9 @@ class _CloudflareVideoPlayerState extends State<CloudflareVideoPlayer> {
                           color: Colors.green, size: 72),
                     ),
                     const SizedBox(height: 20),
-                    const Text(
-                      'Video Completed!',
-                      style: TextStyle(
+                    Text(
+                      context.tr('video_completed'),
+                      style: const TextStyle(
                           color: Colors.white,
                           fontSize: 24,
                           fontWeight: FontWeight.bold),
@@ -523,9 +524,9 @@ class _CloudflareVideoPlayerState extends State<CloudflareVideoPlayer> {
                             color: Colors.green.withValues(alpha: 0.5),
                             width: 1.5),
                       ),
-                      child: const Text(
-                        '✓ Progress saved',
-                        style: TextStyle(
+                      child: Text(
+                        context.tr('progress_saved'),
+                        style: const TextStyle(
                             color: Colors.white,
                             fontSize: 15,
                             fontWeight: FontWeight.w500),

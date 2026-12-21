@@ -192,15 +192,15 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                       IconButton(
                         icon: const Icon(Icons.keyboard_arrow_down,
                             color: Colors.white, size: 32),
-                        tooltip: 'Minimize player',
+                        tooltip: context.tr('minimize_player'),
                         onPressed: () => Navigator.of(context).pop(),
                       ),
                       Expanded(
                         child: Column(
                           children: [
-                            const Text(
-                              'NOW PLAYING',
-                              style: TextStyle(
+                            Text(
+                              context.tr('now_playing'),
+                              style: const TextStyle(
                                 color: Colors.white70,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
@@ -225,7 +225,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                           color: Colors.white.withValues(alpha: 0.7),
                           size: 24,
                         ),
-                        tooltip: 'Close and stop playback',
+                        tooltip: context.tr('close_and_stop_playback'),
                         onPressed: () {
                           // Detach listener before popping so _onStateChanged
                           // can't fire on a half-disposed widget
@@ -438,7 +438,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                       _CtrlBtn(
                         icon: Icons.skip_previous_rounded,
                         size: 40,
-                        label: 'Previous song',
+                        label: context.tr('previous_song'),
                         onTap: _service.playlist.length > 1
                             ? () => _service.previousSong()
                             : null,
@@ -471,8 +471,8 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                               ],
                             ),
                             child: _service.isLoading
-                                ? Padding(
-                                    padding: const EdgeInsets.all(20),
+                                ? const Padding(
+                                    padding: EdgeInsets.all(20),
                                     child: CircularProgressIndicator(
                                         strokeWidth: 2.5,
                                         color: AppTheme.saffron),
@@ -492,7 +492,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                       _CtrlBtn(
                         icon: Icons.skip_next_rounded,
                         size: 40,
-                        label: 'Next song',
+                        label: context.tr('next_song'),
                         onTap: _service.playlist.length > 1
                             ? () => _service.nextSong()
                             : null,
@@ -555,7 +555,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
           padding:
               const EdgeInsets.only(left: 32, bottom: _queueHeadingGap),
           child: Text(
-            'UP NEXT',
+            context.tr('up_next'),
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.5),
               fontSize: _queueHeadingFontSize,

@@ -297,7 +297,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
         appBar: AppBar(
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
-            tooltip: 'Back',
+            tooltip: context.tr('back'),
             onPressed: () => context.pop(),
           ),
           title: Text(context.tr('reminders')),

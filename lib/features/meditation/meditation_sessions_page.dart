@@ -5,6 +5,7 @@ import '../../core/theme/design_tokens.dart';
 import '../../core/services/api_service.dart';
 import '../../core/widgets/login_gate.dart';
 import '../auth/auth_state.dart';
+import '../../core/services/localization_service.dart';
 
 // Token lookups (dark-theme overhaul,
 // `.agents/tasks/dark-theme-overhaul/design.md`). This page read
@@ -179,7 +180,7 @@ class _MeditationSessionsPageState extends State<MeditationSessionsPage> {
   Widget build(BuildContext context) {
     if (!_isLoggedIn) {
       return LoginGate(
-        title: 'My Sessions',
+        title: context.tr('my_sessions'),
         featureHint: '📅 Browse all your meditation sessions with filters',
         showBackButton: true,
       );
@@ -194,14 +195,14 @@ class _MeditationSessionsPageState extends State<MeditationSessionsPage> {
         leading: IconButton(
           icon: Icon(Icons.arrow_back_ios_rounded,
               color: _appTextPrimary(context), size: 20),
-          tooltip: 'Back',
+          tooltip: context.tr('back'),
           onPressed: () => context.pop(),
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('My Sessions',
+            Text(context.tr('my_sessions'),
                 style: TextStyle(
                     color: DesignTokens.of(context).colors.accentText,
                     fontSize: 18,
@@ -234,11 +235,11 @@ class _MeditationSessionsPageState extends State<MeditationSessionsPage> {
           // Year dropdown
           Expanded(
               child: _dropdownField<int>(
-            label: 'Year',
+            label: context.tr('year'),
             value: _selectedYear,
             items: [
-              const DropdownMenuItem<int>(
-                  value: null, child: Text('All Years')),
+              DropdownMenuItem<int>(
+                  value: null, child: Text(context.tr('all_years'))),
               ..._yearOptions.map(
                   (y) => DropdownMenuItem<int>(value: y, child: Text('$y'))),
             ],
@@ -254,12 +255,12 @@ class _MeditationSessionsPageState extends State<MeditationSessionsPage> {
           // Month dropdown — only shown when a year is selected
           Expanded(
               child: _dropdownField<int>(
-            label: 'Month',
+            label: context.tr('month'),
             value: _selectedMonth,
             enabled: _selectedYear != null,
             items: [
-              const DropdownMenuItem<int>(
-                  value: null, child: Text('All Months')),
+              DropdownMenuItem<int>(
+                  value: null, child: Text(context.tr('all_months'))),
               ...List.generate(
                   12,
                   (i) => DropdownMenuItem<int>(
@@ -330,7 +331,7 @@ class _MeditationSessionsPageState extends State<MeditationSessionsPage> {
                 size: 64,
                 color: _appTextSecondary(context).withValues(alpha: 0.35)),
             const SizedBox(height: 16),
-            Text('No sessions found',
+            Text(context.tr('no_sessions_found'),
                 style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
@@ -473,7 +474,7 @@ class _MeditationSessionsPageState extends State<MeditationSessionsPage> {
                     color: DesignTokens.of(context).colors.primary, size: 18),
                 const SizedBox(width: 8),
                 Flexible(
-                    child: Text('Journal Entry',
+                    child: Text(context.tr('journal_entry'),
                         style: TextStyle(
                             fontWeight: FontWeight.bold,
                             color:

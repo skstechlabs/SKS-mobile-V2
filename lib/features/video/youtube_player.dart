@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../core/services/localization_service.dart';
 
 /// In-app YouTube player using youtube_player_iframe (official IFrame API).
 ///
@@ -126,7 +127,7 @@ class _YouTubeVideoPlayerState extends State<YouTubeVideoPlayer> {
           elevation: 0,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back, color: Colors.white),
-            tooltip: 'Back',
+            tooltip: context.tr('back'),
             onPressed: () => Navigator.pop(context),
           ),
           title: Text(widget.title,
@@ -168,7 +169,7 @@ class _YouTubeVideoPlayerState extends State<YouTubeVideoPlayer> {
           elevation: 0,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back, color: Colors.white),
-            tooltip: 'Back',
+            tooltip: context.tr('back'),
             onPressed: () => Navigator.pop(context),
           ),
           title: Text(widget.title,
@@ -179,7 +180,7 @@ class _YouTubeVideoPlayerState extends State<YouTubeVideoPlayer> {
             IconButton(
               icon: const Icon(Icons.open_in_new, color: Colors.white54,
                   size: 20),
-              tooltip: 'Open in YouTube',
+              tooltip: context.tr('open_in_youtube'),
               onPressed: _openExternal,
             ),
           ],
@@ -206,8 +207,8 @@ class _YouTubeVideoPlayerState extends State<YouTubeVideoPlayer> {
                         onPressed: _openExternal,
                         icon: const Icon(Icons.open_in_new, size: 15,
                             color: Colors.white38),
-                        label: const Text('Open in YouTube',
-                            style: TextStyle(color: Colors.white38,
+                        label: Text(context.tr('open_in_youtube'),
+                            style: const TextStyle(color: Colors.white38,
                                 fontSize: 12)),
                         style: OutlinedButton.styleFrom(
                           side: const BorderSide(color: Colors.white12),

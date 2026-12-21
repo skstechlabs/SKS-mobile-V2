@@ -24,6 +24,7 @@ void main() {
   // itself — resolving the expected label the same way keeps this assertion
   // correct in both the test environment and the running app.
   final createLabel = LocalizationService().translate('create_reminder');
+  final createHintKey = LocalizationService().translate('message_hint');
 
   Widget buildApp() {
     final router = GoRouter(
@@ -83,7 +84,7 @@ void main() {
       // `Column`.
       final messageField = find.byWidgetPredicate((w) =>
           w is TextField &&
-          w.decoration?.hintText == 'e.g., Time for your daily meditation');
+          w.decoration?.hintText == createHintKey);
       await tester.enterText(messageField, 'x');
 
       // The on-screen keyboard appears: simulate a ~280lp bottom inset,

@@ -447,7 +447,7 @@ void main() {
       // Confirms the tap actually reached `_set('ringtone')` (and took
       // the guidance-dialog branch), rather than the pill silently doing
       // nothing.
-      expect(find.text('Not Available on iOS'), findsOneWidget);
+      expect(find.text('not_available_on_ios'), findsOneWidget);
     });
 
     testWidgets(
@@ -496,7 +496,7 @@ void main() {
             'permission is denied — invoked methods were: $invokedMethods',
       );
       // Confirms the permission-denied branch was actually reached.
-      expect(find.text('Permission Required'), findsOneWidget);
+      expect(find.text('permission_required'), findsOneWidget);
     });
   });
 

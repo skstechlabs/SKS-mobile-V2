@@ -82,10 +82,10 @@ void main() {
       );
 
       expect(find.textContaining('boom'), findsOneWidget);
-      expect(find.text('Retry'), findsOneWidget);
+      expect(find.text('retry'), findsOneWidget);
       expect(find.textContaining('data:'), findsNothing);
 
-      await tester.tap(find.text('Retry'));
+      await tester.tap(find.text('retry'));
       expect(retried, isTrue);
     });
 

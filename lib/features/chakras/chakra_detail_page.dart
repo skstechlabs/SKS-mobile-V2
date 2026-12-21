@@ -238,7 +238,7 @@ class _ChakraDetailPageState extends State<ChakraDetailPage> {
       child: Row(
         children: [
           Semantics(
-            label: 'Back',
+            label: context.tr('back'),
             button: true,
             child: GestureDetector(
               onTap: () => Navigator.pop(context),
@@ -605,7 +605,7 @@ class _ChakraDetailPageState extends State<ChakraDetailPage> {
         children: [
           if (_currentIndex > 0)
             Semantics(
-              label: 'Previous chakra',
+              label: context.tr('previous_chakra'),
               button: true,
               child: GestureDetector(
                 onTap: () => _pageController.previousPage(
@@ -642,7 +642,7 @@ class _ChakraDetailPageState extends State<ChakraDetailPage> {
           const SizedBox(width: 4),
           if (_currentIndex < total - 1)
             Semantics(
-              label: 'Next chakra',
+              label: context.tr('next_chakra'),
               button: true,
               child: GestureDetector(
                 onTap: () => _pageController.nextPage(

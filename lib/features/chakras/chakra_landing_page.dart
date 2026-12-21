@@ -161,7 +161,7 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
             ),
             child: IconButton(
               icon: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
-              tooltip: 'Back',
+              tooltip: context.tr('back'),
               onPressed: () => Navigator.pop(context),
             ),
           ),
@@ -686,7 +686,7 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
               const SizedBox(height: 24),
               // Main CTA button
               Semantics(
-                label: 'Explore chakras',
+                label: context.tr('explore_chakras'),
                 button: true,
                 child: GestureDetector(
                   onTap: () => context
@@ -844,7 +844,7 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
         children: [
           if (_currentPage > 0)
             Semantics(
-              label: 'Previous slide',
+              label: context.tr('previous_slide'),
               button: true,
               child: GestureDetector(
                 onTap: () => _pageController.previousPage(
@@ -892,7 +892,7 @@ class _ChakraLandingPageState extends State<ChakraLandingPage>
           const SizedBox(width: 12),
           if (_currentPage < _totalSlides - 1)
             Semantics(
-              label: 'Next slide',
+              label: context.tr('next_slide'),
               button: true,
               child: GestureDetector(
                 onTap: () => _pageController.nextPage(

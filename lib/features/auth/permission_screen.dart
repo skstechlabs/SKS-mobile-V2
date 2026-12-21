@@ -6,6 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../core/services/api_service.dart';
 import 'auth_theme_helpers.dart';
+import '../../core/services/localization_service.dart';
 
 class _PermissionItem {
   final String title;
@@ -141,9 +142,9 @@ class _PermissionScreenState extends State<PermissionScreen>
       barrierDismissible: false,
       builder: (_) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Permissions Required'),
-        content: const Text(
-          'All permissions are required to use the app. Please grant them in Settings to continue.',
+        title: Text(context.tr('permissions_required')),
+        content: Text(
+          context.tr('all_permissions_required_message'),
         ),
         actions: [
           TextButton(
@@ -151,7 +152,7 @@ class _PermissionScreenState extends State<PermissionScreen>
               Navigator.pop(context);
               openAppSettings();
             },
-            child: Text('Open Settings',
+            child: Text(context.tr('open_settings'),
                 style: TextStyle(
                     color: DesignTokens.of(context).colors.accentText)),
           ),
@@ -189,7 +190,7 @@ class _PermissionScreenState extends State<PermissionScreen>
                   ),
                   const SizedBox(height: 24),
 
-                  Text('App Permissions',
+                  Text(context.tr('app_permissions'),
                     style: Theme.of(context).textTheme.displayMedium?.copyWith(
                       fontWeight: FontWeight.bold, color: colors.accentText,
                     )),
@@ -228,7 +229,7 @@ class _PermissionScreenState extends State<PermissionScreen>
                       child: _isLoading
                           ? SizedBox(width: 22, height: 22,
                               child: CircularProgressIndicator(color: colors.onAccent, strokeWidth: 2.5))
-                          : Text('Grant All Permissions',
+                          : Text(context.tr('grant_all_permissions'),
                               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: colors.onAccent)),
                     ),
                   ),

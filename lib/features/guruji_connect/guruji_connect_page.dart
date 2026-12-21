@@ -26,7 +26,7 @@ class GurujiConnectPage extends StatelessWidget {
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          tooltip: 'Back',
+          tooltip: context.tr('back'),
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),

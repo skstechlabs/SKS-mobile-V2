@@ -7,6 +7,7 @@ import '../../core/services/api_service.dart';
 import '../../core/services/onesignal_service.dart';
 import 'profile_model.dart';
 import 'profile_theme_helpers.dart';
+import '../../core/services/localization_service.dart';
 
 class ProfileSelectionScreen extends StatefulWidget {
   const ProfileSelectionScreen({super.key});
@@ -189,26 +190,26 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Add New Profile'),
+        title: Text(context.tr('add_new_profile')),
         content: TextField(
           controller: nameController,
-          decoration: const InputDecoration(
-            labelText: 'Profile Name',
-            hintText: 'Enter profile name',
+          decoration: InputDecoration(
+            labelText: context.tr('profile_name'),
+            hintText: context.tr('enter_profile_name'),
           ),
           autofocus: true,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
+            child: Text(context.tr('cancel')),
           ),
           TextButton(
             onPressed: () async {
               final name = nameController.text.trim();
               if (name.isEmpty) {
                 ScaffoldMessenger.of(dialogContext).showSnackBar(
-                  const SnackBar(content: Text('Please enter a profile name')),
+                  SnackBar(content: Text(context.tr('please_enter_profile_name'))),
                 );
                 return;
               }
@@ -229,8 +230,8 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
                               color:
                                   DesignTokens.of(context).colors.success),
                           const SizedBox(width: 10),
-                          const Expanded(
-                              child: Text('Profile created successfully')),
+                          Expanded(
+                              child: Text(context.tr('profile_created_successfully'))),
                         ],
                       ),
                     ),
@@ -245,7 +246,7 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
                 }
               }
             },
-            child: const Text('Create'),
+            child: Text(context.tr('create')),
           ),
         ],
       ),
@@ -450,7 +451,7 @@ class _ProfileSelectionScreenState extends State<ProfileSelectionScreen> {
   Widget _buildAddProfileCard() {
     final AppColorTokens colors = DesignTokens.of(context).colors;
     return Semantics(
-      label: 'Add new profile',
+      label: context.tr('add_new_profile'),
       button: true,
       child: GestureDetector(
       onTap: _showAddProfileDialog,

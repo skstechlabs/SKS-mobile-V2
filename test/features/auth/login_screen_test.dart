@@ -188,7 +188,7 @@ void main() {
       // `_showSnackBar` synchronously, before making any network request,
       // which keeps this test from depending on network access while
       // still exercising the real `onTap` wired to the real button.
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Send OTP'));
+      await tester.tap(find.widgetWithText(ElevatedButton, 'send_otp'));
 
       // A single frame (not `pumpAndSettle`) is enough for the resulting
       // SnackBar to appear. `PressScale`'s own press/release animation
@@ -236,7 +236,7 @@ void main() {
         () async {
           await tester.enterText(
               find.byType(TextField).first, '9876543210');
-          await tester.tap(find.widgetWithText(ElevatedButton, 'Send OTP'));
+          await tester.tap(find.widgetWithText(ElevatedButton, 'send_otp'));
           // Small *non-zero* steps (unlike a bare `pump()`, which elapses
           // no fake time at all) are needed to let the faked network
           // `Future` chain actually resolve. The total (320ms) is pumped

@@ -509,7 +509,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 opacity: _page > 0 ? 1.0 : 0.0,
                 duration: const Duration(milliseconds: 200),
                 child: Semantics(
-                  label: 'Back',
+                  label: context.tr('back'),
                   button: true,
                   enabled: _page > 0,
                   child: GestureDetector(

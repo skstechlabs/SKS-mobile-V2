@@ -193,7 +193,7 @@ void main() {
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 300));
 
-          expect(find.text('Set Wallpaper?'), findsOneWidget,
+          expect(find.text('set_wallpaper_question'), findsOneWidget,
               reason: 'Confirmation dialog did not open on tap.');
 
           // --- Scenario A: pick a NON-default target (Lock Screen), ---
@@ -201,7 +201,7 @@ void main() {
           // --- to the native call's arguments, and that the resulting -
           // --- savedToPhotos outcome shows the success snackbar AND --
           // --- the tailored "Saved to Photos" instructional dialog. --
-          await tester.tap(find.widgetWithText(ElevatedButton, 'Set Wallpaper'));
+          await tester.tap(find.widgetWithText(ElevatedButton, 'set_wallpaper'));
           await tester.pump();
 
           // Covers the download + native channel call + the forced
@@ -232,7 +232,7 @@ void main() {
                 'existing green success snackbar.',
           );
           expect(
-            find.text('Saved to Photos'),
+            find.text('saved_to_photos'),
             findsOneWidget,
             reason: 'A savedToPhotos outcome should follow the success '
                 'snackbar with the tailored "Saved to Photos" '
@@ -255,7 +255,7 @@ void main() {
           // channel calls above): the page is no longer in its
           // indefinitely-animating loading-spinner state, so there is no
           // risk of it looping until its internal timeout.
-          await tester.tap(find.widgetWithText(TextButton, 'Got it'));
+          await tester.tap(find.widgetWithText(TextButton, 'got_it'));
           await tester.pumpAndSettle();
 
           // --- Scenario B: native call now reports a denied Photos ----
@@ -290,11 +290,11 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(anyCard);
           await tester.pumpAndSettle();
-          expect(find.text('Set Wallpaper?'), findsOneWidget,
+          expect(find.text('set_wallpaper_question'), findsOneWidget,
               reason: 'Confirmation dialog did not re-open for '
                   'Scenario B.');
 
-          await tester.tap(find.widgetWithText(ElevatedButton, 'Set Wallpaper'));
+          await tester.tap(find.widgetWithText(ElevatedButton, 'set_wallpaper'));
           await tester.pump();
 
           // A real wallpaper image may need downloading this time (see
@@ -309,7 +309,7 @@ void main() {
           // than matching "Cancel" text anywhere on screen, in case any
           // other widget happens to share that label.
           final permissionDialog = find.ancestor(
-            of: find.text('Permission Required'),
+            of: find.text('permission_required'),
             matching: find.byType(AlertDialog),
           );
           expect(
@@ -327,7 +327,7 @@ void main() {
 
           await tester.tap(find.descendant(
             of: permissionDialog,
-            matching: find.widgetWithText(TextButton, 'Cancel'),
+            matching: find.widgetWithText(TextButton, 'cancel'),
           ));
           await tester.pumpAndSettle();
         },

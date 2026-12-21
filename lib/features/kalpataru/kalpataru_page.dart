@@ -170,7 +170,7 @@ class _ExperiencesGalleryState extends State<_ExperiencesGallery> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Kalpataru Experiences',
+                        context.tr('kalpataru_experiences'),
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
@@ -178,7 +178,7 @@ class _ExperiencesGalleryState extends State<_ExperiencesGallery> {
                         ),
                       ),
                       Text(
-                        'Real transformations from our practitioners',
+                        context.tr('kalpataru_experiences_subtitle'),
                         style: TextStyle(
                           fontSize: 12,
                           color: Colors.grey[500],
@@ -282,7 +282,7 @@ class _ExperiencesGalleryState extends State<_ExperiencesGallery> {
                   // gallery's width. Flexible lets it wrap instead.
                   Flexible(
                     child: Text(
-                      'Tap to view full screen',
+                      context.tr('tap_to_view_full_screen'),
                       style: TextStyle(
                         fontSize: 11,
                         color: Colors.grey[400],
@@ -437,7 +437,7 @@ class _LightboxScreenState extends State<_LightboxScreen> {
                     ),
                   ),
                   Semantics(
-                    label: 'Close',
+                    label: context.tr('close'),
                     button: true,
                     child: GestureDetector(
                       onTap: () => Navigator.of(context).pop(),
@@ -464,7 +464,7 @@ class _LightboxScreenState extends State<_LightboxScreen> {
               bottom: 0,
               child: Center(
                 child: Semantics(
-                  label: 'Previous image',
+                  label: context.tr('previous_image'),
                   button: true,
                   child: GestureDetector(
                     onTap: _prev,
@@ -489,7 +489,7 @@ class _LightboxScreenState extends State<_LightboxScreen> {
               bottom: 0,
               child: Center(
                 child: Semantics(
-                  label: 'Next image',
+                  label: context.tr('next_image'),
                   button: true,
                   child: GestureDetector(
                     onTap: _next,
@@ -790,7 +790,7 @@ class _KalpataruPageState extends State<KalpataruPage>
             ),
             child: IconButton(
               icon: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
-              tooltip: 'Back',
+              tooltip: context.tr('back'),
               onPressed: () => context.go('/'),
             ),
           ),
@@ -1125,7 +1125,7 @@ class _KalpataruPageState extends State<KalpataruPage>
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: accent.withValues(alpha: 0.3)),
               ),
-              child: Text('INTRODUCTION',
+              child: Text(context.tr('kalpataru_tag_introduction'),
                   style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
@@ -1247,7 +1247,7 @@ class _KalpataruPageState extends State<KalpataruPage>
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: accent.withValues(alpha: 0.3)),
               ),
-              child: Text('THE PRINCIPLE',
+              child: Text(context.tr('kalpataru_tag_principle'),
                   style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
@@ -1373,7 +1373,7 @@ class _KalpataruPageState extends State<KalpataruPage>
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: accent.withValues(alpha: 0.3)),
               ),
-              child: Text('HOW IT WORKS',
+              child: Text(context.tr('kalpataru_tag_how_it_works'),
                   style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
@@ -1497,7 +1497,7 @@ class _KalpataruPageState extends State<KalpataruPage>
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: accent.withValues(alpha: 0.3)),
               ),
-              child: Text('TRANSFORMATION',
+              child: Text(context.tr('kalpataru_tag_transformation'),
                   style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
@@ -1635,7 +1635,7 @@ class _KalpataruPageState extends State<KalpataruPage>
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: accent.withValues(alpha: 0.3)),
               ),
-              child: Text('MANIFESTATION',
+              child: Text(context.tr('kalpataru_tag_manifestation'),
                   style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
@@ -1759,7 +1759,7 @@ class _KalpataruPageState extends State<KalpataruPage>
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: accent.withValues(alpha: 0.3)),
               ),
-              child: Text('BENEFITS',
+              child: Text(context.tr('kalpataru_tag_benefits'),
                   style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
@@ -1899,7 +1899,7 @@ class _KalpataruPageState extends State<KalpataruPage>
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: accent.withValues(alpha: 0.3)),
               ),
-              child: Text('SOCIAL PROOF',
+              child: Text(context.tr('kalpataru_tag_social_proof'),
                   style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
@@ -2246,8 +2246,8 @@ class _KalpataruPageState extends State<KalpataruPage>
                       Icon(Icons.swipe_left_rounded,
                           color: AppTheme.gold, size: 16),
                       const SizedBox(width: 6),
-                      const Flexible(
-                        child: Text('Swipe to Explore',
+                      Flexible(
+                        child: Text(context.tr('swipe_to_explore'),
                             style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 12,
@@ -2299,7 +2299,7 @@ class _KalpataruPageState extends State<KalpataruPage>
         children: [
           if (_currentPage > 0)
             Semantics(
-              label: 'Previous slide',
+              label: context.tr('previous_slide'),
               button: true,
               child: GestureDetector(
                 onTap: () => _pageController.previousPage(
@@ -2347,7 +2347,7 @@ class _KalpataruPageState extends State<KalpataruPage>
           const SizedBox(width: 12),
           if (_currentPage < _totalSlides - 1)
             Semantics(
-              label: 'Next slide',
+              label: context.tr('next_slide'),
               button: true,
               child: GestureDetector(
                 onTap: () => _pageController.nextPage(

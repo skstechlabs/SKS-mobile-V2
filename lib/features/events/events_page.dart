@@ -197,7 +197,7 @@ class _EventsPageState extends State<EventsPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Events',
+                  context.tr('events'),
                   style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.bold,

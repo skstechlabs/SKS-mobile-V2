@@ -239,7 +239,7 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          tooltip: 'Back',
+          tooltip: context.tr('back'),
           onPressed: () => context.pop(),
         ),
         title: Text(context
@@ -259,7 +259,7 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
                       name: 'title',
                       label: context.tr('title'),
                       initialValue: _initialTitle,
-                      hintText: 'e.g., Morning Meditation',
+                      hintText: context.tr('title_hint'),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
                           return 'Please enter a title';
@@ -280,7 +280,7 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
                       name: 'message',
                       label: context.tr('message_optional'),
                       initialValue: _initialMessage,
-                      hintText: 'e.g., Time for your daily meditation',
+                      hintText: context.tr('message_hint'),
                       maxLines: 3,
                       maxLength: 500,
                       textCapitalization: TextCapitalization.sentences,

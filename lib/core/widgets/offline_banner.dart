@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/connectivity_service.dart';
 import '../theme/design_tokens.dart';
+import '../services/localization_service.dart';
 
 /// Wraps [child] and shows a persistent offline banner at the top when offline.
 /// The banner has a "Retry" button that re-checks connectivity.
@@ -75,7 +76,7 @@ class _OfflineBannerState extends State<OfflineBanner> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'You are offline. Some features require internet.',
+                          context.tr('offline_features_notice'),
                           style: TextStyle(
                             color: colors.onInverseSurface,
                             fontSize: 13,
@@ -85,7 +86,7 @@ class _OfflineBannerState extends State<OfflineBanner> {
                       ),
                       const SizedBox(width: 8),
                       Semantics(
-                        label: 'Retry connection',
+                        label: context.tr('retry_connection'),
                         button: true,
                         child: GestureDetector(
                           onTap: _isRetrying ? null : _retry,
@@ -109,7 +110,7 @@ class _OfflineBannerState extends State<OfflineBanner> {
                                     ),
                                   )
                                 : Text(
-                                    'Retry',
+                                    context.tr('retry'),
                                     style: TextStyle(
                                       color: colors.onAccent,
                                       fontSize: 12,
@@ -176,7 +177,7 @@ class _OfflineScreenState extends State<OfflineScreen> {
             ),
             const SizedBox(height: 24),
             Text(
-              'You are offline',
+              context.tr('you_are_offline'),
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: colors.onBackground,

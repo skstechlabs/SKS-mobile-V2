@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/localization_service.dart';
 
 class SectionHeader extends StatelessWidget {
   final String title;
@@ -24,7 +25,7 @@ class SectionHeader extends StatelessWidget {
           if (onSeeAll != null)
             TextButton(
               onPressed: onSeeAll,
-              child: Text('See All'),
+              child: Text(context.tr('see_all')),
             ),
         ],
       ),

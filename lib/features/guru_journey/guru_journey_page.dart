@@ -121,7 +121,7 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
             ),
             child: IconButton(
               icon: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
-              tooltip: 'Back',
+              tooltip: context.tr('back'),
               onPressed: () => Navigator.pop(context),
             ),
           ),
@@ -808,7 +808,7 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
           // Prev
           if (_currentPage > 0)
             Semantics(
-              label: 'Previous slide',
+              label: context.tr('previous_slide'),
               button: true,
               child: GestureDetector(
                 onTap: () => _pageController.previousPage(
@@ -862,7 +862,7 @@ class _GuruJourneyPageState extends State<GuruJourneyPage>
           // Next
           if (_currentPage < _totalSlides - 1)
             Semantics(
-              label: 'Next slide',
+              label: context.tr('next_slide'),
               button: true,
               child: GestureDetector(
                 onTap: () => _pageController.nextPage(

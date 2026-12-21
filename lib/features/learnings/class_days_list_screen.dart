@@ -160,8 +160,8 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
             Icon(Icons.block,
                 color: DesignTokens.of(context).colors.error, size: 32),
             const SizedBox(width: 12),
-            const Expanded(
-              child: Text('Account Blocked'),
+            Expanded(
+              child: Text(context.tr('account_blocked')),
             ),
           ],
         ),
@@ -169,9 +169,9 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Your account has been blocked from accessing classes.',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            Text(
+              context.tr('account_blocked_message'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             Container(
@@ -192,9 +192,9 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Reason:',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  Text(
+                    context.tr('reason_label'),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -203,10 +203,10 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                   ),
                   if (blockType == 'temporary' && expiresAt != null) ...[
                     const SizedBox(height: 12),
-                    const Text(
-                      'Block Type:',
+                    Text(
+                      context.tr('block_type_label'),
                       style:
-                          TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                          const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -216,7 +216,7 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                   ] else ...[
                     const SizedBox(height: 12),
                     Text(
-                      'Block Type: Permanent',
+                      context.tr('block_type_permanent'),
                       style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 14,
@@ -228,7 +228,7 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
             ),
             const SizedBox(height: 12),
             Text(
-              'If you believe this is a mistake, please contact support.',
+              context.tr('contact_support_if_mistake_short'),
               style: TextStyle(fontSize: 12, color: contentTextSecondary(context)),
             ),
           ],
@@ -239,7 +239,7 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
               Navigator.of(context).pop();
               context.pop(); // Go back to classes list
             },
-            child: const Text('Go Back'),
+            child: Text(context.tr('go_back')),
           ),
         ],
       ),
@@ -260,8 +260,8 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
             Icon(Icons.warning,
                 color: DesignTokens.of(context).colors.warning, size: 32),
             const SizedBox(width: 12),
-            const Expanded(
-              child: Text('Access Restricted'),
+            Expanded(
+              child: Text(context.tr('access_restricted')),
             ),
           ],
         ),
@@ -269,9 +269,9 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'You are restricted from accessing this class.',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            Text(
+              context.tr('class_access_restricted_message'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             Container(
@@ -292,9 +292,9 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Reason:',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  Text(
+                    context.tr('reason_label'),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -309,10 +309,10 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                     ),
                   ] else ...[
                     const SizedBox(height: 12),
-                    const Text(
-                      'This is a permanent restriction.',
+                    Text(
+                      context.tr('permanent_restriction_message'),
                       style:
-                          TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                          const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                     ),
                   ],
                 ],
@@ -320,7 +320,7 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
             ),
             const SizedBox(height: 12),
             Text(
-              'Please contact support for more information.',
+              context.tr('contact_support_more_info'),
               style: TextStyle(fontSize: 12, color: contentTextSecondary(context)),
             ),
           ],
@@ -331,7 +331,7 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
               Navigator.of(context).pop();
               context.pop(); // Go back to classes list
             },
-            child: const Text('Go Back'),
+            child: Text(context.tr('go_back')),
           ),
         ],
       ),
@@ -362,8 +362,8 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                 color: DesignTokens.of(context).colors.secondaryText,
                 size: 32),
             const SizedBox(width: 12),
-            const Expanded(
-              child: Text('Level Locked'),
+            Expanded(
+              child: Text(context.tr('level_locked')),
             ),
           ],
         ),
@@ -371,9 +371,9 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'This level is not yet accessible.',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            Text(
+              context.tr('level_not_accessible'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             Text(
@@ -424,7 +424,7 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
               Navigator.of(context).pop();
               context.pop(); // Go back to classes list
             },
-            child: const Text('Go Back'),
+            child: Text(context.tr('go_back')),
           ),
         ],
       ),
@@ -522,7 +522,7 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          tooltip: 'Back',
+          tooltip: context.tr('back'),
           onPressed: () => context.pop(),
         ),
         title: Column(
@@ -569,7 +569,7 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                         const SizedBox(height: 24),
                         ElevatedButton(
                           onPressed: _loadDays,
-                          child: const Text('Retry'),
+                          child: Text(context.tr('retry')),
                         ),
                       ],
                     ),
@@ -588,14 +588,14 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                               color: contentTextSecondary(context),
                             ),
                             const SizedBox(height: 16),
-                            const Text(
-                              'No days available yet',
-                              style: TextStyle(
+                            Text(
+                              context.tr('no_days_available_yet'),
+                              style: const TextStyle(
                                   fontSize: 18, fontWeight: FontWeight.bold),
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'Videos will be added soon',
+                              context.tr('videos_added_soon'),
                               style: TextStyle(color: contentTextSecondary(context)),
                             ),
                           ],
@@ -625,16 +625,16 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                                   color: colors.primary,
                                 ),
                                 const SizedBox(height: 12),
-                                const Text(
-                                  'Enroll to Start Learning',
-                                  style: TextStyle(
+                                Text(
+                                  context.tr('enroll_to_start_learning'),
+                                  style: const TextStyle(
                                     fontSize: 20,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
-                                  'Get access to all video lessons',
+                                  context.tr('get_access_all_video_lessons'),
                                   style:
                                       TextStyle(color: colors.onSurfaceMuted),
                                 ),
@@ -659,7 +659,7 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                                           ),
                                         )
                                       : Text(
-                                          'Enroll Now',
+                                          context.tr('enroll_now'),
                                           style: TextStyle(
                                             fontSize: 16,
                                             fontWeight: FontWeight.bold,
@@ -1010,7 +1010,7 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Why is this locked?',
+                          context.tr('why_is_this_locked'),
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 14,
@@ -1024,7 +1024,7 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
                   const SizedBox(height: 8),
                   if (dayNumber == 1)
                     Text(
-                      'Please enroll in this class to start watching videos.',
+                      context.tr('enroll_to_watch_videos'),
                       style: TextStyle(
                           fontSize: 13,
                           color:
@@ -1108,7 +1108,7 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Got it'),
+            child: Text(context.tr('got_it')),
           ),
         ],
       ),

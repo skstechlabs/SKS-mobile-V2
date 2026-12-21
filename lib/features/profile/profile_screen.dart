@@ -182,7 +182,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         leading: IconButton(
           icon: Icon(Icons.arrow_back_ios_rounded,
               color: colors.onBackground, size: 20),
-          tooltip: 'Back',
+          tooltip: context.tr('back'),
           onPressed: () => context.pop(),
         ),
         title: AppBarTitleText(
@@ -257,7 +257,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   bottom: 2,
                   right: 2,
                   child: Semantics(
-                    label: 'Edit profile',
+                    label: context.tr('edit_profile'),
                     button: true,
                     child: GestureDetector(
                     onTap: _openEditProfile,
@@ -377,7 +377,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Semantics(
-              label: 'Log out',
+              label: context.tr('logout'),
               button: true,
               child: GestureDetector(
               onTap: _handleLogout,

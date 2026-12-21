@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'dart:async';
+import '../../../core/services/localization_service.dart';
 
 /// Native HLS Video Player — optimised for smooth playback at any speed.
 ///
@@ -246,9 +247,9 @@ class _NativeHLSPlayerState extends State<NativeHLSPlayer>
   void _showSkipWarning() {
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Cannot skip ahead'),
-        duration: Duration(seconds: 1),
+      SnackBar(
+        content: Text(context.tr('cannot_skip_ahead')),
+        duration: const Duration(seconds: 1),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -324,8 +325,8 @@ class _NativeHLSPlayerState extends State<NativeHLSPlayer>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Playback Speed',
-                  style: TextStyle(
+              Text(context.tr('playback_speed'),
+                  style: const TextStyle(
                       color: Colors.white,
                       fontSize: 16,
                       fontWeight: FontWeight.w600)),
@@ -413,7 +414,7 @@ class _NativeHLSPlayerState extends State<NativeHLSPlayer>
         pos.inMilliseconds.toDouble().clamp(0.0, durMs > 0 ? durMs : 1.0);
 
     return Semantics(
-      label: 'Toggle video controls',
+      label: context.tr('toggle_video_controls'),
       button: true,
       child: GestureDetector(
         onTap: () {
@@ -455,7 +456,7 @@ class _NativeHLSPlayerState extends State<NativeHLSPlayer>
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 Semantics(
-                  label: 'Playback speed',
+                  label: context.tr('playback_speed'),
                   button: true,
                   child: GestureDetector(
                     onTap: _showSpeedSheet,
@@ -510,7 +511,7 @@ class _NativeHLSPlayerState extends State<NativeHLSPlayer>
                     style: const TextStyle(color: Colors.white, fontSize: 10)),
                 const SizedBox(width: 4),
                 Semantics(
-                    label: 'Enter fullscreen',
+                    label: context.tr('enter_fullscreen'),
                     button: true,
                     child: GestureDetector(
                         onTap: _enterFullscreen,
@@ -578,14 +579,14 @@ class _NativeHLSPlayerState extends State<NativeHLSPlayer>
               errorBuilder: (_, __, ___) => const SizedBox()),
         Container(
           color: Colors.black54,
-          child: const Center(
+          child: Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                SizedBox(height: 12),
-                Text('Loading video…',
-                    style: TextStyle(color: Colors.white70, fontSize: 13)),
+                const CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                const SizedBox(height: 12),
+                Text(context.tr('loading_video'),
+                    style: const TextStyle(color: Colors.white70, fontSize: 13)),
               ],
             ),
           ),
@@ -609,8 +610,8 @@ class _NativeHLSPlayerState extends State<NativeHLSPlayer>
                 children: [
                   const Icon(Icons.error_outline, color: Colors.red, size: 36),
                   const SizedBox(height: 8),
-                  const Text('Failed to load video',
-                      style: TextStyle(color: Colors.white, fontSize: 13)),
+                  Text(context.tr('failed_to_load_video'),
+                      style: const TextStyle(color: Colors.white, fontSize: 13)),
                   const SizedBox(height: 4),
                   Text(_errorMessage ?? '',
                       style:
@@ -631,8 +632,8 @@ class _NativeHLSPlayerState extends State<NativeHLSPlayer>
                         backgroundColor: Colors.red,
                         padding: const EdgeInsets.symmetric(
                             horizontal: 16, vertical: 8)),
-                    child: const Text('Retry',
-                        style: TextStyle(color: Colors.white, fontSize: 12)),
+                    child: Text(context.tr('retry'),
+                        style: const TextStyle(color: Colors.white, fontSize: 12)),
                   ),
                 ],
               ),
@@ -650,8 +651,8 @@ class _NativeHLSPlayerState extends State<NativeHLSPlayer>
         children: [
           const Icon(Icons.check_circle, color: Colors.green, size: 48),
           const SizedBox(height: 8),
-          const Text('Completed!',
-              style: TextStyle(
+          Text(context.tr('completed_exclaim'),
+              style: const TextStyle(
                   color: Colors.white,
                   fontSize: 16,
                   fontWeight: FontWeight.bold)),
@@ -663,8 +664,8 @@ class _NativeHLSPlayerState extends State<NativeHLSPlayer>
               _controller?.play();
             },
             icon: const Icon(Icons.replay, color: Colors.white, size: 16),
-            label: const Text('Replay',
-                style: TextStyle(color: Colors.white, fontSize: 12)),
+            label: Text(context.tr('replay'),
+                style: const TextStyle(color: Colors.white, fontSize: 12)),
             style: OutlinedButton.styleFrom(
                 side: const BorderSide(color: Colors.white54),
                 padding:
@@ -783,7 +784,7 @@ class _FullscreenPlayerPageState extends State<_FullscreenPlayerPage> {
     return Scaffold(
       backgroundColor: Colors.black,
       body: Semantics(
-        label: 'Toggle video controls',
+        label: context.tr('toggle_video_controls'),
         button: true,
         child: GestureDetector(
           onTap: _toggleControls,
@@ -816,7 +817,7 @@ class _FullscreenPlayerPageState extends State<_FullscreenPlayerPage> {
                           child: Row(
                             children: [
                               Semantics(
-                                label: 'Exit fullscreen',
+                                label: context.tr('exit_fullscreen'),
                                 button: true,
                                 child: GestureDetector(
                                   onTap: widget.onExit,
@@ -826,7 +827,7 @@ class _FullscreenPlayerPageState extends State<_FullscreenPlayerPage> {
                               ),
                               const Spacer(),
                               Semantics(
-                                label: 'Playback speed',
+                                label: context.tr('playback_speed'),
                                 button: true,
                                 child: GestureDetector(
                                   onTap: () => _showSpeedSheet(context),
@@ -921,7 +922,7 @@ class _FullscreenPlayerPageState extends State<_FullscreenPlayerPage> {
                                       color: Colors.white, fontSize: 12)),
                               const SizedBox(width: 12),
                               Semantics(
-                                label: 'Exit fullscreen',
+                                label: context.tr('exit_fullscreen'),
                                 button: true,
                                 child: GestureDetector(
                                   onTap: widget.onExit,
@@ -974,8 +975,8 @@ class _FullscreenPlayerPageState extends State<_FullscreenPlayerPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Playback Speed',
-                  style: TextStyle(
+              Text(context.tr('playback_speed'),
+                  style: const TextStyle(
                       color: Colors.white,
                       fontSize: 16,
                       fontWeight: FontWeight.w600)),

@@ -10,6 +10,7 @@ import '../../core/services/onesignal_service.dart';
 import '../../core/services/api_service.dart';
 import 'auth_state.dart';
 import 'auth_theme_helpers.dart';
+import '../../core/services/localization_service.dart';
 
 /// Key stored in SharedPreferences once the user grants notification permission.
 /// This lets us skip the permission screen on subsequent app launches
@@ -216,12 +217,12 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
             Icon(Icons.notifications_off,
                 color: DesignTokens.of(context).colors.warning, size: 28),
             const SizedBox(width: 12),
-            const Expanded(child: Text('Enable Notifications')),
+            Expanded(child: Text(context.tr('enable_notifications'))),
           ],
         ),
-        content: const Text(
-          'Allow notifications to receive blessings and updates from Gurudev.',
-          style: TextStyle(fontSize: 15, height: 1.5),
+        content: Text(
+          context.tr('allow_notifications_blessings_updates'),
+          style: const TextStyle(fontSize: 15, height: 1.5),
         ),
         actions: [
           TextButton(
@@ -229,14 +230,14 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
               Navigator.pop(context);
               _skipPermission();
             },
-            child: const Text('Skip for Now'),
+            child: Text(context.tr('skip_for_now')),
           ),
           TextButton(
             onPressed: () {
               Navigator.pop(context);
               _requestPermission();
             },
-            child: const Text('Allow Notifications'),
+            child: Text(context.tr('allow_notifications')),
           ),
         ],
       ),
@@ -266,7 +267,7 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
             Icon(Icons.settings,
                 color: DesignTokens.of(context).colors.primary, size: 28),
             const SizedBox(width: 12),
-            const Expanded(child: Text('Enable Notifications')),
+            Expanded(child: Text(context.tr('enable_notifications'))),
           ],
         ),
         content: const Text(
@@ -277,7 +278,7 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(context.tr('cancel')),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -288,7 +289,7 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
               Navigator.pop(context);
               openAppSettings();
             },
-            child: const Text('Open Settings'),
+            child: Text(context.tr('open_settings')),
           ),
         ],
       ),
@@ -332,7 +333,7 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
                     const SizedBox(height: 32),
 
                     Text(
-                      'Stay Connected',
+                      context.tr('stay_connected'),
                       style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: colors.accentText,
@@ -343,7 +344,7 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
                     const SizedBox(height: 12),
 
                     Text(
-                      'Allow notifications to receive blessings and updates from Gurudev',
+                      context.tr('allow_notifications_blessings_updates'),
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         color: authTextSecondary(context),
                         height: 1.6,
@@ -401,7 +402,7 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('Notifications', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                                Text(context.tr('notifications'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                                 const SizedBox(height: 3),
                                 Text(
                                   _notificationGranted
@@ -467,7 +468,7 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
                     TextButton(
                       onPressed: _skipPermission,
                       child: Text(
-                        'Skip for Now',
+                        context.tr('skip_for_now'),
                         style: TextStyle(color: authTextSecondary(context), fontSize: 14),
                       ),
                     ),

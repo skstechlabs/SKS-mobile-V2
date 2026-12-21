@@ -19,7 +19,7 @@ class BenefitsPage extends StatelessWidget {
         elevation: 0,
         leading: IconButton(
           icon: Icon(Icons.arrow_back, color: contentTextPrimary(context)),
-          tooltip: 'Back',
+          tooltip: context.tr('back'),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(

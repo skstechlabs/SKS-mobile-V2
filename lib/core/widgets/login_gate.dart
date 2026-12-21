@@ -52,7 +52,7 @@ class LoginGate extends StatelessWidget {
             ? IconButton(
                 icon: Icon(Icons.arrow_back_ios_rounded,
                     color: colors.onBackground, size: 20),
-                tooltip: 'Go back',
+                tooltip: context.tr('go_back'),
                 onPressed: () {
                   if (context.canPop())
                     context.pop();
@@ -195,14 +195,14 @@ class LoginGate extends StatelessWidget {
                 _QuickTile(
                   icon: Icons.language_outlined,
                   title: context.tr('change_language'),
-                  subtitle: 'Switch between English and Telugu',
+                  subtitle: context.tr('switch_language_subtitle'),
                   onTap: () => context.push('/settings/language'),
                 ),
                 const SizedBox(height: 10),
                 _QuickTile(
                   icon: Icons.help_outline_rounded,
                   title: context.tr('help_support'),
-                  subtitle: 'Contact the Gurudev team',
+                  subtitle: context.tr('contact_gurudev_team'),
                   onTap: () => context.push('/guruji-connect'),
                 ),
 
@@ -257,7 +257,7 @@ class _BenefitsCard extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Be part of our spiritual family',
+                context.tr('login_gate_spiritual_family'),
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,

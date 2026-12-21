@@ -41,6 +41,7 @@ import '../features/video/youtube_player.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import 'widgets/main_scaffold.dart';
 import 'theme/design_tokens.dart';
+import 'services/localization_service.dart';
 
 final GoRouter appRouter = GoRouter(
   initialLocation: '/splash',
@@ -67,7 +68,7 @@ final GoRouter appRouter = GoRouter(
                 ),
                 const SizedBox(height: 20),
                 Text(
-                  'Page Not Found',
+                  context.tr('page_not_found'),
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
@@ -76,7 +77,7 @@ final GoRouter appRouter = GoRouter(
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'The page you are looking for does not exist',
+                  context.tr('page_not_found_message'),
                   style: TextStyle(
                     fontSize: 14,
                     color: colors.onSurfaceMuted,
@@ -95,7 +96,7 @@ final GoRouter appRouter = GoRouter(
                     ),
                   ),
                   child: Text(
-                    'Go to Home',
+                    context.tr('go_to_home'),
                     style: TextStyle(color: colors.onAccent),
                   ),
                 ),

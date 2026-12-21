@@ -27,8 +27,8 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pump();
 
-    expect(find.text('Failed to load video'), findsOneWidget);
-    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('failed_to_load_video'), findsOneWidget);
+    expect(find.text('retry'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

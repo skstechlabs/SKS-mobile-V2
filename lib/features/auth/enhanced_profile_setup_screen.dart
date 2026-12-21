@@ -428,7 +428,7 @@ class _EnhancedProfileSetupScreenState
         leading: IconButton(
           icon: Icon(Icons.arrow_back_ios_rounded,
               color: authTextPrimary(context), size: 20),
-          tooltip: 'Back',
+          tooltip: context.tr('back'),
           onPressed: () => _step > 0 ? _back() : context.pop(),
         ),
         title: Text(

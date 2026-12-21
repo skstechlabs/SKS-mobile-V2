@@ -230,7 +230,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
             Icon(Icons.info_outline,
                 color: DesignTokens.of(dialogContext).colors.primary),
             const SizedBox(width: 10),
-            const Flexible(child: Text('Not Available on iOS')),
+            Flexible(child: Text(context.tr('not_available_on_ios'))),
           ],
         ),
         content: Column(
@@ -280,7 +280,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8)),
             ),
-            child: const Text('Got it'),
+            child: Text(context.tr('got_it')),
           ),
         ],
       ),
@@ -377,7 +377,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
             Icon(Icons.settings,
                 color: DesignTokens.of(dialogContext).colors.primary),
             const SizedBox(width: 10),
-            const Flexible(child: Text('Permission Required')),
+            Flexible(child: Text(context.tr('permission_required'))),
           ],
         ),
         content: Column(
@@ -440,7 +440,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
               _pendingType = null; // cancel pending
               Navigator.of(dialogContext).pop();
             },
-            child: const Text('Cancel'),
+            child: Text(context.tr('cancel')),
           ),
           ElevatedButton.icon(
             onPressed: () async {
@@ -454,7 +454,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
               // didChangeAppLifecycleState(resumed) will retry _pendingType
             },
             icon: const Icon(Icons.open_in_new, size: 16),
-            label: const Text('Open Settings'),
+            label: Text(context.tr('open_settings')),
             style: ElevatedButton.styleFrom(
               backgroundColor:
                   DesignTokens.of(dialogContext).colors.accentFill,
@@ -479,7 +479,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
           children: [
             Icon(Icons.music_off, color: color, size: 24),
             const SizedBox(width: 10),
-            const Flexible(child: Text('Disable Sivoham?')),
+            Flexible(child: Text(context.tr('disable_sivoham_title'))),
           ],
         ),
         content: Text(
@@ -489,7 +489,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
+            child: Text(context.tr('cancel')),
           ),
           ElevatedButton(
             onPressed: () {
@@ -505,7 +505,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8)),
             ),
-            child: const Text('Disable'),
+            child: Text(context.tr('disable')),
           ),
         ],
       ),
@@ -563,7 +563,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          tooltip: 'Back',
+          tooltip: context.tr('back'),
           onPressed: () => context.pop(),
         ),
         title: Text(context.tr('sivoham_ringtone_page_title')),

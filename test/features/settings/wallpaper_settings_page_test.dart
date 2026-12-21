@@ -143,7 +143,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.text('Set Wallpaper?'), findsOneWidget,
+      expect(find.text('set_wallpaper_question'), findsOneWidget,
           reason: 'Confirmation dialog did not open on tap.');
 
       // Lock Screen and Both were removed: they did not work on many
@@ -154,7 +154,7 @@ void main() {
 
       // Dismiss without confirming so the test doesn't attempt a real
       // wallpaper-set (network download + native channel call).
-      await tester.tap(find.text('Cancel'));
+      await tester.tap(find.text('cancel'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
     });

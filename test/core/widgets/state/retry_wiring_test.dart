@@ -94,10 +94,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(callCount, 1);
-      expect(find.text('Retry'), findsOneWidget);
+      expect(find.text('retry'), findsOneWidget);
       expect(find.textContaining('data:'), findsNothing);
 
-      await tester.tap(find.text('Retry'));
+      await tester.tap(find.text('retry'));
       await tester.pumpAndSettle();
 
       expect(
@@ -139,7 +139,7 @@ void main() {
       final popCountBeforeRetry = observer.popCount;
       final routeNameBeforeRetry = routeNameSeenDuringBuild;
 
-      await tester.tap(find.text('Retry'));
+      await tester.tap(find.text('retry'));
       await tester.pumpAndSettle();
 
       expect(

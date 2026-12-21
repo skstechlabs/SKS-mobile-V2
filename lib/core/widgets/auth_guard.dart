@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../theme/design_tokens.dart';
 import '../../features/auth/auth_state.dart';
 import 'login_gate.dart';
+import '../services/localization_service.dart';
 
 /// Wraps a widget that requires login.
 /// - Not logged in → shows login prompt
@@ -99,7 +100,7 @@ class _AuthGuardState extends State<AuthGuard> {
                 ),
                 const SizedBox(height: 32),
                 Text(
-                  'Access Restricted',
+                  context.tr('access_restricted'),
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: colors.error,
@@ -108,7 +109,7 @@ class _AuthGuardState extends State<AuthGuard> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Your account has been restricted from accessing classes and course content.',
+                  context.tr('classes_access_restricted_message'),
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         color: colors.onSurfaceMuted,
                         height: 1.5,
@@ -146,7 +147,7 @@ class _AuthGuardState extends State<AuthGuard> {
                 ],
                 const SizedBox(height: 32),
                 Text(
-                  'Please contact support if you believe this is a mistake.',
+                  context.tr('contact_support_if_mistake'),
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: colors.onSurfaceMuted,
                       ),
@@ -169,7 +170,7 @@ class _AuthGuardState extends State<AuthGuard> {
                           borderRadius: BorderRadius.circular(16)),
                     ),
                     child: Text(
-                      'Go to Home',
+                      context.tr('go_to_home'),
                       style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,

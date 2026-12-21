@@ -679,7 +679,7 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'Next Level Unlocked!',
+                                context.tr('next_level_unlocked'),
                                 style: TextStyle(
                                   fontSize: 14,
                                   color: DesignTokens.of(context)
@@ -702,7 +702,7 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                         ),
                         if (nextLevelInfo['isUnlocked'] == true)
                           Text(
-                            'You can start now!',
+                            context.tr('you_can_start_now'),
                             style: TextStyle(
                               fontSize: 12,
                               color: DesignTokens.of(context).colors.accentText,
@@ -995,7 +995,7 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                   icon: const Icon(Icons.arrow_back,
                       // token-exempt: player chrome over video
                       color: Colors.white),
-                  tooltip: 'Back',
+                  tooltip: context.tr('back'),
                   onPressed: () => context.pop(),
                 ),
               ),
@@ -1026,7 +1026,7 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                   size: 64),
               const SizedBox(height: 16),
               Text(
-                'Video Player Error',
+                context.tr('video_player_error'),
                 style: const TextStyle(
                   // token-exempt: player chrome over video
                   color: Colors.white,
@@ -1066,7 +1066,7 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                       _loadVideoConfig();
                     },
                     icon: const Icon(Icons.refresh),
-                    label: const Text('Retry'),
+                    label: Text(context.tr('retry')),
                     style: ElevatedButton.styleFrom(
                       backgroundColor:
                           DesignTokens.of(context).colors.accentFill,
@@ -1118,7 +1118,7 @@ class _DayVideoScreenState extends State<DayVideoScreen>
               top: 8,
               left: 8,
               child: Semantics(
-                label: 'Back',
+                label: context.tr('back'),
                 button: true,
                 child: GestureDetector(
                   onTap: () {
@@ -1162,9 +1162,9 @@ class _DayVideoScreenState extends State<DayVideoScreen>
                         color: Colors.white70,
                         size: 16),
                     const SizedBox(width: 6),
-                    const Flexible(
+                    Flexible(
                       child: Text(
-                        'Rotate to exit fullscreen',
+                        context.tr('rotate_to_exit_fullscreen'),
                         style: TextStyle(
                           // token-exempt: fullscreen overlay hint over video
                           color: Colors.white70,

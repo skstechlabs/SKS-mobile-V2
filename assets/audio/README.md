@@ -1,27 +1,24 @@
 # Audio Files
 
-All audio files are now organized in this folder:
+Only small, latency-critical sounds are bundled in this folder. Songs (bhajans)
+and guided meditation tracks are not bundled. They stream from the CDN using the
+`audio_url` returned by the audio API, and are cached on the device after the
+first download.
 
-## Current Files:
-- `Sivoham_Mantra_15min_guided_Meditation.mp4` - Daily meditation audio
-- `Gundello_gudi_song.mp4` - Bhajan 1
-- `Nirvana_Shatkam_song.mp4` - Bhajan 2  
-- `Jeeveswara_yogi_taluva_song.mp4` - Bhajan 3
-- `Pralaya_kala_beekara_song.mp4` - Additional bhajan
+## Bundled files (listed in `pubspec.yaml`):
+- `Meditation_start.mp3`, `Meditation_end.mp3` - legacy cue sounds, last fallback tier
+- `Meditation_start_english.mp3`, `Meditation_end_english.mp3` - English cue sounds
+- `Meditation_start_telugu.mp3`, `Meditation_end_telugu.mp3` - Telugu cue sounds
+- `silence_10s.wav` - silent looping keep-alive that holds the audio session open
+- `Sivoham_ringtone.mp3` - ringtone preview
 
-## Features:
-- Background playback (continues when app is minimized)
-- Lock screen controls (play/pause/stop/next/previous)
-- Progress indicator and seek functionality
-- Playlist support with auto-loop
-- Notification with media controls
+## Not bundled (CDN):
+- Bhajans / songs
+- Guided meditation tracks (10 min, 15 min)
 
-## File Format:
-- Format: MP4 (audio/video container)
-- Codec: Compatible with just_audio player
-- Quality: Optimized for mobile playback
+Do not add songs or guided meditations here. They would be shipped in every
+APK/AAB/IPA, and the app never reads them from assets.
 
-## Usage:
-- Meditation music: Single track playback
-- Bhajans: Playlist mode with loop functionality
-- All tracks support background playback and lock screen controls
+## Other files:
+- `README.md`, `Tables.txt`, `commads.txt`, `Video multilnguage insert queries.txt` are
+  notes only and are not bundled.

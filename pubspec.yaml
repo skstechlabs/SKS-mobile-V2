@@ -27,13 +27,11 @@ dependencies:
   cached_network_image: ^3.4.1
   flutter_cache_manager: ^3.4.1  # explicit dep — used directly in image_preloader_service
   shimmer: ^3.0.0
-  carousel_slider: ^5.0.0
   flutter_svg: ^2.0.9
   google_fonts: ^6.1.0
   
   # Utilities
   intl: ^0.20.2
-  share_plus: ^7.2.1
   url_launcher: ^6.2.1
   uuid: ^4.5.1
   
@@ -57,8 +55,6 @@ dependencies:
   webview_flutter_wkwebview: ^3.25.1
   youtube_player_flutter: ^9.0.3
   
-  # DI
-  get_it: ^7.6.4
   
   # API (future)
   dio: ^5.4.0
@@ -145,14 +141,13 @@ dependencies:
   rive: ^0.14.11
 
   # UI Modernization — Form_Component family (Phase 3/5, Requirement 5.5)
-  # flutter_form_builder, formz, dropdown_button2, and pinput are all pinned
+  # flutter_form_builder, dropdown_button2, and pinput are all pinned
   # below their latest published versions because those latest versions
   # require a Dart SDK newer than the 3.10.4 installed in this environment.
   # Each pin below is the newest published version whose declared SDK lower
   # bound is satisfied by Dart 3.10.4. See dependency-report.md ("Resolution
   # Result") for the full version history considered for each package.
   flutter_form_builder: ^10.3.0+2
-  formz: ^0.8.0
   dropdown_button2: ^3.1.0
   pinput: ^6.0.2
   easy_debounce: ^2.0.3
@@ -218,7 +213,6 @@ flutter:
     - assets/images/Guruji_Meditation.PNG
     - assets/images/Guruji-quotes.png
     - assets/images/kalpataru-bg.png
-    - assets/images/kalpataru-image.png
     - assets/images/sivoham chanting.png
     # Icon images (used in home/settings/feature cards)
     - assets/images/icons/
@@ -249,16 +243,6 @@ flutter:
     # Silent looping keep-alive: holds the audio session open so a locked
     # screen cannot suspend the meditation session (iOS especially).
     - assets/audio/silence_10s.wav
-    # Guided meditation audio (bundled for offline use)
-    - assets/audio/Sivoham_Mantra_10min_guided_Meditation.mp3
-    - assets/audio/Sivoham_Mantra_15min_guided_Meditation.mp3
-    # Bhajans bundled (TODO: move to CDN streaming once backend is ready)
-    - assets/audio/Sri_Jeeveswarastakam_song.mp3
-    - assets/audio/Gundello_gudi_song.mp3
-    - assets/audio/Nirvana_Shatkam_song.mp3
-    - assets/audio/Jeeveswara_yogi_taluva_song.mp3
-    - assets/audio/Pralaya_kala_beekara_song.mp3
-    - assets/audio/Ni_Namamalo_Undhi_Moksha_Dwaram_song.mp3
     # Note: All other images loaded from R2 and cached by cached_network_image
 
 flutter_launcher_icons:

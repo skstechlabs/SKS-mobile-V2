@@ -2,6 +2,12 @@
 
 # SKS Mobile App - Production Build Script
 # This script automates the process of building a production APK
+#
+# NOTE: The artifact uploaded to Google Play MUST be the Android App Bundle:
+#     flutter build appbundle --release      (menu option 3)
+# Play then serves each device only its own ABI, screen density and language.
+# The universal APK (option 1) bundles all 3 ABIs and is ~100+ MB larger; use it
+# only for direct/sideload installs, never as the Play artifact.
 
 set -e  # Exit on error
 
@@ -52,8 +58,8 @@ fi
 # Ask for build type
 echo "Select build type:"
 echo "1) Universal APK (works on all devices, larger size)"
-echo "2) Split APKs (smaller size, one per architecture) - RECOMMENDED"
-echo "3) App Bundle (for Google Play Store)"
+echo "2) Split APKs (smaller size, one per architecture, for sideloading)"
+echo "3) App Bundle (.aab) - REQUIRED for Google Play Store uploads"
 echo ""
 read -p "Enter choice (1-3): " BUILD_TYPE
 

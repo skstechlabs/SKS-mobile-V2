@@ -539,7 +539,7 @@ class _EnhancedProfileSetupScreenState
 
         _field(
             label: 'Full Name *',
-            hint: 'e.g. Ravi Kumar',
+            hint: '',
             controller: _nameCtrl,
             icon: Icons.person_outline_rounded),
         const SizedBox(height: 16),

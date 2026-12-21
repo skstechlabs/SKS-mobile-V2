@@ -277,6 +277,20 @@ class ReminderNotificationService {
     return (hour: hour, minute: minute);
   }
 
+  static const MethodChannel _ringtoneChannel =
+      MethodChannel('app.sivakundalini.org/ringtone');
+
+  /// Whether the user turned on "App Notification Sound". Defaults to false
+  /// (system default sound) when unset or when the native side is unavailable.
+  Future<bool> _isAppSoundEnabled() async {
+    try {
+      return await _ringtoneChannel.invokeMethod<bool>('checkAppNotification') ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> scheduleReminder({
     required int id,
     required String title,
@@ -302,6 +316,7 @@ class ReminderNotificationService {
       final hour   = parsed.hour;
       final minute = parsed.minute;
 
+      final appSound = await _isAppSoundEnabled();
       // Cancel existing notification for this ID
       await cancelReminder(id);
 
@@ -319,34 +334,37 @@ class ReminderNotificationService {
           dayOfWeek: dayOfWeek,
         );
 
-        // Android notification details with Sivoham ringtone
+        // Android notification details. The Sivoham sound is used only when
+        // the user enabled "App Notification Sound"; otherwise the system
+        // default sound plays. Android fixes a channel's sound at creation,
+        // so each variant has its own channel id.
         // Use inexactAllowWhileIdle to work on all Android versions including
         // Android 12+ which restricts exactAllowWhileIdle without special permission.
         // For daily reminders, ~1 min accuracy is perfectly acceptable.
-        const androidDetails = AndroidNotificationDetails(
-          'reminders_channel',
+        final androidDetails = AndroidNotificationDetails(
+          appSound ? 'reminders_channel' : 'reminders_channel_default',
           'Daily Reminders',
           channelDescription: 'Notifications for daily spiritual practice reminders',
           importance: Importance.high,
           priority: Priority.high,
           playSound: true,
-          sound: RawResourceAndroidNotificationSound('sivoham_ringtone'),
+          sound: appSound
+              ? const RawResourceAndroidNotificationSound('sivoham_ringtone')
+              : null,
           enableVibration: true,
           icon: '@mipmap/ic_launcher',
           fullScreenIntent: false,
         );
-
-      // iOS notification details with custom sound
-      const iosDetails = DarwinNotificationDetails(
-        presentAlert: true,
-        presentBadge: true,
-        presentSound: true,
-        // Must match the resource actually bundled in ios/Runner — the iOS
-        // UNNotificationSound name needs the real file name and extension.
-        sound: 'sivoham_ringtone.caf',
-      );
-
-        const details = NotificationDetails(
+        // iOS notification details; a null sound plays the system default.
+        final iosDetails = DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+          // Must match the resource actually bundled in ios/Runner — the iOS
+          // UNNotificationSound name needs the real file name and extension.
+          sound: appSound ? 'sivoham_ringtone.caf' : null,
+        );
+        final details = NotificationDetails(
           android: androidDetails,
           iOS: iosDetails,
         );

@@ -312,13 +312,29 @@ class _RemindersScreenState extends State<RemindersScreen> {
             ),
           ],
         ),
+        // A prominent, labelled button: the app-bar "+" alone was too easy to
+        // miss. Same navigation as the app-bar action.
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: () async {
+            await context.push('/reminders/add');
+            _loadReminders();
+          },
+          backgroundColor: DesignTokens.of(context).colors.accentFill,
+          foregroundColor: DesignTokens.of(context).colors.onAccent,
+          icon: const Icon(Icons.add),
+          label: Text(
+            context.tr('add_reminder'),
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+        ),
         body: _isLoading
             ? const Center(child: CircularProgressIndicator())
             : RefreshIndicator(
                 onRefresh: _forceRefreshReminders,
                 child: ListView(
                   padding: const EdgeInsets.all(16)
-                      .copyWith(bottom: 16 + bottomContentInset(context)),
+                      // Extra 80 keeps the last card clear of the floating button.
+                      .copyWith(bottom: 96 + bottomContentInset(context)),
                   children: [
                     if (_showDeviceOnlyNotice) _buildDeviceOnlyNotice(),
                     for (final preset in _presets) _buildPresetCard(preset),

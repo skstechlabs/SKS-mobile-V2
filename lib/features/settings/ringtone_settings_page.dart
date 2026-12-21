@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../core/icons/icon_system.dart';
+import '../../core/repositories/reminder_repository.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/widgets/bottom_chrome.dart';
 import '../../core/widgets/press_scale.dart';
@@ -113,6 +114,16 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
       }
     } catch (e) {
       debugPrint('checkAllStates error: $e');
+    }
+  }
+
+  /// Reminder alarms bake in their sound/channel when scheduled, so re-apply
+  /// them after the app notification sound is switched on or off.
+  Future<void> _rescheduleReminders() async {
+    try {
+      await ReminderRepository().rescheduleAllFromStorage();
+    } catch (e) {
+      debugPrint('rescheduleReminders error: $e');
     }
   }
 
@@ -293,6 +304,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
 
       if (ok) {
         await _checkAllStates();
+        if (type == 'appNotification') await _rescheduleReminders();
         _snack('Sivoham set successfully ✓', _SnackSeverity.success);
       } else {
         _snack('Failed to set. Please try again.', _SnackSeverity.error);
@@ -307,7 +319,8 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
   // ── Disable / reset a sound type ──────────────────────────────────────────
 
   Future<void> _disable(String type) async {
-    if (!Platform.isAndroid) return;
+    // iOS can only reset the app notification sound (no system ringtone).
+    if (!Platform.isAndroid && type == 'ringtone') return;
 
     if (type != 'appNotification') {
       bool hasPermission = false;
@@ -332,6 +345,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
       final ok = await _channel.invokeMethod<bool>(methodMap[type]!) ?? false;
       if (ok) {
         await _checkAllStates();
+        if (type == 'appNotification') await _rescheduleReminders();
         _snack('Reset to system default', _SnackSeverity.warning);
       } else {
         _snack('Failed to reset. Please try again.', _SnackSeverity.error);

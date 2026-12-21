@@ -38,6 +38,10 @@ class MainActivity : AudioServiceFragmentActivity() {
         // Versioned so Android recreates it with the new sound after an update.
         const val ONESIGNAL_CHANNEL_ID   = "sks_notifications_v2"
         const val ONESIGNAL_CHANNEL_NAME = "SKS Notifications"
+        // Persisted user choice for the Sivoham app notification sound.
+        // Absent => false (default OFF, system default sound).
+        const val SOUND_PREFS = "sks_sound_prefs"
+        const val KEY_APP_SOUND_ENABLED = "app_notification_sound_enabled"
     }
 
     // ── Lifecycle ──────────────────────────────────────────────────────────────
@@ -58,7 +62,7 @@ class MainActivity : AudioServiceFragmentActivity() {
         // this scrim off, and it is re-applied on every overlay-style sync.
         WindowCompat.setDecorFitsSystemWindows(window, false)
         super.onCreate(savedInstanceState)
-        createSksNotificationChannel()
+        applyAppSoundChannel()
     }
 
     override fun onResume() {
@@ -68,62 +72,54 @@ class MainActivity : AudioServiceFragmentActivity() {
 
     // ── OneSignal notification channel ────────────────────────────────────────
 
-    /**
-     * Creates (or recreates) the SKS notification channel with the Sivoham ringtone.
-     *
-     * Android does NOT allow changing a channel's sound after it is created.
-     * We delete the old channel first so the new sound takes effect.
-     * The versioned ID (sks_notifications_v2) ensures a clean slate after updates.
-     */
-    private fun createSksNotificationChannel() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+    private fun isAppSoundEnabled(): Boolean =
+        getSharedPreferences(SOUND_PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_APP_SOUND_ENABLED, false)
 
-        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    private fun sivohamSoundUri(): Uri =
+        Uri.parse("android.resource://$packageName/raw/sivoham_ringtone")
 
-        // Delete previous versions so the sound is always up to date
-        nm.deleteNotificationChannel("sks_notifications")    // v1
-        nm.deleteNotificationChannel(ONESIGNAL_CHANNEL_ID)   // v2 (recreate below)
-
-        val soundUri = Uri.parse("android.resource://$packageName/raw/sivoham_ringtone")
-
-        val audioAttr = AudioAttributes.Builder()
+    private fun sivohamAudioAttributes(): AudioAttributes =
+        AudioAttributes.Builder()
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .setUsage(AudioAttributes.USAGE_NOTIFICATION)
             .build()
 
+    /**
+     * Applies the user's "App Notification Sound" choice to the push channel.
+     *
+     * A channel's sound cannot be changed after creation, and re-creating a
+     * deleted channel with the same id restores its previous settings
+     * (including the old sound). So:
+     *  - ON  : make sure the channel exists with the Sivoham sound.
+     *  - OFF : delete the channel and do NOT recreate it, so pushes fall back
+     *          to the OneSignal default channel with the system default sound.
+     * This only ever touches this app's own channels.
+     */
+    private fun applyAppSoundChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.deleteNotificationChannel("sks_notifications")    // v1
+        if (!isAppSoundEnabled()) {
+            nm.deleteNotificationChannel(ONESIGNAL_CHANNEL_ID)
+            return
+        }
+        if (nm.getNotificationChannel(ONESIGNAL_CHANNEL_ID) != null) return
         val channel = NotificationChannel(
             ONESIGNAL_CHANNEL_ID,
             ONESIGNAL_CHANNEL_NAME,
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
             description = "SKS spiritual updates and course notifications"
-            setSound(soundUri, audioAttr)
+            setSound(sivohamSoundUri(), sivohamAudioAttributes())
             enableVibration(true)
             vibrationPattern = longArrayOf(0, 250, 250, 250)
             enableLights(true)
             lightColor = 0xFFFF6F00.toInt() // saffron orange
         }
-
         nm.createNotificationChannel(channel)
-
-        // Also create the reminders channel (used by flutter_local_notifications)
-        val remindersChannel = NotificationChannel(
-            "reminders_channel",
-            "Daily Reminders",
-            NotificationManager.IMPORTANCE_HIGH
-        ).apply {
-            description = "Daily spiritual practice reminders"
-            setSound(soundUri, audioAttr)
-            enableVibration(true)
-            vibrationPattern = longArrayOf(0, 250, 250, 250)
-            enableLights(true)
-            lightColor = 0xFFFF6F00.toInt()
-        }
-        nm.createNotificationChannel(remindersChannel)
-
-        println("✅ SKS notification channels created with Sivoham ringtone")
+        println("✅ SKS notification channel created with Sivoham ringtone")
     }
-
     // ── Flutter engine / method channels ──────────────────────────────────────
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -341,84 +337,16 @@ class MainActivity : AudioServiceFragmentActivity() {
     }
 
     /**
-     * Sets the app notification sound by recreating the SKS notification channel
-     * with the new sound URI. Also updates the system notification sound.
+     * Enables the Sivoham app notification sound: persists the choice and
+     * makes sure the SKS channel exists with the Sivoham sound. Uses the bundled
+     * raw resource (stable URI) so a restored channel never points at a
+     * deleted MediaStore entry.
      */
     private fun setAppNotificationSound(filePath: String, title: String): Boolean {
         return try {
-            val sourceFile = File(filePath)
-            if (!sourceFile.exists()) {
-                println("❌ Notification sound file not found: $filePath")
-                return false
-            }
-
-            // First insert into MediaStore to get a content URI
-            val soundUri: Uri
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val collection = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-                contentResolver.delete(collection, "${MediaStore.MediaColumns.TITLE} = ?", arrayOf(title))
-
-                val values = ContentValues().apply {
-                    put(MediaStore.MediaColumns.DISPLAY_NAME, "$title.mp3")
-                    put(MediaStore.MediaColumns.TITLE, title)
-                    put(MediaStore.MediaColumns.MIME_TYPE, "audio/mpeg")
-                    put(MediaStore.Audio.Media.IS_NOTIFICATION, 1)
-                    put(MediaStore.Audio.Media.IS_RINGTONE, 0)
-                    put(MediaStore.Audio.Media.IS_ALARM, 0)
-                    put(MediaStore.Audio.Media.IS_MUSIC, 0)
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, "Notifications/")
-                }
-
-                val newUri = contentResolver.insert(collection, values)
-                    ?: run { println("❌ MediaStore insert failed"); return false }
-
-                contentResolver.openOutputStream(newUri)?.use { out ->
-                    FileInputStream(sourceFile).use { it.copyTo(out) }
-                }
-                soundUri = newUri
-            } else {
-                @Suppress("DEPRECATION")
-                val collection = MediaStore.Audio.Media.getContentUriForPath(filePath)!!
-                contentResolver.delete(collection, "${MediaStore.MediaColumns.DATA} = ?", arrayOf(filePath))
-
-                val values = ContentValues().apply {
-                    @Suppress("DEPRECATION")
-                    put(MediaStore.MediaColumns.DATA, filePath)
-                    put(MediaStore.MediaColumns.TITLE, title)
-                    put(MediaStore.MediaColumns.MIME_TYPE, "audio/mpeg")
-                    put(MediaStore.MediaColumns.SIZE, sourceFile.length())
-                    put(MediaStore.Audio.Media.IS_NOTIFICATION, 1)
-                    put(MediaStore.Audio.Media.IS_RINGTONE, 0)
-                    put(MediaStore.Audio.Media.IS_ALARM, 0)
-                    put(MediaStore.Audio.Media.IS_MUSIC, 0)
-                }
-                soundUri = contentResolver.insert(collection, values)
-                    ?: run { println("❌ MediaStore insert failed (legacy)"); return false }
-            }
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                val audioAttr = AudioAttributes.Builder()
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                    .build()
-
-                // Recreate the SKS channel with the new sound
-                nm.deleteNotificationChannel(ONESIGNAL_CHANNEL_ID)
-                val channel = NotificationChannel(
-                    ONESIGNAL_CHANNEL_ID,
-                    ONESIGNAL_CHANNEL_NAME,
-                    NotificationManager.IMPORTANCE_HIGH
-                ).apply {
-                    description = "SKS spiritual updates and course notifications"
-                    setSound(soundUri, audioAttr)
-                    enableVibration(true)
-                }
-                nm.createNotificationChannel(channel)
-                println("✅ App notification channel updated with new sound")
-            }
-
+            getSharedPreferences(SOUND_PREFS, Context.MODE_PRIVATE)
+                .edit().putBoolean(KEY_APP_SOUND_ENABLED, true).apply()
+            applyAppSoundChannel()
             println("✅ App notification sound set: $title")
             true
         } catch (e: Exception) {
@@ -427,7 +355,6 @@ class MainActivity : AudioServiceFragmentActivity() {
             false
         }
     }
-
     // ── Wallpaper ──────────────────────────────────────────────────────────────
 
     /**
@@ -545,20 +472,10 @@ class MainActivity : AudioServiceFragmentActivity() {
     }
 
     /**
-     * Returns true if the SKS notification channel currently uses the Sivoham sound.
+     * Returns true if the user has enabled the Sivoham app notification sound.
+     * Defaults to false when nothing has been stored.
      */
-    private fun isSivohamAppNotificationSet(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
-        return try {
-            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val channel = nm.getNotificationChannel(ONESIGNAL_CHANNEL_ID) ?: return false
-            val soundUri = channel.sound ?: return false
-            soundUri.toString().lowercase().contains("sivoham")
-        } catch (e: Exception) {
-            false
-        }
-    }
-
+    private fun isSivohamAppNotificationSet(): Boolean = isAppSoundEnabled()
     /**
      * Resets a system sound type back to the Android default.
      */
@@ -579,29 +496,14 @@ class MainActivity : AudioServiceFragmentActivity() {
     }
 
     /**
-     * Resets the app notification channel sound back to the Sivoham ringtone
-     * (which is the SKS default). "Disable" here means restore to system default sound.
+     * Disables the Sivoham app notification sound: persists OFF and removes
+     * the custom-sound channel so notifications use the system default sound.
      */
     private fun resetAppNotificationSound(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
         return try {
-            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            nm.deleteNotificationChannel(ONESIGNAL_CHANNEL_ID)
-            // Recreate with default system notification sound (null = system default)
-            val audioAttr = AudioAttributes.Builder()
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                .build()
-            val channel = NotificationChannel(
-                ONESIGNAL_CHANNEL_ID,
-                ONESIGNAL_CHANNEL_NAME,
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "SKS spiritual updates and course notifications"
-                setSound(null, audioAttr) // null = system default
-                enableVibration(true)
-            }
-            nm.createNotificationChannel(channel)
+            getSharedPreferences(SOUND_PREFS, Context.MODE_PRIVATE)
+                .edit().putBoolean(KEY_APP_SOUND_ENABLED, false).apply()
+            applyAppSoundChannel()
             println("✅ App notification sound reset to system default")
             true
         } catch (e: Exception) {
@@ -609,7 +511,6 @@ class MainActivity : AudioServiceFragmentActivity() {
             false
         }
     }
-
     private fun openSystemSettings() {
         try {
             startActivity(

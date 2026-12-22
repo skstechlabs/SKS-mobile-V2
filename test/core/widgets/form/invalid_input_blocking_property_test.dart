@@ -47,10 +47,10 @@ import 'package:flutter_test/flutter_test.dart';
 // `Any`/`Generator`/`any` and the `listWithLengthInRange`/`choose`/
 // `intInRange` extension methods used below all come through fine.
 import 'package:glados/glados.dart' hide group, expect, setUp, tearDown, test;
-import 'package:spiritual_app/core/widgets/form/app_dropdown_field.dart';
-import 'package:spiritual_app/core/widgets/form/app_form_field.dart';
-import 'package:spiritual_app/core/widgets/form/app_otp_field.dart';
-import 'package:spiritual_app/core/widgets/form/app_submit_button.dart';
+import 'package:sks/core/widgets/form/app_dropdown_field.dart';
+import 'package:sks/core/widgets/form/app_form_field.dart';
+import 'package:sks/core/widgets/form/app_otp_field.dart';
+import 'package:sks/core/widgets/form/app_submit_button.dart';
 
 /// How many arbitrary invalid inputs to try per component. Kept well
 /// above the single fixed example the existing widget tests already

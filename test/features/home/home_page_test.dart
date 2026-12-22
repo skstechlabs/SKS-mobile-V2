@@ -33,12 +33,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:spiritual_app/core/icons/app_icon_registry_init.dart';
-import 'package:spiritual_app/core/icons/icon_system.dart';
-import 'package:spiritual_app/core/theme/contrast_ratio.dart';
-import 'package:spiritual_app/core/theme/design_tokens.dart';
-import 'package:spiritual_app/core/theme/theme_manager.dart';
-import 'package:spiritual_app/features/home/home_page.dart';
+import 'package:sks/core/icons/app_icon_registry_init.dart';
+import 'package:sks/core/icons/icon_system.dart';
+import 'package:sks/core/theme/contrast_ratio.dart';
+import 'package:sks/core/theme/design_tokens.dart';
+import 'package:sks/core/theme/theme_manager.dart';
+import 'package:sks/features/home/home_page.dart';
 
 import '../../core/theme/rendered_contrast.dart';
 

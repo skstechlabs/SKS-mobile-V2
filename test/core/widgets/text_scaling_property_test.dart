@@ -76,20 +76,20 @@ import 'package:glados/glados.dart'
 import 'package:go_router/go_router.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'package:spiritual_app/core/icons/app_icon_registry_init.dart';
-import 'package:spiritual_app/core/icons/icon_registry.dart';
-import 'package:spiritual_app/core/widgets/main_scaffold.dart';
-import 'package:spiritual_app/features/auth/login_screen.dart';
-import 'package:spiritual_app/features/chakras/chakra_detail_page.dart';
-import 'package:spiritual_app/features/chakras/chakra_landing_page.dart';
-import 'package:spiritual_app/features/events/events_page.dart';
-import 'package:spiritual_app/features/guru_journey/guru_journey_page.dart';
-import 'package:spiritual_app/features/home/home_page.dart';
-import 'package:spiritual_app/features/kalpataru/kalpataru_page.dart';
-import 'package:spiritual_app/features/kundalini_science/kundalini_science_page.dart';
-import 'package:spiritual_app/features/learnings/learnings_page.dart';
-import 'package:spiritual_app/features/settings/ringtone_settings_page.dart';
-import 'package:spiritual_app/features/songs/all_songs_page.dart';
+import 'package:sks/core/icons/app_icon_registry_init.dart';
+import 'package:sks/core/icons/icon_registry.dart';
+import 'package:sks/core/widgets/main_scaffold.dart';
+import 'package:sks/features/auth/login_screen.dart';
+import 'package:sks/features/chakras/chakra_detail_page.dart';
+import 'package:sks/features/chakras/chakra_landing_page.dart';
+import 'package:sks/features/events/events_page.dart';
+import 'package:sks/features/guru_journey/guru_journey_page.dart';
+import 'package:sks/features/home/home_page.dart';
+import 'package:sks/features/kalpataru/kalpataru_page.dart';
+import 'package:sks/features/kundalini_science/kundalini_science_page.dart';
+import 'package:sks/features/learnings/learnings_page.dart';
+import 'package:sks/features/settings/ringtone_settings_page.dart';
+import 'package:sks/features/songs/all_songs_page.dart';
 
 /// Requirement 7.3's supported device text-scale range.
 const double _minSupportedTextScale = 0.85;

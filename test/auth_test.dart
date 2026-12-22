@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:spiritual_app/features/splash/splash_screen.dart';
-import 'package:spiritual_app/features/auth/login_screen.dart';
-import 'package:spiritual_app/core/widgets/otp_input_widget.dart';
-import 'package:spiritual_app/core/services/localization_service.dart';
+import 'package:sks/features/splash/splash_screen.dart';
+import 'package:sks/features/auth/login_screen.dart';
+import 'package:sks/core/widgets/otp_input_widget.dart';
+import 'package:sks/core/services/localization_service.dart';
 
 void main() {
   group('Authentication Screens', () {

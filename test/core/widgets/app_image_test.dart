@@ -19,11 +19,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:spiritual_app/core/theme/contrast_ratio.dart';
-import 'package:spiritual_app/core/theme/design_tokens.dart';
-import 'package:spiritual_app/core/theme/theme_manager.dart';
-import 'package:spiritual_app/core/widgets/app_image.dart';
-import 'package:spiritual_app/core/widgets/app_image_fallback.dart';
+import 'package:sks/core/theme/contrast_ratio.dart';
+import 'package:sks/core/theme/design_tokens.dart';
+import 'package:sks/core/theme/theme_manager.dart';
+import 'package:sks/core/widgets/app_image.dart';
+import 'package:sks/core/widgets/app_image_fallback.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
       home: Scaffold(body: Center(child: child)),

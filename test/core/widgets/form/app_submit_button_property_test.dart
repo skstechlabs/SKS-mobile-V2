@@ -57,7 +57,7 @@ import 'package:flutter_test/flutter_test.dart';
 // generator APIs used below all come through fine.
 import 'package:glados/glados.dart' hide group, expect, setUp, tearDown, test;
 
-import 'package:spiritual_app/core/widgets/form/app_submit_button.dart';
+import 'package:sks/core/widgets/form/app_submit_button.dart';
 
 /// One generated (pending-pump-cycle-count, outcome) combination.
 class _GeneratedCase {

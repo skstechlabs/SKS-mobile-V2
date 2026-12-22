@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart'
     show PlayerState;
-import 'package:spiritual_app/features/home/widgets/youtube_playlist_section.dart';
-import 'package:spiritual_app/features/video/youtube_shorts_player.dart';
+import 'package:sks/features/home/widgets/youtube_playlist_section.dart';
+import 'package:sks/features/video/youtube_shorts_player.dart';
 
 PlaylistVideo _v(String id) =>
     PlaylistVideo(videoId: id, title: 't$id', thumbnailUrl: 'u$id');

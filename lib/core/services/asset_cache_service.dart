@@ -52,7 +52,7 @@ class AssetCacheService {
   /// the splash screen is showing.
   ///
   /// [context] must be a live, mounted [BuildContext] (e.g. the one from
-  /// the splash widget's first [build] call, or from [SpiritualApp]).
+  /// the splash widget's first [build] call, or from [SksApp]).
   /// Pass [null] here to schedule via [WidgetsBinding.instance] and
   /// provide the context later through [warmWithContext].
   void scheduleWarmup() {

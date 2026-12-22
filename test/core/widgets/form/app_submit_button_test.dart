@@ -9,7 +9,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/core/widgets/form/app_submit_button.dart';
+import 'package:sks/core/widgets/form/app_submit_button.dart';
 
 void main() {
   Widget buildButton({

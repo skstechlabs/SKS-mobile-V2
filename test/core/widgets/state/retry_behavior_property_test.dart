@@ -46,9 +46,9 @@ import 'package:flutter_test/flutter_test.dart';
 // `letters`/`combine2` generator APIs used below all come through fine.
 import 'package:glados/glados.dart' hide group, expect, setUp, tearDown, test;
 
-import 'package:spiritual_app/core/widgets/state/data_state_view.dart';
-import 'package:spiritual_app/core/widgets/state/request_runner.dart';
-import 'package:spiritual_app/core/widgets/state/request_state.dart';
+import 'package:sks/core/widgets/state/data_state_view.dart';
+import 'package:sks/core/widgets/state/request_runner.dart';
+import 'package:sks/core/widgets/state/request_state.dart';
 
 /// Records every route push/pop so tests can assert retry never navigates,
 /// across however many retries a generated case needs.

@@ -8,7 +8,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/core/widgets/state/success_feedback.dart';
+import 'package:sks/core/widgets/state/success_feedback.dart';
 
 void main() {
   /// Captures every message sent on the `flutter/accessibility` channel

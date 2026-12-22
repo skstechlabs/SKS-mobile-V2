@@ -6,7 +6,7 @@ When users changed the language from the Profile → Change Language screen, the
 ## Root Cause
 The issue was that:
 1. `LocalizationService` was calling `notifyListeners()` when language changed
-2. `_SpiritualAppState` was listening and calling `setState()`
+2. `_SksAppState` was listening and calling `setState()`
 3. BUT the GoRouter and its routes were not rebuilding
 4. Screens that were already built didn't rebuild with new translations
 

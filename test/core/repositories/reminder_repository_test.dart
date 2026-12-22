@@ -12,9 +12,9 @@
 // injected through ReminderRepository's @visibleForTesting fetch/push seams.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:spiritual_app/core/repositories/reminder_repository.dart';
-import 'package:spiritual_app/core/services/reminder_storage_service.dart';
-import 'package:spiritual_app/core/utils/api_error_message.dart';
+import 'package:sks/core/repositories/reminder_repository.dart';
+import 'package:sks/core/services/reminder_storage_service.dart';
+import 'package:sks/core/utils/api_error_message.dart';
 
 /// Exactly what production returns for every reminders call today.
 const invalidTokenResponse = <String, dynamic>{

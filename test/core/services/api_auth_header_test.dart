@@ -2,7 +2,7 @@
 // daily-reminders-token-fix task. Both functions are static and pure, so no
 // Dio instance, network or mocks are needed.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/core/services/api_service.dart';
+import 'package:sks/core/services/api_service.dart';
 
 void main() {
   group('ApiService.sanitizeBearerToken', () {

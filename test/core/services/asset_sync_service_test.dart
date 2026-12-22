@@ -3,7 +3,7 @@
 // underlying singletons (SksCacheManager/AudioCacheService/AudioProvider).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:spiritual_app/core/services/asset_sync_service.dart';
+import 'package:sks/core/services/asset_sync_service.dart';
 
 void main() {
   group('AssetSyncService.computeImageUrlHash', () {

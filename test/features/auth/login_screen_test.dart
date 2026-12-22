@@ -20,7 +20,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:spiritual_app/features/auth/login_screen.dart';
+import 'package:sks/features/auth/login_screen.dart';
 
 /// Minimal fake `dart:io` HTTP stack so the "Send OTP" round trip below can
 /// reach `ApiService.sendOtp`'s success branch without a real network call

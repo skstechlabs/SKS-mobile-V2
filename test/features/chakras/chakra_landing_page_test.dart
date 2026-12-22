@@ -19,8 +19,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:spiritual_app/main.dart' show themeManager;
-import 'package:spiritual_app/features/chakras/chakra_landing_page.dart';
+import 'package:sks/main.dart' show themeManager;
+import 'package:sks/features/chakras/chakra_landing_page.dart';
 
 void main() {
   const pathProviderChannel = MethodChannel('plugins.flutter.io/path_provider');

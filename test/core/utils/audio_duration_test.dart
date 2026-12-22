@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/core/utils/audio_duration.dart';
+import 'package:sks/core/utils/audio_duration.dart';
 
 void main() {
   group('resolveDisplayDuration', () {

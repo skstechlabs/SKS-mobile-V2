@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/core/icons/icon_mapping.dart';
+import 'package:sks/core/icons/icon_mapping.dart';
 
 void main() {
   group('IconMapping.resolve', () {

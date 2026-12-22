@@ -23,7 +23,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glados/glados.dart' hide setUp, tearDown, expect;
 
-import 'package:spiritual_app/core/theme/theme_manager.dart';
+import 'package:sks/core/theme/theme_manager.dart';
 
 /// Mocks the `flutter_secure_storage` plugin's platform channel with an
 /// in-memory map, matching `theme_manager_test.dart`'s fake, so

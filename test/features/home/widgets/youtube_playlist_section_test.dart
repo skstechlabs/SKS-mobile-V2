@@ -16,11 +16,11 @@
 // without any network.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/core/theme/app_theme.dart';
-import 'package:spiritual_app/core/theme/contrast_ratio.dart';
-import 'package:spiritual_app/core/theme/design_tokens.dart';
-import 'package:spiritual_app/core/theme/theme_manager.dart';
-import 'package:spiritual_app/features/home/widgets/youtube_playlist_section.dart';
+import 'package:sks/core/theme/app_theme.dart';
+import 'package:sks/core/theme/contrast_ratio.dart';
+import 'package:sks/core/theme/design_tokens.dart';
+import 'package:sks/core/theme/theme_manager.dart';
+import 'package:sks/features/home/widgets/youtube_playlist_section.dart';
 
 import '../../../core/theme/rendered_contrast.dart';
 

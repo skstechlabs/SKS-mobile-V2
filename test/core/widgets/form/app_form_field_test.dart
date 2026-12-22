@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/core/widgets/form/app_form_field.dart';
+import 'package:sks/core/widgets/form/app_form_field.dart';
 
 void main() {
   /// Captures every message sent on the `flutter/accessibility` channel

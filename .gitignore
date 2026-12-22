@@ -109,3 +109,5 @@ assets/images/chakras/
 assets/images/recentGatherings/
 # Keep: assets/images/Guruji_logo.JPG (used in splash)
 # Keep: assets/images/placeholder.png (used as fallback)
+
+.agents/

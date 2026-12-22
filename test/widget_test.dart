@@ -1,30 +1,35 @@
-// This is a basic Flutter widget test.
+// App-level smoke test: the root widget builds and mounts a router-driven
+// MaterialApp without throwing.
 //
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+// This replaces the default `flutter create` counter test, which asserted a
+// counter UI ("0"/"1" and an `Icons.add` tap target) that this app has never
+// rendered.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:spiritual_app/main.dart';
+import 'package:sks/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const SpiritualApp());
+  testWidgets('App smoke test: root widget mounts a MaterialApp',
+      (WidgetTester tester) async {
+    // `SksApp`'s builder installs a release-style `ErrorWidget.builder`
+    // (main.dart). Restore the original before the test ends, or the test
+    // framework reports the global as leaked.
+    final originalErrorWidgetBuilder = ErrorWidget.builder;
+    try {
+      // Build our app and trigger a frame.
+      await tester.pumpWidget(const SksApp());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+      final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+      expect(app.title, 'SKS');
+      expect(app.debugShowCheckedModeBanner, isFalse);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+      // Unmount, then let the splash screen's short startup delays drain so
+      // no timer outlives the widget tree.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 20));
+      expect(tester.takeException(), isNull);
+    } finally {
+      ErrorWidget.builder = originalErrorWidgetBuilder;
+    }
   });
 }

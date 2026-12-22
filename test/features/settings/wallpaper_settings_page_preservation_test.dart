@@ -35,7 +35,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:spiritual_app/features/settings/wallpaper_settings_page.dart';
+import 'package:sks/features/settings/wallpaper_settings_page.dart';
 
 void main() {
   Widget buildApp() {

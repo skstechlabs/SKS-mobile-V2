@@ -2,13 +2,13 @@
 
 ## Introduction
 
-The App ("spiritual_app") is a nearly-complete Flutter application targeting release on the Apple App Store and Google Play Store. This feature covers a non-destructive modernization initiative: auditing the existing codebase, replacing raster icon assets with a consistent vector icon system, introducing a lightweight design system, improving loading/error/empty states, animations, accessibility, responsiveness, and theming, and validating Android/iOS production readiness and store compliance — all without rewriting architecture, business logic, API contracts, database integrations, authentication flows, or payment operations.
+The App ("sks") is a nearly-complete Flutter application targeting release on the Apple App Store and Google Play Store. This feature covers a non-destructive modernization initiative: auditing the existing codebase, replacing raster icon assets with a consistent vector icon system, introducing a lightweight design system, improving loading/error/empty states, animations, accessibility, responsiveness, and theming, and validating Android/iOS production readiness and store compliance — all without rewriting architecture, business logic, API contracts, database integrations, authentication flows, or payment operations.
 
 Work proceeds in seven phases (Audit → Icon Replacement → Package Selection → Design System → UI Modernization → Production Validation → Final Report). Each phase produces a reviewable artifact before the next phase begins, and no destructive change (file deletion, credential modification, architectural rewrite) occurs without explicit Approver sign-off.
 
 ## Glossary
 
-- **App**: The existing Flutter application, package name `spiritual_app`, covering all code under `lib/`, `android/`, and `ios/`.
+- **App**: The existing Flutter application, package name `sks`, covering all code under `lib/`, `android/`, and `ios/`.
 - **Modernization_Initiative**: The complete body of work defined by this specification (Phases 1–7).
 - **Approver**: The stakeholder (the user) who must explicitly authorize destructive changes, credential changes, or architecture/business-logic changes.
 - **Audit_Report**: The Phase 1 document inventorying the App's architecture, dependencies, assets, icons, navigation, state management, API/auth/payment integrations, reusable widgets, and Android/iOS configuration.

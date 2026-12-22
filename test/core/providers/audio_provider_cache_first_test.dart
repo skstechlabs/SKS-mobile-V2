@@ -1,9 +1,9 @@
 // AudioProvider applies a background refresh: categories are recomputed,
 // listeners fire, and a failed refresh leaves the cached list alone.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/core/models/audio_model.dart';
-import 'package:spiritual_app/core/providers/audio_provider.dart';
-import 'package:spiritual_app/core/repositories/audio_repository.dart';
+import 'package:sks/core/models/audio_model.dart';
+import 'package:sks/core/providers/audio_provider.dart';
+import 'package:sks/core/repositories/audio_repository.dart';
 
 AudioModel _a(int id, String category, [String? title]) => AudioModel(
       id: id,

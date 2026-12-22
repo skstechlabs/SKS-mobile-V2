@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/features/learnings/widgets/native_hls_player.dart';
+import 'package:sks/features/learnings/widgets/native_hls_player.dart';
 
 void main() {
   testWidgets('error state does not overflow at 2.0x text scale',

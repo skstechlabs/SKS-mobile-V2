@@ -19,8 +19,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:spiritual_app/core/theme/contrast_ratio.dart';
-import 'package:spiritual_app/core/theme/design_tokens.dart';
+import 'package:sks/core/theme/contrast_ratio.dart';
+import 'package:sks/core/theme/design_tokens.dart';
 
 /// Every light token value, pinned. A token missing from this map, or
 /// holding a different value, fails.

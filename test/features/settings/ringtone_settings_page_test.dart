@@ -31,9 +31,9 @@ import 'package:go_router/go_router.dart';
 // this file. Only `glados`'s `Glados2`/`any` entry points are used below,
 // under the `glados.` prefix.
 import 'package:glados/glados.dart' as glados;
-import 'package:spiritual_app/core/icons/app_icon_registry_init.dart';
-import 'package:spiritual_app/core/icons/icon_system.dart';
-import 'package:spiritual_app/features/settings/ringtone_settings_page.dart';
+import 'package:sks/core/icons/app_icon_registry_init.dart';
+import 'package:sks/core/icons/icon_system.dart';
+import 'package:sks/features/settings/ringtone_settings_page.dart';
 
 void main() {
   // The real `IconMapping` entries (and therefore `defaultSemanticLabel`)

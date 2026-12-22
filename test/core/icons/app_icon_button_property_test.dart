@@ -45,7 +45,7 @@ import 'package:flutter_test/flutter_test.dart';
 // `doubleInRange` extension method used below all come through fine.
 import 'package:glados/glados.dart' hide group, expect, setUp, tearDown, test;
 
-import 'package:spiritual_app/core/icons/icon_system.dart';
+import 'package:sks/core/icons/icon_system.dart';
 
 /// Requirement 12.3's minimum touch-target size, in logical pixels.
 const double _minTouchTarget = 48;

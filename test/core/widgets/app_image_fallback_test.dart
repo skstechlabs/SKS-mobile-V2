@@ -13,9 +13,9 @@
 // _Requirements: 10.4_
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/core/theme/design_tokens.dart';
-import 'package:spiritual_app/core/theme/theme_manager.dart';
-import 'package:spiritual_app/core/widgets/app_image_fallback.dart';
+import 'package:sks/core/theme/design_tokens.dart';
+import 'package:sks/core/theme/theme_manager.dart';
+import 'package:sks/core/widgets/app_image_fallback.dart';
 
 Widget _wrap(Widget child, {ThemeData? theme}) => MaterialApp(
       theme: theme,

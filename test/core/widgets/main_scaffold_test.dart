@@ -20,17 +20,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:spiritual_app/core/icons/icon_system.dart';
-import 'package:spiritual_app/core/models/audio_model.dart';
-import 'package:spiritual_app/core/services/audio_bootstrap.dart';
-import 'package:spiritual_app/core/services/enhanced_audio_player_service.dart';
-import 'package:spiritual_app/core/theme/contrast_ratio.dart';
-import 'package:spiritual_app/core/theme/design_tokens.dart';
-import 'package:spiritual_app/core/theme/theme_manager.dart';
-import 'package:spiritual_app/core/widgets/bottom_chrome.dart';
-import 'package:spiritual_app/core/widgets/main_scaffold.dart';
-import 'package:spiritual_app/core/widgets/mini_audio_player.dart';
-import 'package:spiritual_app/core/widgets/offline_banner.dart';
+import 'package:sks/core/icons/icon_system.dart';
+import 'package:sks/core/models/audio_model.dart';
+import 'package:sks/core/services/audio_bootstrap.dart';
+import 'package:sks/core/services/enhanced_audio_player_service.dart';
+import 'package:sks/core/theme/contrast_ratio.dart';
+import 'package:sks/core/theme/design_tokens.dart';
+import 'package:sks/core/theme/theme_manager.dart';
+import 'package:sks/core/widgets/bottom_chrome.dart';
+import 'package:sks/core/widgets/main_scaffold.dart';
+import 'package:sks/core/widgets/mini_audio_player.dart';
+import 'package:sks/core/widgets/offline_banner.dart';
 
 import '../theme/rendered_contrast.dart';
 

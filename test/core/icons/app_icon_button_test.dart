@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/core/icons/icon_system.dart';
+import 'package:sks/core/icons/icon_system.dart';
 
 void main() {
   final originalRegistry = IconRegistry.instance;

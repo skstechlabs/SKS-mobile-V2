@@ -5,7 +5,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/core/services/audio_cache_service.dart';
+import 'package:sks/core/services/audio_cache_service.dart';
 
 void main() {
   // flutter_test's binding would install HttpOverrides that answer 400 to

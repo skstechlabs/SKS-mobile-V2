@@ -103,7 +103,7 @@ import 'package:flutter_test/flutter_test.dart';
 // `intInRange` generator API used below all come through fine.
 import 'package:glados/glados.dart' hide group, expect, setUp, tearDown, test;
 
-/// A small pool of short, spiritual-app-flavored words used to build
+/// A small pool of short, app-flavored words used to build
 /// generated content below. Using real words (rather than random
 /// character soup) gives genuine word-wrap points, matching how real
 /// overflowing captions/labels/error text wraps in production.

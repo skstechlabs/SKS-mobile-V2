@@ -81,7 +81,7 @@ Verified by running `flutter pub add --dry-run` against the real workspace (no f
    ```
    Because geolocator >=14.0.3 <14.2.0 depends on geolocator_linux ^0.2.6 ...
    geolocator >=14.0.3 requires package_info_plus ^10.0.0.
-   So, because spiritual_app depends on both package_info_plus ^8.0.0 and
+   So, because sks depends on both package_info_plus ^8.0.0 and
    geolocator ^14.1.2, version solving failed.
    ```
 

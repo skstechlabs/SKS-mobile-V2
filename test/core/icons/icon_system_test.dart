@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/core/icons/icon_registry.dart';
-import 'package:spiritual_app/core/icons/icon_system.dart';
+import 'package:sks/core/icons/icon_registry.dart';
+import 'package:sks/core/icons/icon_system.dart';
 
 void main() {
   testWidgets('AppIcon renders an Icon and exposes the given semantic label',

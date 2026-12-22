@@ -106,7 +106,7 @@ main()
   │   │
   │   └─ Set _isInitialized = true
   │
-  └─ runApp(SpiritualApp())
+  └─ runApp(SksApp())
       │
       └─ MaterialApp.router(
           locale: LocalizationService().currentLocale,
@@ -168,7 +168,7 @@ App Build Process
 │ LocalizationService extends ChangeNotifier          │
 │                                                      │
 │  Listeners:                                          │
-│  ├─ MaterialApp (_SpiritualAppState)               │
+│  ├─ MaterialApp (_SksAppState)               │
 │  │   └─ Rebuilds entire app on locale change       │
 │  │                                                   │
 │  └─ GoRouter (via refreshListenable)                │

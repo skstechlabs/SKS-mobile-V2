@@ -8,8 +8,8 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/core/widgets/state/request_runner.dart';
-import 'package:spiritual_app/core/widgets/state/request_state.dart';
+import 'package:sks/core/widgets/state/request_runner.dart';
+import 'package:sks/core/widgets/state/request_state.dart';
 
 void main() {
   group('runRequest', () {

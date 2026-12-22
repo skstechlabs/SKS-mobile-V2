@@ -75,7 +75,7 @@ User data should be saved with:
 
 ```dart
 // Import the service
-import 'package:spiritual_app/core/services/api_service.dart';
+import 'package:sks/core/services/api_service.dart';
 
 // Use in your code
 final apiService = ApiService();

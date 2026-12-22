@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/core/widgets/bottom_chrome.dart';
+import 'package:sks/core/widgets/bottom_chrome.dart';
 
 void main() {
   Future<double> measure(

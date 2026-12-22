@@ -75,7 +75,7 @@ Future<void> precacheSksLogo() async {
 ///
 /// The loader can render before `LocalizationService` is ready (its
 /// `initialize()` is bounded at 1s in `main()` and retried from
-/// `_SpiritualAppState.initState`), and `translate()` returns the KEY itself on
+/// `_SksAppState.initState`), and `translate()` returns the KEY itself on
 /// a miss, so every not-ready/miss/empty case falls back to the literal
 /// `'Sivoham'`. It must never render a raw key or an empty string.
 String sksBrandWord() {

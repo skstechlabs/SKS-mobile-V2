@@ -15,8 +15,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shimmer/shimmer.dart';
-import 'package:spiritual_app/core/widgets/state/data_state_view.dart';
-import 'package:spiritual_app/core/widgets/state/request_state.dart';
+import 'package:sks/core/widgets/state/data_state_view.dart';
+import 'package:sks/core/widgets/state/request_state.dart';
 
 void main() {
   Widget wrap(Widget child) => MaterialApp(home: Scaffold(body: child));

@@ -11,9 +11,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:spiritual_app/core/services/secure_storage_service.dart';
-import 'package:spiritual_app/core/theme/design_tokens.dart';
-import 'package:spiritual_app/core/theme/theme_manager.dart';
+import 'package:sks/core/services/secure_storage_service.dart';
+import 'package:sks/core/theme/design_tokens.dart';
+import 'package:sks/core/theme/theme_manager.dart';
 
 import 'fake_secure_storage_channel.dart';
 
@@ -517,7 +517,7 @@ void main() {
 
       // The palette for this launch stays on what was decided before the
       // first frame, and nothing notifies — a notification here would reach
-      // `_SpiritualAppState._onThemeChanged` as a post-first-frame setState,
+      // `_SksAppState._onThemeChanged` as a post-first-frame setState,
       // i.e. exactly the mid-session flip this is documented not to do...
       expect(manager.preference, ThemePreference.system);
       expect(notified, isFalse);

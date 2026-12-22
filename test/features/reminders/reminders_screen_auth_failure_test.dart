@@ -14,11 +14,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:spiritual_app/core/repositories/reminder_repository.dart';
-import 'package:spiritual_app/core/services/localization_service.dart';
-import 'package:spiritual_app/core/services/reminder_storage_service.dart';
-import 'package:spiritual_app/features/auth/auth_state.dart';
-import 'package:spiritual_app/features/reminders/reminders_screen.dart';
+import 'package:sks/core/repositories/reminder_repository.dart';
+import 'package:sks/core/services/localization_service.dart';
+import 'package:sks/core/services/reminder_storage_service.dart';
+import 'package:sks/features/auth/auth_state.dart';
+import 'package:sks/features/reminders/reminders_screen.dart';
 
 /// Exactly what production returns for every reminders call today.
 const invalidTokenResponse = <String, dynamic>{

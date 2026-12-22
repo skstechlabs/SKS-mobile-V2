@@ -6,9 +6,9 @@
 // field-for-field.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:spiritual_app/core/models/audio_model.dart';
-import 'package:spiritual_app/core/services/data_cache_service.dart';
-import 'package:spiritual_app/core/services/persistent_cache_service.dart';
+import 'package:sks/core/models/audio_model.dart';
+import 'package:sks/core/services/data_cache_service.dart';
+import 'package:sks/core/services/persistent_cache_service.dart';
 
 void main() {
   setUp(() {

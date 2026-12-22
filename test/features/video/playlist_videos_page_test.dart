@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/features/video/playlist_videos_page.dart';
+import 'package:sks/features/video/playlist_videos_page.dart';
 
 String _page(Object data) =>
     '<script>var ytInitialData = ${jsonEncode(data)};</script>';

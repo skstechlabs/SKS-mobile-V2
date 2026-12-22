@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/core/widgets/app_bar_title.dart';
+import 'package:sks/core/widgets/app_bar_title.dart';
 
 void main() {
   const String title = 'Manage Profiles';

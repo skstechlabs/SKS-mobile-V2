@@ -1,7 +1,7 @@
 // Covers FEAT-005 step 6: CdnImages.syncableImageUrls must be non-empty and
 // must not contain any of the 5 known-placeholder URL constants.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/core/constants/cdn_images.dart';
+import 'package:sks/core/constants/cdn_images.dart';
 
 void main() {
   group('CdnImages.syncableImageUrls', () {

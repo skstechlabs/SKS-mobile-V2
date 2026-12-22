@@ -176,6 +176,9 @@ const Map<String, String> themeTokenAllowlist = <String, String>{
       'Video-player chrome over video.',
   'lib/features/video/youtube_player.dart': 'Video-player chrome over '
       'video.',
+  'lib/features/video/youtube_shorts_player.dart':
+      'Full-screen shorts player: fixed black letterbox and white controls '
+          'over video, which is neither light nor dark.',
   'lib/test_audio_api.dart': 'Unrouted dev scratch page.',
 };
 

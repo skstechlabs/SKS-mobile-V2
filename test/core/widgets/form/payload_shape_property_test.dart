@@ -47,10 +47,10 @@ import 'package:flutter_test/flutter_test.dart';
 // `Generator`/`any`/`Random` and the `listWithLengthInRange`/`choose`/
 // `intInRange` generator APIs used below all come through fine.
 import 'package:glados/glados.dart' hide group, expect, setUp, tearDown, test;
-import 'package:spiritual_app/core/widgets/form/app_dropdown_field.dart';
-import 'package:spiritual_app/core/widgets/form/app_form_field.dart';
-import 'package:spiritual_app/core/widgets/form/app_otp_field.dart';
-import 'package:spiritual_app/core/widgets/form/app_submit_button.dart';
+import 'package:sks/core/widgets/form/app_dropdown_field.dart';
+import 'package:sks/core/widgets/form/app_form_field.dart';
+import 'package:sks/core/widgets/form/app_otp_field.dart';
+import 'package:sks/core/widgets/form/app_submit_button.dart';
 
 /// How many arbitrary valid inputs to try per component, matching
 /// `invalid_input_blocking_property_test.dart`'s own iteration count.

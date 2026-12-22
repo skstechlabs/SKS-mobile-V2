@@ -36,10 +36,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:glados/glados.dart' hide group, expect, setUp, tearDown, test;
 import 'package:go_router/go_router.dart';
 
-import 'package:spiritual_app/core/widgets/main_scaffold.dart';
-import 'package:spiritual_app/features/auth/enhanced_profile_setup_screen.dart';
-import 'package:spiritual_app/features/auth/login_screen.dart';
-import 'package:spiritual_app/features/home/home_page.dart';
+import 'package:sks/core/widgets/main_scaffold.dart';
+import 'package:sks/features/auth/enhanced_profile_setup_screen.dart';
+import 'package:sks/features/auth/login_screen.dart';
+import 'package:sks/features/home/home_page.dart';
 
 /// Requirement 12.1's supported device-width ranges: 360–480lp for phones,
 /// 600–1280lp for tablets.

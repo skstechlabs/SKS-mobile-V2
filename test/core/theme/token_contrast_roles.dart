@@ -10,7 +10,7 @@
 
 import 'package:flutter/material.dart';
 
-import 'package:spiritual_app/core/theme/design_tokens.dart';
+import 'package:sks/core/theme/design_tokens.dart';
 
 /// WCAG AA thresholds (Requirement 13.3).
 const double normalTextThreshold = 4.5;

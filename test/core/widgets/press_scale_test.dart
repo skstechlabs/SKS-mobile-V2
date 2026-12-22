@@ -22,7 +22,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/core/widgets/press_scale.dart';
+import 'package:sks/core/widgets/press_scale.dart';
 
 void main() {
   Widget wrap(Widget child) =>

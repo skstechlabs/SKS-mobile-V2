@@ -44,7 +44,7 @@ This Flutter app is now integrated with the backend API for user authentication 
 
 ### Fetch User Profile
 ```dart
-import 'package:spiritual_app/features/auth/profile_service.dart';
+import 'package:sks/features/auth/profile_service.dart';
 
 final result = await ProfileService().fetchAndUpdateProfile();
 if (result['success'] == true) {

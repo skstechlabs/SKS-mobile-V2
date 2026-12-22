@@ -27,12 +27,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:spiritual_app/core/theme/contrast_ratio.dart';
-import 'package:spiritual_app/core/theme/design_tokens.dart';
-import 'package:spiritual_app/core/theme/theme_manager.dart';
-import 'package:spiritual_app/features/auth/auth_state.dart';
-import 'package:spiritual_app/features/auth/user_model.dart';
-import 'package:spiritual_app/features/profile/profile_screen.dart';
+import 'package:sks/core/theme/contrast_ratio.dart';
+import 'package:sks/core/theme/design_tokens.dart';
+import 'package:sks/core/theme/theme_manager.dart';
+import 'package:sks/features/auth/auth_state.dart';
+import 'package:sks/features/auth/user_model.dart';
+import 'package:sks/features/profile/profile_screen.dart';
 
 import '../../core/theme/fake_secure_storage_channel.dart';
 import '../../core/theme/rendered_contrast.dart';

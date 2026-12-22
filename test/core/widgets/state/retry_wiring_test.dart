@@ -13,9 +13,9 @@
 // _Requirements: 9.5_
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/core/widgets/state/data_state_view.dart';
-import 'package:spiritual_app/core/widgets/state/request_runner.dart';
-import 'package:spiritual_app/core/widgets/state/request_state.dart';
+import 'package:sks/core/widgets/state/data_state_view.dart';
+import 'package:sks/core/widgets/state/request_runner.dart';
+import 'package:sks/core/widgets/state/request_state.dart';
 
 /// Records every route push/pop so tests can assert retry never navigates.
 class _RecordingNavigatorObserver extends NavigatorObserver {

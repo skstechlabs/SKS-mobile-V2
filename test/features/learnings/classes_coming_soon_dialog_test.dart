@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/core/constants/app_constants.dart';
-import 'package:spiritual_app/features/learnings/classes_coming_soon_dialog.dart';
+import 'package:sks/core/constants/app_constants.dart';
+import 'package:sks/features/learnings/classes_coming_soon_dialog.dart';
 
 Widget _host({required bool released, required List<bool> results}) {
   return MaterialApp(

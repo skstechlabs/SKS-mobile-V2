@@ -3,10 +3,10 @@
 // values are unique, and DOB parsing and validation follow the rules the
 // backend enforces (DD/MM/YYYY, a real date, age 5-120).
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/core/constants/countries.dart';
-import 'package:spiritual_app/core/constants/profile_options.dart';
-import 'package:spiritual_app/core/constants/relations.dart';
-import 'package:spiritual_app/core/utils/date_of_birth.dart';
+import 'package:sks/core/constants/countries.dart';
+import 'package:sks/core/constants/profile_options.dart';
+import 'package:sks/core/constants/relations.dart';
+import 'package:sks/core/utils/date_of_birth.dart';
 
 void main() {
   group('CountryConstants', () {

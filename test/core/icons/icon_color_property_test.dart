@@ -31,8 +31,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:spiritual_app/core/icons/icon_registry.dart';
-import 'package:spiritual_app/core/theme/design_tokens.dart';
+import 'package:sks/core/icons/icon_registry.dart';
+import 'package:sks/core/theme/design_tokens.dart';
 
 /// Every `selected` value [resolveIconColor] accepts: `true`/`false` for a
 /// stateful icon, and `null` for a state-independent one.

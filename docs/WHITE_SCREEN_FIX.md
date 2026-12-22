@@ -43,7 +43,7 @@ void main() async {
   await Firebase.initializeApp(...);
   ApiService().initialize();
   // ... other initializations
-  runApp(const SpiritualApp());
+  runApp(const SksApp());
 }
 ```
 
@@ -64,12 +64,12 @@ void main() async {
     
     // ... similar for all services
     
-    runApp(const SpiritualApp());
+    runApp(const SksApp());
     
   } catch (e, stackTrace) {
     developer.log('❌ CRITICAL: $e');
     // Still try to run app
-    runApp(const SpiritualApp());
+    runApp(const SksApp());
   }
 }
 ```

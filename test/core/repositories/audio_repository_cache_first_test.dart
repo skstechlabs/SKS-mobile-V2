@@ -7,10 +7,10 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:spiritual_app/core/models/audio_model.dart';
-import 'package:spiritual_app/core/repositories/audio_repository.dart';
-import 'package:spiritual_app/core/services/data_cache_service.dart';
-import 'package:spiritual_app/core/services/persistent_cache_service.dart';
+import 'package:sks/core/models/audio_model.dart';
+import 'package:sks/core/repositories/audio_repository.dart';
+import 'package:sks/core/services/data_cache_service.dart';
+import 'package:sks/core/services/persistent_cache_service.dart';
 
 class _StubAdapter implements HttpClientAdapter {
   int calls = 0;

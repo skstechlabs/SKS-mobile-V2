@@ -37,7 +37,7 @@ import 'package:flutter_test/flutter_test.dart';
 // `Glados(...).test()` wrapper can't share.
 import 'package:glados/glados.dart' as glados;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:spiritual_app/core/services/wallpaper_service.dart';
+import 'package:sks/core/services/wallpaper_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

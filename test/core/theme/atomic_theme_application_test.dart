@@ -15,7 +15,7 @@
 // This test exercises that guarantee directly rather than assuming it: it
 // pumps a representative widget tree (an `AppIcon` from the Icon_System, an
 // `ElevatedButton`, a `Card`, and an open `AlertDialog`) driven by a
-// `ThemeManager` wired the same way `main.dart`'s `_SpiritualAppState` wires
+// `ThemeManager` wired the same way `main.dart`'s `_SksAppState` wires
 // it (`addListener` -> `setState`), switches the preference, advances
 // exactly one frame via `tester.pump()` (deliberately not
 // `pumpAndSettle()`), and reads each widget's *actual rendered* color
@@ -32,13 +32,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:spiritual_app/core/icons/icon_system.dart';
-import 'package:spiritual_app/core/theme/design_tokens.dart';
-import 'package:spiritual_app/core/theme/theme_manager.dart';
+import 'package:sks/core/icons/icon_system.dart';
+import 'package:sks/core/theme/design_tokens.dart';
+import 'package:sks/core/theme/theme_manager.dart';
 
 import 'fake_secure_storage_channel.dart';
 
-/// Minimal harness mirroring `main.dart`'s `_SpiritualAppState` wiring
+/// Minimal harness mirroring `main.dart`'s `_SksAppState` wiring
 /// (task 19.5): a single [ThemeManager] instance feeds `MaterialApp`'s
 /// `theme`/`darkTheme`/`themeMode`, and a `ThemeManager.addListener` ->
 /// `setState` callback is how a theme-preference change reaches the widget

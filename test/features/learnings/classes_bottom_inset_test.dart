@@ -38,9 +38,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:spiritual_app/core/widgets/bottom_chrome.dart';
-import 'package:spiritual_app/features/learnings/class_days_list_screen.dart';
-import 'package:spiritual_app/features/learnings/day_video_screen.dart';
+import 'package:sks/core/widgets/bottom_chrome.dart';
+import 'package:sks/features/learnings/class_days_list_screen.dart';
+import 'package:sks/features/learnings/day_video_screen.dart';
 
 class _FakeHttpHeaders implements HttpHeaders {
   @override

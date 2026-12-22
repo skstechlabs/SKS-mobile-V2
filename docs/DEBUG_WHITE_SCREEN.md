@@ -384,7 +384,7 @@ void main() async {
   }
   
   // Start app immediately
-  runApp(const SpiritualApp());
+  runApp(const SksApp());
   
   // Initialize other services after app starts
   Future.delayed(const Duration(seconds: 1), () {

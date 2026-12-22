@@ -15,8 +15,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:spiritual_app/core/services/localization_service.dart';
-import 'package:spiritual_app/features/reminders/reminder_form_screen.dart';
+import 'package:sks/core/services/localization_service.dart';
+import 'package:sks/features/reminders/reminder_form_screen.dart';
 
 void main() {
   // The screen's labels now go through `context.tr(...)`. A widget test has no

@@ -78,7 +78,7 @@ import 'package:flutter_test/flutter_test.dart';
 // `Glados(...).test()` wrapper can't share.
 import 'package:glados/glados.dart' as glados;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:spiritual_app/core/services/wallpaper_service.dart';
+import 'package:sks/core/services/wallpaper_service.dart';
 
 /// Reference model of `WallpaperService`'s private `_targetArg` mapping,
 /// kept in sync with the source text by the source-pinning group below.

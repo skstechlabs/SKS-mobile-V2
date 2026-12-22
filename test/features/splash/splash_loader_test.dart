@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:spiritual_app/core/services/localization_service.dart';
-import 'package:spiritual_app/core/widgets/sks_loader.dart';
-import 'package:spiritual_app/features/splash/splash_screen.dart';
+import 'package:sks/core/services/localization_service.dart';
+import 'package:sks/core/widgets/sks_loader.dart';
+import 'package:sks/features/splash/splash_screen.dart';
 
 /// Tears the splash down and lets its best-effort background work (the 15s
 /// initialization timeout Timer, the 3s image-preload timeout) run out, so

@@ -22,8 +22,8 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/core/icons/icon_mapping.dart';
-import 'package:spiritual_app/core/icons/icon_registry.dart';
+import 'package:sks/core/icons/icon_mapping.dart';
+import 'package:sks/core/icons/icon_registry.dart';
 
 /// Independent re-statement of Requirement 3.5's sizing rule, used as the
 /// property's oracle. Kept intentionally separate from

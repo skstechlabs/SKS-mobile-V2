@@ -23,11 +23,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:spiritual_app/core/theme/design_tokens.dart';
-import 'package:spiritual_app/core/theme/system_overlay.dart';
-import 'package:spiritual_app/core/theme/theme_manager.dart';
-import 'package:spiritual_app/features/onboarding/onboarding_screen.dart';
-import 'package:spiritual_app/main.dart' show themeManager;
+import 'package:sks/core/theme/design_tokens.dart';
+import 'package:sks/core/theme/system_overlay.dart';
+import 'package:sks/core/theme/theme_manager.dart';
+import 'package:sks/features/onboarding/onboarding_screen.dart';
+import 'package:sks/main.dart' show themeManager;
 
 import '../../core/theme/rendered_contrast.dart';
 

@@ -36,8 +36,8 @@
 import 'package:flutter/material.dart' show Color;
 import 'package:glados/glados.dart';
 
-import 'package:spiritual_app/core/theme/contrast_ratio.dart';
-import 'package:spiritual_app/core/theme/design_tokens.dart';
+import 'package:sks/core/theme/contrast_ratio.dart';
+import 'package:sks/core/theme/design_tokens.dart';
 
 import 'token_contrast_roles.dart';
 

@@ -15,7 +15,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:spiritual_app/features/auth/enhanced_profile_setup_screen.dart';
+import 'package:sks/features/auth/enhanced_profile_setup_screen.dart';
 
 void main() {
   Widget buildApp() {

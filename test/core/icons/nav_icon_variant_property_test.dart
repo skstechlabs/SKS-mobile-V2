@@ -25,8 +25,8 @@
 // compared.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/core/icons/icon_mapping.dart';
-import 'package:spiritual_app/core/icons/icon_registry.dart';
+import 'package:sks/core/icons/icon_mapping.dart';
+import 'package:sks/core/icons/icon_registry.dart';
 
 /// The 5 bottom-navigation `AppIconId`s migrated by task 13.1
 /// (Requirement 4.6). Declared independently of

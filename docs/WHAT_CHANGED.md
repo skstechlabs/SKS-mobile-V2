@@ -39,7 +39,7 @@
 +     }
 +   }
     
-    runApp(const SpiritualApp());
+    runApp(const SksApp());
   }
 ```
 **Why**: OneSignal must initialize before runApp() per official SDK docs

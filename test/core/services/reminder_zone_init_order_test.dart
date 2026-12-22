@@ -22,9 +22,9 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:spiritual_app/core/services/reminder_notification_service.dart';
-import 'package:spiritual_app/core/services/reminder_storage_service.dart';
-import 'package:spiritual_app/core/services/reminder_timezone_service.dart';
+import 'package:sks/core/services/reminder_notification_service.dart';
+import 'package:sks/core/services/reminder_storage_service.dart';
+import 'package:sks/core/services/reminder_timezone_service.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 

@@ -66,9 +66,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:glados/glados.dart' hide group, expect, setUp, tearDown, test;
 import 'package:shimmer/shimmer.dart';
 
-import 'package:spiritual_app/core/widgets/press_scale.dart';
-import 'package:spiritual_app/core/widgets/state/data_state_view.dart';
-import 'package:spiritual_app/core/widgets/state/request_state.dart';
+import 'package:sks/core/widgets/press_scale.dart';
+import 'package:sks/core/widgets/state/data_state_view.dart';
+import 'package:sks/core/widgets/state/request_state.dart';
 
 /// One generated arbitrary `PressScale` configuration: an arbitrary
 /// duration up to the 600ms cap `PressScale` itself asserts (Requirement

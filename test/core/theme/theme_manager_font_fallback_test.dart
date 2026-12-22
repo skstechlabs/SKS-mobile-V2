@@ -32,7 +32,7 @@ import 'package:flutter_test/flutter_test.dart' hide test;
 import 'package:glados/glados.dart' hide setUp, tearDown, expect;
 import 'package:google_fonts/google_fonts.dart';
 
-import 'package:spiritual_app/core/theme/theme_manager.dart';
+import 'package:sks/core/theme/theme_manager.dart';
 
 /// One addressable role in `ThemeManager`'s typography scale, paired with
 /// the accessor that reads that role's resolved `TextStyle` off a

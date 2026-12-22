@@ -37,7 +37,7 @@ void main() async {
   // OneSignal initialized through service wrapper
   await OneSignalService().initialize();
   
-  runApp(const SpiritualApp());
+  runApp(const SksApp());
 }
 ```
 
@@ -54,7 +54,7 @@ void main() async {
     OneSignalService().setupNotificationHandlers();
   }
   
-  runApp(const SpiritualApp());
+  runApp(const SksApp());
 }
 ```
 

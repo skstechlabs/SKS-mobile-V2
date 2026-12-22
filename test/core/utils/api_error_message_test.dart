@@ -7,7 +7,7 @@
 // `apiErrorMessageKey` must classify by `error_code` only and must never
 // return (or read) the backend message.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/core/utils/api_error_message.dart';
+import 'package:sks/core/utils/api_error_message.dart';
 
 void main() {
   group('apiErrorMessageKey', () {

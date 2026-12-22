@@ -74,7 +74,7 @@ import 'package:glados/glados.dart'
         test;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'package:spiritual_app/core/services/image_preloader_service.dart';
+import 'package:sks/core/services/image_preloader_service.dart';
 
 /// The smallest and largest number of overlapping
 /// `preloadCriticalImages` calls this property explores. The lower bound

@@ -21,10 +21,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:spiritual_app/main.dart' show themeManager;
-import 'package:spiritual_app/features/home/widgets/youtube_playlist_section.dart'
+import 'package:sks/main.dart' show themeManager;
+import 'package:sks/features/home/widgets/youtube_playlist_section.dart'
     show YouTubePlaylistSection;
-import 'package:spiritual_app/features/kalpataru/kalpataru_page.dart';
+import 'package:sks/features/kalpataru/kalpataru_page.dart';
 
 import '../../../tool/audit/source_spans.dart'
     show lineNumber, matchingParenEnd;

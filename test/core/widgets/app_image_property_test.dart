@@ -50,8 +50,8 @@ import 'package:flutter_test/flutter_test.dart';
 // come through fine.
 import 'package:glados/glados.dart' hide group, expect, setUp, tearDown, test;
 
-import 'package:spiritual_app/core/widgets/app_image.dart';
-import 'package:spiritual_app/core/widgets/app_image_fallback.dart';
+import 'package:sks/core/widgets/app_image.dart';
+import 'package:sks/core/widgets/app_image_fallback.dart';
 
 /// A bundled asset that resolves successfully, reused from
 /// `app_image_test.dart`.

@@ -50,7 +50,7 @@ void main() async {
   // Initialize LocalizationService
   await LocalizationService().initialize();
   
-  runApp(const SpiritualApp());
+  runApp(const SksApp());
 }
 ```
 

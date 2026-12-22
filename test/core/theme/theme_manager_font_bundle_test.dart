@@ -23,7 +23,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import 'package:spiritual_app/core/theme/theme_manager.dart';
+import 'package:sks/core/theme/theme_manager.dart';
 
 void main() {
   // `ThemeManager.light`/`.dark` call `GoogleFonts.inter()`, which needs

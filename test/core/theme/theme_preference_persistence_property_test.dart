@@ -23,7 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:glados/glados.dart' as glados;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:spiritual_app/core/theme/theme_manager.dart';
+import 'package:sks/core/theme/theme_manager.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

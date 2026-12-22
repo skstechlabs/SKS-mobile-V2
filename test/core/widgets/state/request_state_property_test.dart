@@ -24,8 +24,8 @@
 import 'dart:async';
 
 import 'package:glados/glados.dart';
-import 'package:spiritual_app/core/widgets/state/request_runner.dart';
-import 'package:spiritual_app/core/widgets/state/request_state.dart';
+import 'package:sks/core/widgets/state/request_runner.dart';
+import 'package:sks/core/widgets/state/request_state.dart';
 
 /// The three ways a wrapped request can really resolve, per Requirements
 /// 9.1 (has data), 9.3 (zero results), 9.4 (error), and 9.8 (timeout).

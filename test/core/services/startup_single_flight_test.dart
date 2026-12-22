@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:spiritual_app/core/services/audio_bootstrap.dart';
-import 'package:spiritual_app/core/services/enhanced_audio_player_service.dart';
-import 'package:spiritual_app/core/services/notification_storage_service.dart';
+import 'package:sks/core/services/audio_bootstrap.dart';
+import 'package:sks/core/services/enhanced_audio_player_service.dart';
+import 'package:sks/core/services/notification_storage_service.dart';
 
 /// The bootstrap services that moved behind the first frame all have to be
 /// single-flight, because the widgets that used to hit an already-initialized

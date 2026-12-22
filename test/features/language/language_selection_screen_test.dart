@@ -21,10 +21,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:spiritual_app/core/theme/theme_manager.dart';
-import 'package:spiritual_app/features/language/language_selection_screen.dart';
-import 'package:spiritual_app/features/settings/theme_settings_page.dart';
-import 'package:spiritual_app/main.dart' show themeManager;
+import 'package:sks/core/theme/theme_manager.dart';
+import 'package:sks/features/language/language_selection_screen.dart';
+import 'package:sks/features/settings/theme_settings_page.dart';
+import 'package:sks/main.dart' show themeManager;
 
 void main() {
   setUp(() async {

@@ -229,7 +229,7 @@ class ThemeManager extends ChangeNotifier {
   ///
   /// The only result that is discarded is one landing after
   /// [markFirstFrameRendered]: applying it then would reach
-  /// `_SpiritualAppState._onThemeChanged` as a post-first-frame `setState`,
+  /// `_SksAppState._onThemeChanged` as a post-first-frame `setState`,
   /// which is exactly the mid-session theme flip this is documented not to
   /// do. Such a result still records [hasStoredPreference] (the migration
   /// guard stays honest) and applies from the next launch.
@@ -268,7 +268,7 @@ class ThemeManager extends ChangeNotifier {
   }
 
   /// Called from a post-frame callback on the app's first frame
-  /// (`_SpiritualAppState.initState`).
+  /// (`_SksAppState.initState`).
   ///
   /// From this point on a [loadFromPrefs] result is deferred to the next
   /// launch instead of being applied, because the user would see the change

@@ -52,7 +52,7 @@ Future<void> _safe(String label, Future<void> Function() fn) async {
 /// The single [ThemeManager] driving `MaterialApp.router`'s `theme`/
 /// `darkTheme`/`themeMode` for the entire app lifetime (Requirement 14.5).
 ///
-/// Top-level rather than a field on `_SpiritualAppState`, following the same
+/// Top-level rather than a field on `_SksAppState`, following the same
 /// singleton-by-convention shape as [appRouter], because both `main()`'s
 /// pre-`runApp` restore step and `ThemeSettingsPage` need to reach it and
 /// this app has no provider package.
@@ -134,7 +134,7 @@ void main() async {
   StartupTrace.mark('pre-runApp (main() -> runApp)', StartupTrace.elapsedMs);
   StartupTrace.summary();
 
-  runApp(const SpiritualApp());
+  runApp(const SksApp());
 
   // ── Deferred work: everything that does not shape the first frame ────────
   // One post-frame callback, running sequentially inside. Until this fires
@@ -351,12 +351,12 @@ Future<void> _runInitialization() async {
   // read anyway. A read slower than the budget is still applied here,
   // because this runs before the first frame; see `loadFromPrefs`.
   // The secure-storage migration is NOT on this path — see
-  // `_SpiritualAppState.initState`.
+  // `_SksAppState.initState`.
   await _safe('ThemePreference', () => themeManager.loadFromPrefs());
 
   // ── 5. Localization — bounded at 1s ──────────────────────────────────────
   // Kept pre-runApp because every user-facing string goes through
-  // `context.tr()`; bounded because `_SpiritualAppState.initState` already
+  // `context.tr()`; bounded because `_SksAppState.initState` already
   // retries `initialize()` and `setState`s when it lands late.
   await _safe(
       'LocalizationService',
@@ -395,14 +395,14 @@ Future<void> _runInitialization() async {
 
 // ── App Widget ────────────────────────────────────────────────────────────────
 
-class SpiritualApp extends StatefulWidget {
-  const SpiritualApp({super.key});
+class SksApp extends StatefulWidget {
+  const SksApp({super.key});
 
   @override
-  State<SpiritualApp> createState() => _SpiritualAppState();
+  State<SksApp> createState() => _SksAppState();
 }
 
-class _SpiritualAppState extends State<SpiritualApp>
+class _SksAppState extends State<SksApp>
     with WidgetsBindingObserver {
   final LocalizationService _locSvc = LocalizationService();
 

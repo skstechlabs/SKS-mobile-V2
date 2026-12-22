@@ -24,7 +24,7 @@
 // _Requirements: 13.6, 13.10_
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/features/reminders/reminders_screen.dart';
+import 'package:sks/features/reminders/reminders_screen.dart';
 
 void main() {
   group('reminderStatusIcon (Requirement 13.6)', () {

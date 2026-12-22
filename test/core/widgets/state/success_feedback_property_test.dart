@@ -59,7 +59,7 @@ import 'package:flutter_test/flutter_test.dart';
 // `combine2` generator APIs used below all come through fine.
 import 'package:glados/glados.dart' hide group, expect, setUp, tearDown, test;
 
-import 'package:spiritual_app/core/widgets/state/success_feedback.dart';
+import 'package:sks/core/widgets/state/success_feedback.dart';
 
 /// One generated (duration, message) combination.
 class _GeneratedCase {

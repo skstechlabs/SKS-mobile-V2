@@ -4,8 +4,8 @@
 // mocking package in this project — see the header of
 // test/features/reminders/reminders_screen_test.dart.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/core/services/reminder_notification_service.dart';
-import 'package:spiritual_app/core/services/reminder_storage_service.dart';
+import 'package:sks/core/services/reminder_notification_service.dart';
+import 'package:sks/core/services/reminder_storage_service.dart';
 
 void main() {
   final service = ReminderNotificationService();

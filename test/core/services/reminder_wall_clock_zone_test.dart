@@ -10,7 +10,7 @@
 // the pre-initialization fallback. flutter test gives each file its own
 // isolate.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spiritual_app/core/services/reminder_storage_service.dart';
+import 'package:sks/core/services/reminder_storage_service.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 

@@ -114,7 +114,7 @@ class _MiniAudioPlayerState extends State<MiniAudioPlayer> {
                   stream: _service.player.positionStream,
                   builder: (ctx, snap) {
                     final pos = snap.data ?? Duration.zero;
-                    final dur = _service.duration;
+                    final dur = _service.displayDuration;
                     final ratio = dur.inMilliseconds > 0
                         ? (pos.inMilliseconds / dur.inMilliseconds)
                             .clamp(0.0, 1.0)

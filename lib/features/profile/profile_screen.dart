@@ -293,10 +293,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            context.tr('seeker_of_truth'),
-            style: TextStyle(fontSize: 14, color: colors.onSurfaceMuted),
-          ),
+          // Text(
+          //   context.tr('seeker_of_truth'),
+          //   style: TextStyle(fontSize: 14, color: colors.onSurfaceMuted),
+          // ),
 
           const SizedBox(height: 24),
 

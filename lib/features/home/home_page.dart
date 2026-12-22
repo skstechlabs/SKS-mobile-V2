@@ -1532,14 +1532,14 @@ class _HomePageState extends State<HomePage>
                               ),
                             ),
                             const SizedBox(height: 3),
-                            Text(
-                              context.tr('set_as_ringtone'),
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: colors.onParchmentMuted,
-                                height: 1.3,
-                              ),
-                            ),
+                            // Text(
+                            //   context.tr('set_as_ringtone'),
+                            //   style: TextStyle(
+                            //     fontSize: 13,
+                            //     color: colors.onParchmentMuted,
+                            //     height: 1.3,
+                            //   ),
+                            // ),
                           ],
                         ),
                       ),
@@ -1639,14 +1639,14 @@ class _HomePageState extends State<HomePage>
                               ),
                             ),
                             const SizedBox(height: 3),
-                            Text(
-                              context.tr('set_daily_wallpaper'),
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: colors.onParchmentMuted,
-                                height: 1.3,
-                              ),
-                            ),
+                            // Text(
+                            //   context.tr('set_daily_wallpaper'),
+                            //   style: TextStyle(
+                            //     fontSize: 13,
+                            //     color: colors.onParchmentMuted,
+                            //     height: 1.3,
+                            //   ),
+                            // ),
                           ],
                         ),
                       ),
@@ -1744,14 +1744,14 @@ class _HomePageState extends State<HomePage>
                               ),
                             ),
                             const SizedBox(height: 3),
-                            Text(
-                              context.tr('enable_reminders_subtitle'),
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: colors.onParchmentMuted,
-                                height: 1.3,
-                              ),
-                            ),
+                            // Text(
+                            //   context.tr('enable_reminders_subtitle'),
+                            //   style: TextStyle(
+                            //     fontSize: 13,
+                            //     color: colors.onParchmentMuted,
+                            //     height: 1.3,
+                            //   ),
+                            // ),
                           ],
                         ),
                       ),

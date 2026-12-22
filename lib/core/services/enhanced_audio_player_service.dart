@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'dart:async';
 import 'dart:developer' as developer;
 import '../models/audio_model.dart';
+import '../utils/audio_duration.dart';
 import 'audio_bootstrap.dart';
 import 'audio_cache_service.dart';
 import 'audio_handler.dart';
@@ -26,7 +27,8 @@ class EnhancedAudioPlayerService extends ChangeNotifier {
     final h = _audioHandler;
     final song = currentSong;
     if (h == null || song == null) return;
-    h.setMediaItem(song.displayTitle, song.artist ?? song.description ?? '');
+    h.setMediaItem(song.displayTitle, song.artist ?? song.description ?? '',
+        duration: _mediaItemDuration(song));
   }
 
   // Nullable instead of late final — prevents LateInitializationError on
@@ -200,7 +202,8 @@ class EnhancedAudioPlayerService extends ChangeNotifier {
         _downloadProgress = 1.0;
         if (h != null) {
           await h.player.setFilePath(path);
-          h.setMediaItem(song.displayTitle, meta);
+          h.setMediaItem(song.displayTitle, meta,
+              duration: _mediaItemDuration(song));
         } else {
           await player.setFilePath(path);
         }
@@ -209,7 +212,8 @@ class EnhancedAudioPlayerService extends ChangeNotifier {
       Future<void> streamOnly() async {
         if (h != null) {
           await h.setUrl(url);
-          h.setMediaItem(song.displayTitle, meta);
+          h.setMediaItem(song.displayTitle, meta,
+              duration: _mediaItemDuration(song));
         } else {
           await player.setUrl(url);
         }
@@ -244,7 +248,8 @@ class EnhancedAudioPlayerService extends ChangeNotifier {
         developer.log('Streaming audio and caching: ${song.title}');
         final source = await _cacheService.streamingSourceFor(url);
         await (h?.player ?? player).setAudioSource(source, preload: true);
-        h?.setMediaItem(song.displayTitle, meta);
+        h?.setMediaItem(song.displayTitle, meta,
+              duration: _mediaItemDuration(song));
       }
     } catch (e) {
       developer.log('Error loading audio: $e');
@@ -385,6 +390,23 @@ class EnhancedAudioPlayerService extends ChangeNotifier {
     } catch (_) {
       return Duration.zero;
     }
+  }
+
+  /// Total duration to show in the UI and lock screen. Prefers the backend
+  /// duration when the player's estimate is clearly wrong (see
+  /// [resolveDisplayDuration]). Not used for completion or seeking.
+  Duration get displayDuration => _displayDurationFor(currentSong);
+
+  Duration _displayDurationFor(AudioModel? song) => resolveDisplayDuration(
+        playerDuration: duration,
+        modelSeconds: song?.durationSeconds,
+      );
+
+  /// Lock-screen / notification duration; null (unknown) when neither the
+  /// player nor the backend has one, as before.
+  Duration? _mediaItemDuration(AudioModel? song) {
+    final d = _displayDurationFor(song);
+    return d > Duration.zero ? d : null;
   }
 
   Duration get position {

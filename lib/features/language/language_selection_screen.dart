@@ -214,13 +214,13 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
                         _buildLanguageOption(
                           languageCode: 'en',
                           languageName: context.tr('english'),
-                          icon: '🇬🇧',
+                          symbol: 'A',
                         ),
                         const SizedBox(height: 16),
                         _buildLanguageOption(
                           languageCode: 'te',
                           languageName: context.tr('telugu'),
-                          icon: '🇮🇳',
+                          symbol: 'అ',
                         ),
                       ],
                     ),
@@ -304,7 +304,7 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
   Widget _buildLanguageOption({
     required String languageCode,
     required String languageName,
-    required String icon,
+    required String symbol,
   }) {
     final AppColorTokens colors = DesignTokens.of(context).colors;
     final isSelected = _selectedLanguage == languageCode;
@@ -342,20 +342,30 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen>
         ),
         child: Row(
           children: [
-            // Flag Icon
-            Container(
-              width: 50,
-              height: 50,
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? colors.primary.withValues(alpha: 0.1)
-                    : colors.surfaceElevated,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Center(
-                child: Text(
-                  icon,
-                  style: const TextStyle(fontSize: 28),
+            // Language symbol badge. Decorative: the language name beside it
+            // is what assistive tech reads, so the glyph is excluded.
+            ExcludeSemantics(
+              child: Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? colors.primary.withValues(alpha: 0.1)
+                      : colors.surfaceElevated,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Center(
+                  child: Text(
+                    symbol,
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      height: 1.0,
+                      color: isSelected
+                          ? colors.accentText
+                          : _appTextPrimary(context),
+                    ),
+                  ),
                 ),
               ),
             ),

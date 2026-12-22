@@ -215,9 +215,9 @@ class _AllSongsPageState extends State<AllSongsPage> {
                                   onPressed: _shuffle,
                                   icon: const Icon(Icons.shuffle_rounded,
                                       size: 20),
-                                  label: const Text(
-                                    'Shuffle',
-                                    style: TextStyle(
+                                  label: Text(
+                                    context.tr('shuffle'),
+                                    style: const TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w600,
                                     ),

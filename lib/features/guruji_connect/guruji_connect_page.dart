@@ -40,25 +40,25 @@ class GurujiConnectPage extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    context.tr('guruji_connect'),
-                    style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                          fontSize: 28,
-                          fontWeight: FontWeight.bold,
-                        ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    context.tr('direct_spiritual_guidance'),
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: contentTextSecondary(context),
-                        ),
-                  ),
-                ],
-              ),
+              // child: Column(
+              //   crossAxisAlignment: CrossAxisAlignment.start,
+              //   children: [
+              //     Text(
+              //       context.tr('guruji_connect'),
+              //       style: Theme.of(context).textTheme.displayMedium?.copyWith(
+              //             fontSize: 28,
+              //             fontWeight: FontWeight.bold,
+              //           ),
+              //     ),
+              //     const SizedBox(height: 4),
+              //     Text(
+              //       context.tr('direct_spiritual_guidance'),
+              //       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+              //             color: contentTextSecondary(context),
+              //           ),
+              //     ),
+              //   ],
+              // ),
             ),
             _buildContactFooter(context),
           ],
@@ -145,19 +145,19 @@ class GurujiConnectPage extends StatelessWidget {
                         textAlign: TextAlign.center,
                       ),
                       SizedBox(height: 12),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 20),
-                        child: Text(
-                          AppConstants.organizationDescription,
-                          style: TextStyle(
-                            fontSize: 14,
-                            height: 1.6,
-                            color: contentTextSecondary(context),
-                            letterSpacing: 0.2,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
+                      // Padding(
+                      //   padding: EdgeInsets.symmetric(horizontal: 20),
+                      //   child: Text(
+                      //     AppConstants.organizationDescription,
+                      //     style: TextStyle(
+                      //       fontSize: 14,
+                      //       height: 1.6,
+                      //       color: contentTextSecondary(context),
+                      //       letterSpacing: 0.2,
+                      //     ),
+                      //     textAlign: TextAlign.center,
+                      //   ),
+                      // ),
                     ],
                   ),
                 ),
@@ -567,7 +567,7 @@ class GurujiConnectPage extends StatelessWidget {
                                   Icon(Icons.play_arrow,
                                       // token-exempt: glyph of a brand mark
                                       color: Colors.white,
-                                      size: 22),
+                                      size: 12),
                                   SizedBox(height: 2),
                                   Text('Telugu',
                                       style: TextStyle(
@@ -615,7 +615,7 @@ class GurujiConnectPage extends StatelessWidget {
                                   Icon(Icons.play_arrow,
                                       // token-exempt: glyph of a brand mark
                                       color: Colors.white,
-                                      size: 22),
+                                      size: 12),
                                   SizedBox(height: 2),
                                   Text('English',
                                       style: TextStyle(

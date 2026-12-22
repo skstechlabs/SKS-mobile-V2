@@ -5,6 +5,7 @@ import '../../core/theme/design_tokens.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/localization_service.dart';
 import '../../core/widgets/bottom_chrome.dart';
+import 'classes_coming_soon_dialog.dart';
 
 class ClassDaysListScreen extends StatefulWidget {
   final int classId;
@@ -735,6 +736,7 @@ class _ClassDaysListScreenState extends State<ClassDaysListScreen> {
         child: InkWell(
           onTap: isUnlocked
               ? () {
+                  if (showClassesComingSoonDialog(context)) return;
                   // Safely get day ID, class ID, and day number
                   final dayId = day['id']?.toString() ?? '0';
                   final dayNumber = day['dayNumber']?.toString() ?? '1';

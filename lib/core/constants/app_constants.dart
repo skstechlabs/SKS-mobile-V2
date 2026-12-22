@@ -12,6 +12,12 @@ class AppConstants {
   static const String kalpataruRoute = '/kalpataru';
   static const String eventsRoute = '/events';
   static const String notificationsRoute = '/notifications';
+
+  // Feature flags
+  // Classes (learnings) are not released yet. While false, opening the Classes
+  // tab shows a "coming soon" popup and class/day/video taps are blocked.
+  // Set to true to remove the popup and restore normal behaviour.
+  static const bool kClassesReleased = false;
   
   // Image Assets - Using CDN URLs
   static const String gurujiImageUrl = CdnImages.guruji;

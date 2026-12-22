@@ -342,7 +342,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                     stream: _service.player.positionStream,
                     builder: (ctx, snap) {
                       final pos = snap.data ?? _service.position;
-                      final dur = _service.duration;
+                      final dur = _service.displayDuration;
                       final progress = dur.inMilliseconds > 0
                           ? (pos.inMilliseconds / dur.inMilliseconds)
                               .clamp(0.0, 1.0)

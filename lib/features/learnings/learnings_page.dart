@@ -8,6 +8,7 @@ import '../../core/services/api_service.dart';
 import '../../core/services/connectivity_service.dart';
 import '../../core/services/localization_service.dart';
 import '../auth/auth_state.dart';
+import 'classes_coming_soon_dialog.dart';
 
 class LearningsPage extends StatefulWidget {
   const LearningsPage({super.key});
@@ -31,6 +32,12 @@ class _LearningsPageState extends State<LearningsPage> {
   void initState() {
     super.initState();
     _loadLevelAccess();
+    // Classes are unreleased: show the "coming soon" popup once per visit,
+    // after the first frame so it never blocks navigation. initState runs once
+    // per mount, so rebuilds cannot re-trigger it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showClassesComingSoonDialog(context);
+    });
   }
 
   Future<void> _loadLevelAccess({bool silent = false}) async {
@@ -420,6 +427,7 @@ class _LearningsPageState extends State<LearningsPage> {
         child: InkWell(
           onTap: isUnlocked
               ? () {
+                  if (showClassesComingSoonDialog(context)) return;
                   context.push(
                     '/classes/$classId/days',
                     extra: {

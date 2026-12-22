@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/design_tokens.dart';
+import '../../video/youtube_shorts_player.dart'
+    show youtubeVideoRoute, youtubeVideoExtra;
 
 /// A single playlist entry shown on the home page.
 class PlaylistConfig {
@@ -33,6 +35,10 @@ class PlaylistConfig {
   /// app's one documented "renders inside a sealed host" carve-out.
   final bool fixedPalette;
 
+  /// True when every video of the playlist is a YouTube Short. Videos then
+  /// open in the full-screen, portrait-locked shorts player.
+  final bool isShorts;
+
   const PlaylistConfig({
     required this.title,
     required this.subtitle,
@@ -41,6 +47,7 @@ class PlaylistConfig {
     required this.bgColor,
     this.emoji,
     this.fixedPalette = false,
+    this.isShorts = false,
   });
 }
 
@@ -440,9 +447,13 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
     });
   }
 
-  void _openVideo(String videoId, String title) {
-    context
-        .push('/youtube-player', extra: {'videoId': videoId, 'title': title});
+  void _openVideo(PlaylistVideo video, List<PlaylistVideo> videos) {
+    context.push(youtubeVideoRoute(isShorts: widget.config.isShorts),
+        extra: youtubeVideoExtra(
+          isShorts: widget.config.isShorts,
+          videos: videos,
+          video: video,
+        ));
   }
 
   /// "View All": opens the in-app screen listing every video of the playlist.
@@ -450,6 +461,7 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
     context.push('/youtube-playlist', extra: {
       'playlistId': widget.config.playlistId,
       'title': widget.config.title,
+      'isShorts': widget.config.isShorts,
       'videos': _loaded,
     });
   }
@@ -586,7 +598,7 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
                   padding: const EdgeInsets.only(right: 4),
                   itemCount: videos.length,
                   itemBuilder: (ctx, i) =>
-                      _buildVideoCard(videos[i], palette),
+                      _buildVideoCard(videos[i], videos, palette),
                 ),
               );
             },
@@ -621,7 +633,8 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
         .clamp(_cardMinHeight, double.infinity);
   }
 
-  Widget _buildVideoCard(PlaylistVideo video, _SectionPalette palette) {
+  Widget _buildVideoCard(PlaylistVideo video, List<PlaylistVideo> videos,
+      _SectionPalette palette) {
     // Unique hue shift per card so each thumbnail area looks distinct.
     // Rotating a LIGHT terracotta in dark mode is what produced the bright
     // blocks behind the thumbnails, so the base itself is a token pair.
@@ -638,7 +651,7 @@ class _YouTubePlaylistSectionState extends State<YouTubePlaylistSection> {
       label: '${context.tr('yt_play')} ${video.title}',
       button: true,
       child: GestureDetector(
-        onTap: () => _openVideo(video.videoId, video.title),
+        onTap: () => _openVideo(video, videos),
         child: Container(
           width: _cardWidth,
           margin: const EdgeInsets.only(right: 12),

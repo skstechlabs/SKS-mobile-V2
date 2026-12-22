@@ -40,6 +40,7 @@ import '../features/chakras/chakra_landing_page.dart';
 import '../features/home/widgets/youtube_playlist_section.dart' show PlaylistVideo;
 import '../features/video/playlist_videos_page.dart';
 import '../features/video/youtube_player.dart';
+import '../features/video/youtube_shorts_player.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import 'widgets/main_scaffold.dart';
 import 'theme/design_tokens.dart';
@@ -279,12 +280,27 @@ final GoRouter appRouter = GoRouter(
       },
     ),
     GoRoute(
+      path: '/youtube-shorts',
+      builder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>?;
+        return YouTubeShortsPlayer(
+          videoId: extra?['videoId'] as String? ?? '',
+          title: extra?['title'] as String? ?? '',
+          videos:
+              (extra?['videos'] as List?)?.whereType<PlaylistVideo>().toList() ??
+                  const [],
+          initialIndex: extra?['index'] as int? ?? 0,
+        );
+      },
+    ),
+    GoRoute(
       path: '/youtube-playlist',
       builder: (context, state) {
         final extra = state.extra as Map<String, dynamic>?;
         return PlaylistVideosPage(
           playlistId: extra?['playlistId'] as String? ?? '',
           title: extra?['title'] as String? ?? '',
+          isShorts: extra?['isShorts'] as bool? ?? false,
           initialVideos:
               (extra?['videos'] as List?)?.whereType<PlaylistVideo>().toList() ??
                   const [],

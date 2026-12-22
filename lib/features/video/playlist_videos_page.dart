@@ -10,6 +10,7 @@ import '../../core/theme/design_tokens.dart';
 import '../../core/widgets/state/data_state_view.dart';
 import '../../core/widgets/state/request_state.dart';
 import '../home/widgets/youtube_playlist_section.dart';
+import 'youtube_shorts_player.dart' show youtubeVideoRoute, youtubeVideoExtra;
 
 /// In-memory cache of full playlists, keyed by playlist id, so re-opening
 /// "View All" (or pull-to-refresh spam) does not hit YouTube again.
@@ -143,10 +144,14 @@ class PlaylistVideosPage extends StatefulWidget {
   final String title;
   final List<PlaylistVideo> initialVideos;
 
+  /// True for Shorts playlists: videos open in the portrait full-screen player.
+  final bool isShorts;
+
   const PlaylistVideosPage({
     super.key,
     required this.playlistId,
     required this.title,
+    this.isShorts = false,
     this.initialVideos = const [],
   });
 
@@ -195,8 +200,12 @@ class _PlaylistVideosPageState extends State<PlaylistVideosPage> {
   }
 
   void _play(PlaylistVideo video) {
-    context.push('/youtube-player',
-        extra: {'videoId': video.videoId, 'title': video.title});
+    context.push(youtubeVideoRoute(isShorts: widget.isShorts),
+        extra: youtubeVideoExtra(
+          isShorts: widget.isShorts,
+          videos: _videos,
+          video: video,
+        ));
   }
 
   @override

@@ -1795,6 +1795,7 @@ class _HomePageState extends State<HomePage>
             title: context.tr('yt_energy_aura_title'),
             subtitle: context.tr('yt_energy_aura_subtitle'),
             playlistId: 'PL5n5gvsTFZLyL154q7-4Bp51EnACr2Kcr',
+            isShorts: true,
             // token-exempt: PlaylistConfig data, unused on the fixedPalette: false path
             accentColor: const Color(0xFFE65100),
             // token-exempt: PlaylistConfig data, unused on the fixedPalette: false path
@@ -1819,6 +1820,7 @@ class _HomePageState extends State<HomePage>
             title: context.tr('yt_level5_title'),
             subtitle: context.tr('yt_level5_subtitle'),
             playlistId: 'PL5n5gvsTFZLxypILsJmidciYgnvVnzEl3',
+            isShorts: true,
             // token-exempt: PlaylistConfig data, unused on the fixedPalette: false path
             accentColor: const Color(0xFFE65100),
             // token-exempt: PlaylistConfig data, unused on the fixedPalette: false path

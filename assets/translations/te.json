@@ -1037,5 +1037,8 @@
   "kalpataru_healing_stories": "నిజమైన వైద్యం & సంకల్ప సిద్ధి కథలు",
   "tap_to_read": "చదవడానికి నొక్కండి",
   "image_not_available": "చిత్రం అందుబాటులో లేదు",
-  "open_in_youtube": "YouTubeలో తెరవండి"
+  "open_in_youtube": "YouTubeలో తెరవండి",
+  "shorts_swipe_hint": "తదుపరి షార్ట్ కోసం పైకి స్వైప్ చేయండి",
+  "shorts_next": "తదుపరి షార్ట్",
+  "shorts_previous": "మునుపటి షార్ట్"
 }

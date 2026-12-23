@@ -14,10 +14,23 @@ migrate_working_dir/
 # Git worktrees created for agent workflow runs — local tooling only
 .worktrees/
 
-# Environment — never commit real credentials
+# Environment — never commit real credentials.
+# Only .env.example.json (placeholders) is tracked.
 .env
-.env.json
-.env.prod.json
+.env.*
+!.env.example.json
+
+# Signing material and key files — never commit
+*.jks
+*.keystore
+*.p12
+*.p8
+*.pem
+*.mobileprovision
+key.properties
+key.properties.*
+android/key.properties*
+release-artifacts/
 
 # Build script temp files
 web/index.html.bak

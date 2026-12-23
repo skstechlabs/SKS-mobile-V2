@@ -236,8 +236,7 @@ class _MeditationHistoryPageState extends State<MeditationHistoryPage> {
     if (!_isLoggedIn) {
       return LoginGate(
         title: context.tr('meditation_history'),
-        featureHint:
-            '🧘 Track your sessions, daily practice record and progress',
+        featureHint: context.tr('login_gate_hint_history'),
         showBackButton: true,
       );
     }

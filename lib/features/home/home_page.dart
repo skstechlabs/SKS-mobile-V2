@@ -19,6 +19,7 @@ import '../../core/services/image_preloader_service.dart';
 import '../../core/services/reminder_storage_service.dart';
 import '../../core/widgets/app_image.dart';
 import '../../core/widgets/press_scale.dart';
+import 'days_until.dart';
 import 'widgets/youtube_playlist_section.dart';
 import '../../core/utils/audio_navigation.dart';
 import '../../core/utils/event_localization.dart';
@@ -144,6 +145,9 @@ class _HomePageState extends State<HomePage>
       });
     }
     _loadQuotes();
+    // Sacred-day titles come from the backend in the requested language, so
+    // they must be re-fetched too or the card keeps the previous language.
+    _loadCalendarEvents();
   }
 
   @override
@@ -1186,9 +1190,10 @@ class _HomePageState extends State<HomePage>
   Widget _buildUpcomingSacredDays() {
     final now = DateTime.now();
     final upcomingEvents = _getSpiritualEvents(now)
-        .where((e) =>
-            e.date.isAfter(now) &&
-            e.date.isBefore(now.add(const Duration(days: 30))))
+        .where((e) {
+          final int days = calendarDaysUntil(e.date, now);
+          return days >= 1 && days <= 30;
+        })
         .toList()
       ..sort((a, b) => a.date.compareTo(b.date));
     final AppColorTokens colors = DesignTokens.of(context).colors;
@@ -1268,7 +1273,7 @@ class _HomePageState extends State<HomePage>
   }
 
   Widget _buildEventRow(_SpiritualEvent event, DateTime now) {
-    final daysLeft = event.date.difference(now).inDays;
+    final daysLeft = calendarDaysUntil(event.date, now);
     final isVeryClose = daysLeft <= 3;
     final AppColorTokens colors = DesignTokens.of(context).colors;
     return Container(

@@ -110,4 +110,15 @@ void main() {
     expect(body.contains('_backendCalendarEvents'), isTrue,
         reason: 'must iterate the API payload');
   });
+
+  test('sacred days are re-fetched when the app language changes', () {
+    // The titles arrive from the backend already localised, so a language
+    // switch must reload them or the card keeps the previous language.
+    final start = homePageCode.indexOf('void _onLanguageChanged()');
+    expect(start, greaterThan(-1), reason: '_onLanguageChanged not found');
+    final end = homePageCode.indexOf('\n  }\n', start);
+    final body = homePageCode.substring(start, end);
+    expect(body.contains('_loadCalendarEvents()'), isTrue,
+        reason: 'language change must reload the sacred days');
+  });
 }

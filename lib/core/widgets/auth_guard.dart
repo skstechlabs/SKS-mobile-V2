@@ -14,12 +14,13 @@ import '../services/localization_service.dart';
 /// so that admin block/unblock takes effect immediately without sign-out.
 class AuthGuard extends StatefulWidget {
   final Widget child;
-  final String featureName;
+  /// Already-localized feature name. Falls back to a localized generic label.
+  final String? featureName;
 
   const AuthGuard({
     super.key,
     required this.child,
-    this.featureName = 'this feature',
+    this.featureName,
   });
 
   @override
@@ -70,9 +71,13 @@ class _AuthGuardState extends State<AuthGuard> {
 
   // ── Not logged in — shared LoginGate ─────────────────────────────────────
   Widget _buildLoginPrompt(BuildContext context) {
+    final String featureName =
+        widget.featureName ?? context.tr('login_gate_this_feature');
     return LoginGate(
-      title: widget.featureName,
-      featureHint: 'Login to access ${widget.featureName}',
+      title: featureName,
+      featureHint: context
+          .tr('login_gate_hint_access')
+          .replaceAll('{feature}', featureName),
       showBackButton: true,
     );
   }

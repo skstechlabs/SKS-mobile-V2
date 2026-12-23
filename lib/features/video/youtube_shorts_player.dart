@@ -273,6 +273,73 @@ class _YouTubeShortsPlayerState extends State<YouTubeShortsPlayer> {
     if (mounted) Navigator.of(context).pop();
   }
 
+  /// Gesture layer and play / pause icon. youtube_player_iframe renders the
+  /// WebView in the root Overlay, above this route, so anything that must
+  /// receive touches has to be passed through [YoutubePlayer.controlsBuilder].
+  Widget _buildControls(BuildContext context, bool isFullscreen) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // Transparent gesture layer: tap toggles play / pause,
+        // vertical swipe moves between shorts.
+        Positioned.fill(
+          child: GestureDetector(
+            key: const Key('shorts_video_area'),
+            behavior: HitTestBehavior.opaque,
+            onTap: _togglePlay,
+            onVerticalDragStart: (_) {
+              _dragDy = 0;
+              _dismissHint();
+            },
+            onVerticalDragUpdate: (d) => _dragDy += d.delta.dy,
+            onVerticalDragEnd: _onDragEnd,
+            child: const SizedBox.expand(),
+          ),
+        ),
+        // Play / pause / replay icon.
+        Positioned.fill(
+          child: IgnorePointer(
+            child: ValueListenableBuilder<PlayerState>(
+              valueListenable: _state,
+              builder: (_, state, __) => ValueListenableBuilder<bool>(
+                valueListenable: _tapFeedback,
+                builder: (_, feedback, __) {
+                  final IconData? icon;
+                  if (state == PlayerState.ended) {
+                    icon = Icons.replay;
+                  } else if (state == PlayerState.paused ||
+                      state == PlayerState.cued) {
+                    icon = Icons.play_arrow_rounded;
+                  } else if (feedback) {
+                    icon = Icons.pause_rounded;
+                  } else {
+                    icon = null;
+                  }
+                  return Center(
+                    child: AnimatedOpacity(
+                      opacity: icon == null ? 0 : 1,
+                      duration: const Duration(milliseconds: 150),
+                      child: Container(
+                        width: 72,
+                        height: 72,
+                        decoration: const BoxDecoration(
+                          color: Colors.black54,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(icon ?? Icons.play_arrow_rounded,
+                            color: Colors.white, size: 44),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // The WebView is a native platform view and is painted above Flutter
@@ -302,6 +369,7 @@ class _YouTubeShortsPlayerState extends State<YouTubeShortsPlayer> {
                       controller: _controller,
                       aspectRatio: 9 / 16,
                       enableFullScreenOnVerticalDrag: false,
+                      controlsBuilder: _buildControls,
                     ),
                     // Cached thumbnail covers the blank WebView until the
                     // current short is playing.
@@ -324,66 +392,6 @@ class _YouTubeShortsPlayerState extends State<YouTubeShortsPlayer> {
                               ),
                             )
                           : const SizedBox.shrink(),
-                    ),
-                    // Transparent gesture layer above the platform view: tap
-                    // toggles play / pause, vertical swipe moves between
-                    // shorts.
-                    Positioned.fill(
-                      child: GestureDetector(
-                        key: const Key('shorts_video_area'),
-                        behavior: HitTestBehavior.opaque,
-                        onTap: _togglePlay,
-                        onVerticalDragStart: (_) {
-                          _dragDy = 0;
-                          _dismissHint();
-                        },
-                        onVerticalDragUpdate: (d) => _dragDy += d.delta.dy,
-                        onVerticalDragEnd: _onDragEnd,
-                        child: const SizedBox.expand(),
-                      ),
-                    ),
-                    // Play / pause / replay icon.
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: ValueListenableBuilder<PlayerState>(
-                          valueListenable: _state,
-                          builder: (_, state, __) =>
-                              ValueListenableBuilder<bool>(
-                            valueListenable: _tapFeedback,
-                            builder: (_, feedback, __) {
-                              final IconData? icon;
-                              if (state == PlayerState.ended) {
-                                icon = Icons.replay;
-                              } else if (state == PlayerState.paused ||
-                                  state == PlayerState.cued) {
-                                icon = Icons.play_arrow_rounded;
-                              } else if (feedback) {
-                                icon = Icons.pause_rounded;
-                              } else {
-                                icon = null;
-                              }
-                              return Center(
-                                child: AnimatedOpacity(
-                                  opacity: icon == null ? 0 : 1,
-                                  duration: const Duration(milliseconds: 150),
-                                  child: Container(
-                                    width: 72,
-                                    height: 72,
-                                    decoration: const BoxDecoration(
-                                      color: Colors.black54,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Icon(
-                                        icon ?? Icons.play_arrow_rounded,
-                                        color: Colors.white,
-                                        size: 44),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
                     ),
                   ],
                 ),

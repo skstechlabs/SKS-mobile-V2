@@ -147,7 +147,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
       });
     } catch (e) {
       if (mounted) setState(() => _isPlaying = false);
-      _snack('Could not play preview', _SnackSeverity.warning);
+      _snack(_t('ringtone_preview_failed'), _SnackSeverity.warning);
     }
   }
 
@@ -237,10 +237,9 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              "iOS doesn't provide apps a way to set the phone's system "
-              'ringtone. You can still set it manually:',
-              style: TextStyle(fontSize: 14, height: 1.5),
+            Text(
+              context.tr('ringtone_ios_guidance_intro'),
+              style: const TextStyle(fontSize: 14, height: 1.5),
             ),
             const SizedBox(height: 12),
             Container(
@@ -252,19 +251,19 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
                     .withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Column(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Steps:',
-                      style:
-                          TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                  SizedBox(height: 4),
-                  Text('1. Open the Settings app',
-                      style: TextStyle(fontSize: 13)),
-                  Text('2. Go to Sounds & Haptics → Ringtone',
-                      style: TextStyle(fontSize: 13)),
-                  Text('3. Choose or sync a custom ringtone from there',
-                      style: TextStyle(fontSize: 13)),
+                  Text(context.tr('ringtone_steps_heading'),
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 13)),
+                  const SizedBox(height: 4),
+                  Text(context.tr('ringtone_ios_guidance_step_1'),
+                      style: const TextStyle(fontSize: 13)),
+                  Text(context.tr('ringtone_ios_guidance_step_2'),
+                      style: const TextStyle(fontSize: 13)),
+                  Text(context.tr('ringtone_ios_guidance_step_3'),
+                      style: const TextStyle(fontSize: 13)),
                 ],
               ),
             ),
@@ -305,12 +304,12 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
       if (ok) {
         await _checkAllStates();
         if (type == 'appNotification') await _rescheduleReminders();
-        _snack('Sivoham set successfully ✓', _SnackSeverity.success);
+        _snack(_t('ringtone_set_successfully'), _SnackSeverity.success);
       } else {
-        _snack('Failed to set. Please try again.', _SnackSeverity.error);
+        _snack(_t('ringtone_set_failed'), _SnackSeverity.error);
       }
     } catch (e) {
-      _snack('Error: $e', _SnackSeverity.error);
+      _snack(_t('ringtone_error_message').replaceAll('{error}', '$e'), _SnackSeverity.error);
     } finally {
       if (mounted) setState(() => _loadingType = null);
     }
@@ -346,12 +345,12 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
       if (ok) {
         await _checkAllStates();
         if (type == 'appNotification') await _rescheduleReminders();
-        _snack('Reset to system default', _SnackSeverity.warning);
+        _snack(_t('ringtone_reset_done'), _SnackSeverity.warning);
       } else {
-        _snack('Failed to reset. Please try again.', _SnackSeverity.error);
+        _snack(_t('ringtone_reset_failed'), _SnackSeverity.error);
       }
     } catch (e) {
-      _snack('Error: $e', _SnackSeverity.error);
+      _snack(_t('ringtone_error_message').replaceAll('{error}', '$e'), _SnackSeverity.error);
     } finally {
       if (mounted) setState(() => _loadingType = null);
     }
@@ -363,8 +362,8 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
 
   void _showPermissionDialog(String type) {
     final names = {
-      'ringtone': 'phone ringtone',
-      'appNotification': 'app notification sound',
+      'ringtone': context.tr('ringtone_sound_name_phone'),
+      'appNotification': context.tr('ringtone_sound_name_app'),
     };
 
     showDialog(
@@ -385,8 +384,8 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'To set the ${names[type] ?? 'sound'} to Sivoham, '
-              'grant "Modify system settings" permission.',
+              context.tr('ringtone_permission_intro').replaceAll('{sound}',
+                  names[type] ?? context.tr('ringtone_sound_name_app')),
               style: const TextStyle(fontSize: 14, height: 1.5),
             ),
             const SizedBox(height: 12),
@@ -400,35 +399,34 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Platform.isAndroid
-                  ? const Column(
+                  ? Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Steps:',
-                            style: TextStyle(
+                        Text(context.tr('ringtone_steps_heading'),
+                            style: const TextStyle(
                                 fontWeight: FontWeight.bold, fontSize: 13)),
-                        SizedBox(height: 4),
-                        Text('1. Tap "Open Settings"',
-                            style: TextStyle(fontSize: 13)),
-                        Text('2. Enable "Allow modifying system settings"',
-                            style: TextStyle(fontSize: 13)),
-                        Text(
-                            '3. Press Back — app will continue automatically',
-                            style: TextStyle(fontSize: 13)),
+                        const SizedBox(height: 4),
+                        Text(context.tr('ringtone_permission_step_1'),
+                            style: const TextStyle(fontSize: 13)),
+                        Text(context.tr('ringtone_permission_android_step_2'),
+                            style: const TextStyle(fontSize: 13)),
+                        Text(context.tr('ringtone_permission_android_step_3'),
+                            style: const TextStyle(fontSize: 13)),
                       ],
                     )
-                  : const Column(
+                  : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Steps:',
-                            style: TextStyle(
+                        Text(context.tr('ringtone_steps_heading'),
+                            style: const TextStyle(
                                 fontWeight: FontWeight.bold, fontSize: 13)),
-                        SizedBox(height: 4),
-                        Text('1. Tap "Open Settings"',
-                            style: TextStyle(fontSize: 13)),
-                        Text('2. Go to Notifications → SKS',
-                            style: TextStyle(fontSize: 13)),
-                        Text('3. Enable "Allow Notifications"',
-                            style: TextStyle(fontSize: 13)),
+                        const SizedBox(height: 4),
+                        Text(context.tr('ringtone_permission_step_1'),
+                            style: const TextStyle(fontSize: 13)),
+                        Text(context.tr('ringtone_permission_ios_step_2'),
+                            style: const TextStyle(fontSize: 13)),
+                        Text(context.tr('ringtone_permission_ios_step_3'),
+                            style: const TextStyle(fontSize: 13)),
                       ],
                     ),
             ),
@@ -483,7 +481,9 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
           ],
         ),
         content: Text(
-          'This will reset "$title" back to your device\'s default sound.',
+          context
+              .tr('ringtone_reset_confirm')
+              .replaceAll('{title}', title),
           style: const TextStyle(fontSize: 14, height: 1.4),
         ),
         actions: [
@@ -513,6 +513,10 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
   }
 
   // ── Snackbar ───────────────────────────────────────────────────────────────
+
+  /// Looks a key up without a [BuildContext], so it is safe after an
+  /// `await`.
+  String _t(String key) => LocalizationService().translate(key);
 
   /// Shows [msg] on the themed snackbar plate.
   ///
@@ -729,10 +733,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'Tap SET to activate Sivoham for that sound type. '
-                          'Tap the ON badge to disable it. '
-                          'Some devices require "Modify system settings" permission — '
-                          'the app will guide you automatically.',
+                          context.tr('ringtone_help_tip'),
                           style: Theme.of(context)
                               .textTheme
                               .bodySmall
@@ -764,8 +765,8 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
     if (activeCount == 0) return const SizedBox.shrink();
 
     final activeNames = <String>[];
-    if (_ringtoneEnabled) activeNames.add('Ringtone');
-    if (_appNotificationEnabled) activeNames.add('App Notification');
+    if (_ringtoneEnabled) activeNames.add(context.tr('ringtone_active_name_ringtone'));
+    if (_appNotificationEnabled) activeNames.add(context.tr('ringtone_active_name_app'));
 
     final AppColorTokens colors = DesignTokens.of(context).colors;
     return Container(
@@ -782,7 +783,9 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Sivoham active for: ${activeNames.join(', ')}',
+              context
+                  .tr('ringtone_active_summary')
+                  .replaceAll('{names}', activeNames.join(', ')),
               style: TextStyle(
                 color: colors.success,
                 fontWeight: FontWeight.w600,
@@ -920,19 +923,26 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
                         ),
                       ),
                       if (isRecommended && !isEnabled)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: color.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            'RECOMMENDED',
-                            style: TextStyle(
-                                color: color,
-                                fontSize: 8,
-                                fontWeight: FontWeight.bold),
+                        // Capped so a long translation cannot push the card
+                        // title out of the row.
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 80),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: color.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              context.tr('ringtone_recommended_badge'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  color: color,
+                                  fontSize: 8,
+                                  fontWeight: FontWeight.bold),
+                            ),
                           ),
                         ),
                     ],
@@ -942,7 +952,9 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
                   // sourced from the typography scale (Requirement 7.4)
                   // instead of a duplicated literal.
                   Text(
-                    isEnabled ? '✓ Sivoham is active' : description,
+                    isEnabled
+                        ? context.tr('ringtone_sivoham_active')
+                        : description,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: isEnabled ? color : _appTextSecondary(context),
                           fontWeight:
@@ -1013,7 +1025,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
             else if (isEnabled)
               // ON badge — tap to disable
               Semantics(
-                label: 'Disable $title ringtone',
+                label: context.tr('ringtone_disable_semantics').replaceAll('{title}', title),
                 button: true,
                 child: PressScale(
                 child: GestureDetector(
@@ -1060,7 +1072,7 @@ class _RingtoneSettingsPageState extends State<RingtoneSettingsPage>
             else
               // SET button
               Semantics(
-                label: 'Set $title ringtone',
+                label: context.tr('ringtone_set_semantics').replaceAll('{title}', title),
                 button: true,
                 child: PressScale(
                 child: GestureDetector(

@@ -107,12 +107,25 @@ class ApiService {
         onRequest: (options, handler) {
           if (options.uri.host == serverHost) {
             options.headers['Host'] = serverHost;
+            // `uri` already merges the path's inline query with
+            // `queryParameters`; carry the merged set once so Dio does not
+            // append `queryParameters` a second time (`?a=1&a=1` made the
+            // backend see an array, e.g. quotes `toLowerCase` 500).
+            final Map<String, List<String>> mergedQuery =
+                options.uri.queryParametersAll;
             options.baseUrl = options.baseUrl
                 .replaceAll(serverHost, serverIp);
-            options.path = options.uri
+            final String rewritten = options.uri
                 .toString()
                 .replaceAll(serverHost, serverIp)
                 .replaceFirst(options.baseUrl.replaceAll(serverHost, serverIp), '');
+            final int queryStart = rewritten.indexOf('?');
+            if (queryStart >= 0) {
+              options.queryParameters = mergedQuery;
+              options.path = rewritten.substring(0, queryStart);
+            } else {
+              options.path = rewritten;
+            }
           }
           handler.next(options);
         },

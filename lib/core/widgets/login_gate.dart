@@ -180,7 +180,7 @@ class LoginGate extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     // Full alpha: at the previous 0.7 this 12px label sat
                     // under the body-text floor on both canvases.
-                    child: Text('or',
+                    child: Text(context.tr('or'),
                         style: TextStyle(
                             fontSize: 12, color: colors.onSurfaceMuted)),
                   ),
@@ -226,10 +226,10 @@ class _BenefitsCard extends StatelessWidget {
     final AppColorTokens colors = DesignTokens.of(context).colors;
     final items = [
       if (featureHint != null && featureHint!.isNotEmpty) featureHint!,
-      '🧘 Track your daily practice & meditation journey',
-      '📊 See your progress, stats and leaderboard',
-      '🔔 Get personalized spiritual reminders',
-      '📚 Access your Kundalini Sadhana courses',
+      context.tr('login_gate_benefit_track'),
+      context.tr('login_gate_benefit_progress'),
+      context.tr('login_gate_benefit_reminders'),
+      context.tr('login_gate_benefit_courses'),
     ];
 
     return Container(

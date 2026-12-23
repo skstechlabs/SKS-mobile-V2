@@ -502,7 +502,7 @@ class _LoginScreenState extends State<LoginScreen>
                                                   const EdgeInsets.symmetric(
                                                       horizontal: 12),
                                               child: Text(
-                                                'or',
+                                                context.tr('or'),
                                                 style: TextStyle(
                                                     color: authTextSecondary(
                                                         context)),

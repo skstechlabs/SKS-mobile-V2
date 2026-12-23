@@ -314,167 +314,180 @@ class _AllPermissionsScreenState extends State<AllPermissionsScreen>
               opacity: _fadeAnim,
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Column(
-                  children: [
-                    const Spacer(),
+                child: LayoutBuilder(
+                  // Scrolls (instead of overflowing) when the page is given less
+                  // height than its content, e.g. a short screen, a large font
+                  // scale or when it is shown under the shell header/footer.
+                  builder: (context, constraints) => SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints:
+                          BoxConstraints(minHeight: constraints.maxHeight),
+                      child: IntrinsicHeight(
+                        child: Column(
+                          children: [
+                            const Spacer(),
 
-                    // Icon
-                    Container(
-                      width: 120,
-                      height: 120,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: colors.primary.withValues(alpha: 0.1),
-                      ),
-                      child: Icon(Icons.notifications_active_outlined,
-                          size: 60, color: colors.primary),
-                    ),
-
-                    const SizedBox(height: 32),
-
-                    Text(
-                      context.tr('stay_connected'),
-                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: colors.accentText,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    Text(
-                      context.tr('allow_notifications_blessings_updates'),
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: authTextSecondary(context),
-                        height: 1.6,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-
-                    const SizedBox(height: 40),
-
-                    // Status card
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: authSurface(context),
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [AppTheme.softShadow],
-                        border: Border.all(
-                          color: _notificationGranted
-                              ? colors.success
-                              : _notificationPermanentlyDenied
-                                  ? colors.error
-                                  : authDivider(context),
-                          width: 1.5,
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 52,
-                            height: 52,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: _notificationGranted
-                                  ? colors.success.withValues(alpha: 0.1)
-                                  : _notificationPermanentlyDenied
-                                      ? colors.error.withValues(alpha: 0.1)
-                                      : colors.primary.withValues(alpha: 0.1),
-                            ),
-                            child: Icon(
-                              _notificationGranted
-                                  ? Icons.check_circle
-                                  : _notificationPermanentlyDenied
-                                      ? Icons.block
-                                      : Icons.notifications_outlined,
-                              color: _notificationGranted
-                                  ? colors.success
-                                  : _notificationPermanentlyDenied
-                                      ? colors.error
-                                      : colors.primary,
-                              size: 28,
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(context.tr('notifications'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                                const SizedBox(height: 3),
-                                Text(
-                                  _notificationGranted
-                                      ? 'Allowed'
-                                      : _notificationPermanentlyDenied
-                                          ? 'Blocked — open Settings to enable'
-                                          : 'Required to receive Gurudev updates',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: _notificationGranted
-                                        ? colors.success
-                                        : _notificationPermanentlyDenied
-                                            ? colors.error
-                                            : authTextSecondary(context),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (_notificationGranted)
-                            Icon(Icons.check_circle,
-                                color: colors.success, size: 22),
-                        ],
-                      ),
-                    ),
-
-                    const Spacer(),
-
-                    // Continue button
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: _isLoading ? null : _requestPermission,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: colors.accentFill,
-                          foregroundColor: colors.onAccent,
-                          // 56 as a floor instead of the fixed SizedBox
-                          // height it replaces, so a long label grows the
-                          // button rather than being clipped by it.
-                          minimumSize: const Size(0, 56),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                          elevation: 2,
-                        ),
-                        child: _isLoading
-                            ? SizedBox(
-                                width: 22, height: 22,
-                                child: CircularProgressIndicator(color: colors.onAccent, strokeWidth: 2.5),
-                              )
-                            : Text(
-                                _notificationPermanentlyDenied
-                                    ? 'Open Settings'
-                                    : _notificationGranted
-                                        ? 'Continue'
-                                        : 'Allow Notifications',
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: colors.onAccent),
+                            // Icon
+                            Container(
+                              width: 120,
+                              height: 120,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: colors.primary.withValues(alpha: 0.1),
                               ),
+                              child: Icon(Icons.notifications_active_outlined,
+                                  size: 60, color: colors.primary),
+                            ),
+
+                            const SizedBox(height: 32),
+
+                            Text(
+                              context.tr('stay_connected'),
+                              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: colors.accentText,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+
+                            const SizedBox(height: 12),
+
+                            Text(
+                              context.tr('allow_notifications_blessings_updates'),
+                              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                color: authTextSecondary(context),
+                                height: 1.6,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+
+                            const SizedBox(height: 40),
+
+                            // Status card
+                            Container(
+                              padding: const EdgeInsets.all(20),
+                              decoration: BoxDecoration(
+                                color: authSurface(context),
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: [AppTheme.softShadow],
+                                border: Border.all(
+                                  color: _notificationGranted
+                                      ? colors.success
+                                      : _notificationPermanentlyDenied
+                                          ? colors.error
+                                          : authDivider(context),
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 52,
+                                    height: 52,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: _notificationGranted
+                                          ? colors.success.withValues(alpha: 0.1)
+                                          : _notificationPermanentlyDenied
+                                              ? colors.error.withValues(alpha: 0.1)
+                                              : colors.primary.withValues(alpha: 0.1),
+                                    ),
+                                    child: Icon(
+                                      _notificationGranted
+                                          ? Icons.check_circle
+                                          : _notificationPermanentlyDenied
+                                              ? Icons.block
+                                              : Icons.notifications_outlined,
+                                      color: _notificationGranted
+                                          ? colors.success
+                                          : _notificationPermanentlyDenied
+                                              ? colors.error
+                                              : colors.primary,
+                                      size: 28,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(context.tr('notifications'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          _notificationGranted
+                                              ? context.tr('permission_notification_allowed')
+                                              : _notificationPermanentlyDenied
+                                                  ? context.tr('permission_notification_blocked')
+                                                  : context.tr('permission_notification_required'),
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            color: _notificationGranted
+                                                ? colors.success
+                                                : _notificationPermanentlyDenied
+                                                    ? colors.error
+                                                    : authTextSecondary(context),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (_notificationGranted)
+                                    Icon(Icons.check_circle,
+                                        color: colors.success, size: 22),
+                                ],
+                              ),
+                            ),
+
+                            const Spacer(),
+
+                            // Continue button
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                onPressed: _isLoading ? null : _requestPermission,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: colors.accentFill,
+                                  foregroundColor: colors.onAccent,
+                                  // 56 as a floor instead of the fixed SizedBox
+                                  // height it replaces, so a long label grows the
+                                  // button rather than being clipped by it.
+                                  minimumSize: const Size(0, 56),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                  elevation: 2,
+                                ),
+                                child: _isLoading
+                                    ? SizedBox(
+                                        width: 22, height: 22,
+                                        child: CircularProgressIndicator(color: colors.onAccent, strokeWidth: 2.5),
+                                      )
+                                    : Text(
+                                        _notificationPermanentlyDenied
+                                            ? context.tr('open_settings')
+                                            : _notificationGranted
+                                                ? context.tr('continue')
+                                                : context.tr('allow_notifications'),
+                                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: colors.onAccent),
+                                      ),
+                              ),
+                            ),
+
+                            const SizedBox(height: 24),
+
+                            // Skip option — lets users proceed without granting permission
+                            TextButton(
+                              onPressed: _skipPermission,
+                              child: Text(
+                                context.tr('skip_for_now'),
+                                style: TextStyle(color: authTextSecondary(context), fontSize: 14),
+                              ),
+                            ),
+
+                            const SizedBox(height: 16),
+                          ],
+                        ),
                       ),
                     ),
-
-                    const SizedBox(height: 24),
-
-                    // Skip option — lets users proceed without granting permission
-                    TextButton(
-                      onPressed: _skipPermission,
-                      child: Text(
-                        context.tr('skip_for_now'),
-                        style: TextStyle(color: authTextSecondary(context), fontSize: 14),
-                      ),
-                    ),
-
-                    const SizedBox(height: 16),
-                  ],
+                  ),
                 ),
               ),
             ),

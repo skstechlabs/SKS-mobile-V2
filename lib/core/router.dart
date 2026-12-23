@@ -46,7 +46,14 @@ import 'widgets/main_scaffold.dart';
 import 'theme/design_tokens.dart';
 import 'services/localization_service.dart';
 
+/// Root navigator. Routes that must cover the whole screen (no header/footer
+/// of [MainScaffold]) set `parentNavigatorKey` to this: go_router 12 otherwise
+/// places a route pushed from inside the ShellRoute in the shell's navigator.
+final GlobalKey<NavigatorState> rootNavigatorKey =
+    GlobalKey<NavigatorState>(debugLabel: 'root');
+
 final GoRouter appRouter = GoRouter(
+  navigatorKey: rootNavigatorKey,
   initialLocation: '/splash',
   // Removed refreshListenable: LocalizationService() — language changes should NOT
   // trigger a full route re-evaluation. That caused a double-rebuild on language
@@ -271,6 +278,7 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: '/youtube-player',
+      parentNavigatorKey: rootNavigatorKey,
       builder: (context, state) {
         final extra = state.extra as Map<String, dynamic>?;
         return YouTubeVideoPlayer(
@@ -281,6 +289,7 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: '/youtube-shorts',
+      parentNavigatorKey: rootNavigatorKey,
       builder: (context, state) {
         final extra = state.extra as Map<String, dynamic>?;
         return YouTubeShortsPlayer(
@@ -295,6 +304,7 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: '/youtube-playlist',
+      parentNavigatorKey: rootNavigatorKey,
       builder: (context, state) {
         final extra = state.extra as Map<String, dynamic>?;
         return PlaylistVideosPage(

@@ -166,7 +166,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (!_isLoading && _user == null) {
       return LoginGate(
         title: context.tr('profile'),
-        featureHint: '👤 View and edit your profile & spiritual progress',
+        featureHint: context.tr('login_gate_hint_profile'),
         showBackButton: true,
       );
     }

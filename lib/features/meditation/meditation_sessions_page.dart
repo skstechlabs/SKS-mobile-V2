@@ -181,7 +181,7 @@ class _MeditationSessionsPageState extends State<MeditationSessionsPage> {
     if (!_isLoggedIn) {
       return LoginGate(
         title: context.tr('my_sessions'),
-        featureHint: '📅 Browse all your meditation sessions with filters',
+        featureHint: context.tr('login_gate_hint_sessions'),
         showBackButton: true,
       );
     }

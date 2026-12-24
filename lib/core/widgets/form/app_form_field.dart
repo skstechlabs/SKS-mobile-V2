@@ -350,6 +350,14 @@ class _AnnouncingFormFieldState extends State<_AnnouncingFormField> {
           decoration: InputDecoration(
             hintText: widget.hintText,
             prefixText: widget.prefixText,
+            // Flutter only paints `prefixText` once the field is focused or
+            // has text. `always` keeps a country-code prefix (e.g. '+91')
+            // visible while the field is empty and unfocused. There is no
+            // `labelText` here, so nothing else changes visually. Fields
+            // without a prefix keep the theme's default behavior.
+            floatingLabelBehavior: widget.prefixText != null
+                ? FloatingLabelBehavior.always
+                : null,
             suffixIcon: widget.suffixIcon,
           ),
         ),

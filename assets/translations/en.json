@@ -1092,5 +1092,7 @@
   "ringtone_active_name_ringtone": "Ringtone",
   "ringtone_active_name_app": "App Notification",
   "ringtone_reset_confirm": "This will reset \"{title}\" back to your device's default sound.",
-  "ringtone_help_tip": "Tap SET to activate Sivoham for that sound type. Tap the ON badge to disable it. Some devices require \"Modify system settings\" permission. The app will guide you automatically."
+  "ringtone_help_tip": "Tap SET to activate Sivoham for that sound type. Tap the ON badge to disable it. Some devices require \"Modify system settings\" permission. The app will guide you automatically.",
+  "copy_user_id": "Copy user ID",
+  "user_id_copied": "User ID copied"
 }

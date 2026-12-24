@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../core/constants/countries.dart';
+import '../../core/constants/country_dial_codes.dart';
 import '../../core/constants/profile_options.dart';
 import '../../core/constants/relations.dart';
 import '../../core/theme/design_tokens.dart';
@@ -318,6 +319,13 @@ class _EnhancedProfileSetupScreenState
     final img = await _imagePicker.pickImage(
         source: ImageSource.gallery, maxWidth: 800, imageQuality: 85);
     if (img != null) setState(() => _profileImage = File(img.path));
+  }
+
+  /// Dial code shown before the mobile field: '+91' for India, otherwise the
+  /// selected country's code. Null (no prefix) when the country is unknown.
+  String? _mobilePrefix() {
+    final String? code = CountryDialCodes.forCountry(_selectedCountry);
+    return code == null ? null : '$code  ';
   }
 
   String? _opt(TextEditingController c) {
@@ -681,6 +689,10 @@ class _EnhancedProfileSetupScreenState
               label: _req('mobile_number'),
               hint: context.tr('pf_mobile_hint'),
               controller: _mobileCtrl,
+              // Shows the dial code of the selected country (+91 for India).
+              // Display only: the server adds the same code when it saves
+              // a number typed without one.
+              prefixText: _mobilePrefix(),
               keyboardType: TextInputType.phone),
           const SizedBox(height: 16),
         ],
@@ -945,6 +957,7 @@ class _EnhancedProfileSetupScreenState
     int maxLines = 1,
     List<TextInputFormatter>? inputFormatters,
     Widget? suffixIcon,
+    String? prefixText,
     int remountToken = 0,
   }) {
     return AppFormField(
@@ -953,6 +966,7 @@ class _EnhancedProfileSetupScreenState
       label: label,
       initialValue: controller.text,
       hintText: hint,
+      prefixText: prefixText,
       keyboardType: keyboardType,
       textCapitalization: textCapitalization,
       maxLines: maxLines,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/design_tokens.dart';
@@ -293,6 +294,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
           const SizedBox(height: 4),
+
+          // ── Unique user id (users.uid) with a copy button ───────────
+          if (user.uid.isNotEmpty) _buildUidRow(user.uid, colors),
           // Text(
           //   context.tr('seeker_of_truth'),
           //   style: TextStyle(fontSize: 14, color: colors.onSurfaceMuted),
@@ -416,6 +420,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 40),
         ],
       ),
+    );
+  }
+
+  /// The user's unique id (`users.uid`, e.g. SKS-261221-00001) shown under the
+  /// name, with a small button that copies it to the clipboard.
+  Widget _buildUidRow(String uid, AppColorTokens colors) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: SelectableText(
+            uid,
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: 13,
+              letterSpacing: 0.3,
+              color: colors.onSurfaceMuted,
+            ),
+          ),
+        ),
+        IconButton(
+          icon: Icon(Icons.copy_rounded, size: 16, color: colors.onSurfaceMuted),
+          tooltip: context.tr('copy_user_id'),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+          visualDensity: VisualDensity.compact,
+          onPressed: () async {
+            await Clipboard.setData(ClipboardData(text: uid));
+            if (!mounted) return;
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(content: Text(context.tr('user_id_copied'))),
+              );
+          },
+        ),
+      ],
     );
   }
 

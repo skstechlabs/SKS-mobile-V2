@@ -177,6 +177,40 @@ class AuthState extends ChangeNotifier {
     }
   }
 
+  /// Canonical user ids look like SKS-261221-00001. Older builds cached the Firebase uid
+  /// or a previous SKS id (SKS01A000047).
+  static final RegExp _canonicalUidPattern = RegExp(r'^SKS-\d{6}-\d{5}$');
+
+  static bool isCanonicalUid(String uid) => _canonicalUidPattern.hasMatch(uid);
+
+  /// Replace a cached legacy uid with the canonical one from the server.
+  ///
+  /// Returns true when the cached user already has the canonical uid (or was updated to it).
+  /// Returns false when the server could not be reached, so callers can retry later; the
+  /// cached user is left as it was.
+  Future<bool> ensureCanonicalUid() async {
+    if (_user == null) return true;
+    if (isCanonicalUid(_user!.uid)) return true;
+
+    try {
+      final response = await ApiService().verifyToken();
+      final userData = response['user'];
+      if (response['success'] == true && userData is Map<String, dynamic>) {
+        final fresh = UserModel.fromJson(userData);
+        if (isCanonicalUid(fresh.uid)) {
+          debugPrint('🔄 Cached uid ${_user!.uid} replaced with ${fresh.uid}');
+          _user = fresh;
+          await _persistUser();
+          notifyListeners();
+          return true;
+        }
+      }
+    } catch (e) {
+      debugPrint('⚠️ ensureCanonicalUid failed (offline?): $e');
+    }
+    return false;
+  }
+
   /// Refresh block status from the server.
   /// Called every time the user opens the Classes/Learnings screen.
   /// Updates [isBlocked] and [user.blockReason] in-place without a full logout.

@@ -1154,9 +1154,20 @@ class _HomePageState extends State<HomePage>
                                     padding: const EdgeInsets.only(top: 2),
                                     child: Row(
                                       children: [
-                                        Text(e.emoji,
-                                            style:
-                                                const TextStyle(fontSize: 14)),
+                                        e.emoji.startsWith('http')
+                                            ? Image.network(
+                                                e.emoji,
+                                                width: 18,
+                                                height: 18,
+                                                fit: BoxFit.contain,
+                                                errorBuilder: (_, __, ___) =>
+                                                    const Text('🕉️',
+                                                        style: TextStyle(
+                                                            fontSize: 14)),
+                                              )
+                                            : Text(e.emoji,
+                                                style: const TextStyle(
+                                                    fontSize: 14)),
                                         const SizedBox(width: 6),
                                         Expanded(
                                           child: Text(

@@ -186,7 +186,7 @@ void main() async {
         developer.log('🔔 Notification permission on startup: $permitted');
 
         final auth = AuthState();
-        if (auth.user != null) {
+        if (auth.user != null && AuthState.isCanonicalUid(auth.user!.uid)) {
           OneSignal.login(auth.user!.uid);
           if (permitted) OneSignal.User.pushSubscription.optIn();
         }
@@ -250,7 +250,7 @@ void main() async {
       await StartupFutures.auth;
       await _safe('OneSignal post-runApp re-link', () async {
         final auth = AuthState();
-        if (auth.user != null) {
+        if (auth.user != null && AuthState.isCanonicalUid(auth.user!.uid)) {
           OneSignal.login(auth.user!.uid);
           if (OneSignal.Notifications.permission) {
             OneSignal.User.pushSubscription.optIn();

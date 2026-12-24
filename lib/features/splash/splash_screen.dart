@@ -247,8 +247,17 @@ class _SplashScreenState extends State<SplashScreen>
   /// Handle a user we know is authenticated (from local cache).
   /// Never makes a network call — pure local navigation decision.
   Future<void> _handleAuthenticatedUser(UserModel user) async {
-    // Re-link OneSignal (no network, just registers the ID locally)
-    if (!kIsWeb) {
+    // A cache written by an older build holds the Firebase uid or a previous SKS id. Swap it for
+    // the canonical uid before anything is linked to it. If the server cannot be reached the
+    // old value is kept and nothing is linked this run; the next start tries again.
+    final hadCanonicalUid = AuthState.isCanonicalUid(user.uid);
+    if (!hadCanonicalUid) {
+      final refreshed = await AuthState().ensureCanonicalUid();
+      if (refreshed && AuthState().user != null) user = AuthState().user!;
+    }
+
+    // Re-link OneSignal with the canonical uid only.
+    if (!kIsWeb && AuthState.isCanonicalUid(user.uid)) {
       try {
         OneSignal.login(user.uid);
         if (OneSignal.Notifications.permission) {
@@ -402,10 +411,11 @@ class _SplashScreenState extends State<SplashScreen>
         user = UserModel.fromJson(result['user'] as Map<String, dynamic>);
         developer.log('✅ Backend login success for ${user.uid}');
       } else {
-        // Backend rejected OR unavailable — create user from Firebase data.
-        // This ensures the user is never stuck on the login screen just because
-        // of a transient server/network issue.
-        developer.log('⚠️ Backend unavailable — using Firebase identity as fallback');
+        // Backend rejected OR unavailable. Keep the user signed in so a brief outage at startup
+        // does not log them out. This user carries the Firebase uid, which is NOT the app user id:
+        // OneSignal is not linked to it, and AuthState.ensureCanonicalUid() replaces it with the
+        // real users.uid on the next start (or the next successful API call).
+        developer.log('⚠️ Backend unavailable — using Firebase identity until the canonical uid is known');
         user = UserModel(
           uid: firebaseUser.uid,
           mobile: firebaseUser.phoneNumber ?? '',
@@ -419,7 +429,7 @@ class _SplashScreenState extends State<SplashScreen>
 
       await AuthState().setUser(user);
 
-      if (!kIsWeb) {
+      if (!kIsWeb && AuthState.isCanonicalUid(user.uid)) {
         try {
           OneSignal.login(user.uid);
           if (OneSignal.Notifications.permission) {

@@ -13,6 +13,39 @@ import 'localization_service.dart';
 
 enum LoopMode { off, all, one }
 
+/// The loop mode to forward to the native player for an app-level [mode].
+///
+/// The player only ever holds a single source; the queue lives in this
+/// service. Native repeat-all on a single source restarts the current track
+/// and never reports `ProcessingState.completed`, so the auto-advance listener
+/// would never advance the queue. Repeat-all is therefore handled by the
+/// service (see [nextIndexOnCompletion], which wraps around) and only
+/// repeat-one is delegated to the native player.
+just_audio.LoopMode nativeLoopModeFor(LoopMode mode) =>
+    mode == LoopMode.one ? just_audio.LoopMode.one : just_audio.LoopMode.off;
+
+/// The queue index to play when the current track completes, or `null` when
+/// the queue is finished and playback must stop.
+///
+/// `off` advances and stops after the last song, `all` wraps to the first
+/// song, `one` repeats the current song. An empty queue or an out-of-range
+/// [currentIndex] (for example `-1` after `stop()`) also returns `null`.
+int? nextIndexOnCompletion({
+  required int currentIndex,
+  required int length,
+  required LoopMode mode,
+}) {
+  if (length <= 0 || currentIndex < 0 || currentIndex >= length) return null;
+  switch (mode) {
+    case LoopMode.one:
+      return currentIndex;
+    case LoopMode.all:
+      return (currentIndex + 1) % length;
+    case LoopMode.off:
+      return currentIndex + 1 < length ? currentIndex + 1 : null;
+  }
+}
+
 class EnhancedAudioPlayerService extends ChangeNotifier {
   static final EnhancedAudioPlayerService _instance =
       EnhancedAudioPlayerService._internal();
@@ -150,15 +183,38 @@ class EnhancedAudioPlayerService extends ChangeNotifier {
       _audioPlayer!.durationStream.listen((_) => notifyListeners()),
       _audioPlayer!.processingStateStream.listen((state) {
         if (state == ProcessingState.completed) {
-          if (_loopMode == LoopMode.one) {
-            _audioPlayer!.seek(Duration.zero);
-            _audioPlayer!.play();
-          } else {
-            nextSong();
-          }
+          _onTrackCompleted();
         }
       }),
     ]);
+  }
+
+  /// Auto-advance when the current track completes, per [_loopMode].
+  Future<void> _onTrackCompleted() async {
+    final next = nextIndexOnCompletion(
+      currentIndex: _currentIndex,
+      length: _playlist.length,
+      mode: _loopMode,
+    );
+    if (next == null) {
+      await _finishQueue();
+    } else if (next == _currentIndex) {
+      // Repeat-one fallback (native loop-one normally never completes) or
+      // repeat-all on a one-song queue.
+      await player.seek(Duration.zero);
+      await play();
+    } else {
+      await _goToIndex(next);
+    }
+  }
+
+  /// Loop is off and the last song ended: stop playing but keep the queue, so
+  /// the mini player, Now Playing screen and notification stay in a paused
+  /// state on the last song. (`stop()` would clear the queue and pop the UI.)
+  Future<void> _finishQueue() async {
+    await pause();
+    await seekTo(Duration.zero);
+    notifyListeners();
   }
 
   Future<void> _cancelPlayerSubscriptions() async {
@@ -325,8 +381,12 @@ class EnhancedAudioPlayerService extends ChangeNotifier {
 
   Future<void> nextSong() async {
     if (_playlist.isEmpty || _currentIndex < 0) return;
+    await _goToIndex((_currentIndex + 1) % _playlist.length);
+  }
+
+  Future<void> _goToIndex(int index) async {
     try {
-      _currentIndex = (_currentIndex + 1) % _playlist.length;
+      _currentIndex = index;
       await _loadCurrentSong();
       await play();
     } catch (e) {
@@ -456,45 +516,32 @@ class EnhancedAudioPlayerService extends ChangeNotifier {
   Future<void> toggleLoopMode() async {
     switch (_loopMode) {
       case LoopMode.off:
-        _loopMode = LoopMode.all;
-        try { await player.setLoopMode(just_audio.LoopMode.all); } catch (_) {}
+        await setLoopMode(LoopMode.all);
         break;
       case LoopMode.all:
-        _loopMode = LoopMode.one;
-        try { await player.setLoopMode(just_audio.LoopMode.one); } catch (_) {}
+        await setLoopMode(LoopMode.one);
         break;
       case LoopMode.one:
-        _loopMode = LoopMode.off;
-        try { await player.setLoopMode(just_audio.LoopMode.off); } catch (_) {}
+        await setLoopMode(LoopMode.off);
         break;
     }
-    _isLooping = _loopMode != LoopMode.off;
-    notifyListeners();
   }
 
   Future<void> setLoopMode(LoopMode mode) async {
     _loopMode = mode;
     _isLooping = mode != LoopMode.off;
     try {
-      switch (mode) {
-        case LoopMode.off:
-          await player.setLoopMode(just_audio.LoopMode.off);
-          break;
-        case LoopMode.all:
-          await player.setLoopMode(just_audio.LoopMode.all);
-          break;
-        case LoopMode.one:
-          await player.setLoopMode(just_audio.LoopMode.one);
-          break;
-      }
+      await player.setLoopMode(nativeLoopModeFor(mode));
     } catch (e) {
       developer.log('setLoopMode error: $e');
     }
     notifyListeners();
   }
 
+  /// Loop is off unless the caller passes [loopMode] explicitly (for example
+  /// the Sivoham card) or the user picks it with the repeat button.
   Future<void> playWithLoop(List<AudioModel> songs, int index,
-      {LoopMode loopMode = LoopMode.all}) async {
+      {LoopMode loopMode = LoopMode.off}) async {
     await AudioBootstrap.ensureStarted();
     await setLoopMode(loopMode);
     await playSong(songs, index, resetLoopMode: false);
